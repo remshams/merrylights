@@ -21,13 +21,13 @@ Merrylights is a macOS menu bar app that decorates the screen for Christmas. It 
 |---|---|
 | Folders depend on each other only as `feature-dependencies.toml` lists, without cycles. | `scripts/feature-dependencies.py` |
 | No light flashes more than twice a second ([ADR 0005](docs/architecture/adr/0005-never-flash-faster-than-twice-a-second.md)). | `TwinkleTests` in `MerryCore` for patterns and carols, `SurpriseTests` in `Tests/MerrylightsTests` for surprises that dim the lights |
-| A frame of the decorations stays below a fixed cost, and the overlay draws at `FrameRate.calm` or not at all unless something that shows moves fast ([ADR 0006](docs/architecture/adr/0006-draw-the-decorations-with-metal.md)). | `PerformanceTests` in `Tests/MerrylightsTests` |
+| A frame of the decorations stays below a fixed cost, and the overlay draws at `FrameRate.smooth` or not at all unless something that shows moves fast. Don't go lower to save power, because then the motion jumps ([ADR 0006](docs/architecture/adr/0006-draw-the-decorations-with-metal.md)). | `PerformanceTests` in `Tests/MerrylightsTests` |
 | The sprite shader compiles and has a case for every `Sprite.Kind`. | Every test in `Tests/MerrylightsTests` that draws. The build doesn't notice. |
 | A setting is never nil, because nil isn't saved. | An assertion in `PreferenceStorage.load` |
 | A view that shows something about today changes at midnight. | SwiftLint, `today_in_a_view` |
 | `View.cgImage` is the only way to turn a view into an image. | SwiftLint, `image_of_a_view` |
 | A test fails when it has nothing to measure. | Review. Break the code once and watch the new test fail. |
-| A number has one owner in the code. Docs and comments name the owner, such as `FrameRate.calm`, and don't repeat the number. Measurements in an ADR are fine. | Review |
+| A number has one owner in the code. Docs and comments name the owner, such as `FrameRate.smooth`, and don't repeat the number. Measurements in an ADR are fine. | Review |
 | Songs the app ships are in the public domain. | Review. Give each carol its composer and year in `CarolBook.swift`. |
 | Scenes split into `advance`, which changes state, and `sprites` or `draw`, which only describe the picture ([ADR 0003](docs/architecture/adr/0003-draw-everything-in-one-canvas-per-screen.md), [0006](docs/architecture/adr/0006-draw-the-decorations-with-metal.md)). | Review, with `--snapshots` |
 

@@ -22,8 +22,8 @@ Measurements on an M6 Mac mini with a 1920 by 1080 screen showed what costs time
 ## Decision
 
 - A scene's second step returns `SpriteBatch` values, plain lists of small pictures. `SpriteRenderer` draws each batch with one Metal call into one surface per view.
-- `FrameRate` names three rates and holds their numbers. The overlay is `calm` while snow falls and lights fade slowly, `smooth` while music plays or the lights flash fast, and `lively` while charms swing, a storm blows or a surprise plays. The night show and the pictures in the windows, which the user looks at, are `smooth`.
-- Each flake draws a short trail of its motion, as a film camera does, because the calm rate looks like jumps without it.
+- `FrameRate` names two rates and holds their numbers. Everything is `smooth`, except that the overlay is `lively` while charms swing, a storm blows or a surprise plays.
+- The overlay doesn't draw fewer frames to save power. At 7.5 a second, snow, lights and charms visibly jumped, and a short trail behind each flake didn't hide it.
 - An overlay that nobody can see stops drawing.
 - Surprises stay in a SwiftUI canvas on top, at 60 frames a second, which exists only while one plays. They need free-form paths and last seconds. The northern lights are sprites.
 - macOS compiles the shader when the app starts, because Xcode's Metal toolchain is a separate download.
@@ -32,8 +32,8 @@ This replaces the canvas and the frame rates of 0003. The rest of that record st
 
 ## Consequences
 
-- Lights and snow take about 0.9% in the app and 2.5% in the window server. With both turned off, the app takes 0.1%.
-- An empty see-through layer alone takes 7.2% at 20 frames a second, 3.9% at 10 and 2.4% at 6, app and window server together. Its resolution and window level make no difference. So only fewer frames save much more, and 2% would mean about five a second.
+- Lights and snow take about 1.8% in the app and 6.7% in the window server. At 7.5 frames a second it was 0.9% and 2.8%. With both turned off, the app takes 0.1%.
+- An empty see-through layer alone takes about 7.5% at 20 frames a second and 3% at 7.5, app and window server together. So only fewer frames save much more. Letting Core Animation move a few large pictures of snow costs the window server the same. So do other color spaces, and showing frames in a Core Animation transaction.
 - `SpriteShader` takes the fields and the kinds of a sprite from Swift. A new kind also needs a case in the shader, which doesn't compile without it.
 - The build doesn't notice a shader that doesn't compile. The tests do.
 - `PerformanceTests` limits the CPU instructions of a frame and the frames per second. What the window server pays shows only in `scripts/measure-usage.py`.
