@@ -18,7 +18,7 @@ import Testing
 
     // MARK: The cost of a frame
 
-    @Test(arguments: [(nil, 7.0), (Surprise.northernLights, 9.0)])
+    @Test(arguments: [(nil, 6.1), (Surprise.northernLights, 7.8)])
     func overlayFrameIsCheap(surprise: Surprise?, limit: Double) throws {
         let scene = ScreenScene(sprites: runtime.sprites)
         let decorations = Decorations(
@@ -41,7 +41,7 @@ import Testing
             scene.advance(size: Self.size, to: time, look: Self.look)
             return scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
         }
-        #expect(cost.millionInstructions < 10)
+        #expect(cost.millionInstructions < 8)
         #expect(cost.drawCalls <= 6)
     }
 
@@ -72,12 +72,28 @@ import Testing
     // MARK: The number of frames
 
     /// Each frame also costs time in the window server, however little changes.
-    @Test func slowScenesKeepToTheCalmRate() {
-        #expect(SpriteView.calmFrameRate <= 20)
+    @Test func backgroundScenesKeepToTheCalmRate() {
+        #expect(FrameRate.calm.rawValue <= 7.5)
+        #expect(frameRate(look: Self.look) == .calm)
+        #expect(frameRate(look: Self.look, surprise: .northernLights) == .smooth)
+    }
+
+    @Test func lightsThatKeepTimeGetMoreFrames() {
+        var look = Self.look
+        look.twinkle = Twinkle(pattern: .chase, tempo: 1)
+        #expect(frameRate(look: look) == .smooth)
+        look.twinkle.pattern = .steady
+        #expect(frameRate(look: look) == .calm)
+        look.notes = []
+        #expect(frameRate(look: look) == .smooth)
+    }
+
+    private func frameRate(look: GarlandLook, surprise: Surprise? = nil) -> FrameRate {
         let scene = ScreenScene(sprites: runtime.sprites)
-        #expect(scene.frameRate(for: nil) == SpriteView.calmFrameRate)
-        #expect(scene.frameRate(for: .northernLights) == SpriteView.calmFrameRate)
-        #expect(scene.frameRate(for: .sleigh) <= 30)
+        let decorations = Decorations(
+            look: look, showsGarland: true, weather: Weather(amount: 0), squallCount: 0, performance: nil)
+        scene.advance(decorations, size: Self.size, to: Self.start)
+        return scene.frameRate(for: surprise)
     }
 
     /// Only a push may speed up the overlay. The breeze goes on all day.
@@ -92,14 +108,14 @@ import Testing
         for number in 0..<4000 {
             scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(Double(number) / 20))
             // New charms swing for a few seconds until they settle in the wind.
-            if number > 200, scene.frameRate(for: nil) != SpriteView.calmFrameRate { fastFrames += 1 }
+            if number > 200, scene.frameRate(for: nil) != FrameRate.calm { fastFrames += 1 }
         }
         #expect(fastFrames == 0)
     }
 
     /// The upper limits also hold on a Mac whose display sleeps, where a view draws nothing at all.
-    @Test(arguments: [20, nil] as [Float?])
-    func viewDrawsNoMoreThanItsRate(rate: Float?) async throws {
+    @Test(arguments: [.smooth, nil] as [FrameRate?])
+    func viewDrawsNoMoreThanItsRate(rate: FrameRate?) async throws {
         var frames = 0
         let view = SpriteView(frameRate: rate) { _, _ in
             frames += 1
@@ -116,7 +132,7 @@ import Testing
         try await Task.sleep(for: .seconds(1))
         let seconds = (ContinuousClock.now - began) / .seconds(1)
         // The screen rounds the rate to one it can show, for example 25 at 75 Hz.
-        #expect(Double(frames) <= Double(rate ?? 0) * 1.3 * seconds)
+        #expect(Double(frames) <= Double(rate?.rawValue ?? 0) * 1.3 * seconds)
     }
 
     @Test func overlayStandsStillWhenNobodySeesIt() async throws {
@@ -133,7 +149,7 @@ import Testing
         // The window server needs a moment before it reports the new window as visible.
         try await Task.sleep(for: .seconds(0.3))
         overlay.update(isHidden: false, isUserActive: false)
-        #expect(views.compactMap(\.frameRate).allSatisfy { $0 == SpriteView.calmFrameRate })
+        #expect(views.compactMap(\.frameRate).allSatisfy { $0 == FrameRate.calm })
 
         overlay.update(isHidden: true, isUserActive: false)
         #expect(panels.filter(\.isVisible).isEmpty)
