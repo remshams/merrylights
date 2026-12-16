@@ -55,7 +55,7 @@ final class ScreenScene {
     private func stageSet(_ decorations: Decorations, size: CGSize, date: Date) -> StageSet? {
         decorations.performance.map { performance in
             StageSet(
-                size: size, time: performance.elapsed(at: date), duration: performance.surprise.duration,
+                size: size, time: max(0, performance.elapsed(at: date)), duration: performance.surprise.duration,
                 seed: performance.seed, garland: decorations.showsGarland ? garland.layout : nil)
         }
     }
