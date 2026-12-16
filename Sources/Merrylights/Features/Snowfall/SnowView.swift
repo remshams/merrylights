@@ -8,7 +8,11 @@ struct SnowView: View {
         @Bindable var snow = snow
         Form {
             Section {
-                PageHeader(title: "Snow", detail: "Shake the pointer like a snow globe and a blizzard comes through.")
+                PageHeader(
+                    title: "Snow",
+                    detail: snow.isCalm
+                        ? "The snow is calm. Shaking the pointer does nothing."
+                        : "Shake the pointer like a snow globe and a blizzard comes through.")
                 Toggle("Let it snow", isOn: $snow.isOn)
                 Toggle(isOn: $snow.isCalm) {
                     Text("Calm snow")

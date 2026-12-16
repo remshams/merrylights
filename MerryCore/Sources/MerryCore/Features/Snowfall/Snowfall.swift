@@ -129,7 +129,8 @@ public struct Snowfall: Sendable {
         return Int(area * Self.density * amount)
     }
 
-    /// Ends a usual snowfall at once when the user turns on calm snow. Also removes snow that slides off a window.
+    /// Removes what is too fast or over the middle when the user turns on calm snow. The other flakes finish their
+    /// fall, even if there are more than calm snow has. Also removes snow that slides off a window.
     private mutating func keepOnlyCalmFlakes() {
         let (width, sides) = (size.width, 0...(size.width * Self.calmReach))
         flakes.removeAll { flake in
