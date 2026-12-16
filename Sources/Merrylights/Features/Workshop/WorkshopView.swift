@@ -14,7 +14,7 @@ struct WorkshopView: View {
             PageHeader(
                 title: "Workshop",
                 detail:
-                    "Drag charms into the boxes around the little screen. Each side repeats its pattern. Drag a charm back to the list to take it down."
+                    "Drag charms into the boxes around the little screen. Each side repeats its pattern. Drag one back to take it down."
             )
             PresetBar()
             factory
@@ -152,6 +152,7 @@ private struct SpotBox: View {
     let spot: Garland.Spot
     @Binding var selection: Garland.Spot
     @State private var isTargeted = false
+    @State private var size = CGSize.zero
 
     var body: some View {
         let charms = garland.garland.charms(at: spot)
@@ -175,10 +176,15 @@ private struct SpotBox: View {
         }
         .frame(width: width, height: height)
         .frame(maxWidth: width == nil ? .infinity : nil, maxHeight: height == nil ? .infinity : nil)
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: {
+            size = $0
+        }
         .contentShape(.rect)
         .onTapGesture { selection = spot }
-        .dropDestination(for: String.self) { texts, _ in
-            texts.compactMap(WorkshopDrag.init(text:)).map(drop).contains(true)
+        .dropDestination(for: String.self) { texts, location in
+            texts.compactMap(WorkshopDrag.init(text:)).map { drop($0, at: location) }.contains(true)
         } isTargeted: {
             isTargeted = $0
         }
@@ -202,24 +208,30 @@ private struct SpotBox: View {
         }
     }
 
-    private func drop(_ drag: WorkshopDrag) -> Bool {
-        withAnimation {
+    private func drop(_ drag: WorkshopDrag, at location: CGPoint) -> Bool {
+        let position = position(at: location)
+        return withAnimation {
             switch drag {
             case .charm(let charm):
-                return garland.garland.hang(charm, at: spot)
+                garland.garland.hang(charm, at: spot, position: position)
             case .hung(let charm, let origin, let index):
-                var changed = garland.garland
-                // Taken down first, so a charm can move within a full side.
-                changed.takeDown(at: origin, index: index)
-                guard changed.hang(charm, at: spot) else { return false }
-                garland.garland = changed
-                return true
+                garland.garland.move(charm, from: origin, index: index, to: spot, position: position)
             }
         }
+    }
+
+    /// The gap between two charms that is nearest to a point in the box.
+    private func position(at location: CGPoint) -> Int {
+        let count = garland.garland.charms(at: spot).count
+        let along = isHorizontal ? location.x - size.width / 2 : location.y - size.height / 2
+        let pitch = HungCharmButton.size * CharmSprite.room + Spacing.xSmall
+        return min(max(Int((along / pitch + CGFloat(count) / 2).rounded()), 0), count)
     }
 }
 
 private struct HungCharmButton: View {
+    static let size: CGFloat = 38
+
     @Environment(GarlandStore.self) private var garland
     let charm: Charm
     let spot: Garland.Spot
@@ -227,11 +239,11 @@ private struct HungCharmButton: View {
     @State private var isHovered = false
 
     var body: some View {
-        CharmView(charm: charm, variant: index, size: 38)
+        CharmView(charm: charm, variant: index, size: Self.size)
             .overlay(alignment: .topTrailing) {
                 if isHovered {
                     Button {
-                        withAnimation { garland.garland.takeDown(at: spot, index: index) }
+                        withAnimation { garland.garland.takeDown(charm, at: spot, index: index) }
                     } label: {
                         Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette)
                             .foregroundStyle(.white, Paint.cranberry)
@@ -244,7 +256,7 @@ private struct HungCharmButton: View {
             .help(garland.name(of: charm))
             .accessibilityElement()
             .accessibilityLabel(garland.name(of: charm))
-            .accessibilityAction(named: "Take down") { garland.garland.takeDown(at: spot, index: index) }
+            .accessibilityAction(named: "Take down") { garland.garland.takeDown(charm, at: spot, index: index) }
     }
 }
 
@@ -276,12 +288,10 @@ private struct CharmList: View {
         }
         .background(.black.opacity(Emphasis.border), in: .rect(cornerRadius: CornerRadius.medium))
         .dropDestination(for: String.self) { texts, _ in
-            var hasTakenDown = false
-            for case .hung(_, let spot, let index)? in texts.map(WorkshopDrag.init(text:)) {
-                withAnimation { garland.garland.takeDown(at: spot, index: index) }
-                hasTakenDown = true
+            guard case .hung(let charm, let spot, let index)? = texts.first.flatMap(WorkshopDrag.init(text:)) else {
+                return false
             }
-            return hasTakenDown
+            return withAnimation { garland.garland.takeDown(charm, at: spot, index: index) }
         }
         .dropDestination(for: URL.self) { urls, _ in
             addPictures(urls)
