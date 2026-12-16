@@ -1,0 +1,112 @@
+import CoreGraphics
+import Foundation
+import Observation
+
+/// A picture the user added as a charm of their own.
+public struct CustomCharm: Codable, Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let name: String
+
+    public init(id: UUID = UUID(), name: String) {
+        self.id = id
+        self.name = name
+    }
+
+    public var charm: Charm { .custom(id) }
+}
+
+/// Keeps the pictures behind custom charms.
+@MainActor
+public protocol CharmPictures: AnyObject {
+    /// Copies the picture into the app's own folder. Throws when the file isn't a picture.
+    func add(from source: URL, id: UUID) throws
+    func remove(_ id: UUID)
+}
+
+/// Where the lights hang in the window stack.
+public enum GarlandLevel: String, CaseIterable, Codable, Sendable {
+    case aboveWindows, onDesktop
+
+    public var name: String {
+        switch self {
+        case .aboveWindows: "In front of windows"
+        case .onDesktop: "On the desktop, behind windows"
+        }
+    }
+}
+
+/// The user's garland and how it looks on screen.
+@MainActor
+@Observable
+public final class GarlandStore {
+    struct Settings: Codable, Equatable {
+        var garland = GarlandPreset.classic.garland
+        var isOn = true
+        var size = 46.0
+        var isRetro = false
+        var level = GarlandLevel.aboveWindows
+        var stepsAside = true
+        var customCharms: [CustomCharm] = []
+    }
+
+    public static let sizes = 28.0...84.0
+    private static let key = "garland"
+
+    private var settings: Settings {
+        didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
+    }
+    private let preferences: any PreferenceStorage
+    private let pictures: any CharmPictures
+
+    public init(preferences: any PreferenceStorage, pictures: any CharmPictures) {
+        self.preferences = preferences
+        self.pictures = pictures
+        settings = preferences.load(Self.key, fallback: Settings())
+    }
+
+    public var garland: Garland {
+        get { settings.garland }
+        set { settings.garland = newValue }
+    }
+    public var isOn: Bool {
+        get { settings.isOn }
+        set { settings.isOn = newValue }
+    }
+    /// The edge length of a charm in points.
+    public var size: Double {
+        get { settings.size }
+        set { settings.size = min(max(newValue, Self.sizes.lowerBound), Self.sizes.upperBound) }
+    }
+    /// Draws every charm as a 32-pixel icon, as the 1995 app did.
+    public var isRetro: Bool {
+        get { settings.isRetro }
+        set { settings.isRetro = newValue }
+    }
+    public var level: GarlandLevel {
+        get { settings.level }
+        set { settings.level = newValue }
+    }
+    /// Charms near the pointer turn see-through, so they never hide what the user wants to click.
+    public var stepsAside: Bool {
+        get { settings.stepsAside }
+        set { settings.stepsAside = newValue }
+    }
+
+    public var customCharms: [CustomCharm] { settings.customCharms }
+
+    public var preset: GarlandPreset? { GarlandPreset.allCases.first { $0.garland == garland } }
+
+    public func apply(_ preset: GarlandPreset) { garland = preset.garland }
+
+    public func addPicture(from url: URL) throws {
+        let custom = CustomCharm(name: url.deletingPathExtension().lastPathComponent)
+        try pictures.add(from: url, id: custom.id)
+        settings.customCharms.append(custom)
+    }
+
+    public func removePicture(_ custom: CustomCharm) {
+        settings.garland.takeDownAll(custom.charm)
+        settings.customCharms.removeAll { $0.id == custom.id }
+        pictures.remove(custom.id)
+    }
+}
