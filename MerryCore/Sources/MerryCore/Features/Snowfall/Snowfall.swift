@@ -86,7 +86,6 @@ public struct Snowfall: Sendable {
     }
 
     public mutating func advance(by seconds: Double, weather: Weather) {
-        let seconds = min(seconds, 0.2)
         time += seconds
         squall = max(0, squall - seconds / 7)
         let target = targetCount(weather)
