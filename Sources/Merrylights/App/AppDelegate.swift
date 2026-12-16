@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
             if Snapshots.renderIfAsked() { return }
+            // Tests run inside the app and bring their own scenes.
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         #endif
         runtime.start()
         // The app has no Dock icon, so a new user gets the window once to see that something started.

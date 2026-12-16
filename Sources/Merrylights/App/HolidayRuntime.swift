@@ -16,7 +16,7 @@ final class HolidayRuntime {
     let nightShow: NightShowStore
     let mainWindow = MainWindowState()
     let sprites: CharmSprites
-    private let season: Season
+    let season: Season
 
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?

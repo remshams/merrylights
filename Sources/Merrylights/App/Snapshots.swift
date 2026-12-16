@@ -33,7 +33,8 @@
             return false
         }
 
-        private static func makeRuntime() -> HolidayRuntime {
+        /// The app as it ships, without the user's settings and files.
+        static func makeRuntime() -> HolidayRuntime {
             HolidayRuntime(
                 preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
                 player: SilentPlayer())

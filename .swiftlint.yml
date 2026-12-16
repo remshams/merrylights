@@ -3,6 +3,7 @@ included:
   - MerryCore/Sources
   - MerryCore/Tests
   - MerryCore/Package.swift
+  - Tests
 
 # Formatting belongs to swift-format. These rules check code patterns.
 only_rules:
