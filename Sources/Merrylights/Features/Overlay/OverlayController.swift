@@ -13,18 +13,20 @@ final class OverlayController {
     private let garland: GarlandStore
     private let snow: SnowStore
     private let surprises: SurpriseStore
+    private let season: Season
     private let sprites: CharmSprites
     private let look: () -> GarlandLook
     private var looksForWindows = false
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
 
     init(
-        garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, sprites: CharmSprites,
+        garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, season: Season, sprites: CharmSprites,
         look: @escaping () -> GarlandLook
     ) {
         self.garland = garland
         self.snow = snow
         self.surprises = surprises
+        self.season = season
         self.sprites = sprites
         self.look = look
     }
@@ -97,13 +99,14 @@ final class OverlayController {
 
     private func decorations(in area: CGRect) -> Decorations {
         let pointer = Desktop.pointer(in: area)
+        let shownGarland = season.shownGarland
         var look = look()
+        if let shownGarland { look.garland = shownGarland }
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
         let weather = snow.weather(at: Date.now.timeIntervalSinceReferenceDate, pointer: pointer)
         return Decorations(
-            look: look, showsGarland: garland.isOn || surprises.performance?.surprise.needsGarland == true,
-            weather: weather, squallCount: snow.squallCount,
+            look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance)
     }
 }
