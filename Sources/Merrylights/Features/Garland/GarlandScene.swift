@@ -23,7 +23,7 @@ struct GarlandEffects: Equatable {
         var strength: Double
     }
 
-    /// 0 is a power cut, 1 is normal.
+    /// 0 is a power cut, 1 is normal. Only fade it, because a flicker adds to the flashes of the pattern.
     var power = 1.0
     /// The charm that stays dark, counted as `HungCharm.order`.
     var brokenOrder: Int?

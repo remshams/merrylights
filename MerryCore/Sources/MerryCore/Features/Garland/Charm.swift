@@ -116,7 +116,9 @@ extension Charm: Codable {
     public init?(token: String) {
         if let kind = CharmKind(rawValue: token) {
             self = .builtIn(kind)
-        } else if token.hasPrefix(Self.customPrefix), let id = UUID(uuidString: String(token.dropFirst(7))) {
+        } else if token.hasPrefix(Self.customPrefix),
+            let id = UUID(uuidString: String(token.dropFirst(Self.customPrefix.count)))
+        {
             self = .custom(id)
         } else {
             return nil

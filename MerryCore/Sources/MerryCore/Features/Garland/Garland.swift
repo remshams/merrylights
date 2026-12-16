@@ -40,8 +40,6 @@ public struct Garland: Codable, Equatable, Sendable {
     public func pattern(on side: Side) -> [Charm] { sides[side] ?? [] }
     public func charm(in corner: Corner) -> Charm? { corners[corner] }
 
-    public var isBare: Bool { corners.isEmpty && sides.values.allSatisfy(\.isEmpty) }
-
     public func charms(at spot: Spot) -> [Charm] {
         switch spot {
         case .side(let side): pattern(on: side)
@@ -68,7 +66,7 @@ public struct Garland: Codable, Equatable, Sendable {
         return true
     }
 
-    public mutating func takeDown(at spot: Spot, index: Int = 0) {
+    public mutating func takeDown(at spot: Spot, index: Int) {
         switch spot {
         case .side(let side):
             guard pattern(on: side).indices.contains(index) else { return }

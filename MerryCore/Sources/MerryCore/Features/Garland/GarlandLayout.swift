@@ -33,14 +33,12 @@ public struct GarlandLayout: Equatable, Sendable {
     /// The gap in charm sizes between the screen edge and the wire.
     static let inset = 0.12
 
-    public let size: CGSize
     public let charmSize: CGFloat
     public let charms: [HungCharm]
     /// The wire as polylines: the top swag and one line per side that holds lights.
     public let wires: [[CGPoint]]
 
     public init(garland: Garland, size: CGSize, charmSize: CGFloat) {
-        self.size = size
         self.charmSize = charmSize
         var placed: [(charm: Charm, spot: Garland.Spot, anchor: CGPoint, angle: Double, variant: Int)] = []
         let margin = charmSize * Self.inset
@@ -58,11 +56,8 @@ public struct GarlandLayout: Equatable, Sendable {
             let pattern = garland.pattern(on: side)
             guard !pattern.isEmpty else { return }
             let length = side.isHorizontal ? size.width : size.height
+            guard let (count, step) = Self.spacing(length: length, charmSize: charmSize) else { return }
             let reserved = charmSize * (1 + Self.inset)
-            let available = length - 2 * reserved
-            let count = Int(available / (charmSize * Self.pitch))
-            guard count > 0 else { return }
-            let step = available / CGFloat(count)
             var seen: [Charm: Int] = [:]
             var row: [(Charm, Garland.Spot, CGPoint, Double, Int)] = []
             for index in 0..<count {
@@ -93,6 +88,13 @@ public struct GarlandLayout: Equatable, Sendable {
         wires = Self.wires(garland: garland, size: size, charmSize: charmSize, margin: margin)
     }
 
+    /// How many charms fit between the corners of a side, and how far apart they hang. Nil when none fits.
+    private static func spacing(length: CGFloat, charmSize: CGFloat) -> (count: Int, step: CGFloat)? {
+        let available = length - 2 * charmSize * (1 + inset)
+        let count = Int(available / (charmSize * pitch))
+        return count > 0 ? (count, available / CGFloat(count)) : nil
+    }
+
     private static func place(
         _ side: Garland.Side, along: CGFloat, size: CGSize, margin: CGFloat, charm: Charm, step: CGFloat
     ) -> (anchor: CGPoint, angle: Double) {
@@ -119,10 +121,7 @@ public struct GarlandLayout: Equatable, Sendable {
         garland: Garland, size: CGSize, charmSize: CGFloat, margin: CGFloat
     ) -> [[CGPoint]] {
         var wires: [[CGPoint]] = []
-        if !garland.pattern(on: .top).isEmpty {
-            let available = size.width - 2 * charmSize * (1 + inset)
-            let count = max(1, Int(available / (charmSize * pitch)))
-            let step = available / CGFloat(count)
+        if !garland.pattern(on: .top).isEmpty, let (_, step) = spacing(length: size.width, charmSize: charmSize) {
             let points = stride(from: 0, through: size.width, by: 6).map { x in
                 CGPoint(x: x, y: margin + sag(at: x, step: step, depth: margin * 2))
             }

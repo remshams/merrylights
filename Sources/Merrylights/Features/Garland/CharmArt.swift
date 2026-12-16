@@ -431,7 +431,7 @@ enum CharmArt {
         context.paint(
             .blob([(16, 38), (24, 37), (32, 41), (40, 37), (48, 38), (46, 50), (32, 57), (18, 50)]), Paint.snow,
             outline: 0)
-        context.eyes(32, 31, apart: 13, size: 2.1, closedLeft: false, closedRight: isLit)
+        context.eyes(32, 31, apart: 13, size: 2.1, closedRight: isLit)
         context.fill(.circle(21, 37, 3.4), with: .color(Paint.blush.opacity(0.8)))
         context.fill(.circle(43, 37, 3.4), with: .color(Paint.blush.opacity(0.8)))
         context.fill(.oval(32, 46, 8, 5), with: .color(Paint.wine))
@@ -534,7 +534,7 @@ enum CharmArt {
 
     private static func smiley(_ variant: Int, _ isLit: Bool, _ context: GraphicsContext) {
         context.ball(32, 37, 24, variant.isMultiple(of: 2) ? Color(hex: 0xFFD93B) : Color(hex: 0x8EDB4F))
-        context.eyes(32, 34, apart: 17, size: 3, closedLeft: false, closedRight: isLit)
+        context.eyes(32, 34, apart: 17, size: 3, closedRight: isLit)
         if isLit {
             context.paint(
                 .blob([(19, 42), (32, 45), (45, 42), (40, 52), (32, 55), (24, 52)]), Paint.wine, outline: 1.4)

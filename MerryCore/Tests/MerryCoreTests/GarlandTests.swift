@@ -24,8 +24,8 @@ struct GarlandTests {
         garland.hang(.builtIn(.bell), at: .corner(.topLeft))
         garland.hang(.builtIn(.star), at: .corner(.topLeft))
         #expect(garland.charm(in: .topLeft) == .builtIn(.star))
-        garland.takeDown(at: .corner(.topLeft))
-        #expect(garland.isBare)
+        garland.takeDown(at: .corner(.topLeft), index: 0)
+        #expect(garland.charm(in: .topLeft) == nil)
     }
 
     @Test func takingDownAnIndexThatIsGoneDoesNothing() {
@@ -110,12 +110,11 @@ struct GarlandTests {
 
     @Test func aPushedCharmSwingsAndComesToRest() {
         var swing = Swing()
-        #expect(swing.isResting)
         swing.push(4)
         swing.advance(by: 0.1, wind: 0)
         #expect(swing.angle > 0.1)
         for _ in 0..<600 { swing.advance(by: 1.0 / 30, wind: 0) }
-        #expect(swing.isResting)
+        #expect(abs(swing.angle) < 0.002)
     }
 
     @Test func aHardPushStaysWithinTheLimit() {

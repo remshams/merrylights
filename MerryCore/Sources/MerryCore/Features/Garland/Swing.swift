@@ -11,8 +11,6 @@ public struct Swing: Equatable, Sendable {
 
     public init() {}
 
-    public var isResting: Bool { abs(angle) < 0.002 && abs(velocity) < 0.002 }
-
     /// Pushes the charm, for example when the pointer brushes past it. Positive goes left, as the angle does.
     public mutating func push(_ impulse: Double) {
         velocity = min(max(velocity + impulse, -9), 9)
