@@ -18,7 +18,7 @@ public final class NightShowStore {
 
     private let preferences: any PreferenceStorage
     /// Nobody has seen the app yet when it starts on an idle Mac, so the wait begins here.
-    private let launch: Date
+    private var launch: Date
     private var settings: Settings {
         didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
     }
@@ -52,6 +52,8 @@ public final class NightShowStore {
     /// Starts the show when nobody touched the Mac for long enough. `isDisplayInUse` is true while an app, such as a
     /// video player, keeps the display awake. It is asked only when the show is due.
     public func tick(now: Date, idleSeconds: Double, isDisplayInUse: @autoclosure () -> Bool) {
+        // The clock can step back, for example when the Mac sets its time from the network.
+        launch = min(launch, now)
         let idle = min(idleSeconds, now.timeIntervalSince(launch))
         guard !isRunning, let idleMinutes, idle >= Double(idleMinutes) * 60, !isDisplayInUse() else { return }
         start(now: now)
@@ -59,7 +61,7 @@ public final class NightShowStore {
 
     /// Ends the show when the user comes back.
     public func noticeInput(now: Date) {
-        guard let startedAt, now.timeIntervalSince(startedAt) > Self.grace else { return }
+        guard let startedAt, abs(now.timeIntervalSince(startedAt)) > Self.grace else { return }
         stop()
     }
 }

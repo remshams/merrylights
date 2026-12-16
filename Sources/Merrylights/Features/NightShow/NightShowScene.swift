@@ -76,14 +76,11 @@ final class NightShowScene {
         var halo = ink
         halo.addFilter(.blur(radius: fontSize * 0.16))
         halo.opacity = 0.75 + 0.15 * sin(time * 1.6)
-        halo.draw(context.resolve(text.foregroundStyle(Paint.gold)), at: center)
+        halo.draw(text.foregroundStyle(Paint.gold), at: center)
+        ink.draw(text.foregroundStyle(Paint.wine), at: CGPoint(x: center.x + 2, y: center.y + 4))
         ink.draw(
-            context.resolve(text.foregroundStyle(Paint.wine)),
-            at: CGPoint(x: center.x + 2, y: center.y + 4))
-        ink.draw(
-            context.resolve(
-                text.foregroundStyle(
-                    LinearGradient(colors: [.white, Paint.warm, Paint.gold], startPoint: .top, endPoint: .bottom))),
+            text.foregroundStyle(
+                LinearGradient(colors: [.white, Paint.warm, Paint.gold], startPoint: .top, endPoint: .bottom)),
             at: center)
         if written < 1, written > 0 {
             let pen = CGPoint(x: center.x - box.width / 2 - 40 + (box.width + 80) * written, y: center.y)
