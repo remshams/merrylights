@@ -1,7 +1,6 @@
 import AppKit
 import IOKit.pwr_mgt
 import MerryCore
-import ServiceManagement
 
 /// Reads the state of the desktop. None of it needs a privacy permission.
 enum Desktop {
@@ -46,14 +45,5 @@ enum Desktop {
             let levels = status?.takeRetainedValue() as? [String: Int]
         else { return false }
         return (levels[kIOPMAssertionTypePreventUserIdleDisplaySleep] ?? 0) > 0
-    }
-}
-
-/// The "open at login" entry in System Settings.
-enum LoginItem {
-    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
-
-    static func setEnabled(_ isEnabled: Bool) throws {
-        if isEnabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
     }
 }
