@@ -18,7 +18,7 @@ public struct Swing: Equatable, Sendable {
 
     public mutating func advance(by seconds: Double, wind: Double) {
         // Small fixed steps keep the spring stable when a frame arrives late.
-        var remaining = min(seconds, 0.25)
+        var remaining = seconds
         while remaining > 0 {
             let step = min(remaining, 1.0 / 120)
             velocity += (wind - Self.stiffness * sin(angle) - Self.damping * velocity) * step
