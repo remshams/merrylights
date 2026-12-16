@@ -15,7 +15,7 @@ struct CharmView: View {
             guard let image else { return }
             let side = size * CharmSprite.room
             context.draw(
-                image,
+                Image(decorative: image, scale: 2),
                 in: CGRect(x: canvas.width / 2 - side / 2, y: canvas.height / 2 - side / 2, width: side, height: side))
         }
         .frame(width: size * CharmSprite.room, height: size * CharmSprite.room)
@@ -34,24 +34,49 @@ struct LightStrip: View {
     @Environment(\.charmSprites) private var sprites
     var twinkle = Twinkle(pattern: .twinkle, tempo: 0.5)
     var size = 26.0
-    @State private var scene: GarlandScene?
 
     var body: some View {
-        // Read here, so the strip draws again once the scene exists.
-        let scene = scene
-        TimelineView(.animation(minimumInterval: 1.0 / 20)) { timeline in
-            Canvas { context, canvas in
-                guard let scene else { return }
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                let look = GarlandLook(garland: Self.garland, size: size, twinkle: twinkle)
-                // The layout wants a whole screen, so the strip shows only its top.
-                let screen = CGSize(width: canvas.width, height: 600)
-                scene.advance(by: 1.0 / 20, time: time, look: look, size: screen)
-                scene.draw(in: context, time: time, look: look)
-            }
+        if let sprites {
+            GarlandStrip(
+                sprites: sprites, look: GarlandLook(garland: Self.garland, size: size, twinkle: twinkle)
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
-        .onAppear { if self.scene == nil, let sprites { self.scene = GarlandScene(sprites: sprites) } }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
+}
+
+private struct GarlandStrip: NSViewRepresentable {
+    final class Player {
+        let scene: GarlandScene
+        var look: GarlandLook
+        private var lastFrame: Date?
+
+        init(scene: GarlandScene, look: GarlandLook) {
+            self.scene = scene
+            self.look = look
+        }
+
+        func frame(size: CGSize, at date: Date) -> [SpriteBatch] {
+            // The layout wants a whole screen, so the strip shows only its top.
+            let screen = CGSize(width: size.width, height: 600)
+            let time = date.timeIntervalSinceReferenceDate
+            scene.advance(by: date.timeIntervalSince(lastFrame ?? date), time: time, look: look, size: screen)
+            lastFrame = date
+            var batch = SpriteBatch()
+            scene.add(to: &batch, time: time, look: look)
+            return [batch]
+        }
+    }
+
+    let sprites: CharmSprites
+    let look: GarlandLook
+
+    func makeCoordinator() -> Player { Player(scene: GarlandScene(sprites: sprites), look: look) }
+
+    func makeNSView(context: Context) -> SpriteView {
+        SpriteView(makeFrame: context.coordinator.frame)
+    }
+
+    func updateNSView(_ view: SpriteView, context: Context) { context.coordinator.look = look }
 }

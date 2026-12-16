@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// Renders charms to images once and keeps them, so a frame only copies pixels.
+/// Renders charms to images once and keeps them, so a frame only places them.
 final class CharmSprites {
     struct Key: Hashable {
         let charm: Charm
@@ -16,12 +16,17 @@ final class CharmSprites {
     private static let mostImages = 400
 
     private let picture: (UUID) -> CGImage?
-    private var images: [Key: Image] = [:]
+    private var images: [Key: CGImage] = [:]
 
     /// `picture` loads a charm the user added.
     init(picture: @escaping @MainActor (UUID) -> CGImage?) { self.picture = picture }
 
-    func image(for charm: Charm, variant: Int, isLit: Bool, size: CGFloat, isRetro: Bool) -> Image? {
+    /// The width in pixels of the images for charms of a size.
+    static func pixels(size: CGFloat, isRetro: Bool) -> Int {
+        Int((isRetro ? CGFloat(retroPixels) : size.rounded() * 2) * CharmSprite.room)
+    }
+
+    func image(for charm: Charm, variant: Int, isLit: Bool, size: CGFloat, isRetro: Bool) -> CGImage? {
         var variant = variant
         if case .builtIn(let kind) = charm { variant %= kind.variantCount } else { variant = 0 }
         let key = Key(charm: charm, variant: variant, isLit: isLit, size: Int(size.rounded()), isRetro: isRetro)
@@ -32,7 +37,7 @@ final class CharmSprites {
         return image
     }
 
-    private func render(_ key: Key) -> Image? {
+    private func render(_ key: Key) -> CGImage? {
         // A quarter of extra room keeps outlines that reach past the 64 by 64 box.
         let side = CGFloat(key.isRetro ? Self.retroPixels : key.size)
         let full = side * CharmSprite.room
@@ -54,7 +59,7 @@ final class CharmSprites {
         let renderer = ImageRenderer(content: canvas.frame(width: full, height: full))
         renderer.scale = key.isRetro ? 1 : 2
         guard let image = renderer.cgImage else { return nil }
-        return Image(decorative: key.isRetro ? RetroPalette.reduce(image) ?? image : image, scale: renderer.scale)
+        return key.isRetro ? RetroPalette.reduce(image) ?? image : image
     }
 }
 
