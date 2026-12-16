@@ -7,7 +7,7 @@ public enum ChristmasCountdown: Equatable, Sendable {
     case christmasDay
     case boxingDay
 
-    public init(on date: Date, calendar: Calendar) {
+    init(on date: Date, calendar: Calendar) {
         let day = calendar.dateComponents([.year, .month, .day], from: date)
         switch (day.month, day.day) {
         case (12, 24): self = .christmasEve
