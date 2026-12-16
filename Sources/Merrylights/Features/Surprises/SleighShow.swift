@@ -34,7 +34,7 @@ enum SleighShow {
         drawTeam(time: set.time, in: team)
     }
 
-    /// Every motion of the team starts over after this many seconds, so a short loop of images can show it.
+    /// The running and waving start over after this many seconds, so a short loop of images can show the team.
     static let loop = Double.pi / 2
 
     /// Draws sleigh and reindeer flying to the right. The origin is the sleigh's seat.

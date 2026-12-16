@@ -6,13 +6,14 @@ struct StageSet {
     let size: CGSize
     /// Seconds since the show started.
     let time: Double
-    let duration: Double
+    let surprise: Surprise
     let seed: Int
     let garland: GarlandLayout?
 
     /// Every second show runs the other way.
     var isMirrored: Bool { !seed.isMultiple(of: 2) }
     var ground: CGFloat { size.height }
+    var duration: Double { surprise.duration }
 
     /// 0 to 1 while `time` goes from `start` to `end`.
     func progress(_ start: Double, _ end: Double) -> Double { min(1, max(0, (time - start) / (end - start))) }
@@ -33,14 +34,14 @@ struct StageSet {
 /// Draws the running surprise and tells the garland what happens to it.
 enum SurpriseStage {
     /// What a surprise shows behind the snow and the garland.
-    static func addSky(of surprise: Surprise, set: StageSet, to batch: inout SpriteBatch) {
-        guard surprise.isSky else { return }
+    static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {
+        guard set.surprise.isSky else { return }
         NorthernLights.add(to: &batch, size: set.size, time: set.time, strength: set.fade(4))
     }
 
     /// What a surprise shows in front of them.
-    static func draw(_ surprise: Surprise, set: StageSet, in context: GraphicsContext) {
-        switch surprise {
+    static func draw(_ set: StageSet, in context: GraphicsContext) {
+        switch set.surprise {
         case .sleigh: SleighShow.draw(set, context)
         case .burnedOutBulb: BurnedOutBulbShow.draw(set, context)
         case .cat: CatShow.draw(set, context)
@@ -53,8 +54,8 @@ enum SurpriseStage {
         }
     }
 
-    static func effects(of surprise: Surprise, set: StageSet) -> GarlandEffects {
-        switch surprise {
+    static func effects(_ set: StageSet) -> GarlandEffects {
+        switch set.surprise {
         case .burnedOutBulb: BurnedOutBulbShow.effects(set)
         case .cat: CatShow.effects(set)
         case .reindeer: ReindeerShow.effects(set)
