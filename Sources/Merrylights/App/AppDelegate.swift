@@ -1,0 +1,30 @@
+import AppKit
+import MerryCore
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let hasLaunchedKey = "hasLaunched"
+
+    let runtime = HolidayRuntime(
+        preferences: UserDefaultsPreferences(), pictures: CharmPictureFiles(), songs: SongFolder(),
+        player: SpeakerPlayer())
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+            if Snapshots.renderIfAsked() { return }
+        #endif
+        runtime.start()
+        // The app has no Dock icon, so a new user gets the window once to see that something started.
+        if !UserDefaults.standard.bool(forKey: Self.hasLaunchedKey) {
+            UserDefaults.standard.set(true, forKey: Self.hasLaunchedKey)
+            runtime.showWindow()
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Opening the app again, for example from Spotlight, brings up the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        runtime.showWindow()
+        return false
+    }
+}
