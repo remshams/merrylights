@@ -102,7 +102,8 @@ final class OverlayController {
         look.wind = snow.breeze
         let weather = snow.weather(at: Date.now.timeIntervalSinceReferenceDate, pointer: pointer)
         return Decorations(
-            look: look, showsGarland: garland.isOn, weather: weather, squallCount: snow.squallCount,
+            look: look, showsGarland: garland.isOn || surprises.performance?.surprise.needsGarland == true,
+            weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance)
     }
 }
