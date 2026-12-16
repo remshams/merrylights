@@ -61,9 +61,6 @@ final class GarlandScene {
     /// True while the pointer or a surprise has set a charm swinging.
     var isSwinging: Bool { swings.contains { abs($0.angle) > Self.calmAngle } }
 
-    /// Stops every charm, for a garland that is taken down.
-    func rest() { for index in swings.indices { swings[index] = Swing() } }
-
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         let layout = updatedLayout(look, size: size)
