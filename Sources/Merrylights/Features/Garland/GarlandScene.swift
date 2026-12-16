@@ -30,6 +30,22 @@ struct GarlandEffects: Equatable {
     var pushes: [Push] = []
 }
 
+/// The outlines of one cable. Finding them is slow and the cable doesn't move, so it happens once per layout.
+private struct GarlandWire {
+    let shadow: Path
+    let cable: Path
+    let twist: Path
+    let retro: Path
+
+    init(points: [CGPoint]) {
+        let line = Path { $0.addLines(points) }
+        shadow = line.strokedPath(StrokeStyle(lineWidth: 4.2))
+        cable = line.strokedPath(StrokeStyle(lineWidth: 3))
+        twist = line.strokedPath(StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
+        retro = line.strokedPath(StrokeStyle(lineWidth: 2))
+    }
+}
+
 /// The garland of one screen with the motion of every charm on it.
 final class GarlandScene {
     private static let pointerReach = 2.2
@@ -37,6 +53,7 @@ final class GarlandScene {
     private let sprites: CharmSprites
     private(set) var layout: GarlandLayout?
     private var laidOut: (garland: Garland, size: CGSize, charmSize: Double)?
+    private var wires: [GarlandWire] = []
     private var swings: [Swing] = []
     private var lastPointer: CGPoint?
 
@@ -73,6 +90,7 @@ final class GarlandScene {
         if let layout, let laidOut, laidOut == (look.garland, size, look.size) { return layout }
         let layout = GarlandLayout(garland: look.garland, size: size, charmSize: look.size)
         self.layout = layout
+        wires = layout.wires.map(GarlandWire.init)
         laidOut = (look.garland, size, look.size)
         if swings.count != layout.charms.count { swings = Array(repeating: Swing(), count: layout.charms.count) }
         return layout
@@ -80,7 +98,7 @@ final class GarlandScene {
 
     func draw(in context: GraphicsContext, time: Double, look: GarlandLook) {
         guard let layout else { return }
-        drawWires(layout, look: look, in: context)
+        drawWires(wires, look: look, in: context)
         for (index, charm) in layout.charms.enumerated() {
             let power = charm.order == look.effects.brokenOrder ? 0 : look.effects.power
             let level = look.twinkle.brightness(
@@ -89,16 +107,14 @@ final class GarlandScene {
         }
     }
 
-    private func drawWires(_ layout: GarlandLayout, look: GarlandLook, in context: GraphicsContext) {
-        for wire in layout.wires {
-            let path = Path { $0.addLines(wire) }
+    private func drawWires(_ wires: [GarlandWire], look: GarlandLook, in context: GraphicsContext) {
+        for wire in wires {
             if look.isRetro {
-                context.stroke(path, with: .color(Color(hex: 0x006633)), lineWidth: 2)
+                context.fill(wire.retro, with: .color(Color(hex: 0x006633)))
             } else {
-                context.stroke(path, with: .color(.black.opacity(0.35)), lineWidth: 4.2)
-                context.stroke(path, with: .color(Paint.forest), lineWidth: 3)
-                context.stroke(
-                    path, with: .color(Color(hex: 0x3FAE6A)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
+                context.fill(wire.shadow, with: .color(.black.opacity(0.35)))
+                context.fill(wire.cable, with: .color(Paint.forest))
+                context.fill(wire.twist, with: .color(Color(hex: 0x3FAE6A)))
             }
         }
     }
