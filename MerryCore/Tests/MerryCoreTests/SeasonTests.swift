@@ -84,4 +84,29 @@ struct SeasonTests {
         shake(from: 10)
         #expect(snow.squallCount >= 1)
     }
+
+    // The Mac corrects its clock now and then, also backward.
+
+    @Test func inputEndsTheShowAfterTheClockSteppedBack() {
+        nightShow.start(now: start)
+        tick(after: -3600, idle: 0)
+        #expect(!nightShow.isRunning)
+    }
+
+    @Test func surprisesGoOnAfterTheClockSteppedBack() {
+        surprises.play(.cat, now: start)
+        tick(after: -3600)
+        #expect(surprises.performance == nil)
+        // The next one is due within the longest wait of the new time.
+        tick(after: -3600)
+        tick(after: -90_000)
+        tick(after: -90_000 + 1201)
+        #expect(surprises.performance != nil)
+    }
+
+    @Test func theIdleShowStartsAfterTheClockSteppedBack() {
+        tick(after: -90_000)
+        tick(after: -90_000 + 600, idle: 600)
+        #expect(nightShow.isRunning)
+    }
 }
