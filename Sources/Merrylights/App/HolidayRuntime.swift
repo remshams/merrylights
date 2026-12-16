@@ -6,6 +6,8 @@ import SwiftUI
 final class HolidayRuntime {
     /// Often enough to follow a dragged window and to recognize a shaken pointer.
     private static let beat = 1.0 / 15
+    /// Often enough to notice that the user is back.
+    private static let restingBeat = 1.0 / 4
 
     let garland: GarlandStore
     let twinkle: TwinkleStore
@@ -20,6 +22,7 @@ final class HolidayRuntime {
 
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
+    private var timer: Timer?
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
 
@@ -49,6 +52,7 @@ final class HolidayRuntime {
             MainActor.assumeIsolated { self?.tick() }
         }
         timer.tolerance = Self.beat / 4
+        self.timer = timer
         // Common modes keep the decorations alive while a menu is open.
         RunLoop.main.add(timer, forMode: .common)
     }
@@ -65,7 +69,10 @@ final class HolidayRuntime {
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         season.tick(now: .now, surroundings, isDisplayInUse: Desktop.isDisplayInUse)
         nightShowWindows?.update()
-        overlay?.update(isHidden: nightShow.isRunning, isUserActive: surroundings.idleSeconds < 1)
+        let isUserActive = surroundings.idleSeconds < 1
+        overlay?.update(isHidden: nightShow.isRunning, isUserActive: isUserActive)
+        let isBusy = isUserActive || surprises.performance != nil
+        timer?.fireDate = .now.addingTimeInterval(isBusy ? Self.beat : Self.restingBeat)
     }
 
     // MARK: Main window
