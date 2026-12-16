@@ -153,6 +153,8 @@ private struct AdventDoor: View {
         }
         .brightness(isReady ? 0 : -0.16)
         .saturation(isReady ? 1 : 0.6)
+        // One flat image. Otherwise macOS applies the filters and shadows again whenever a star behind them twinkles.
+        .drawingGroup()
     }
 }
 
