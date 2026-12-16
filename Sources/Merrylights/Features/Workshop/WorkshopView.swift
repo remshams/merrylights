@@ -220,12 +220,12 @@ private struct SpotBox: View {
         }
     }
 
-    /// The gap between two charms that is nearest to a point in the box.
+    /// The gap between two charms that is nearest to a point in the box. It can lie past either end.
     private func position(at location: CGPoint) -> Int {
         let count = garland.garland.charms(at: spot).count
         let along = isHorizontal ? location.x - size.width / 2 : location.y - size.height / 2
         let pitch = HungCharmButton.size * CharmSprite.room + Spacing.xSmall
-        return min(max(Int((along / pitch + CGFloat(count) / 2).rounded()), 0), count)
+        return Int((along / pitch + CGFloat(count) / 2).rounded())
     }
 }
 
