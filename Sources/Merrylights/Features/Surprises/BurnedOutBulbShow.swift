@@ -10,13 +10,11 @@ enum BurnedOutBulbShow {
     private static let lightsOn = 11.2
     private static let departure = 13.6
 
-    /// The charm that breaks: a light on the top side about a third along the way, or the best there is. The elf has
-    /// no room next to the right side.
+    /// The charm on the top side that breaks, about a third along the way.
     private static func broken(_ set: StageSet) -> HungCharm? {
-        let reachable = set.garland?.charms.filter { $0.spot != .side(.right) } ?? []
-        let top = reachable.filter(\.dangles)
-        let choices = [top.filter(\.charm.isLight), top, reachable]
-        let candidates = choices.first { !$0.isEmpty } ?? []
+        let top = set.garland?.charms.filter(\.dangles) ?? []
+        let lights = top.filter(\.charm.isLight)
+        let candidates = lights.isEmpty ? top : lights
         guard !candidates.isEmpty else { return nil }
         return candidates[(candidates.count / 3 + set.seed % 5) % candidates.count]
     }
