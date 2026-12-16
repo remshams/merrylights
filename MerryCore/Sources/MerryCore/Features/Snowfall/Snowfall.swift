@@ -23,12 +23,18 @@ public struct Weather: Equatable, Sendable {
     /// Flakes drift out of the pointer's way.
     public var pointer: CGPoint?
     public var settles: Bool
+    /// For people who get motion sick: a few small flakes fall straight down at the sides of the screen. Nothing blows
+    /// or pushes them, whatever the other values say.
+    public var isCalm: Bool
 
-    public init(amount: Double, wind: Double = 0, pointer: CGPoint? = nil, settles: Bool = true) {
+    public init(
+        amount: Double, wind: Double = 0, pointer: CGPoint? = nil, settles: Bool = true, isCalm: Bool = false
+    ) {
         self.amount = amount
         self.wind = wind
         self.pointer = pointer
         self.settles = settles
+        self.isCalm = isCalm
     }
 }
 
@@ -38,6 +44,12 @@ public struct Snowfall: Sendable {
     private static let density = 2.6
     private static let pointerReach: CGFloat = 70
     private static let mostClumps = 70
+    /// Calm snow is this part of the usual number of flakes.
+    private static let calmShare = 0.12
+    /// Calm flakes are all far away, which makes them small, faint and slow, and nearly equally fast.
+    private static let calmDepth = 0.15
+    /// How far calm snow reaches in from each side, as a part of the screen's width.
+    private static let calmReach = 0.12
     /// The ground is always the first drift.
     private static let ground = 0
 
@@ -87,20 +99,21 @@ public struct Snowfall: Sendable {
 
     public mutating func advance(by seconds: Double, weather: Weather) {
         time += seconds
-        squall = max(0, squall - seconds / 7)
+        squall = weather.isCalm ? 0 : max(0, squall - seconds / 7)
+        if weather.isCalm { keepOnlyCalmFlakes() }
         let target = targetCount(weather)
-        spawn(toward: target, seconds: seconds)
+        spawn(toward: target, seconds: seconds, weather: weather)
 
         var index = 0
         while index < flakes.count {
             flakes[index] = moved(flakes[index], by: seconds, weather: weather)
-            if hasLanded(flakes[index], settles: weather.settles) {
+            if hasLanded(flakes[index], weather: weather) {
                 if flakes[index].isClump || flakes.count > target {
                     flakes.swapAt(index, flakes.count - 1)
                     flakes.removeLast()
                     continue
                 }
-                flakes[index] = newFlake(y: -6)
+                flakes[index] = newFlake(y: -6, weather: weather)
             }
             index += 1
         }
@@ -112,29 +125,55 @@ public struct Snowfall: Sendable {
 
     private func targetCount(_ weather: Weather) -> Int {
         let area = Double(size.width * size.height) / 10_000
-        return Int(area * Self.density * min(1.6, weather.amount + squall * 1.2))
+        let amount = weather.isCalm ? weather.amount * Self.calmShare : min(1.6, weather.amount + squall * 1.2)
+        return Int(area * Self.density * amount)
     }
 
-    private mutating func spawn(toward target: Int, seconds: Double) {
+    /// Ends a usual snowfall at once when the user turns on calm snow. Also removes snow that slides off a window.
+    private mutating func keepOnlyCalmFlakes() {
+        let reach = size.width * Self.calmReach
+        let middle = reach...(size.width - reach)
+        flakes.removeAll { $0.isClump || $0.depth > Self.calmDepth || middle.contains($0.position.x) }
+    }
+
+    private mutating func spawn(toward target: Int, seconds: Double, weather: Weather) {
         guard flakes.count < target else { return }
         // A new snowfall starts at the top and fills the screen over a few seconds.
-        let perSecond = Double(target) / 6
+        // Calm flakes are about equally fast and would stay together in a band, so they take as long as one flake falls.
+        let fillTime = weather.isCalm ? size.height / Self.fallSpeed(depth: Self.calmDepth) : 6
+        let perSecond = Double(target) / fillTime
         let wanted = perSecond * seconds
         let count = Int(wanted) + (random.unit < wanted - wanted.rounded(.down) ? 1 : 0)
-        for _ in 0..<min(count, target - flakes.count) { flakes.append(newFlake(y: -6 - random.unit * 30)) }
+        for _ in 0..<min(count, target - flakes.count) {
+            flakes.append(newFlake(y: -6 - random.unit * 30, weather: weather))
+        }
     }
 
-    private mutating func newFlake(y: Double) -> Snowflake {
+    private mutating func newFlake(y: Double, weather: Weather) -> Snowflake {
+        if weather.isCalm {
+            let inset = random.unit * size.width * Self.calmReach
+            return Snowflake(
+                position: CGPoint(x: random.unit < 0.5 ? inset : size.width - inset, y: y),
+                depth: random.unit * Self.calmDepth, sway: random.unit * 2 * .pi)
+        }
         let depth = random.unit
         return Snowflake(
             position: CGPoint(x: random.unit * (size.width + 120) - 60, y: y), depth: depth * depth,
             sway: random.unit * 2 * .pi)
     }
 
+    /// In points per second.
+    private static func fallSpeed(depth: Double) -> Double { 26 + 62 * depth }
+
     private func moved(_ flake: Snowflake, by seconds: Double, weather: Weather) -> Snowflake {
         var flake = flake
+        if weather.isCalm {
+            flake.descent = Self.fallSpeed(depth: flake.depth) * seconds
+            flake.position.y += flake.descent
+            return flake
+        }
         let closeness = 0.4 + 0.6 * flake.depth
-        let fall = flake.isClump ? 320 : (26 + 62 * flake.depth) * (1 + squall * 1.4)
+        let fall = flake.isClump ? 320 : Self.fallSpeed(depth: flake.depth) * (1 + squall * 1.4)
         let wind = (weather.wind + squall * 260) * closeness
         let flutter = flake.isClump ? 0 : sin(time * 1.3 + flake.sway) * 14
         let start = flake.position.y
@@ -158,15 +197,15 @@ public struct Snowfall: Sendable {
     }
 
     /// Far flakes pass behind the windows. So does every third close one, or the ground below a window and the windows
-    /// below other windows would stay bare.
-    private func settlesOnWindow(_ flake: Snowflake, _ drift: Int) -> Bool {
-        flake.depth > 0.22 && !(Int(flake.sway * 1000) + drift).isMultiple(of: 3)
+    /// below other windows would stay bare. Calm snow has only far flakes, so there they settle too.
+    private func settlesOnWindow(_ flake: Snowflake, _ drift: Int, weather: Weather) -> Bool {
+        (weather.isCalm || flake.depth > 0.22) && !(Int(flake.sway * 1000) + drift).isMultiple(of: 3)
     }
 
-    private mutating func hasLanded(_ flake: Snowflake, settles: Bool) -> Bool {
+    private mutating func hasLanded(_ flake: Snowflake, weather: Weather) -> Bool {
         if flake.position.y > size.height + 4 { return true }
-        guard settles, !flake.isClump else { return false }
-        for index in drifts.indices where index == Self.ground || settlesOnWindow(flake, index) {
+        guard weather.settles, !flake.isClump else { return false }
+        for index in drifts.indices where index == Self.ground || settlesOnWindow(flake, index, weather: weather) {
             guard let height = drifts[index].height(at: flake.position.x) else { continue }
             let ledge = drifts[index].ledge.y
             // Only a flake that has just come down to the snow lands. One that is further below passes behind.

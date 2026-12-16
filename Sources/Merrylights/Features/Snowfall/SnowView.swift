@@ -10,6 +10,13 @@ struct SnowView: View {
             Section {
                 PageHeader(title: "Snow", detail: "Shake the pointer like a snow globe and a blizzard comes through.")
                 Toggle("Let it snow", isOn: $snow.isOn)
+                Toggle(isOn: $snow.isCalm) {
+                    Text("Calm snow")
+                    Text(
+                        "For anyone who gets seasick in a snow globe. A few small flakes fall straight down at the sides of the screen. No wind, no blizzards, and snow on a window you move just disappears."
+                    )
+                }
+                .disabled(!snow.isOn)
                 Slider(value: $snow.amount, in: 0.1...1) {
                     Text("Amount")
                 } minimumValueLabel: {
@@ -25,7 +32,7 @@ struct SnowView: View {
                 } maximumValueLabel: {
                     Image(systemName: "wind")
                 }
-                .disabled(!snow.isOn)
+                .disabled(!snow.isOn || snow.isCalm)
                 Toggle(isOn: $snow.settles) {
                     Text("Snow settles")
                     Text("It piles up on windows and at the bottom of the screen, and slides off a window you move.")
@@ -33,7 +40,8 @@ struct SnowView: View {
                 .disabled(!snow.isOn)
             }
             Section {
-                Button("Blizzard now", systemImage: "wind.snow") { snow.startSquall() }.disabled(!snow.isOn)
+                Button("Blizzard now", systemImage: "wind.snow") { snow.startSquall() }
+                    .disabled(!snow.isOn || snow.isCalm)
             }
         }
         .formStyle(.grouped)

@@ -224,6 +224,68 @@ struct SnowfallTests {
     }
 }
 
+struct CalmSnowTests {
+    private let screen = CGSize(width: 800, height: 600)
+    private let calm = Weather(amount: 1, wind: 50, pointer: CGPoint(x: 40, y: 300), isCalm: true)
+
+    private func run(_ snow: inout Snowfall, seconds: Double, _ weather: Weather) {
+        for _ in 0..<Int(seconds * 30) { snow.advance(by: 1.0 / 30, weather: weather) }
+    }
+
+    private func isInTheMiddle(_ flake: Snowflake) -> Bool { (200...600).contains(flake.position.x) }
+
+    @Test func fewFlakesFallStraightDownAtTheSides() {
+        var snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 60, calm)
+        var usual = Snowfall(size: screen, seed: 1)
+        run(&usual, seconds: 60, Weather(amount: 1))
+        #expect(!snow.flakes.isEmpty)
+        #expect(snow.flakes.count < usual.flakes.count / 4)
+        #expect(usual.flakes.contains(where: isInTheMiddle))
+        #expect(!snow.flakes.contains(where: isInTheMiddle))
+
+        let before = snow.flakes
+        snow.advance(by: 0.01, weather: calm)
+        // A flake that landed starts again at the top.
+        let falls = zip(before, snow.flakes).filter { $1.position.y > $0.position.y }
+        #expect(!falls.isEmpty)
+        #expect(falls.allSatisfy { $0.position.x == $1.position.x })
+        let speeds = falls.map { ($1.position.y - $0.position.y) / 0.01 }
+        #expect(speeds.max()! < speeds.min()! * 1.5)
+    }
+
+    /// Flakes that start together and fall equally fast would come down as one band again and again.
+    @Test func flakesSpreadOverTheWholeHeight() {
+        var snow = Snowfall(size: CGSize(width: 1920, height: 1080), seed: 1)
+        // Just after the first flakes landed. Later on, even a band has spread out.
+        run(&snow, seconds: 45, Weather(amount: 1, isCalm: true))
+        let quarters = Set(snow.flakes.map { Int(max(0, $0.position.y) / 270) })
+        #expect(quarters.isSuperset(of: 0...3))
+    }
+
+    @Test func aStormEndsAtOnce() {
+        var snow = Snowfall(size: screen, seed: 5)
+        let window = DesktopWindow(id: 9, frame: CGRect(x: 200, y: 300, width: 300, height: 200))
+        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
+        run(&snow, seconds: 200, Weather(amount: 1))
+        snow.setLedges([])
+        snow.startSquall()
+        #expect(snow.flakes.contains { $0.isClump })
+        snow.advance(by: 1.0 / 30, weather: calm)
+        #expect(!snow.isStormy)
+        #expect(!snow.flakes.contains(where: isInTheMiddle))
+    }
+
+    @Test func calmSnowSettlesOnWindowsToo() {
+        var snow = Snowfall(size: screen, seed: 5)
+        let window = DesktopWindow(id: 9, frame: CGRect(x: 0, y: 300, width: 300, height: 200))
+        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
+        run(&snow, seconds: 300, calm)
+        #expect(snow.drifts.count == 2)
+        #expect(snow.drifts.allSatisfy { !$0.isEmpty })
+    }
+}
+
 struct PointerShakeTests {
     private func shake(stroke: Double, every interval: Double, turns: Int) -> Int {
         var shake = PointerShake()
@@ -254,14 +316,26 @@ struct SnowStoreTests {
         #expect(store.squallCount == 1)
     }
 
+    @Test func calmSnowHasNoSquallAndNoBreeze() {
+        let store = SnowStore(preferences: InMemoryPreferences())
+        #expect(!store.weather(at: 10, pointer: nil).isCalm)
+        store.isCalm = true
+        store.startSquall()
+        #expect(store.squallCount == 0)
+        #expect(store.breeze == 0)
+        #expect(store.weather(at: 10, pointer: nil).isCalm)
+    }
+
     @Test func theWeatherIsRemembered() {
         let preferences = InMemoryPreferences()
         let store = SnowStore(preferences: preferences)
         store.amount = 0.9
         store.settles = false
+        store.isCalm = true
         let next = SnowStore(preferences: preferences)
         #expect(next.amount == 0.9)
         #expect(!next.settles)
+        #expect(next.isCalm)
     }
 }
 

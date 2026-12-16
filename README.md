@@ -11,7 +11,7 @@ Christmas lights for the edge of your Mac's screen. It is a new take on Holiday 
 - **Lights.** 24 kinds of charms hang on a cable around every screen, inside the menu bar and the Dock. Eight flashing patterns, none faster than two flashes a second.
 - **Workshop.** Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Six garlands come ready-made.
 - **Music box.** Twelve public-domain carols, played note by note on a music box, handbells or a 1995 sound card. With the "Sing along" pattern each light has a note and glows when the carol plays it. You can add your own MIDI files, up to ten minutes long.
-- **Snow.** It settles on your windows and on the ground, and slides off when you move a window. Shake the pointer for a blizzard.
+- **Snow.** It settles on your windows and on the ground, and slides off when you move a window. Shake the pointer for a blizzard. If falling snow makes you motion sick, "Calm snow" keeps a few slow flakes at the sides of the screen.
 - **Surprises.** Nine of them turn up by themselves. No list here, that would spoil it.
 - **Advent calendar.** 24 doors, one a day.
 - **Night show.** A snowy village takes over the screen after a few idle minutes. Any key or click ends it. It can play the carols too, which is off at first.
