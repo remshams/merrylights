@@ -42,8 +42,17 @@ final class NightShowController {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.onInput = { [store] in store.noticeInput(now: .now) }
-        panel.contentView = NSHostingView(
-            rootView: NightShowView(scene: NightShowScene(sprites: sprites), store: store, look: makeLook))
+        let scene = NightShowScene(sprites: sprites)
+        let view = SpriteView { [store, makeLook] size, date in
+            let look = makeLook()
+            let time = date.timeIntervalSince(store.startedAt ?? date)
+            scene.advance(size: size, to: time, look: look)
+            return scene.sprites(size: size, time: time, greeting: store.greeting, look: look)
+        }
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.image)
+        view.setAccessibilityLabel(store.greeting)
+        panel.contentView = view
         panel.setFrame(frame, display: true)
         return panel
     }
@@ -56,23 +65,4 @@ private final class NightShowPanel: NSPanel {
     override func keyDown(with event: NSEvent) { onInput() }
     override func mouseDown(with event: NSEvent) { onInput() }
     override func rightMouseDown(with event: NSEvent) { onInput() }
-}
-
-struct NightShowView: View {
-    let scene: NightShowScene
-    let store: NightShowStore
-    let look: () -> GarlandLook
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-            Canvas { context, size in
-                let time = timeline.date.timeIntervalSince(store.startedAt ?? timeline.date)
-                let look = look()
-                scene.advance(size: size, to: time, look: look)
-                scene.draw(in: context, size: size, time: time, greeting: store.greeting, look: look)
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityLabel(store.greeting)
-    }
 }

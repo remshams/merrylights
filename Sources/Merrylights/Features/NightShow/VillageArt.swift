@@ -51,6 +51,7 @@ enum VillageArt {
         hills(size, in: context)
         for (index, house) in houses.enumerated() { draw(house, seed: index, size: size, in: context) }
         trunk(size, in: context)
+        darkLights(size, in: context)
         foreground(size, in: context)
     }
 
@@ -201,57 +202,113 @@ enum VillageArt {
 
     // MARK: Moving parts
 
-    static func drawStars(size: CGSize, time: Double, in context: GraphicsContext) {
-        for index in 0..<170 {
-            let x = scatter(index, 50) * size.width
-            let y = pow(scatter(index, 51), 1.4) * size.height * 0.5
-            let light = 0.35 + 0.65 * abs(sin(time * (0.3 + scatter(index, 52)) + Double(index)))
-            let radius = 0.7 + scatter(index, 53) * 1.5
-            if index.isMultiple(of: 17) {
-                context.fill(
-                    .star(x, y, outer: radius * 4, inner: radius, points: 4), with: .color(.white.opacity(light)))
-            } else {
-                context.fill(.circle(x, y, radius), with: .color(.white.opacity(light)))
-            }
+    static func addStars(to batch: inout SpriteBatch, size: CGSize, time: Double) {
+        for (index, star) in stars.enumerated() {
+            let light = Float(0.35 + 0.65 * abs(sin(time * star.tempo + Double(index))))
+            let center = CGPoint(x: star.x * size.width, y: star.y * size.height)
+            let color = SIMD4<Float>(1, 1, 1, light)
+            batch.sprites.append(
+                index.isMultiple(of: 17)
+                    ? .sparkle(at: center, outer: star.radius * 4, inner: star.radius, color: color)
+                    : .disc(at: center, radius: star.radius, color: color))
         }
     }
 
-    /// Warm windows, chimney smoke and the lights on the big tree.
-    static func drawLife(size: CGSize, time: Double, in context: GraphicsContext) {
+    private static let stars = (0..<170).map { index in
+        (
+            x: scatter(index, 50), y: pow(scatter(index, 51), 1.4) * 0.5, tempo: 0.3 + scatter(index, 52),
+            radius: 0.7 + scatter(index, 53) * 1.5
+        )
+    }
+
+    private static let gold = Paint.gold.components
+    private static let warm = Paint.warm.components
+    private static let smoke = Color(hex: 0xD6DDF2).components
+    private static let treeLights = CharmArt.bulbColors.map { ($0.components, $0.lighter(0.25).components) }
+
+    /// The light in the windows, chimney smoke and the lights on the big tree.
+    static func addLife(to batch: inout SpriteBatch, size: CGSize, time: Double) {
+        let unit = unit(size)
         for (index, house) in houses.enumerated() {
-            let local = inPlace(CGPoint(x: house.x, y: house.y), scale: house.scale, size: size, in: context)
+            let scale = house.scale * unit
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: house.x * size.width + x * scale, y: house.y * size.height + y * scale)
+            }
+            let tempo = 2 + scatter(index, 54) * 3
             for (number, window) in windows(of: house).enumerated() {
-                let flicker = 0.86 + 0.14 * sin(time * (2 + scatter(index, 54) * 3) + Double(number) * 2)
-                local.fill(Path(window), with: .color(Paint.gold.mix(with: Paint.warm, by: flicker)))
-                local.ink(Path(window), 3, Color(hex: 0x3A2418))
-                local.ink(.line([(window.midX, window.minY), (window.midX, window.maxY)]), 2, Color(hex: 0x3A2418))
-                local.ink(.line([(window.minX, window.midY), (window.maxX, window.midY)]), 2, Color(hex: 0x3A2418))
-                local.paint(.box(window.minX - 3, window.maxY, window.width + 6, 5, round: 2), Paint.snow, outline: 0)
-                local.glow(
-                    at: CGPoint(x: window.midX, y: window.midY), radius: 62, color: Paint.gold, strength: 0.6 * flicker)
+                let flicker = 0.86 + 0.14 * sin(time * tempo + Double(number) * 2)
+                batch.sprites.append(
+                    .glow(
+                        at: point(window.midX, window.midY), radius: 62 * scale, color: gold, strength: 0.6 * flicker))
             }
             guard !house.isChurch else { continue }
+            let start = scatter(index, 55)
             for puff in 0..<6 {
-                let age = (time * 0.16 + Double(puff) / 6 + scatter(index, 55)).truncatingRemainder(dividingBy: 1)
-                local.fill(
-                    .circle(40 + sin(age * 5 + Double(index)) * 10 + age * 26, -180 - age * 120, 7 + age * 22),
-                    with: .color(Color(hex: 0xD6DDF2).opacity(0.34 * (1 - age))))
+                let age = (time * 0.16 + Double(puff) / 6 + start).truncatingRemainder(dividingBy: 1)
+                var color = smoke
+                color.w = Float(0.34 * (1 - age))
+                batch.sprites.append(
+                    .disc(
+                        at: point(40 + sin(age * 5 + Double(index)) * 10 + age * 26, -180 - age * 120),
+                        radius: (7 + age * 22) * scale, color: color))
+            }
+        }
+        for light in treeLightPlaces {
+            let center = onTree(light.point, size: size)
+            let (color, bright) = treeLights[light.color]
+            let strength = 0.5 + 0.5 * sin(time * 1.7 + light.phase)
+            if strength > 0.4 {
+                batch.sprites.append(.disc(at: center, radius: 5.5 * unit, color: bright))
+                batch.sprites.append(
+                    .disc(
+                        at: CGPoint(x: center.x - 2 * unit, y: center.y - 2 * unit), radius: 2 * unit,
+                        color: SIMD4(1, 1, 1, 0.6)))
+            }
+            batch.sprites.append(.glow(at: center, radius: 26 * unit, color: color, strength: strength))
+        }
+        batch.sprites.append(
+            .glow(
+                at: onTree(treeTop, size: size), radius: 110 * unit, color: warm, strength: 0.75 + 0.25 * sin(time * 2))
+        )
+    }
+
+    // MARK: Lights that the still and the moving parts share
+
+    private static let treeTop = CGPoint(x: 0, y: -378)
+
+    private static let treeLightPlaces = treeTiers.enumerated().flatMap { row, tier in
+        let count = 9 - row * 2
+        return (0..<count).map { index in
+            let along = (Double(index) + 0.5) / Double(count) * 2 - 1
+            return (
+                point: CGPoint(x: along * tier.1 * 0.4, y: tier.2 - 26 + (1 - along * along) * 12),
+                color: (index + row) % CharmArt.bulbColors.count, phase: Double(index * 3 + row * 5)
+            )
+        }
+    }
+
+    private static func onTree(_ point: CGPoint, size: CGSize) -> CGPoint {
+        CGPoint(
+            x: treePlace.x * size.width + point.x * unit(size), y: treePlace.y * size.height + point.y * unit(size))
+    }
+
+    /// The windows, the tree's star and its bulbs while they are off.
+    private static func darkLights(_ size: CGSize, in context: GraphicsContext) {
+        let frame = Color(hex: 0x3A2418)
+        for house in houses {
+            let local = inPlace(CGPoint(x: house.x, y: house.y), scale: house.scale, size: size, in: context)
+            for window in windows(of: house) {
+                local.fill(Path(window), with: .color(Paint.gold.mix(with: Paint.warm, by: 0.86)))
+                local.ink(Path(window), 3, frame)
+                local.ink(.line([(window.midX, window.minY), (window.midX, window.maxY)]), 2, frame)
+                local.ink(.line([(window.minX, window.midY), (window.maxX, window.midY)]), 2, frame)
+                local.paint(.box(window.minX - 3, window.maxY, window.width + 6, 5, round: 2), Paint.snow, outline: 0)
             }
         }
         let tree = inPlace(treePlace, scale: 1, size: size, in: context)
-        for (row, tier) in treeTiers.enumerated() {
-            let count = 9 - row * 2
-            for index in 0..<count {
-                let along = (Double(index) + 0.5) / Double(count) * 2 - 1
-                let x = along * tier.1 * 0.4
-                let y = tier.2 - 26 + (1 - along * along) * 12
-                let color = CharmArt.bulbColors[(index + row) % CharmArt.bulbColors.count]
-                let light = 0.5 + 0.5 * sin(time * 1.7 + Double(index * 3 + row * 5))
-                tree.ball(x, y, 6, light > 0.4 ? color.lighter(0.25) : color.darker(0.35), outline: 1)
-                tree.glow(at: CGPoint(x: x, y: y), radius: 26, color: color, strength: light)
-            }
+        for light in treeLightPlaces {
+            tree.ball(light.point.x, light.point.y, 6, CharmArt.bulbColors[light.color].darker(0.35), outline: 1)
         }
-        tree.paint(.star(0, -378, outer: 25, inner: 11), Color(hex: 0xFFE27A), outline: 2)
-        tree.glow(at: CGPoint(x: 0, y: -378), radius: 110, color: Paint.warm, strength: 0.75 + 0.25 * sin(time * 2))
+        tree.paint(.star(treeTop.x, treeTop.y, outer: 25, inner: 11), Color(hex: 0xFFE27A), outline: 2)
     }
 }

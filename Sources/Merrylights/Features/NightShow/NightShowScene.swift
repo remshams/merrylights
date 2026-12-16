@@ -7,12 +7,14 @@ final class NightShowScene {
 
     private let garland: GarlandScene
     private var snow: Snowfall?
-    private var backdrop: (size: CGSize, image: Image)?
     private var lastTime: Double?
+    private let backdrop = VillageBackdrop()
+    private var silhouette: Silhouette?
+    private var greeting: Greeting?
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
 
-    /// Moves the snow and the garland. Call it once per frame before `draw`.
+    /// Moves the snow and the garland. Call it once per frame before `sprites`.
     func advance(size: CGSize, to time: Double, look: GarlandLook) {
         let step = min(max(time - (lastTime ?? time), 0), 0.1)
         lastTime = time
@@ -23,70 +25,123 @@ final class NightShowScene {
         garland.advance(by: step, time: time, look: look, size: size)
     }
 
-    func draw(in context: GraphicsContext, size: CGSize, time: Double, greeting: String, look: GarlandLook) {
-        if let image = backdrop(size) { context.draw(image, in: CGRect(origin: .zero, size: size)) }
-        VillageArt.drawStars(size: size, time: time, in: context)
-        NorthernLights.draw(size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1), in: context)
-        flyPastTheMoon(size: size, time: time, in: context)
-        VillageArt.drawLife(size: size, time: time, in: context)
-        write(greeting, size: size, time: time, in: context)
-        if let snow { SnowArt.drawFlakes(snow, in: context) }
-        garland.draw(in: context, time: time, look: look)
-    }
-
-    private func backdrop(_ size: CGSize) -> Image? {
-        if let backdrop, backdrop.size == size { return backdrop.image }
-        let renderer = ImageRenderer(
-            content: Canvas { context, size in VillageArt.drawBackdrop(size: size, in: context) }
-                .frame(width: size.width, height: size.height))
-        renderer.scale = 2
-        guard let image = renderer.cgImage.map({ Image(decorative: $0, scale: 2) }) else { return nil }
-        backdrop = (size, image)
-        return image
+    func sprites(size: CGSize, time: Double, greeting text: String, look: GarlandLook) -> [SpriteBatch] {
+        var village = SpriteBatch()
+        VillageArt.addStars(to: &village, size: size, time: time)
+        NorthernLights.add(to: &village, size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1))
+        var life = SpriteBatch()
+        VillageArt.addLife(to: &life, size: size, time: time)
+        var front = SpriteBatch()
+        if let snow { SnowArt.addFlakes(snow, to: &front) }
+        garland.add(to: &front, time: time, look: look)
+        return [
+            backdrop.batch(size: size), village, flyPastTheMoon(size: size, time: time), life,
+            write(text, size: size, time: time), front,
+        ]
     }
 
     /// The sleigh crosses the moon as a small silhouette every half minute.
-    private func flyPastTheMoon(size: CGSize, time: Double, in context: GraphicsContext) {
+    private func flyPastTheMoon(size: CGSize, time: Double) -> SpriteBatch {
         let progress = (time + 22).truncatingRemainder(dividingBy: Self.flyby) / 16
-        guard progress < 1 else { return }
-        let moon = VillageArt.moon(size)
-        var sleigh = context
-        sleigh.translateBy(
+        guard progress < 1 else { return SpriteBatch() }
+        let silhouette = silhouette ?? Silhouette()
+        self.silhouette = silhouette
+        let center = CGPoint(
             x: -260 + progress * (size.width + 520),
-            y: moon.center.y + sin(progress * 9) * 16 + (0.8 - progress) * size.height * 0.1)
-        sleigh.rotate(by: .radians(-0.06 + cos(progress * 9) * 0.05))
-        sleigh.scaleBy(x: 0.62, y: 0.62)
-        sleigh.addFilter(.colorMultiply(Color(hex: 0x4A4A6E)))
-        SleighShow.drawTeam(time: time, in: sleigh)
+            y: VillageArt.moon(size).center.y + sin(progress * 9) * 16 + (0.8 - progress) * size.height * 0.1)
+        return silhouette.batch(at: center, angle: -0.06 + cos(progress * 9) * 0.05, time: time)
     }
 
-    private func write(_ greeting: String, size: CGSize, time: Double, in context: GraphicsContext) {
-        guard !greeting.isEmpty else { return }
-        let fontSize = min(size.width * 0.085, size.width * 1.35 / CGFloat(max(greeting.count, 8)))
-        let font = TextRole.script(fontSize)
-        let center = CGPoint(x: size.width * 0.42, y: size.height * 0.27)
-        let text = Text(greeting).font(font)
-        let box = context.resolve(text).measure(in: size)
-        // The line writes itself in the first seconds.
-        let written = min(1, max(0, (time - 0.8) / 3))
-        var ink = context
-        ink.clip(
-            to: Path(
-                CGRect(x: center.x - box.width / 2 - 40, y: 0, width: (box.width + 80) * written, height: size.height)))
-        var halo = ink
-        halo.addFilter(.blur(radius: fontSize * 0.16))
-        halo.opacity = 0.75 + 0.15 * sin(time * 1.6)
-        halo.draw(text.foregroundStyle(Paint.gold), at: center)
-        ink.draw(text.foregroundStyle(Paint.wine), at: CGPoint(x: center.x + 2, y: center.y + 4))
-        ink.draw(
-            text.foregroundStyle(
-                LinearGradient(colors: [.white, Paint.warm, Paint.gold], startPoint: .top, endPoint: .bottom)),
-            at: center)
-        if written < 1, written > 0 {
-            let pen = CGPoint(x: center.x - box.width / 2 - 40 + (box.width + 80) * written, y: center.y)
-            context.glow(at: pen, radius: fontSize * 0.8, color: Paint.warm, strength: 1)
-            context.fill(
-                .star(pen.x, pen.y, outer: fontSize * 0.2, inner: fontSize * 0.05, points: 4), with: .color(.white))
+    /// The greeting writes itself in the first seconds.
+    private func write(_ text: String, size: CGSize, time: Double) -> SpriteBatch {
+        guard !text.isEmpty else { return SpriteBatch() }
+        var greeting = greeting ?? Greeting(text, size: size)
+        if greeting.text != text || greeting.size != size { greeting = Greeting(text, size: size) }
+        self.greeting = greeting
+        return greeting.batch(time: time)
+    }
+}
+
+/// Santa's team as a loop of dark images.
+private struct Silhouette {
+    private static let frames = 24
+    private static let scale = 0.62
+    /// The team around the sleigh's seat, in points at full size.
+    private static let box = CGRect(x: -60, y: -80, width: 400, height: 120)
+
+    private let sheet: SpriteSheet?
+
+    init() {
+        let size = CGSize(width: Self.box.width * Self.scale, height: Self.box.height * Self.scale)
+        let images = (0..<Self.frames).compactMap { frame in
+            let time = SleighShow.loop * Double(frame) / Double(Self.frames)
+            let canvas = Canvas { context, _ in
+                context.addFilter(.colorMultiply(Color(hex: 0x4A4A6E)))
+                context.scaleBy(x: Self.scale, y: Self.scale)
+                context.translateBy(x: -Self.box.minX, y: -Self.box.minY)
+                SleighShow.drawTeam(time: time, in: context)
+            }
+            return canvas.cgImage(size: size)
         }
+        sheet = SpriteSheet(images, width: Int(size.width * 2), height: Int(size.height * 2))
+    }
+
+    func batch(at point: CGPoint, angle: Double, time: Double) -> SpriteBatch {
+        guard sheet != nil else { return SpriteBatch() }
+        let turns = time / SleighShow.loop
+        let frame = Int((turns - turns.rounded(.down)) * Double(Self.frames)) % Self.frames
+        let box = CGRect(
+            x: point.x + Self.box.minX * Self.scale, y: point.y + Self.box.minY * Self.scale,
+            width: Self.box.width * Self.scale, height: Self.box.height * Self.scale)
+        return SpriteBatch(sprites: [.image(frame, in: box).turned(by: angle, around: point)], sheet: sheet)
+    }
+}
+
+/// The greeting as two images, its glow and its letters.
+private struct Greeting {
+    let text: String
+    let size: CGSize
+    private let fontSize: CGFloat
+    private let center: CGPoint
+    private var box = CGSize.zero
+    private var sheet: SpriteSheet?
+
+    init(_ text: String, size: CGSize) {
+        self.text = text
+        self.size = size
+        fontSize = min(size.width * 0.085, size.width * 1.35 / CGFloat(max(text.count, 8)))
+        center = CGPoint(x: size.width * 0.42, y: size.height * 0.27)
+        let letters = Text(text).font(TextRole.script(fontSize)).fixedSize()
+        // Swashes and the glow reach past the box of the text.
+        let padded = letters.padding(40 + fontSize * 0.5)
+        let glow = padded.foregroundStyle(Paint.gold).blur(radius: fontSize * 0.16)
+        let ink = ZStack {
+            padded.foregroundStyle(Paint.wine).offset(x: 2, y: 4)
+            letters.foregroundStyle(.white)
+        }
+        let images = [glow.cgImage(), ink.cgImage()].compactMap { $0 }
+        guard images.count == 2 else { return }
+        box = CGSize(width: CGFloat(images[0].width) / 2, height: CGFloat(images[0].height) / 2)
+        sheet = SpriteSheet(images, width: images[0].width, height: images[0].height)
+    }
+
+    func batch(time: Double) -> SpriteBatch {
+        guard sheet != nil else { return SpriteBatch() }
+        let written = min(1, max(0, (time - 0.8) / 3))
+        let frame = CGRect(
+            x: center.x - box.width / 2, y: center.y - box.height / 2, width: box.width, height: box.height)
+        var batch = SpriteBatch(
+            sprites: [
+                .image(0, in: frame, opacity: 0.75 + 0.15 * sin(time * 1.6), shown: written),
+                .image(1, in: frame, shown: written),
+            ], sheet: sheet)
+        if written < 1, written > 0 {
+            let pen = CGPoint(x: frame.minX + box.width * written, y: center.y)
+            batch.sprites += [
+                .glow(at: pen, radius: fontSize * 0.8, color: Paint.warm.components, strength: 1),
+                .sparkle(at: pen, outer: fontSize * 0.2, inner: fontSize * 0.05, color: SIMD4(1, 1, 1, 1)),
+            ]
+        }
+        return batch
     }
 }
