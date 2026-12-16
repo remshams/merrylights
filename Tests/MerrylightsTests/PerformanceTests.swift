@@ -42,7 +42,8 @@ import Testing
             return scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
         }
         #expect(cost.millionInstructions < 8)
-        #expect(cost.drawCalls <= 6)
+        // One less means that a part was missing, for example the sleigh, and the cost is too low.
+        #expect(cost.drawCalls == 6)
     }
 
     /// Plays a scene for ten seconds, until every picture is ready and snow falls, and then measures two more.
@@ -59,7 +60,7 @@ import Testing
                 autoreleasepool {
                     let frame = makeFrame(Double(number) / 20)
                     renderer.draw(frame, on: layer, size: Self.size)
-                    drawCalls = frame.count
+                    drawCalls = frame.count { !$0.sprites.isEmpty }
                 }
             }
         }
@@ -113,7 +114,22 @@ import Testing
         #expect(fastFrames == 0)
     }
 
-    /// The upper limits also hold on a Mac whose display sleeps, where a view draws nothing at all.
+    @Test func lightsTurnedOffInMidSwingCalmDown() {
+        let scene = ScreenScene(sprites: runtime.sprites)
+        var decorations = Decorations(
+            look: Self.look, showsGarland: true, weather: Weather(amount: 0), squallCount: 0, performance: nil)
+        for number in 0..<30 {
+            // The pointer brushes along the top charms.
+            decorations.look.pointer = CGPoint(x: 400 + number * 20, y: 30)
+            scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(Double(number) / 30))
+        }
+        #expect(scene.frameRate(for: nil) == .lively)
+        decorations.showsGarland = false
+        scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(1))
+        #expect(scene.frameRate(for: nil) == .calm)
+    }
+
+    /// A view draws nothing at all while the display sleeps, so only a visible one must draw.
     @Test(arguments: [.smooth, nil] as [FrameRate?])
     func viewDrawsNoMoreThanItsRate(rate: FrameRate?) async throws {
         var frames = 0
@@ -133,6 +149,7 @@ import Testing
         let seconds = (ContinuousClock.now - began) / .seconds(1)
         // The screen rounds the rate to one it can show, for example 25 at 75 Hz.
         #expect(Double(frames) <= Double(rate?.rawValue ?? 0) * 1.3 * seconds)
+        if rate != nil, panel.occlusionState.contains(.visible) { #expect(frames > 0) }
     }
 
     @Test func overlayStandsStillWhenNobodySeesIt() async throws {
@@ -149,7 +166,8 @@ import Testing
         // The window server needs a moment before it reports the new window as visible.
         try await Task.sleep(for: .seconds(0.3))
         overlay.update(isHidden: false, isUserActive: false)
-        #expect(views.compactMap(\.frameRate).allSatisfy { $0 == FrameRate.calm })
+        // Behind a sleeping display or a full-screen app, no panel is visible and no view may draw.
+        #expect(views.map(\.frameRate) == panels.map { $0.occlusionState.contains(.visible) ? .calm : nil })
 
         overlay.update(isHidden: true, isUserActive: false)
         #expect(panels.filter(\.isVisible).isEmpty)
