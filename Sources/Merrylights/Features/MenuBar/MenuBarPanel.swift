@@ -59,7 +59,7 @@ struct MenuBarPanel: View {
             VillagePicture()
             LightStrip(size: 20)
             Text(advent.countdown(on: .now).headline)
-                .font(Font.custom("SnellRoundhand-Black", size: 24)).foregroundStyle(Paint.warm)
+                .font(TextRole.script(24)).foregroundStyle(Paint.warm)
                 .shadow(color: .black, radius: 4, y: 1).padding(.top, Spacing.xLarge + Spacing.small)
         }
         .frame(height: 150).clipped()
@@ -85,7 +85,7 @@ private struct PanelSwitch: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 0) {
-                CharmView(charm: .builtIn(charm), variant: 0, isLit: isOn, size: 40).saturation(isOn ? 1 : 0.2)
+                CharmView(charm: .builtIn(charm), isLit: isOn, size: 40).saturation(isOn ? 1 : 0.2)
                 Text(title).font(TextRole.caption)
             }
             .padding(.vertical, Spacing.small)
