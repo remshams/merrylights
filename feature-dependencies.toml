@@ -1,0 +1,109 @@
+# The folders of each Swift target and the folders each one uses. scripts/feature-dependencies.py
+# fails when the code and this file disagree or the folders in a target form a cycle. Edit it by
+# hand when you add or remove a dependency. See ADR 0002.
+
+[targets.Merrylights]
+# Every folder may use these without listing them.
+implicit = ["Shared"]
+
+[targets.Merrylights.nodes."App"]
+uses = [
+    "Features/Garland",
+    "Features/MainWindow",
+    "Features/MenuBar",
+    "Features/NightShow",
+    "Features/Overlay",
+    "Infrastructure/Audio",
+    "Infrastructure/Desktop",
+    "Infrastructure/Files",
+    "Infrastructure/Preferences",
+]
+
+[targets.Merrylights.nodes."Features/Advent"]
+uses = ["Features/Garland", "Features/NightShow"]
+
+[targets.Merrylights.nodes."Features/Carols"]
+uses = []
+
+[targets.Merrylights.nodes."Features/Garland"]
+uses = ["Infrastructure/Desktop"]
+
+[targets.Merrylights.nodes."Features/MainWindow"]
+uses = [
+    "Features/Advent",
+    "Features/Carols",
+    "Features/Garland",
+    "Features/NightShow",
+    "Features/Snowfall",
+    "Features/Surprises",
+    "Features/Workshop",
+]
+
+[targets.Merrylights.nodes."Features/MenuBar"]
+uses = ["Features/Garland", "Features/MainWindow", "Features/NightShow"]
+
+[targets.Merrylights.nodes."Features/NightShow"]
+uses = ["Features/Garland", "Features/Snowfall", "Features/Surprises"]
+
+[targets.Merrylights.nodes."Features/Overlay"]
+uses = [
+    "Features/Garland",
+    "Features/Snowfall",
+    "Features/Surprises",
+    "Infrastructure/Desktop",
+]
+
+[targets.Merrylights.nodes."Features/Snowfall"]
+uses = []
+
+[targets.Merrylights.nodes."Features/Surprises"]
+uses = ["Features/Garland"]
+
+[targets.Merrylights.nodes."Features/Workshop"]
+uses = ["Features/Garland"]
+
+[targets.Merrylights.nodes."Infrastructure/Audio"]
+uses = []
+
+[targets.Merrylights.nodes."Infrastructure/Desktop"]
+uses = []
+
+[targets.Merrylights.nodes."Infrastructure/Files"]
+uses = []
+
+[targets.Merrylights.nodes."Infrastructure/Preferences"]
+uses = []
+
+[targets.Merrylights.nodes."Shared"]
+uses = []
+
+[targets.MerryCore]
+# Every folder may use these without listing them.
+implicit = ["Contracts", "Shared"]
+
+[targets.MerryCore.nodes."Contracts"]
+uses = []
+
+[targets.MerryCore.nodes."Features/Advent"]
+uses = ["Features/Carols", "Features/Garland", "Features/Surprises"]
+
+[targets.MerryCore.nodes."Features/Carols"]
+uses = []
+
+[targets.MerryCore.nodes."Features/Garland"]
+uses = []
+
+[targets.MerryCore.nodes."Features/NightShow"]
+uses = []
+
+[targets.MerryCore.nodes."Features/Snowfall"]
+uses = []
+
+[targets.MerryCore.nodes."Features/Surprises"]
+uses = []
+
+[targets.MerryCore.nodes."Features/Twinkle"]
+uses = []
+
+[targets.MerryCore.nodes."Shared"]
+uses = []

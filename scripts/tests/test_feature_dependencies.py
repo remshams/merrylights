@@ -1,0 +1,64 @@
+import contextlib
+import importlib.util
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "feature-dependencies.py"
+spec = importlib.util.spec_from_file_location("feature_dependencies", SCRIPT)
+checker = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = checker
+spec.loader.exec_module(checker)
+
+
+class FeatureDependencyTests(unittest.TestCase):
+    def run_check(self, files: dict[str, str], config: str) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, text in files.items():
+                path = root / "MerryCore/Sources/MerryCore" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            config_path = root / "dependencies.toml"
+            config_path.write_text(config)
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()):
+                code = checker.main(["--source", str(root), "--config", str(config_path)])
+            return code, errors.getvalue()
+
+    def config(self, snow: str, cat: str) -> str:
+        return (
+            f'[targets.MerryCore.nodes."Features/Snow"]\nuses = [{snow}]\n'
+            f'[targets.MerryCore.nodes."Features/Cat"]\nuses = [{cat}]\n'
+        )
+
+    def test_accepts_a_listed_dependency(self):
+        files = {"Features/Snow/Snow.swift": "struct Snow {}", "Features/Cat/Cat.swift": "struct Cat { var snow: Snow }"}
+        self.assertEqual(self.run_check(files, self.config("", '"Features/Snow"')), (0, ""))
+
+    def test_rejects_an_unlisted_dependency(self):
+        files = {"Features/Snow/Snow.swift": "struct Snow {}", "Features/Cat/Cat.swift": "struct Cat { var snow: Snow }"}
+        code, errors = self.run_check(files, self.config("", ""))
+        self.assertEqual(code, 1)
+        self.assertIn("Features/Cat uses Features/Snow", errors)
+
+    def test_rejects_a_stale_entry(self):
+        files = {"Features/Snow/Snow.swift": "struct Snow {}", "Features/Cat/Cat.swift": '// Snow\nlet cat = "Snow"'}
+        code, errors = self.run_check(files, self.config("", '"Features/Snow"'))
+        self.assertEqual(code, 1)
+        self.assertIn("no file in Features/Cat uses it", errors)
+
+    def test_rejects_a_cycle(self):
+        files = {
+            "Features/Snow/Snow.swift": "struct Snow { var cat: Cat }",
+            "Features/Cat/Cat.swift": "struct Cat { var snow: Snow }",
+        }
+        code, errors = self.run_check(files, self.config('"Features/Cat"', '"Features/Snow"'))
+        self.assertEqual(code, 1)
+        self.assertIn("form a cycle", errors)
+
+
+if __name__ == "__main__":
+    unittest.main()
