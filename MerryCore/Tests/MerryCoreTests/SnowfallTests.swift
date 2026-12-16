@@ -136,3 +136,18 @@ struct SnowStoreTests {
         #expect(!next.settles)
     }
 }
+
+@MainActor
+struct WeatherTests {
+    @Test func turnedOffSnowIsCalm() {
+        let store = SnowStore(preferences: InMemoryPreferences())
+        store.windiness = 0.5
+        #expect(store.breeze > 0)
+        #expect(store.weather(at: 10, pointer: nil).amount == store.amount)
+        #expect(store.weather(at: 10, pointer: nil).wind != store.weather(at: 14, pointer: nil).wind)
+        store.isOn = false
+        #expect(store.breeze == 0)
+        #expect(store.weather(at: 10, pointer: nil).amount == 0)
+        #expect(!store.weather(at: 10, pointer: nil).settles)
+    }
+}
