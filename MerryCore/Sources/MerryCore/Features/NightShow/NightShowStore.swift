@@ -17,14 +17,17 @@ public final class NightShowStore {
     private static let key = "nightShow"
 
     private let preferences: any PreferenceStorage
+    /// Nobody has seen the app yet when it starts on an idle Mac, so the wait begins here.
+    private let launch: Date
     private var settings: Settings {
         didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
     }
     /// When the running show started, or nil while there is none.
     public private(set) var startedAt: Date?
 
-    public init(preferences: any PreferenceStorage) {
+    public init(preferences: any PreferenceStorage, now: Date) {
         self.preferences = preferences
+        launch = now
         settings = preferences.load(Self.key, fallback: Settings())
     }
 
@@ -48,7 +51,8 @@ public final class NightShowStore {
     /// Starts the show when nobody touched the Mac for long enough. `isDisplayInUse` is true while an app, such as a
     /// video player, keeps the display awake. It is asked only when the show is due.
     public func tick(now: Date, idleSeconds: Double, isDisplayInUse: @autoclosure () -> Bool) {
-        guard !isRunning, let idleMinutes, idleSeconds >= Double(idleMinutes) * 60, !isDisplayInUse() else { return }
+        let idle = min(idleSeconds, now.timeIntervalSince(launch))
+        guard !isRunning, let idleMinutes, idle >= Double(idleMinutes) * 60, !isDisplayInUse() else { return }
         start(now: now)
     }
 

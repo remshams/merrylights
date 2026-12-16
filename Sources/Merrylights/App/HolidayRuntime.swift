@@ -33,7 +33,7 @@ final class HolidayRuntime {
         jukebox = JukeboxStore(preferences: preferences, files: songs, player: player)
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences)
-        nightShow = NightShowStore(preferences: preferences)
+        nightShow = NightShowStore(preferences: preferences, now: .now)
         sprites = CharmSprites(picture: pictures.picture)
     }
 

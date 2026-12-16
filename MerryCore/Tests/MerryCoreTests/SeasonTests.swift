@@ -110,26 +110,36 @@ struct NightShowStoreTests {
     private let start = day(2026, 12, 16)
 
     @Test func startsAfterTheIdleTimeUnlessAFilmIsOn() {
-        let store = NightShowStore(preferences: InMemoryPreferences())
+        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
         store.idleMinutes = 5
-        store.tick(now: start, idleSeconds: 299, isDisplayInUse: false)
+        let later = start.addingTimeInterval(3600)
+        store.tick(now: later, idleSeconds: 299, isDisplayInUse: false)
         #expect(!store.isRunning)
-        store.tick(now: start, idleSeconds: 300, isDisplayInUse: true)
+        store.tick(now: later, idleSeconds: 300, isDisplayInUse: true)
         #expect(!store.isRunning)
-        store.tick(now: start, idleSeconds: 300, isDisplayInUse: false)
+        store.tick(now: later, idleSeconds: 300, isDisplayInUse: false)
+        #expect(store.isRunning)
+    }
+
+    @Test func waitsTheWholeIdleTimeAfterTheLaunch() {
+        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
+        store.idleMinutes = 5
+        store.tick(now: start.addingTimeInterval(299), idleSeconds: 9000, isDisplayInUse: false)
+        #expect(!store.isRunning)
+        store.tick(now: start.addingTimeInterval(300), idleSeconds: 9000, isDisplayInUse: false)
         #expect(store.isRunning)
     }
 
     @Test func neverStartsByItselfWhenTurnedOff() {
         let preferences = InMemoryPreferences()
-        NightShowStore(preferences: preferences).idleMinutes = nil
-        let store = NightShowStore(preferences: preferences)
-        store.tick(now: start, idleSeconds: 100_000, isDisplayInUse: false)
+        NightShowStore(preferences: preferences, now: start).idleMinutes = nil
+        let store = NightShowStore(preferences: preferences, now: start)
+        store.tick(now: start.addingTimeInterval(100_000), idleSeconds: 100_000, isDisplayInUse: false)
         #expect(!store.isRunning)
     }
 
     @Test func inputEndsTheShowAfterAMoment() {
-        let store = NightShowStore(preferences: InMemoryPreferences())
+        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
         store.start(now: start)
         store.noticeInput(now: start.addingTimeInterval(0.5))
         #expect(store.isRunning)
