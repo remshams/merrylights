@@ -1,0 +1,70 @@
+import Foundation
+import Testing
+
+@testable import MerryCore
+
+let utc: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    return calendar
+}()
+
+func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+    utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .distantPast
+}
+
+final class FakePictures: CharmPictures {
+    struct NotAPicture: Error {}
+    var stored: Set<UUID> = []
+    var rejects = false
+
+    func add(from source: URL, id: UUID) throws {
+        if rejects { throw NotAPicture() }
+        stored.insert(id)
+    }
+    func remove(_ id: UUID) { stored.remove(id) }
+}
+
+final class FakeSongFiles: SongFiles {
+    var stored: [String: Data] = [:]
+    var incoming: [String: Data] = [:]
+
+    func names() -> [String] { stored.keys.sorted() }
+    func data(named name: String) throws -> Data { try #require(stored[name], "\(name) is missing") }
+    func add(_ source: URL) throws -> String {
+        let name = source.lastPathComponent
+        let data = try #require(incoming[name])
+        stored[name] = data
+        return name
+    }
+    func remove(_ name: String) { stored[name] = nil }
+}
+
+final class FakePlayer: SongPlayer {
+    var volume = 0.0
+    var position: Double?
+    var played: [Score] = []
+    var instrument: Instrument?
+    private var onEnd: (@MainActor () -> Void)?
+
+    func play(_ score: Score, with instrument: Instrument, onEnd: @escaping @MainActor () -> Void) {
+        played.append(score)
+        self.instrument = instrument
+        position = 0
+        self.onEnd = onEnd
+    }
+    func stop() {
+        position = nil
+        onEnd = nil
+    }
+    func finish() { onEnd?() }
+}
+
+/// Builds a one-track MIDI file from raw track bytes.
+func midi(_ track: [UInt8], division: UInt16 = 480) -> Data {
+    var bytes = Array("MThd".utf8) + [0, 0, 0, 6, 0, 0, 0, 1, UInt8(division >> 8), UInt8(division & 0xFF)]
+    bytes += Array("MTrk".utf8) + [0, 0, UInt8(track.count >> 8), UInt8(track.count & 0xFF)] + track
+    return Data(bytes)
+}
+
+let endOfTrack: [UInt8] = [0x00, 0xFF, 0x2F, 0x00]
