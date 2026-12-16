@@ -243,7 +243,7 @@ private struct HungCharmButton: View {
             .overlay(alignment: .topTrailing) {
                 if isHovered {
                     Button {
-                        withAnimation { garland.garland.takeDown(charm, at: spot, index: index) }
+                        withAnimation { _ = garland.garland.takeDown(charm, at: spot, index: index) }
                     } label: {
                         Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette)
                             .foregroundStyle(.white, Paint.cranberry)
