@@ -58,8 +58,8 @@ Each store owns one settings value and saves it through `PreferenceStorage` when
 ## How a frame is drawn
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
-2. `HolidayRuntime` ticks 15 times a second. It passes idle time and the pointer to `Season`, which starts surprises and the night show. Then `OverlayController` looks up where the windows are, and stops drawing when there is nothing to see. It asks for the windows once a second while nobody touches the Mac.
-3. The overlay's `SpriteView` runs at 20 frames a second, or 30 while something moves fast. Each frame copies the stores into a `Decorations` value, calls `ScreenScene.advance` and then `ScreenScene.sprites`, and draws the sprites with Metal. The night show does the same with `NightShowScene` ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)).
+2. `HolidayRuntime` ticks 15 times a second, or 4 while nobody touches the Mac. It passes idle time and the pointer to `Season`, which starts surprises and the night show. Then `OverlayController` looks up where the windows are, and stops drawing when there is nothing to see. It asks for the windows often only while the user drags something.
+3. The overlay's `SpriteView` runs at 7.5 frames a second, or up to 30 while something moves fast (`FrameRate`). Each frame copies the stores into a `Decorations` value, calls `ScreenScene.advance` and then `ScreenScene.sprites`, and draws the sprites with Metal. The night show does the same with `NightShowScene` ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)).
 4. While a surprise plays, a SwiftUI canvas on top draws it at 60 frames a second.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
