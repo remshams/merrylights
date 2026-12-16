@@ -20,7 +20,6 @@ final class HolidayRuntime {
 
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
-    private var timer: Timer?
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
 
@@ -51,15 +50,12 @@ final class HolidayRuntime {
         timer.tolerance = Self.beat / 4
         // Common modes keep the decorations alive while a menu is open.
         RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
     private var look: GarlandLook {
         GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
-            notes: jukebox.soundingNotes?.map { note in
-                SungNote(pitch: note.pitch, age: max(0, (jukebox.position ?? 0) - note.start))
-            })
+            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) })
     }
 
     private func tick() {
