@@ -38,6 +38,8 @@ public final class SurpriseStore {
         next = nil
     }
 
+    func stop() { performance = nil }
+
     /// Ends a finished show and starts the next one when its time has come. `isQuiet` holds surprises back, for
     /// example while the lights are off.
     public func tick(now: Date, isQuiet: Bool = false) {

@@ -32,10 +32,10 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// How long the show runs, in seconds.
-    /// The surprise plays with the lights, so they show for it even when they are turned off.
-    public var needsGarland: Bool { self == .burnedOutBulb || self == .cat }
+    /// The surprise plays with the lights on the top side.
+    var needsGarland: Bool { self == .burnedOutBulb || self == .cat }
 
+    /// How long the show runs, in seconds.
     public var duration: Double {
         switch self {
         case .sleigh: 15
