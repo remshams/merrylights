@@ -45,6 +45,14 @@ struct CarolTests {
         #expect(CarolNotation.chords("Am:2 N:1")?.map(\.tones) == [[9, 12, 16], []])
     }
 
+    @Test func aChordRollsUnderTheTune() {
+        let carol = Carol(
+            id: .jingleBells, title: "", origin: "", beatsPerMinute: 60, melody: "C4:4", chords: "C:4")
+        let accompaniment = carol.score.notes.filter { !$0.isMelody }.prefix(4)
+        #expect(accompaniment.map(\.start) == [0, 1, 2, 3])
+        #expect(accompaniment.map(\.pitch) == [48, 67, 64, 67])
+    }
+
     @Test func soundingNotesAreTheRecentMelody() {
         let score = Score(notes: [
             .init(pitch: 60, start: 0, length: 1, loudness: 1, isMelody: true),
@@ -121,6 +129,28 @@ struct MidiFileTests {
         #expect(score.notes.map(\.length) == [1, 1])
     }
 
+    @Test func aNoteEndsWhenItsKeyIsStruckAgain() throws {
+        let track: [UInt8] = [0x00, 0x90, 60, 100, 0x83, 0x60, 60, 100, 0x83, 0x60, 60, 0]
+        let score = try MidiFile.score(from: midi(track + endOfTrack))
+        #expect(score.notes.map(\.start) == [0, 0.5])
+        #expect(score.notes.map(\.length) == [0.5, 0.5])
+    }
+
+    @Test func skipsWhatItDoesNotKnow() throws {
+        let systemExclusive: [UInt8] = [0x00, 0xF0, 0x02, 0x01, 0xF7]
+        let note: [UInt8] = [0x00, 0x90, 60, 100, 0x83, 0x60, 60, 0]
+        var longHeader = midi(systemExclusive + note + endOfTrack)
+        longHeader[7] = 8
+        longHeader.insert(contentsOf: [1, 2], at: 14)
+        #expect(try MidiFile.score(from: longHeader).notes.map(\.pitch) == [60])
+    }
+
+    @Test func aHeaderThatIsTooShortIsNotMidi() {
+        var file = midi(endOfTrack)
+        file[7] = 5
+        #expect(throws: MidiFile.Failure.notMidi) { try MidiFile.score(from: file) }
+    }
+
     @Test func leavesOutDrums() {
         let track: [UInt8] = [0x00, 0x99, 36, 100, 0x10, 0x89, 36, 0]
         #expect(throws: MidiFile.Failure.noNotes) { try MidiFile.score(from: midi(track + endOfTrack)) }
@@ -190,6 +220,23 @@ struct JukeboxStoreTests {
         #expect(player.played.count == 2)
         #expect(player.instrument == .soundChip)
         #expect(self.store().instrument == .soundChip)
+    }
+
+    @Test func theVolumeReachesThePlayerAndIsRemembered() {
+        store().volume = 0.8
+        #expect(player.volume == 0.8)
+        player.volume = 0
+        #expect(store().volume == 0.8)
+        #expect(player.volume == 0.8)
+    }
+
+    @Test func oneButtonStartsAndStops() {
+        let store = store()
+        store.toggle()
+        #expect(store.isPlaying)
+        store.toggle()
+        #expect(!store.isPlaying)
+        #expect(player.position == nil)
     }
 
     @Test func addsAndRemovesAMidiFile() {
