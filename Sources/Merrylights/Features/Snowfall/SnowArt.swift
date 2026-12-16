@@ -1,0 +1,49 @@
+import MerryCore
+import SwiftUI
+
+/// Draws falling and settled snow.
+enum SnowArt {
+    static func drawFlakes(_ snow: Snowfall, in context: GraphicsContext) {
+        // One path per depth keeps hundreds of flakes to a few fills.
+        var layers = [Path(), Path(), Path()]
+        for flake in snow.flakes {
+            let layer = flake.depth < 0.25 ? 0 : (flake.depth < 0.6 ? 1 : 2)
+            let radius = flake.radius
+            layers[layer].addEllipse(
+                in: CGRect(
+                    x: flake.position.x - radius, y: flake.position.y - radius, width: radius * 2, height: radius * 2))
+        }
+        for (layer, opacity) in zip(layers, [0.55, 0.78, 0.95]) {
+            // The faint blue rim keeps flakes visible on white windows.
+            context.stroke(layer, with: .color(Color(hex: 0x6C8FB8).opacity(opacity * 0.35)), lineWidth: 1)
+            context.fill(layer, with: .color(.white.opacity(opacity)))
+        }
+    }
+
+    static func drawDrifts(_ snow: Snowfall, in context: GraphicsContext) {
+        for drift in snow.drifts where !drift.isEmpty {
+            let surface = drift.surface
+            guard let first = surface.first, let last = surface.last else { continue }
+            let top = surface.map(\.y).min() ?? drift.ledge.y
+            let shape = Path { path in
+                path.move(to: CGPoint(x: first.x, y: drift.ledge.y + 1.5))
+                path.addLine(to: first)
+                for index in 1..<surface.count {
+                    let middle = CGPoint(
+                        x: (surface[index - 1].x + surface[index].x) / 2,
+                        y: (surface[index - 1].y + surface[index].y) / 2)
+                    path.addQuadCurve(to: middle, control: surface[index - 1])
+                }
+                path.addLine(to: last)
+                path.addLine(to: CGPoint(x: last.x, y: drift.ledge.y + 1.5))
+                path.closeSubpath()
+            }
+            context.fill(
+                shape,
+                with: .linearGradient(
+                    Gradient(colors: [.white, Color(hex: 0xE4EFFA), Color(hex: 0xC4D9EE)]),
+                    startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: drift.ledge.y + 1.5)))
+            context.stroke(shape, with: .color(Color(hex: 0x7C9CC2).opacity(0.35)), lineWidth: 0.8)
+        }
+    }
+}
