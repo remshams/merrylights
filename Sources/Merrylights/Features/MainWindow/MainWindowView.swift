@@ -40,7 +40,6 @@ final class MainWindowState {
 
 struct MainWindowView: View {
     @Environment(MainWindowState.self) private var state
-    @Environment(AdventStore.self) private var advent
 
     var body: some View {
         @Bindable var state = state
@@ -50,10 +49,7 @@ struct MainWindowView: View {
                     CharmView(charm: .builtIn(page.emblem), size: 22)
                     Text(page.title)
                     Spacer()
-                    if page == .advent, advent.waitingDoor(on: .now) != nil {
-                        Circle().fill(Paint.cranberry).frame(width: 8, height: 8).accessibilityLabel(
-                            "A door is waiting")
-                    }
+                    if page == .advent { WaitingDoorDot() }
                 }
             }
             .navigationSplitViewColumnWidth(214)
@@ -70,6 +66,19 @@ struct MainWindowView: View {
         }
         .navigationTitle("Merrylights")
         .frame(minWidth: 900, minHeight: 680)
+    }
+}
+
+/// A red dot while today's door is closed.
+private struct WaitingDoorDot: View {
+    @Environment(AdventStore.self) private var advent
+
+    var body: some View {
+        TimelineView(.everyMinute) { timeline in
+            if advent.waitingDoor(on: timeline.date) != nil {
+                Circle().fill(Paint.cranberry).frame(width: 8, height: 8).accessibilityLabel("A door is waiting")
+            }
+        }
     }
 }
 
