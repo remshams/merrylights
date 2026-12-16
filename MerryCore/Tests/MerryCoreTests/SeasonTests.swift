@@ -28,6 +28,7 @@ struct SeasonTests {
     }
 
     @Test func theShowBringsItsMusicAndTakesItAway() {
+        jukebox.playsInNightShow = true
         tick(after: 600, idle: 600)
         #expect(nightShow.isRunning)
         #expect(jukebox.isPlaying)
@@ -47,8 +48,7 @@ struct SeasonTests {
         #expect(jukebox.isPlaying)
     }
 
-    @Test func theShowStaysSilentWhenTheUserWantsThat() {
-        jukebox.playsInNightShow = false
+    @Test func theShowIsSilentUntilTheUserWantsMusic() {
         tick(after: 600, idle: 600)
         #expect(nightShow.isRunning)
         #expect(!jukebox.isPlaying)
