@@ -15,6 +15,7 @@ final class OverlayController {
     private let surprises: SurpriseStore
     private let sprites: CharmSprites
     private let look: () -> GarlandLook
+    private var looksForWindows = false
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
 
     init(
@@ -31,6 +32,8 @@ final class OverlayController {
     /// Matches the windows to the screens and settings. Runs several times a second, because macOS doesn't announce
     /// when the Dock moves or another app's window does.
     func update(isHidden: Bool) {
+        // The list of windows is the slowest thing to ask for, so every second update does without it.
+        looksForWindows.toggle()
         var screens: [CGDirectDisplayID: NSScreen] = [:]
         for screen in NSScreen.screens { if let id = screen.displayID { screens[id] = screen } }
         for (id, overlay) in overlays where screens[id] == nil {
@@ -53,9 +56,9 @@ final class OverlayController {
             if isShown != overlay.panel.isVisible {
                 if isShown { overlay.panel.orderFrontRegardless() } else { overlay.panel.orderOut(nil) }
             }
-            let isFast = surprises.performance != nil
+            let isFast = surprises.performance.map { $0.surprise != .northernLights } ?? false
             if overlay.clock.isFast != isFast { overlay.clock.isFast = isFast }
-            if isShown, snow.isOn { overlay.scene.setLedges(ledges(in: area)) }
+            if isShown, snow.isOn, looksForWindows { overlay.scene.setLedges(ledges(in: area)) }
         }
     }
 
@@ -110,7 +113,7 @@ final class OverlayController {
 @Observable
 final class OverlayClock {
     var isRunning = false
-    /// Surprises move fast and get twice the frames.
+    /// Most surprises move fast and get twice the frames.
     var isFast = false
 }
 
