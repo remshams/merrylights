@@ -12,23 +12,25 @@ final class NightShowScene {
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
 
-    func draw(in context: GraphicsContext, size: CGSize, time: Double, greeting: String, look: GarlandLook) {
+    /// Moves the snow and the garland. Call it once per frame before `draw`.
+    func advance(size: CGSize, to time: Double, look: GarlandLook) {
         let step = min(max(time - (lastTime ?? time), 0), 0.1)
         lastTime = time
+        var snow = snow ?? Snowfall(size: size, seed: 24)
+        if snow.size != size { snow = Snowfall(size: size, seed: 24) }
+        snow.advance(by: step, weather: Weather(amount: 0.65, wind: 16 * sin(time * 0.2), settles: false))
+        self.snow = snow
+        garland.advance(by: step, time: time, look: look, size: size)
+    }
+
+    func draw(in context: GraphicsContext, size: CGSize, time: Double, greeting: String, look: GarlandLook) {
         if let image = backdrop(size) { context.draw(image, in: CGRect(origin: .zero, size: size)) }
         VillageArt.drawStars(size: size, time: time, in: context)
         NorthernLights.draw(size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1), in: context)
         flyPastTheMoon(size: size, time: time, in: context)
         VillageArt.drawLife(size: size, time: time, in: context)
         write(greeting, size: size, time: time, in: context)
-
-        var snow = snow ?? Snowfall(size: size, seed: 24)
-        if snow.size != size { snow = Snowfall(size: size, seed: 24) }
-        snow.advance(by: step, weather: Weather(amount: 0.65, wind: 16 * sin(time * 0.2), settles: false))
-        self.snow = snow
-        SnowArt.drawFlakes(snow, in: context)
-
-        garland.advance(by: step, time: time, look: look, size: size)
+        if let snow { SnowArt.drawFlakes(snow, in: context) }
         garland.draw(in: context, time: time, look: look)
     }
 

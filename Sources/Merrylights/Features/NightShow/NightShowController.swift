@@ -73,7 +73,9 @@ struct NightShowView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             Canvas { context, size in
                 let time = timeline.date.timeIntervalSince(store.startedAt ?? timeline.date)
-                scene.draw(in: context, size: size, time: time, greeting: store.greeting, look: look())
+                let look = look()
+                scene.advance(size: size, to: time, look: look)
+                scene.draw(in: context, size: size, time: time, greeting: store.greeting, look: look)
             }
         }
         .ignoresSafeArea()
