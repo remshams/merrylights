@@ -61,7 +61,7 @@ public struct Performance: Equatable, Sendable {
     }
 
     public func elapsed(at date: Date) -> Double { date.timeIntervalSince(start) }
-    public func isOver(at date: Date) -> Bool { elapsed(at: date) >= surprise.duration }
+    func isOver(at date: Date) -> Bool { elapsed(at: date) >= surprise.duration }
 }
 
 /// How often surprises happen on their own.
