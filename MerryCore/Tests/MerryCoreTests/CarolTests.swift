@@ -213,6 +213,25 @@ struct JukeboxStoreTests {
         #expect(store.songs.count == Carol.ID.allCases.count)
     }
 
+    @Test func aBrokenFileDoesNotEndTheMusic() {
+        files.stored["Broken.mid"] = Data("nonsense".utf8)
+        let store = store()
+        store.play(.carol(.angelsWeHaveHeard))
+        player.finish()
+        #expect(store.current == .carol(.jingleBells))
+        #expect(store.problem?.contains("Broken can't be played") == true)
+        store.play(.file("Broken.mid"))
+        #expect(!store.isPlaying)
+    }
+
+    @Test func aPlaylistOfBrokenFilesStops() {
+        files.stored["Broken.mid"] = Data("nonsense".utf8)
+        let store = store()
+        for song in store.songs.dropLast() { store.setEnabled(song, false) }
+        store.start()
+        #expect(!store.isPlaying)
+    }
+
     @Test func soundingNotesFollowThePlayer() {
         let store = store()
         #expect(store.soundingNotes == nil)

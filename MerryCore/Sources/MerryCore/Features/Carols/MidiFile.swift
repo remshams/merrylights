@@ -10,7 +10,7 @@ enum MidiFile {
     }
 
     private static let mostNotes = 40_000
-    private static let longestSong = 20 * 60.0
+    private static let longestSong = 10 * 60.0
     private static let percussionChannel = 9
 
     private struct Event {

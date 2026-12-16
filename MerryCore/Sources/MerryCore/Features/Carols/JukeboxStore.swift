@@ -9,7 +9,8 @@ public final class JukeboxStore {
         var skipped: Set<Song> = []
         var volume = 0.5
         var instrument = Instrument.musicBox
-        var playsInNightShow = true
+        /// Off at first, so a Mac nobody is using doesn't sing in an empty room.
+        var playsInNightShow = false
     }
 
     private static let key = "jukebox"
@@ -68,6 +69,14 @@ public final class JukeboxStore {
 
     /// Plays one song, even one the playlist skips. The playlist goes on after it.
     public func play(_ song: Song) {
+        problem = nil
+        if !begin(song) { stop() }
+    }
+
+    public func start() { if !isPlaying { playFirst(of: songs) } }
+
+    /// Starts a song. Returns false and says why when its file is missing or broken.
+    private func begin(_ song: Song) -> Bool {
         do {
             let score =
                 switch song {
@@ -76,17 +85,18 @@ public final class JukeboxStore {
                 }
             self.score = score
             current = song
-            problem = nil
             player.play(score, with: instrument) { [weak self] in self?.next() }
+            return true
         } catch {
             problem = "\(song.title) can't be played. \(Self.explain(error))"
-            stop()
+            return false
         }
     }
 
-    public func start() {
-        guard !isPlaying, let first = songs.first(where: isEnabled) else { return }
-        play(first)
+    /// Plays the first enabled song that works, so one broken file doesn't end the music.
+    private func playFirst(of candidates: [Song]) {
+        for song in candidates where isEnabled(song) && begin(song) { return }
+        stop()
     }
 
     public func stop() {
@@ -100,9 +110,7 @@ public final class JukeboxStore {
     /// Goes to the next enabled song after the current one, and around to the first.
     public func next() {
         let start = current.flatMap(songs.firstIndex(of:)).map { $0 + 1 } ?? 0
-        let upcoming = songs[start...] + songs[..<start]
-        guard let song = upcoming.first(where: isEnabled) else { return stop() }
-        play(song)
+        playFirst(of: Array(songs[start...] + songs[..<start]))
     }
 
     public func addFile(_ url: URL) {
@@ -129,21 +137,18 @@ public final class JukeboxStore {
         settings.skipped.remove(song)
     }
 
-    /// The melody notes that sound now, for lights that sing along, or nil while the box is silent.
-    public var soundingNotes: [Score.Note]? {
+    /// The notes the lights glow with now and how many seconds ago each one started, or nil while the box is silent.
+    public var soundingNotes: [(pitch: Int, age: Double)]? {
         guard let position = player.position, let score else { return nil }
-        return score.sounding(at: position)
+        return score.sounding(at: position).map { ($0.pitch, position - $0.start) }
     }
-
-    /// Seconds into the current song.
-    public var position: Double? { player.position }
 
     private static func explain(_ error: any Error) -> String {
         switch error as? MidiFile.Failure {
         case .notMidi: "It isn't a MIDI file."
         case .damaged: "The file is damaged."
         case .noNotes: "It has no notes."
-        case .tooLong: "It is longer than 20 minutes."
+        case .tooLong: "It is longer than 10 minutes."
         case nil: error.localizedDescription
         }
     }

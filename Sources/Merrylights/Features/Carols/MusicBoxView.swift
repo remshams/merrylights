@@ -78,11 +78,13 @@ private struct SongRow: View {
             }
             Spacer()
             if case .file = song {
-                Button("Remove", systemImage: "trash") { jukebox.removeFile(song) }.labelStyle(.iconOnly).buttonStyle(
-                    .borderless)
+                Button("Remove \(song.title)", systemImage: "trash") { jukebox.removeFile(song) }.labelStyle(.iconOnly)
+                    .buttonStyle(
+                        .borderless)
             }
             Button(
-                isCurrent ? "Stop" : "Play \(song.title)", systemImage: isCurrent ? "stop.circle.fill" : "play.circle"
+                "\(isCurrent ? "Stop" : "Play") \(song.title)",
+                systemImage: isCurrent ? "stop.circle.fill" : "play.circle"
             ) {
                 if isCurrent { jukebox.stop() } else { jukebox.play(song) }
             }

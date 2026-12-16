@@ -32,8 +32,8 @@ public struct MusicBox: Sendable {
     private static let tail = 2.5
     private static let silence = 0.002
 
-    public let instrument: Instrument
-    public let sampleRate: Double
+    private let instrument: Instrument
+    private let sampleRate: Double
 
     public init(instrument: Instrument, sampleRate: Double = 44_100) {
         self.instrument = instrument
@@ -45,8 +45,8 @@ public struct MusicBox: Sendable {
         let count = Int((score.duration + Self.tail) * sampleRate)
         var left = [Float](repeating: 0, count: count)
         var right = left
-        for (index, note) in score.notes.enumerated() {
-            if index.isMultiple(of: 16) { try Task.checkCancellation() }
+        for note in score.notes {
+            try Task.checkCancellation()
             // High notes sit a little to the right, as on a comb seen from the front.
             let side = min(max(Double(note.pitch - 72) / 40, -0.6), 0.6)
             let leftGain = Float(sqrt((1 - side) / 2)) * 1.2
@@ -100,7 +100,9 @@ public struct MusicBox: Sendable {
             ]
         case .soundChip:
             // The first odd harmonics of a square wave.
-            return [1.0, 3, 5, 7].map { Partial(ratio: $0, level: 0.55 / $0, decay: max(0.12, note.length * 0.8)) }
+            return [1.0, 3, 5, 7].map {
+                Partial(ratio: $0, level: 0.55 / $0, decay: min(max(0.12, note.length * 0.8), 3))
+            }
         }
     }
 
