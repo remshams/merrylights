@@ -12,14 +12,17 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
+| Weather | How much snow falls at a moment, the wind, and whether snow settles. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one. | `Features/Snowfall` |
 | Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
+| Jukebox | The playlist, the instrument and the song that plays now. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
-| Surprise | A short animated scene. A performance is one run of it, with a start time and a seed. | `Features/Surprises` |
+| Surprise | A short animated scene. A performance is one run of it, with a start time and a seed. The app draws each one in a file named after it, such as `CatShow`. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
+| Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
 
-The owners are folders in `MerryCore/Sources/MerryCore`.
+The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
 
 ## The two targets
 
@@ -55,8 +58,8 @@ Each store owns one settings value and saves it through `PreferenceStorage` when
 ## How a frame is drawn
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
-2. `HolidayRuntime` ticks 15 times a second. It reads where the windows and the pointer are, starts surprises and the night show, and stops the overlay's clock when there is nothing to draw.
-3. The overlay's `TimelineView` runs at 30 frames a second, or 60 during a surprise. Each frame copies the stores into a `Decorations` value, calls `ScreenScene.advance` and then `ScreenScene.draw` ([ADR 0003](adr/0003-draw-everything-in-one-canvas-per-screen.md)).
+2. `HolidayRuntime` ticks 15 times a second. It passes idle time and the pointer to `Season`, which starts surprises and the night show. Then `OverlayController` looks up where the windows are, and stops its clock when there is nothing to draw.
+3. The overlay's `TimelineView` runs at 30 frames a second, or 60 during a surprise. Each frame copies the stores into a `Decorations` value, calls `ScreenScene.advance` and then `ScreenScene.draw`. The night show does the same with `NightShowScene` ([ADR 0003](adr/0003-draw-everything-in-one-canvas-per-screen.md)).
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, so a frame only copies images.
 
