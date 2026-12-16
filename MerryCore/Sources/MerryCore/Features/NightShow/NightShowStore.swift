@@ -6,8 +6,8 @@ import Observation
 @Observable
 public final class NightShowStore {
     struct Settings: Codable, Equatable {
-        /// Nil means the show starts only when the user asks for it.
-        var idleMinutes: Int? = 10
+        /// 0 means the show starts only when the user asks for it.
+        var idleMinutes = 10
         var greeting = "Merry Christmas!"
     }
 
@@ -32,9 +32,10 @@ public final class NightShowStore {
     }
 
     public var isRunning: Bool { startedAt != nil }
+    /// Nil means never.
     public var idleMinutes: Int? {
-        get { settings.idleMinutes }
-        set { settings.idleMinutes = newValue }
+        get { settings.idleMinutes == 0 ? nil : settings.idleMinutes }
+        set { settings.idleMinutes = newValue ?? 0 }
     }
     public var greeting: String {
         get { settings.greeting }

@@ -63,7 +63,7 @@ final class NightShowScene {
     private func write(_ greeting: String, size: CGSize, time: Double, in context: GraphicsContext) {
         guard !greeting.isEmpty else { return }
         let fontSize = min(size.width * 0.085, size.width * 1.35 / CGFloat(max(greeting.count, 8)))
-        let font = Font.custom("SnellRoundhand-Black", size: fontSize)
+        let font = TextRole.script(fontSize)
         let center = CGPoint(x: size.width * 0.42, y: size.height * 0.27)
         let text = context.resolve(Text(greeting).font(font).foregroundStyle(.white))
         let box = text.measure(in: size)
