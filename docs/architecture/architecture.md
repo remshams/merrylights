@@ -199,7 +199,7 @@ sequenceDiagram
 
 1. A tick sees input when the idle time is lower than at the tick before. The panel also ends the show when it gets a key or a click.
 2. `NightShowController` asks for the keyboard at every tick until a panel has it. The app in front stays in front.
-3. While the screen is hidden, no timer runs. Afterwards the idle time counts from zero ([ADR 0008](adr/0008-follow-the-lock-through-announcements.md)).
+3. While the screen is hidden, the season's timers and the overlay stop. Afterwards the idle time counts from zero ([ADR 0008](adr/0008-follow-the-lock-through-announcements.md)).
 4. While an app keeps the display awake, the store checks again after a fixed wait.
 
 ### Playing a song
