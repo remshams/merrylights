@@ -15,7 +15,7 @@ final class ScreenScene {
     private let garland: GarlandScene
     private var snow: Snowfall?
     private var squallCount: Int?
-    private var lastFrame: Date?
+    private var clock = FrameClock()
     private var hasFastLights = false
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
@@ -27,8 +27,8 @@ final class ScreenScene {
 
     /// Moves everything to `date`. Call it once per frame before `sprites`.
     func advance(_ decorations: Decorations, size: CGSize, to date: Date) {
-        let step = min(max(date.timeIntervalSince(lastFrame ?? date), 0), 0.2)
-        lastFrame = date
+        let time = date.timeIntervalSinceReferenceDate
+        let step = clock.step(to: time)
         advanceSnow(decorations, by: step, size: size)
         hasFastLights =
             decorations.showsGarland && (decorations.look.notes != nil || decorations.look.twinkle.isBrisk)
@@ -36,7 +36,6 @@ final class ScreenScene {
             garland.rest()
             return
         }
-        let time = date.timeIntervalSinceReferenceDate
         let set = stageSet(decorations, size: size, date: date)
         garland.advance(by: step, time: time, look: look(decorations, in: set), size: size)
     }
