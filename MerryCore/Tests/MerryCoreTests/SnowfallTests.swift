@@ -43,6 +43,16 @@ struct SnowfallTests {
         #expect(snow.isClear)
     }
 
+    @Test func itIsStormyOnlyDuringASquall() {
+        var snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 5, Weather(amount: 1))
+        #expect(!snow.isStormy)
+        snow.startSquall()
+        #expect(snow.isStormy)
+        run(&snow, seconds: 10, Weather(amount: 1))
+        #expect(!snow.isStormy)
+    }
+
     @Test func aSquallBringsMoreSnowAndPasses() {
         var snow = Snowfall(size: screen, seed: 1)
         run(&snow, seconds: 20, Weather(amount: 0.4))

@@ -54,6 +54,9 @@ public struct Snowfall: Sendable {
 
     public var isClear: Bool { flakes.isEmpty && drifts.allSatisfy(\.isEmpty) }
 
+    /// True while a blizzard blows or snow falls off a window, which both move fast.
+    public var isStormy: Bool { squall > 0 || flakes.contains(where: \.isClump) }
+
     /// A few seconds of blizzard, for example after the user shook the pointer.
     public mutating func startSquall() { squall = 1 }
 
