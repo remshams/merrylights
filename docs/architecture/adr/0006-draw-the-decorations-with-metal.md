@@ -22,8 +22,8 @@ Measurements on an M6 Mac mini with a 1920 by 1080 screen showed what costs time
 ## Decision
 
 - A scene's second step returns `SpriteBatch` values, plain lists of small pictures. `SpriteRenderer` draws each batch with one Metal call into one surface per view.
-- `FrameRate` names three rates. The overlay runs at 7.5 frames a second while snow falls and lights fade slowly, at 20 while music plays or the lights flash fast, and at 30 while charms swing, a storm blows or a surprise plays. The night show and the pictures in the windows, which the user looks at, run at 20.
-- Each flake draws a short trail of its motion, as a film camera does, because 7.5 frames look like jumps without it.
+- `FrameRate` names three rates and holds their numbers. The overlay is `calm` while snow falls and lights fade slowly, `smooth` while music plays or the lights flash fast, and `lively` while charms swing, a storm blows or a surprise plays. The night show and the pictures in the windows, which the user looks at, are `smooth`.
+- Each flake draws a short trail of its motion, as a film camera does, because the calm rate looks like jumps without it.
 - An overlay that nobody can see stops drawing.
 - Surprises stay in a SwiftUI canvas on top, at 60 frames a second, which exists only while one plays. They need free-form paths and last seconds. The northern lights are sprites.
 - macOS compiles the shader when the app starts, because Xcode's Metal toolchain is a separate download.
@@ -34,6 +34,6 @@ This replaces the canvas and the frame rates of 0003. The rest of that record st
 
 - Lights and snow take about 0.9% in the app and 2.5% in the window server. With both turned off, the app takes 0.1%.
 - An empty see-through layer alone takes 7.2% at 20 frames a second, 3.9% at 10 and 2.4% at 6, app and window server together. Its resolution and window level make no difference. So only fewer frames save much more, and 2% would mean about five a second.
-- A new kind of sprite needs a case in both `Sprite` and `SpriteShader`. The compiler doesn't notice when their fields differ. `--snapshots` does.
-- The build doesn't notice a shader error. The tests do.
+- `SpriteShader` takes the fields and the kinds of a sprite from Swift. A new kind also needs a case in the shader, which doesn't compile without it.
+- The build doesn't notice a shader that doesn't compile. The tests do.
 - `PerformanceTests` limits the CPU instructions of a frame and the frames per second. What the window server pays shows only in `scripts/measure-usage.py`.
