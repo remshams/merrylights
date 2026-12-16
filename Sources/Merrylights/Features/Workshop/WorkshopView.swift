@@ -73,11 +73,9 @@ struct WorkshopView: View {
 }
 
 /// What a drag carries: a charm from the list, or one that already hangs somewhere.
-enum WorkshopDrag: Equatable {
+enum WorkshopDrag {
     case charm(Charm)
     case hung(Charm, spot: Garland.Spot, index: Int)
-
-    private static let separator: Character = "|"
 
     var text: String {
         switch self {
@@ -88,7 +86,7 @@ enum WorkshopDrag: Equatable {
     }
 
     init?(text: String) {
-        let parts = text.split(separator: Self.separator).map(String.init)
+        let parts = text.split(separator: "|").map(String.init)
         guard let token = parts.first, let charm = Charm(token: token) else { return nil }
         guard parts.count == 3, let index = Int(parts[2]) else {
             guard parts.count == 1 else { return nil }
@@ -103,8 +101,6 @@ enum WorkshopDrag: Equatable {
             return nil
         }
     }
-
-    init(hung charm: Charm, at spot: Garland.Spot, index: Int) { self = .hung(charm, spot: spot, index: index) }
 }
 
 private struct PresetBar: View {
@@ -244,7 +240,7 @@ private struct HungCharmButton: View {
                 }
             }
             .onHover { isHovered = $0 }
-            .draggable(WorkshopDrag(hung: charm, at: spot, index: index).text)
+            .draggable(WorkshopDrag.hung(charm, spot: spot, index: index).text)
             .help(garland.name(of: charm))
             .accessibilityElement()
             .accessibilityLabel(garland.name(of: charm))
