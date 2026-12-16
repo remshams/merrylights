@@ -28,6 +28,8 @@ struct GarlandEffects: Equatable {
     /// The charm that stays dark, counted as `HungCharm.order`.
     var brokenOrder: Int?
     var pushes: [Push] = []
+
+    func power(of charm: HungCharm) -> Double { charm.order == brokenOrder ? 0 : power }
 }
 
 /// What one hung charm is put together from, worked out once per layout.
@@ -135,9 +137,9 @@ final class GarlandScene {
         batch.sheet = sheet
         batch.sprites += wires
         for (index, charm) in layout.charms.enumerated() {
-            let power = charm.order == look.effects.brokenOrder ? 0 : look.effects.power
             let level = look.twinkle.brightness(
                 order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
+            let power = look.effects.power(of: charm)
             add(
                 charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time,
                 look: look, to: &batch)
