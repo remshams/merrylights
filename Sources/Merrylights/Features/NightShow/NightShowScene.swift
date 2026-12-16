@@ -7,7 +7,7 @@ final class NightShowScene {
 
     private let garland: GarlandScene
     private var snow: Snowfall?
-    private var lastTime: Double?
+    private var clock = FrameClock()
     private let backdrop = VillageBackdrop()
     private lazy var silhouette = Silhouette()
     private var greeting: Greeting?
@@ -16,8 +16,7 @@ final class NightShowScene {
 
     /// Moves the snow and the garland. Call it once per frame before `sprites`.
     func advance(size: CGSize, to time: Double, look: GarlandLook) {
-        let step = min(max(time - (lastTime ?? time), 0), 0.1)
-        lastTime = time
+        let step = clock.step(to: time)
         if snow?.size != size { snow = Snowfall(size: size, seed: 24) }
         snow?.advance(by: step, weather: Weather(amount: 0.65, wind: 16 * sin(time * 0.2), settles: false))
         garland.advance(by: step, time: time, look: look, size: size)
