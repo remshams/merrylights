@@ -66,8 +66,7 @@ enum SleighShow {
             CharmArt.draw(.santa, variant: 0, isLit: time.truncatingRemainder(dividingBy: 3) < 0.4, in: $0)
         }
         let wave = sin(time * 7) * 5
-        context.ink(.line([(12, -12), (25, -26 + wave)]), 8)
-        context.ink(.line([(12, -12), (25, -26 + wave)]), 5.4, Paint.cranberry)
+        context.tube(.line([(12, -12), (25, -26 + wave)]), 5.4, Paint.cranberry, edge: 8)
         context.ball(26, -28 + wave, 4, Paint.snow, outline: 1.2)
         context.paint(
             .blob([
@@ -77,8 +76,7 @@ enum SleighShow {
             Paint.cranberry)
         context.ink(.curve([(-36, -8), (-30, 4), (-12, 9), (12, 8), (26, 0)]), 2, Paint.gold)
         let runner = Path.curve([(-44, 18), (-30, 26), (10, 26), (36, 24), (46, 14), (40, 8)])
-        context.ink(runner, 5)
-        context.ink(runner, 2.8, Paint.gold)
+        context.tube(runner, 2.8, Paint.gold, edge: 5)
         for x in [-24.0, 14] { context.ink(.line([(x, 15), (x, 25)]), 3) }
     }
 
@@ -91,8 +89,7 @@ enum SleighShow {
             let knee = CGPoint(x: x + swing * 7, y: 15)
             let foot = CGPoint(x: knee.x + swing * 7 - 2, y: 25 - abs(swing) * 3)
             let path = Path.line([(x, 6), (knee.x, knee.y), (foot.x, foot.y)])
-            deer.ink(path, 5.5)
-            deer.ink(path, 3.2, color)
+            deer.tube(path, 3.2, color, edge: 5.5)
         }
         leg(-11, -stride, Paint.fur.darker(0.25))
         leg(12, stride * 0.9, Paint.fur.darker(0.25))
@@ -107,8 +104,7 @@ enum SleighShow {
             path.addPath(.line([(20, -37), (13, -42)]))
             path.addPath(.curve([(25, -30), (28, -38), (34, -42)]))
         }
-        deer.ink(antlers, 3.6)
-        deer.ink(antlers, 1.9, Color(hex: 0xD9A066))
+        deer.tube(antlers, 1.9, Color(hex: 0xD9A066), edge: 3.6)
         deer.fill(.circle(26, -25, 1.6), with: .color(Paint.ink))
         deer.paint(.box(13, -13, 10, 4, round: 2), Paint.cranberry, outline: 1)
         deer.ball(15, -7, 2.2, Paint.gold, outline: 0.8)

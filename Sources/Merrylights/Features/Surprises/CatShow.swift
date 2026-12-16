@@ -50,8 +50,7 @@ enum CatShow {
     private static let fur = Color(hex: 0x3A3346)
 
     private static func tail(_ points: [(CGFloat, CGFloat)], _ context: GraphicsContext) {
-        context.ink(.curve(points), 10)
-        context.ink(.curve(points), 7, fur)
+        context.tube(.curve(points), 7, fur, edge: 10)
     }
 
     private static func head(
@@ -92,8 +91,7 @@ enum CatShow {
             let swing = sin(phase + offset) * 8
             let lift = max(0, cos(phase + offset)) * 4
             let path = Path.curve([(x, -22), (x + swing * 0.4, -11), (x + swing, -3 - lift)])
-            context.ink(path, 10)
-            context.ink(path, 7, fur)
+            context.tube(path, 7, fur, edge: 10)
         }
         tail([(-34, -30), (-48, -38), (-50, -54 + sin(phase * 0.4) * 5), (-42, -62)], context)
         leg(-24, .pi)
@@ -129,15 +127,13 @@ enum CatShow {
         tail([(-8, 8), (-16, 30), (-6, 46), (-14, 58)], context)
         for x in [-9.0, 9] {
             let hind = Path.curve([(x, 0), (x * 1.8, 14), (x * 1.4, isRising ? 34 : 20)])
-            context.ink(hind, 11)
-            context.ink(hind, 8, fur)
+            context.tube(hind, 8, fur, edge: 11)
         }
         context.paint(.blob([(0, -56), (-13, -44), (-16, -16), (-12, 4), (12, 4), (16, -16), (13, -44)]), fur)
         for x in [-10.0, 10] {
             let reach = isRising ? -102.0 : -78
             let paw = Path.curve([(x, -44), (x * 1.9, -70), (x * 1.5 + (x > 0 ? swat : -swat), reach)])
-            context.ink(paw, 11)
-            context.ink(paw, 8, fur)
+            context.tube(paw, 8, fur, edge: 11)
         }
         head(0, -66, looksUp: false, context)
     }

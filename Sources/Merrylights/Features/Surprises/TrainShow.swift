@@ -90,8 +90,7 @@ enum TrainShow {
         context.paint(.box(-80, -30, 126, 12, round: 3), Paint.wine)
         context.paint(.polygon([(44, -28), (64, -2), (40, -2)]), Paint.gold)
         // A wreath on the boiler.
-        context.ink(.circle(-5, -45, 11), 8)
-        context.ink(.circle(-5, -45, 11), 5.4, Paint.pine.lighter(0.15))
+        context.tube(.circle(-5, -45, 11), 5.4, Paint.pine.lighter(0.15), edge: 8)
         for index in 0..<6 {
             let angle = Double(index) * .pi / 3
             context.fill(.circle(-5 + cos(angle) * 11, -45 + sin(angle) * 11, 2), with: .color(Color(hex: 0xFF4257)))
@@ -101,8 +100,7 @@ enum TrainShow {
         wheel(26, 12, roll: roll, context)
         let crank = roll * 15 / 18
         let (dx, dy) = (cos(crank) * 10, -18 + sin(crank) * 10)
-        context.ink(.line([(-56 + dx, dy), (-14 + dx, dy)]), 6)
-        context.ink(.line([(-56 + dx, dy), (-14 + dx, dy)]), 3.4, Color(hex: 0xC7D2E0))
+        context.tube(.line([(-56 + dx, dy), (-14 + dx, dy)]), 3.4, Color(hex: 0xC7D2E0), edge: 6)
     }
 
     private static func wagon(_ load: Load, index: Int, time: Double, roll: Double, in context: GraphicsContext) {

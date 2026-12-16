@@ -59,8 +59,7 @@ enum GingerbreadShow {
         func leg(_ offset: Double) {
             let swing = sin(phase + offset) * 17
             let lift = max(0, cos(phase + offset)) * 9
-            runner.ink(.curve([(0, -24), (swing * 0.6, -14), (swing, -7 - lift)]), 13)
-            runner.ink(.curve([(0, -24), (swing * 0.6, -14), (swing, -7 - lift)]), 10, Paint.cranberry)
+            runner.tube(.curve([(0, -24), (swing * 0.6, -14), (swing, -7 - lift)]), 10, Paint.cranberry, edge: 13)
             runner.paint(
                 .blob([
                     (swing - 6, -10 - lift), (swing + 5, -10 - lift), (swing + 15, -4 - lift), (swing + 14, -lift),
@@ -71,8 +70,7 @@ enum GingerbreadShow {
         func arm(_ offset: Double, holds: Bool) {
             let swing = isScared ? -8 + sin(phase * 1.6 + offset) * 6 : sin(phase + offset) * 14
             let hand: (CGFloat, CGFloat) = isScared ? (20 + swing, -118) : (20 + swing * 0.5, -44 + swing * 0.5)
-            runner.ink(.curve([(2, -56), (12 + swing * 0.4, -50), hand]), 12)
-            runner.ink(.curve([(2, -56), (12 + swing * 0.4, -50), hand]), 9, Paint.cranberry)
+            runner.tube(.curve([(2, -56), (12 + swing * 0.4, -50), hand]), 9, Paint.cranberry, edge: 12)
             if holds, !isScared {
                 runner.paint(.box(hand.0 - 1, hand.1 - 18, 13, 20, round: 2), Color(hex: 0xEAF6FF), outline: 1.2)
                 runner.fill(.box(hand.0 + 0.5, hand.1 - 12, 10, 13, round: 1), with: .color(.white))

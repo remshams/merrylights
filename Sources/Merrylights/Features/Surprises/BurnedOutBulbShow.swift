@@ -58,8 +58,7 @@ enum BurnedOutBulbShow {
         let isCheering = set.time >= lightsOn
         let kick = sin(set.time * (isCheering ? 9 : 3)) * (isCheering ? 6 : 2.5)
         func limb(_ points: [(CGFloat, CGFloat)], _ color: Color, _ width: CGFloat = 7) {
-            context.ink(.curve(points), width + 3)
-            context.ink(.curve(points), width, color)
+            context.tube(.curve(points), width, color, edge: width + 3)
         }
         limb([(-5, 34), (-8, 48), (-10 - kick, 60)], Paint.pine)
         limb([(6, 34), (9, 48), (8 + kick, 60)], Paint.pine)
