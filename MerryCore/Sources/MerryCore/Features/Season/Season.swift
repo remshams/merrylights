@@ -86,7 +86,7 @@ public final class Season {
             playNightMusic()
         } else {
             nightShow.restartWait(now: now)
-            surprises.skipMissed(now: now)
+            surprises.tick(now: now, isQuiet: true)
         }
     }
 
