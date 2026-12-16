@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// A window on the desktop, in screen-local points with a top-left origin.
+/// A window on the desktop, in points that count down from the top left.
 public struct DesktopWindow: Equatable, Sendable {
     public let id: Int
     public let frame: CGRect
@@ -33,7 +33,13 @@ public struct SnowLedge: Equatable, Sendable {
     }
 
     /// The parts of each window's top edge that no window in front of it covers. `windows` runs front to back.
-    public static func ledges(of windows: [DesktopWindow], in size: CGSize) -> [SnowLedge] {
+    /// `origin` is the top left of the screen in the coordinates of the windows.
+    public static func ledges(
+        of windows: [DesktopWindow], in size: CGSize, at origin: CGPoint = .zero
+    ) -> [SnowLedge] {
+        let windows = windows.map {
+            DesktopWindow(id: $0.id, frame: $0.frame.offsetBy(dx: -origin.x, dy: -origin.y))
+        }
         var result: [SnowLedge] = []
         for (index, window) in windows.enumerated() {
             let y = window.frame.minY

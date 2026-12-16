@@ -202,6 +202,17 @@ struct SnowfallTests {
         #expect(Set(ledges.map(\.id)).count == 3)
     }
 
+    @Test func eachScreenGetsTheLedgesOfItsOwnWindows() {
+        let here = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 300, height: 300))
+        let there = DesktopWindow(id: 2, frame: CGRect(x: 1100, y: -300, width: 300, height: 200))
+        let second = SnowLedge.ledges(of: [here, there], in: screen, at: CGPoint(x: 1000, y: -400))
+        #expect(second.map(\.id.window) == [2])
+        #expect(second.first?.left == 100)
+        #expect(second.first?.right == 400)
+        #expect(second.first?.y == 100)
+        #expect(SnowLedge.ledges(of: [here, there], in: screen).map(\.id.window) == [1])
+    }
+
     @Test func aWindowFurtherDownOrUpCoversNoEdge() {
         let back = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 600, height: 300))
         let below = DesktopWindow(id: 2, frame: CGRect(x: 300, y: 250, width: 200, height: 300))
