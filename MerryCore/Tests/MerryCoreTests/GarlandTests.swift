@@ -81,6 +81,37 @@ struct GarlandTests {
         }
     }
 
+    @Test func everyCornerHoldsItsCharm() {
+        let corners = Dictionary(uniqueKeysWithValues: Garland.Corner.allCases.map { ($0, Charm.builtIn(.holly)) })
+        let layout = GarlandLayout(garland: Garland(corners: corners), size: screen, charmSize: 50)
+        // The charm's edge keeps a gap of 6 points to the side, and to the top.
+        #expect(
+            layout.charms.map(\.anchor) == [
+                CGPoint(x: 31, y: 6), CGPoint(x: 1889, y: 6), CGPoint(x: 1889, y: 1080), CGPoint(x: 31, y: 1080),
+            ])
+        #expect(layout.charms.map(\.hangAngle) == [0, 0, .pi, .pi])
+    }
+
+    @Test func lightsHangOnTheSideWiresAndOtherCharmsBesideThem() throws {
+        let pattern = [Charm.builtIn(.standardBulb), .builtIn(.bell)]
+        let layout = GarlandLayout(garland: Garland(right: pattern, left: pattern), size: screen, charmSize: 50)
+        func xs(_ side: Garland.Side, _ charm: Charm) -> Set<CGFloat> {
+            Set(layout.charms.filter { $0.spot == .side(side) && $0.charm == charm }.map(\.anchor.x))
+        }
+        #expect(xs(.left, pattern[0]) == [3])
+        #expect(xs(.left, pattern[1]) == [6])
+        #expect(xs(.right, pattern[0]) == [1917])
+        #expect(xs(.right, pattern[1]) == [1914])
+        #expect(layout.wires.map { Set($0.map(\.x)) } == [[3], [1917]])
+    }
+
+    @Test func onlyCharmsOnTheTopWireDangle() {
+        let layout = GarlandLayout(garland: GarlandPreset.classic.garland, size: screen, charmSize: 46)
+        let dangling = layout.charms.filter(\.dangles)
+        #expect(!dangling.isEmpty)
+        #expect(dangling == layout.charms.filter { $0.spot == .side(.top) })
+    }
+
     @Test func charmsCountClockwiseFromTheTopLeft() throws {
         let layout = GarlandLayout(garland: GarlandPreset.classic.garland, size: screen, charmSize: 46)
         #expect(layout.charms.map(\.order) == Array(0..<layout.charms.count))
@@ -144,6 +175,14 @@ struct GarlandTests {
         #expect(abs(swing.angle) < 0.002)
     }
 
+    @Test(arguments: [100.0, -100])
+    func aCharmBouncesOnTheSideItWasPushedTo(push: Double) {
+        var swing = Swing()
+        swing.push(push)
+        swing.advance(by: 0.2, wind: 0)
+        #expect((push > 0 ? swing.angle : -swing.angle) > 0.5)
+    }
+
     @Test func aHardPushStaysWithinTheLimit() {
         var swing = Swing()
         for _ in 0..<50 {
@@ -190,6 +229,16 @@ struct GarlandStoreTests {
         #expect(!store.garland.pattern(on: .top).contains(custom.charm))
         #expect(store.garland.charm(in: .topLeft) == nil)
         #expect(pictures.stored.isEmpty)
+        #expect(store.customCharms.isEmpty)
+    }
+
+    @Test func deletingAPictureKeepsTheOthers() throws {
+        let store = store()
+        try store.addPicture(from: URL(filePath: "/tmp/Grandma.png"))
+        try store.addPicture(from: URL(filePath: "/tmp/Grandpa.png"))
+        store.removePicture(try #require(store.customCharms.first))
+        #expect(store.customCharms.map(\.name) == ["Grandpa"])
+        #expect(pictures.stored == Set(store.customCharms.map(\.id)))
     }
 
     @Test func aRejectedPictureLeavesNoCharm() {
