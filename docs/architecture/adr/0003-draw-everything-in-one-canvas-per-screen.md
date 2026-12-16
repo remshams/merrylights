@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Partly replaced by [0006](0006-draw-the-decorations-with-metal.md)
 
 ## Date
 

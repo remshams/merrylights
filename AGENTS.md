@@ -22,7 +22,7 @@ Merrylights is a macOS menu bar app that decorates the screen for Christmas. It 
 | Folders depend on each other only as `feature-dependencies.toml` lists, without cycles. | `scripts/feature-dependencies.py` |
 | No light flashes more than twice a second ([ADR 0005](docs/architecture/adr/0005-never-flash-faster-than-twice-a-second.md)). | `TwinkleTests` in `MerryCore` |
 | Songs the app ships are in the public domain. | Review. Give each carol its composer and year in `CarolBook.swift`. |
-| Scenes split into `advance`, which changes state, and `draw`, which only paints ([ADR 0003](docs/architecture/adr/0003-draw-everything-in-one-canvas-per-screen.md)). | Review, with `--snapshots` |
+| Scenes split into `advance`, which changes state, and `sprites` or `draw`, which only describe the picture ([ADR 0003](docs/architecture/adr/0003-draw-everything-in-one-canvas-per-screen.md), [0006](docs/architecture/adr/0006-draw-the-decorations-with-metal.md)). | Review, with `--snapshots` |
 
 ## Before you finish
 
