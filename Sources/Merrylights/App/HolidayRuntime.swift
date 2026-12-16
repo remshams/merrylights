@@ -67,10 +67,11 @@ final class HolidayRuntime {
         startNightShowWhenIdle()
     }
 
-    /// Runs `action` once. Common modes keep the decorations alive while a menu is open.
-    private func schedule(after seconds: Double, _ action: @escaping @MainActor @Sendable (HolidayRuntime) -> Void)
-        -> Timer
+    /// Runs `action` once, or never without a time. Common modes keep the decorations alive while a menu is open.
+    private func schedule(after seconds: Double?, _ action: @escaping @MainActor @Sendable (HolidayRuntime) -> Void)
+        -> Timer?
     {
+        guard let seconds else { return nil }
         let timer = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { if let self { action(self) } }
         }
@@ -83,7 +84,7 @@ final class HolidayRuntime {
         nightShowTimer?.invalidate()
         let wait = season.startNightShowWhenIdle(
             now: .now, idleSeconds: Desktop.idleSeconds, isDisplayInUse: Desktop.isDisplayInUse)
-        nightShowTimer = wait.map { schedule(after: $0) { $0.startNightShowWhenIdle() } }
+        nightShowTimer = schedule(after: wait) { $0.startNightShowWhenIdle() }
     }
 
     private var look: GarlandLook {
@@ -100,7 +101,7 @@ final class HolidayRuntime {
         nightShowWindows?.update()
         overlay?.update(isHidden: nightShow.isRunning || season.isPaused, isUserActive: surroundings.isUserActive)
         timer?.invalidate()
-        timer = wait.map { schedule(after: $0) { $0.tick() } }
+        timer = schedule(after: wait) { $0.tick() }
     }
 
     // MARK: Main window
