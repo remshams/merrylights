@@ -5,12 +5,14 @@ import SwiftUI
 /// Shows the night show on every screen while it runs.
 final class NightShowController {
     private let store: NightShowStore
+    private let snow: SnowStore
     private let makeLook: () -> GarlandLook
     private let sprites: CharmSprites
     private var panels: [NSPanel] = []
 
-    init(store: NightShowStore, sprites: CharmSprites, look: @escaping () -> GarlandLook) {
+    init(store: NightShowStore, snow: SnowStore, sprites: CharmSprites, look: @escaping () -> GarlandLook) {
         self.store = store
+        self.snow = snow
         self.sprites = sprites
         makeLook = look
     }
@@ -43,10 +45,10 @@ final class NightShowController {
         panel.isReleasedWhenClosed = false
         panel.onInput = { [store] in store.noticeInput(now: .now) }
         let scene = NightShowScene(sprites: sprites)
-        let view = SpriteView { [store, makeLook] size, date in
+        let view = SpriteView { [store, snow, makeLook] size, date in
             let look = makeLook()
             let time = date.timeIntervalSince(store.startedAt ?? date)
-            scene.advance(size: size, to: time, look: look)
+            scene.advance(size: size, to: time, look: look, isSnowCalm: snow.isCalm)
             return scene.sprites(size: size, time: time, greeting: store.greeting, look: look)
         }
         view.setAccessibilityElement(true)

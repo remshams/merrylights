@@ -66,6 +66,8 @@
             still("garland-1995-pixels", nil, at: 30, runtime, folder)
             runtime.garland.isRetro = false
             nightShow(runtime, folder)
+            runtime.snow.isCalm = true
+            still("overlay-calm-snow", nil, at: 160, runtime, folder)
         }
 
         private static func window(_ view: some View, _ size: CGSize, _ folder: URL, _ name: String) async {
@@ -106,7 +108,8 @@
                 look: GarlandLook(
                     garland: runtime.garland.garland, size: 46, isRetro: runtime.garland.isRetro,
                     twinkle: Twinkle(pattern: .twinkle), wind: 0.4),
-                showsGarland: true, weather: Weather(amount: 0.45, wind: 20), squallCount: 0, performance: performance)
+                showsGarland: true, weather: Weather(amount: 0.45, wind: 20, isCalm: runtime.snow.isCalm),
+                squallCount: 0, performance: performance)
         }
 
         private static func still(
@@ -181,7 +184,7 @@
                 return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
             }
             for step in stride(from: 0.0, through: 24.5, by: 0.1) {
-                scene.advance(size: screen, to: step, look: look)
+                scene.advance(size: screen, to: step, look: look, isSnowCalm: runtime.snow.isCalm)
                 if abs(step - 2.2) < 0.01 { write(picture(at: step), folder, "night-show-writes") }
             }
             write(picture(at: 24.5), folder, "night-show")

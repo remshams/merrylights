@@ -14,11 +14,14 @@ final class NightShowScene {
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
 
-    /// Moves the snow and the garland. Call it once per frame before `sprites`.
-    func advance(size: CGSize, to time: Double, look: GarlandLook) {
+    /// Moves the snow and the garland. The show has its own weather, but calm snow stays calm. Call it once per frame
+    /// before `sprites`.
+    func advance(size: CGSize, to time: Double, look: GarlandLook, isSnowCalm: Bool) {
         let step = clock.step(to: time)
         if snow?.size != size { snow = Snowfall(size: size, seed: 24) }
-        snow?.advance(by: step, weather: Weather(amount: 0.65, wind: 16 * sin(time * 0.2), settles: false))
+        snow?.advance(
+            by: step,
+            weather: Weather(amount: 0.65, wind: 16 * sin(time * 0.2), settles: false, isCalm: isSnowCalm))
         garland.advance(by: step, time: time, look: look, size: size)
     }
 

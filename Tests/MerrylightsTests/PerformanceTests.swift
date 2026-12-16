@@ -38,7 +38,7 @@ import Testing
         let cost = try costOfFrame { seconds in
             // Late enough that the sleigh flies past the moon.
             let time = seconds + 5
-            scene.advance(size: Self.size, to: time, look: Self.look)
+            scene.advance(size: Self.size, to: time, look: Self.look, isSnowCalm: false)
             return scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
         }
         #expect(cost.millionInstructions < 8)

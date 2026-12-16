@@ -47,7 +47,7 @@ final class HolidayRuntime {
         let look = { [unowned self] in self.look }
         overlay = OverlayController(
             garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites, look: look)
-        nightShowWindows = NightShowController(store: nightShow, sprites: sprites, look: look)
+        nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: look)
         let timer = Timer(timeInterval: Self.beat, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
