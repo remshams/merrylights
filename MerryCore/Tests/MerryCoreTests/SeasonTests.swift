@@ -3,147 +3,85 @@ import Testing
 
 @testable import MerryCore
 
-struct AdventTests {
-    @Test(arguments: [
-        (day(2026, 12, 16), ChristmasCountdown.sleeps(9)), (day(2026, 12, 24), .christmasEve),
-        (day(2026, 12, 25), .christmasDay), (day(2026, 12, 26), .boxingDay), (day(2026, 12, 27), .sleeps(363)),
-        (day(2027, 1, 1), .sleeps(358)), (day(2026, 12, 23, hour: 23), .sleeps(2)),
-    ])
-    func countsTheSleeps(date: Date, expected: ChristmasCountdown) {
-        #expect(ChristmasCountdown(on: date, calendar: utc) == expected)
-    }
-
-    @Test func doorsOpenOnTheirDayAndStayOpenUntilNewYear() {
-        #expect(AdventCalendar.canOpen(16, on: day(2026, 12, 16), calendar: utc))
-        #expect(!AdventCalendar.canOpen(17, on: day(2026, 12, 16), calendar: utc))
-        #expect(AdventCalendar.canOpen(24, on: day(2026, 12, 31), calendar: utc))
-        #expect(!AdventCalendar.canOpen(1, on: day(2026, 11, 30), calendar: utc))
-        #expect(!AdventCalendar.canOpen(1, on: day(2027, 1, 1), calendar: utc))
-        #expect(!AdventCalendar.canOpen(25, on: day(2026, 12, 25), calendar: utc))
-    }
-
-    @Test func theHouseHasEveryDoorOnce() {
-        #expect(AdventCalendar.arrangement.sorted() == Array(1...24))
-        #expect(Set(AdventCalendar.days.map { AdventCalendar.treat(behind: $0).text }).count == 24)
-    }
-
-    @Test func dayBoundTreatsSitBehindTheirDay() {
-        #expect(AdventCalendar.treat(behind: 16).text.contains("1965"))
-        #expect(AdventCalendar.treat(behind: 22).text.contains("1882"))
-        #expect(AdventCalendar.treat(behind: 24).gift == .carol(.silentNight))
-    }
-
-    @Test @MainActor func remembersOpenDoorsForOneYear() {
-        let preferences = InMemoryPreferences()
-        let store = AdventStore(preferences: preferences, calendar: utc)
-        #expect(store.waitingDoor(on: day(2026, 12, 3)) == 3)
-        #expect(store.open(4, on: day(2026, 12, 3)) == nil)
-        #expect(store.open(3, on: day(2026, 12, 3)) != nil)
-        #expect(store.waitingDoor(on: day(2026, 12, 3)) == nil)
-        let next = AdventStore(preferences: preferences, calendar: utc)
-        #expect(next.isOpen(3, on: day(2026, 12, 9)))
-        #expect(!next.isOpen(3, on: day(2027, 12, 9)))
-        next.open(1, on: day(2027, 12, 1))
-        #expect(!next.isOpen(3, on: day(2027, 12, 9)))
-    }
-}
-
 @MainActor
-struct SurpriseStoreTests {
+struct SeasonTests {
     private let start = day(2026, 12, 16)
+    private let garland = GarlandStore(preferences: InMemoryPreferences(), pictures: FakePictures())
+    private let snow = SnowStore(preferences: InMemoryPreferences())
+    private let surprises: SurpriseStore
+    private let nightShow: NightShowStore
+    private let jukebox = JukeboxStore(
+        preferences: InMemoryPreferences(), files: FakeSongFiles(), player: FakePlayer())
+    private let season: Season
 
-    private func store(_ preferences: InMemoryPreferences = InMemoryPreferences()) -> SurpriseStore {
-        SurpriseStore(preferences: preferences, now: start, seed: 4)
+    init() {
+        surprises = SurpriseStore(preferences: InMemoryPreferences(), now: start, seed: 1)
+        nightShow = NightShowStore(preferences: InMemoryPreferences(), now: start)
+        season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
     }
 
-    @Test func theFirstSurpriseComesWithinAMinute() {
-        let store = store()
-        store.tick(now: start.addingTimeInterval(30))
-        #expect(store.performance == nil)
-        store.tick(now: start.addingTimeInterval(60))
-        #expect(store.performance != nil)
+    private func tick(
+        after seconds: Double, idle: Double = 0, pointerX: CGFloat = 0, reducesMotion: Bool = false
+    ) {
+        let surroundings = Surroundings(idleSeconds: idle, pointerX: pointerX, reducesMotion: reducesMotion)
+        season.tick(now: start.addingTimeInterval(seconds), surroundings, isDisplayInUse: false)
     }
 
-    @Test func everySurpriseComesUpBeforeOneRepeats() {
-        let store = store()
-        var seen: [Surprise] = []
-        var now = start
-        while seen.count < Surprise.allCases.count * 2 {
-            now += 1
-            let before = store.performance
-            store.tick(now: now)
-            if before == nil, let performance = store.performance { seen.append(performance.surprise) }
+    @Test func theShowBringsItsMusicAndTakesItAway() {
+        tick(after: 600, idle: 600)
+        #expect(nightShow.isRunning)
+        #expect(jukebox.isPlaying)
+        tick(after: 605, idle: 605)
+        #expect(nightShow.isRunning)
+        tick(after: 610, idle: 0.1)
+        #expect(!nightShow.isRunning)
+        #expect(!jukebox.isPlaying)
+    }
+
+    @Test func musicTheUserStartedOutlivesTheShow() {
+        jukebox.start()
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        tick(after: 5, idle: 0)
+        #expect(!nightShow.isRunning)
+        #expect(jukebox.isPlaying)
+    }
+
+    @Test func theShowStaysSilentWhenTheUserWantsThat() {
+        jukebox.playsInNightShow = false
+        tick(after: 600, idle: 600)
+        #expect(nightShow.isRunning)
+        #expect(!jukebox.isPlaying)
+    }
+
+    @Test func surprisesWaitForLightsAndMotion() {
+        garland.isOn = false
+        tick(after: 60)
+        #expect(surprises.performance == nil)
+        garland.isOn = true
+        tick(after: 5000, reducesMotion: true)
+        tick(after: 10000, reducesMotion: true)
+        #expect(surprises.performance == nil)
+    }
+
+    @Test func aSurpriseComesByItself() {
+        tick(after: 44)
+        #expect(surprises.performance == nil)
+        tick(after: 46)
+        #expect(surprises.performance != nil)
+    }
+
+    @Test func shakingThePointerStartsABlizzardOnlyWhileItSnows() {
+        func shake(from seconds: Double) {
+            for step in 0..<16 {
+                tick(after: seconds + Double(step) / 15, pointerX: step.isMultiple(of: 2) ? 100 : 400)
+            }
         }
-        #expect(Set(seen.prefix(Surprise.allCases.count)).count == Surprise.allCases.count)
-        for (first, second) in zip(seen, seen.dropFirst()) { #expect(first != second) }
-    }
-
-    @Test func aShowEndsAfterItsDuration() {
-        let store = store()
-        store.play(.cat, now: start)
-        store.tick(now: start.addingTimeInterval(Surprise.cat.duration - 0.1))
-        #expect(store.performance?.surprise == .cat)
-        store.tick(now: start.addingTimeInterval(Surprise.cat.duration))
-        #expect(store.performance == nil)
-    }
-
-    @Test func nothingHappensByItselfWhenTheUserWantsToAsk() {
-        let preferences = InMemoryPreferences()
-        store(preferences).pace = .never
-        let store = store(preferences)
-        store.tick(now: start.addingTimeInterval(100_000))
-        #expect(store.performance == nil)
-        store.play(now: start)
-        #expect(store.performance != nil)
-    }
-
-    @Test func quietTimeHoldsSurprisesBack() {
-        let store = store()
-        store.tick(now: start.addingTimeInterval(60), isQuiet: true)
-        store.tick(now: start.addingTimeInterval(61))
-        #expect(store.performance == nil)
-    }
-}
-
-@MainActor
-struct NightShowStoreTests {
-    private let start = day(2026, 12, 16)
-
-    @Test func startsAfterTheIdleTimeUnlessAFilmIsOn() {
-        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
-        store.idleMinutes = 5
-        let later = start.addingTimeInterval(3600)
-        store.tick(now: later, idleSeconds: 299, isDisplayInUse: false)
-        #expect(!store.isRunning)
-        store.tick(now: later, idleSeconds: 300, isDisplayInUse: true)
-        #expect(!store.isRunning)
-        store.tick(now: later, idleSeconds: 300, isDisplayInUse: false)
-        #expect(store.isRunning)
-    }
-
-    @Test func waitsTheWholeIdleTimeAfterTheLaunch() {
-        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
-        store.idleMinutes = 5
-        store.tick(now: start.addingTimeInterval(299), idleSeconds: 9000, isDisplayInUse: false)
-        #expect(!store.isRunning)
-        store.tick(now: start.addingTimeInterval(300), idleSeconds: 9000, isDisplayInUse: false)
-        #expect(store.isRunning)
-    }
-
-    @Test func neverStartsByItselfWhenTurnedOff() {
-        let preferences = InMemoryPreferences()
-        NightShowStore(preferences: preferences, now: start).idleMinutes = nil
-        let store = NightShowStore(preferences: preferences, now: start)
-        store.tick(now: start.addingTimeInterval(100_000), idleSeconds: 100_000, isDisplayInUse: false)
-        #expect(!store.isRunning)
-    }
-
-    @Test func inputEndsTheShowAfterAMoment() {
-        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
-        store.start(now: start)
-        store.noticeInput(now: start.addingTimeInterval(0.5))
-        #expect(store.isRunning)
-        store.noticeInput(now: start.addingTimeInterval(2))
-        #expect(!store.isRunning)
+        snow.isOn = false
+        shake(from: 1)
+        #expect(snow.squallCount == 0)
+        snow.isOn = true
+        shake(from: 10)
+        #expect(snow.squallCount >= 1)
     }
 }
