@@ -70,6 +70,17 @@ struct TwinkleTests {
         #expect(twinkle.brightness(order: 1, of: 10, variant: 0, at: 3) == 1)
     }
 
+    @Test func theColorsTakeTurns() {
+        let twinkle = Twinkle(pattern: .colorByColor, tempo: 1)
+        func litVariants(at time: Double) -> [Int] {
+            (0..<6).filter { twinkle.brightness(order: 0, of: 6, variant: $0, at: time) == 1 }
+        }
+        // At two flashes a second, a color stays on for three quarters of a second.
+        #expect(litVariants(at: 0.1) == [0, 3])
+        #expect(litVariants(at: 0.8) == [1, 4])
+        #expect(litVariants(at: 1.6) == [2, 5])
+    }
+
     @Test func aSungNoteLightsOnlyItsOwnLights() {
         let twinkle = Twinkle(pattern: .singAlong)
         let levels = (0..<12).map {
