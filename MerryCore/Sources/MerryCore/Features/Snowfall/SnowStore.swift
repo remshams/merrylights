@@ -1,3 +1,5 @@
+import CoreGraphics
+import Foundation
 import Observation
 
 /// The user's weather.
@@ -40,6 +42,16 @@ public final class SnowStore {
     public var settles: Bool {
         get { settings.settles }
         set { settings.settles = newValue }
+    }
+
+    /// The wind at the garland, where 1 swings the charms visibly.
+    public var breeze: Double { isOn ? windiness * 1.6 : 0 }
+
+    /// The weather at a moment, with gusts that come and go. `time` is in seconds.
+    public func weather(at time: Double, pointer: CGPoint?) -> Weather {
+        let gust = 0.6 + 0.4 * sin(time * 0.13) + 0.3 * sin(time * 0.41)
+        return Weather(
+            amount: isOn ? amount : 0, wind: windiness * 70 * gust, pointer: pointer, settles: isOn && settles)
     }
 
     public func startSquall() {
