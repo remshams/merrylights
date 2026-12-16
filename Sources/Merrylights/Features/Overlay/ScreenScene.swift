@@ -4,9 +4,9 @@ import SwiftUI
 /// What the overlay shows, read from the stores once per frame.
 struct Decorations {
     var look: GarlandLook
-    var showsGarland = true
+    var showsGarland: Bool
     var weather: Weather
-    var squallCount = 0
+    var squallCount: Int
     var performance: Performance?
 }
 
@@ -31,7 +31,8 @@ final class ScreenScene {
         advanceSnow(decorations, by: step, size: size)
         guard decorations.showsGarland else { return }
         let time = date.timeIntervalSinceReferenceDate
-        garland.advance(by: step, time: time, look: look(decorations, size: size, date: date), size: size)
+        let set = stageSet(decorations, size: size, date: date)
+        garland.advance(by: step, time: time, look: look(decorations, in: set), size: size)
     }
 
     func draw(_ decorations: Decorations, in context: GraphicsContext, size: CGSize, date: Date) {
@@ -43,7 +44,7 @@ final class ScreenScene {
         if decorations.showsGarland {
             garland.draw(
                 in: context, time: date.timeIntervalSinceReferenceDate,
-                look: look(decorations, size: size, date: date))
+                look: look(decorations, in: set))
         }
         if let snow { SnowArt.drawDrifts(snow, in: context) }
         if let set, let surprise, surprise != .northernLights {
@@ -59,10 +60,10 @@ final class ScreenScene {
         }
     }
 
-    private func look(_ decorations: Decorations, size: CGSize, date: Date) -> GarlandLook {
+    private func look(_ decorations: Decorations, in set: StageSet?) -> GarlandLook {
         var look = decorations.look
-        if let performance = decorations.performance, let set = stageSet(decorations, size: size, date: date) {
-            look.effects = SurpriseStage.effects(of: performance.surprise, set: set)
+        if let surprise = decorations.performance?.surprise, let set {
+            look.effects = SurpriseStage.effects(of: surprise, set: set)
         }
         return look
     }
