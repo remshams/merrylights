@@ -1,0 +1,85 @@
+import MerryCore
+import SwiftUI
+
+/// The pages of the main window.
+enum MainPage: String, CaseIterable, Identifiable {
+    case workshop, lights, snow, music, surprises, advent, nightShow
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .workshop: "Workshop"
+        case .lights: "Lights"
+        case .snow: "Snow"
+        case .music: "Music box"
+        case .surprises: "Surprises"
+        case .advent: "Advent calendar"
+        case .nightShow: "Night show"
+        }
+    }
+
+    var emblem: CharmKind {
+        switch self {
+        case .workshop: .holly
+        case .lights: .standardBulb
+        case .snow: .snowflake
+        case .music: .bell
+        case .surprises: .present
+        case .advent: .star
+        case .nightShow: .lantern
+        }
+    }
+}
+
+/// Which page is open. The menu bar panel sets it before it opens the window.
+@Observable
+final class MainWindowState {
+    var page: MainPage? = .workshop
+}
+
+struct MainWindowView: View {
+    @Environment(MainWindowState.self) private var state
+    @Environment(AdventStore.self) private var advent
+
+    var body: some View {
+        @Bindable var state = state
+        NavigationSplitView {
+            List(MainPage.allCases, selection: $state.page) { page in
+                HStack(spacing: Spacing.small) {
+                    CharmView(charm: .builtIn(page.emblem), size: 22)
+                    Text(page.title)
+                    Spacer()
+                    if page == .advent, advent.waitingDoor(on: .now) != nil {
+                        Circle().fill(Paint.cranberry).frame(width: 8, height: 8).accessibilityLabel(
+                            "A door is waiting")
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(190)
+        } detail: {
+            VStack(spacing: 0) {
+                LightStrip().frame(height: 38)
+                MainPageView(page: state.page ?? .workshop)
+            }
+        }
+        .navigationTitle("Merrylights")
+        .frame(minWidth: 900, minHeight: 680)
+    }
+}
+
+struct MainPageView: View {
+    let page: MainPage
+
+    var body: some View {
+        switch page {
+        case .workshop: WorkshopView()
+        case .lights: LightsView()
+        case .snow: SnowView()
+        case .music: MusicBoxView()
+        case .surprises: SurprisesView()
+        case .advent: AdventView()
+        case .nightShow: NightShowSettingsView()
+        }
+    }
+}
