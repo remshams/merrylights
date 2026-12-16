@@ -17,19 +17,6 @@ public struct Surroundings: Equatable, Sendable {
     public var isUserActive: Bool { idleSeconds < 1 }
 }
 
-/// Whether anybody can see the screen. macOS announces when it changes.
-public struct ScreenState: Equatable, Sendable {
-    public var isLocked: Bool
-    public var isAsleep: Bool
-
-    public init(isLocked: Bool, isAsleep: Bool) {
-        self.isLocked = isLocked
-        self.isAsleep = isAsleep
-    }
-
-    public var isHidden: Bool { isLocked || isAsleep }
-}
-
 /// Lets the stores act on each other: what the user does starts blizzards and ends the night show, and the night show
 /// brings its music.
 @MainActor
@@ -53,8 +40,6 @@ public final class Season {
     private var wasGarlandOn: Bool
     private var showStartedMusic = false
     private var lastIdleSeconds = 0.0
-    /// While the screen is hidden, the overlay stops and nothing is checked.
-    public private(set) var isPaused = false
 
     public init(
         garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, nightShow: NightShowStore,
@@ -77,31 +62,8 @@ public final class Season {
         return garland.isOn ? garland.garland : nil
     }
 
-    /// Hiding the screen ends the night show. When the screen is back, every wait starts anew, so nothing that came due
-    /// in the meantime greets the user.
-    public func screenChanged(to screen: ScreenState, now: Date) {
-        isPaused = screen.isHidden
-        if isPaused {
-            nightShow.stop()
-            playNightMusic()
-        } else {
-            nightShow.restartWait(now: now)
-            surprises.tick(now: now, isQuiet: true)
-        }
-    }
-
-    /// Starts the night show when it is due. Returns the seconds until the next check, or nil when there is nothing to
-    /// wait for. `isDisplayInUse` is asked only when the show is due.
-    public func startNightShowWhenIdle(
-        now: Date, idleSeconds: Double, isDisplayInUse: @autoclosure () -> Bool
-    ) -> Double? {
-        guard !isPaused else { return nil }
-        return nightShow.startWhenIdle(now: now, idleSeconds: idleSeconds, isDisplayInUse: isDisplayInUse)
-    }
-
-    /// Moves everything on. Returns the seconds until the next tick, or nil when the next one comes with the screen.
-    public func tick(now: Date, _ surroundings: Surroundings) -> Double? {
-        guard !isPaused else { return nil }
+    /// Moves everything on. Returns the seconds until the next tick.
+    public func tick(now: Date, _ surroundings: Surroundings) -> Double {
         // The idle time only falls when there was input.
         let hadInput = surroundings.idleSeconds < lastIdleSeconds
         lastIdleSeconds = surroundings.idleSeconds

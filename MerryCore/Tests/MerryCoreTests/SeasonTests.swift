@@ -23,20 +23,15 @@ struct SeasonTests {
     @discardableResult
     private func tick(
         after seconds: Double, idle: Double = 0, pointerX: CGFloat = 0, reducesMotion: Bool = false
-    ) -> Double? {
+    ) -> Double {
         let surroundings = Surroundings(idleSeconds: idle, pointerX: pointerX, reducesMotion: reducesMotion)
         return season.tick(now: start.addingTimeInterval(seconds), surroundings)
     }
 
     @discardableResult
     private func checkNightShow(after seconds: Double, idle: Double, isDisplayInUse: Bool = false) -> Double? {
-        season.startNightShowWhenIdle(
+        nightShow.startWhenIdle(
             now: start.addingTimeInterval(seconds), idleSeconds: idle, isDisplayInUse: isDisplayInUse)
-    }
-
-    private func screen(after seconds: Double, isLocked: Bool = false, isAsleep: Bool = false) {
-        season.screenChanged(
-            to: ScreenState(isLocked: isLocked, isAsleep: isAsleep), now: start.addingTimeInterval(seconds))
     }
 
     @Test func theShowBringsItsMusicAndTakesItAway() {
@@ -139,57 +134,6 @@ struct SeasonTests {
         surprises.play(.cat, now: start)
         nightShow.start(now: start)
         #expect(tick(after: 5000, idle: 5000) == Season.restingBeat)
-    }
-
-    // MARK: A locked Mac and a sleeping display
-
-    @Test(arguments: [(true, false), (false, true), (true, true)])
-    func aHiddenScreenEndsTheShowAndItsMusic(isLocked: Bool, isAsleep: Bool) {
-        jukebox.playsInNightShow = true
-        checkNightShow(after: 600, idle: 600)
-        tick(after: 600, idle: 600)
-        #expect(!season.isPaused)
-        screen(after: 700, isLocked: isLocked, isAsleep: isAsleep)
-        #expect(season.isPaused)
-        #expect(!nightShow.isRunning)
-        #expect(!jukebox.isPlaying)
-    }
-
-    @Test func nothingHappensWhileTheScreenIsHidden() {
-        screen(after: 1, isLocked: true)
-        #expect(tick(after: 5000, idle: 0) == nil)
-        #expect(surprises.performance == nil)
-        #expect(checkNightShow(after: 5000, idle: 5000) == nil)
-        #expect(!nightShow.isRunning)
-        // The display wakes to show the password field.
-        screen(after: 5001, isLocked: true, isAsleep: true)
-        screen(after: 5002, isLocked: true)
-        #expect(season.isPaused)
-    }
-
-    @Test func theIdleTimeStartsAnewAtTheUnlock() {
-        screen(after: 10, isLocked: true)
-        screen(after: 5000)
-        #expect(checkNightShow(after: 5010, idle: 5010) == 590)
-        #expect(!nightShow.isRunning)
-        checkNightShow(after: 5600, idle: 5600)
-        #expect(nightShow.isRunning)
-    }
-
-    @Test func aSurpriseFromTheLockedTimeDoesNotGreetTheUser() {
-        screen(after: 10, isLocked: true)
-        screen(after: 5000)
-        tick(after: 5000)
-        #expect(surprises.performance == nil)
-        tick(after: 10000)
-        #expect(surprises.performance != nil)
-    }
-
-    @Test func aShortLockDoesNotPutOffTheNextSurprise() {
-        screen(after: 10, isLocked: true)
-        screen(after: 20)
-        tick(after: 46)
-        #expect(surprises.performance != nil)
     }
 
     // The Mac corrects its clock now and then, also backward.
