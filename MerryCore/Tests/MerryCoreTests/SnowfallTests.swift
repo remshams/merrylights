@@ -243,6 +243,8 @@ struct CalmSnowTests {
         #expect(snow.flakes.count < usual.flakes.count / 4)
         #expect(usual.flakes.contains(where: isInTheMiddle))
         #expect(!snow.flakes.contains(where: isInTheMiddle))
+        #expect(snow.flakes.contains { $0.position.x < 200 })
+        #expect(snow.flakes.contains { $0.position.x > 600 })
 
         let before = snow.flakes
         snow.advance(by: 0.01, weather: calm)
@@ -273,6 +275,7 @@ struct CalmSnowTests {
         #expect(snow.flakes.contains { $0.isClump })
         snow.advance(by: 1.0 / 30, weather: calm)
         #expect(!snow.isStormy)
+        #expect(!snow.flakes.contains { $0.isClump })
         #expect(!snow.flakes.contains(where: isInTheMiddle))
     }
 

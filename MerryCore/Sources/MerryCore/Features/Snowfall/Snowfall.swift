@@ -130,12 +130,12 @@ public struct Snowfall: Sendable {
     }
 
     /// Removes what is too fast or over the middle when the user turns on calm snow. The other flakes finish their
-    /// fall, even if there are more than calm snow has. Also removes snow that slides off a window.
+    /// fall, even if there are more than calm snow has. Also removes clumps, which are always close.
     private mutating func keepOnlyCalmFlakes() {
         let (width, sides) = (size.width, 0...(size.width * Self.calmReach))
         flakes.removeAll { flake in
             let inset = min(flake.position.x, width - flake.position.x)
-            return flake.isClump || flake.depth > Self.calmDepth || !sides.contains(inset)
+            return flake.depth > Self.calmDepth || !sides.contains(inset)
         }
     }
 
@@ -154,9 +154,10 @@ public struct Snowfall: Sendable {
 
     private mutating func newFlake(y: Double, weather: Weather) -> Snowflake {
         if weather.isCalm {
-            let inset = random.unit * size.width * Self.calmReach
+            // Left of the screen's edge means the same distance from the right one.
+            let x = (random.unit * 2 - 1) * size.width * Self.calmReach
             return Snowflake(
-                position: CGPoint(x: random.unit < 0.5 ? inset : size.width - inset, y: y),
+                position: CGPoint(x: x < 0 ? size.width + x : x, y: y),
                 depth: random.unit * Self.calmDepth, sway: random.unit * 2 * .pi)
         }
         let depth = random.unit
