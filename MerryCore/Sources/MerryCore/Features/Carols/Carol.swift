@@ -15,7 +15,7 @@ public struct Carol: Identifiable, Sendable {
     let melody: String
     let chords: String
 
-    public static func named(_ id: ID) -> Carol { CarolBook.carol(id) }
+    static func named(_ id: ID) -> Carol { CarolBook.carol(id) }
 
     /// The tune twice, with a bass note on each chord and a rolling accompaniment under it.
     public var score: Score {

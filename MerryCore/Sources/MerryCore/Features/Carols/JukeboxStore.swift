@@ -41,7 +41,7 @@ public final class JukeboxStore {
     public var volume: Double {
         get { settings.volume }
         set {
-            settings.volume = min(max(newValue, 0), 1)
+            settings.volume = newValue
             player.volume = settings.volume
         }
     }

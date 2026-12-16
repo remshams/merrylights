@@ -1,8 +1,8 @@
 import Foundation
 
 /// Reads a Standard MIDI File, so the user can add songs of their own as they could in 1995.
-public enum MidiFile {
-    public enum Failure: Error, Equatable {
+enum MidiFile {
+    enum Failure: Error, Equatable {
         case notMidi
         case damaged
         case noNotes
@@ -31,7 +31,7 @@ public enum MidiFile {
         let pitch: Int
     }
 
-    public static func score(from data: Data) throws(Failure) -> Score {
+    static func score(from data: Data) throws(Failure) -> Score {
         var reader = ByteReader(bytes: [UInt8](data))
         guard reader.text(4) == "MThd", let headerLength = reader.number(4), headerLength >= 6 else {
             throw .notMidi

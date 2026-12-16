@@ -41,7 +41,7 @@ enum CarolNotation {
         var result: [Element] = []
         for token in text.split(whereSeparator: \.isWhitespace) where token != "|" {
             let parts = token.split(separator: ":")
-            guard parts.count == 2, let beats = Double(parts[1].hasPrefix(".") ? "0" + parts[1] : parts[1]),
+            guard parts.count == 2, let beats = Double(parts[1]),
                 let parsed = element(parts[0], beats)
             else { return nil }
             result.append(parsed)

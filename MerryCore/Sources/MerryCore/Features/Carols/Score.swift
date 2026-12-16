@@ -21,6 +21,9 @@ public struct Score: Equatable, Sendable {
         }
     }
 
+    /// Seconds until a light has forgotten its note.
+    private static let fade = 2.2
+
     /// Sorted by start.
     public let notes: [Note]
     public let duration: Double
@@ -30,8 +33,8 @@ public struct Score: Equatable, Sendable {
         duration = notes.map { $0.start + $0.length }.max() ?? 0
     }
 
-    /// The melody notes that started within the last `fade` seconds. The lights glow with them.
-    public func sounding(at time: Double, fade: Double = 2.2) -> [Note] {
+    /// The melody notes that still glow in the lights.
+    func sounding(at time: Double) -> [Note] {
         // Binary search for the first note after `time`, because a MIDI file can hold thousands.
         var low = 0
         var high = notes.count
@@ -39,6 +42,6 @@ public struct Score: Equatable, Sendable {
             let middle = (low + high) / 2
             if notes[middle].start <= time { low = middle + 1 } else { high = middle }
         }
-        return notes[..<low].reversed().prefix { time - $0.start <= fade }.filter(\.isMelody)
+        return notes[..<low].reversed().prefix { time - $0.start <= Self.fade }.filter(\.isMelody)
     }
 }
