@@ -1,14 +1,10 @@
 import AppKit
 import MerryCore
+import Observation
 import SwiftUI
 
 /// Creates the stores and the windows, and keeps the season moving.
 final class HolidayRuntime {
-    /// Often enough to follow a dragged window and to recognize a shaken pointer.
-    private static let beat = 1.0 / 15
-    /// Often enough to notice that the user is back.
-    private static let restingBeat = 1.0 / 4
-
     let garland: GarlandStore
     let twinkle: TwinkleStore
     let snow: SnowStore
@@ -22,7 +18,9 @@ final class HolidayRuntime {
 
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
+    private var screenWatch: ScreenWatch?
     private var timer: Timer?
+    private var nightShowTimer: Timer?
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
 
@@ -48,13 +46,42 @@ final class HolidayRuntime {
         overlay = OverlayController(
             garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites, look: look)
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: look)
-        let timer = Timer(timeInterval: Self.beat, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        let screenWatch = ScreenWatch { [weak self] in self?.follow($0) }
+        self.screenWatch = screenWatch
+        follow(screenWatch.state)
+        Task { [weak self, nightShow] in
+            // The user starts the show or chooses another idle time, and input or a lock ends the show.
+            for await _ in Observations({ (nightShow.isRunning, nightShow.idleMinutes) }) { self?.update() }
         }
-        timer.tolerance = Self.beat / 4
-        self.timer = timer
-        // Common modes keep the decorations alive while a menu is open.
+    }
+
+    private func follow(_ screen: ScreenState) {
+        season.screenChanged(to: screen, now: .now)
+        update()
+    }
+
+    private func update() {
+        tick()
+        startNightShowWhenIdle()
+    }
+
+    /// Runs `action` once. Common modes keep the decorations alive while a menu is open.
+    private func schedule(after seconds: Double, _ action: @escaping @MainActor @Sendable (HolidayRuntime) -> Void)
+        -> Timer
+    {
+        let timer = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { action(self) } }
+        }
+        timer.tolerance = min(1, seconds / 4)
         RunLoop.main.add(timer, forMode: .common)
+        return timer
+    }
+
+    private func startNightShowWhenIdle() {
+        nightShowTimer?.invalidate()
+        let wait = season.startNightShowWhenIdle(
+            now: .now, idleSeconds: Desktop.idleSeconds, isDisplayInUse: Desktop.isDisplayInUse)
+        nightShowTimer = wait.map { schedule(after: $0) { $0.startNightShowWhenIdle() } }
     }
 
     private var look: GarlandLook {
@@ -67,12 +94,11 @@ final class HolidayRuntime {
         let surroundings = Surroundings(
             idleSeconds: Desktop.idleSeconds, pointerX: NSEvent.mouseLocation.x,
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        season.tick(now: .now, surroundings, isDisplayInUse: Desktop.isDisplayInUse)
+        let wait = season.tick(now: .now, surroundings)
         nightShowWindows?.update()
-        let isUserActive = surroundings.idleSeconds < 1
-        overlay?.update(isHidden: nightShow.isRunning, isUserActive: isUserActive)
-        let isBusy = isUserActive || surprises.performance != nil
-        timer?.fireDate = .now.addingTimeInterval(isBusy ? Self.beat : Self.restingBeat)
+        overlay?.update(isHidden: nightShow.isRunning || season.isPaused, isUserActive: surroundings.isUserActive)
+        timer?.invalidate()
+        timer = wait.map { schedule(after: $0) { $0.tick() } }
     }
 
     // MARK: Main window
