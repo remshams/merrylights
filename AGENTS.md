@@ -8,6 +8,10 @@ Merrylights is a macOS menu bar app that decorates the screen for Christmas. It 
 - It runs all day on top of other work. It must never take a click, steal the focus or use much CPU.
 - It is a toy. Jokes in the text are welcome, but a joke never hides what a control does.
 
+## Architecture documentation
+
+Start with [the architecture document](docs/architecture/architecture.md). Use the `architecture-docs` skill to change it, and update it in the same change when modules, dependencies, processes or external systems change. The skill generates `architecture.html` from it. Never edit that file by hand. The [ADR index](docs/architecture/adr/README.md) records decisions.
+
 ## Code organization
 
 - Follow domain-driven design. Use the names from the [domain language](docs/architecture/architecture.md#domain-language) for types, functions and folders.
