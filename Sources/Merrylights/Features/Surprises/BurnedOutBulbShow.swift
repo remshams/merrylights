@@ -10,17 +10,20 @@ enum BurnedOutBulbShow {
     private static let lightsOn = 11.2
     private static let departure = 13.6
 
-    /// The charm on the top side that breaks, about a third along the way.
+    /// The charm that breaks: a light on the top side about a third along the way, or the best there is. The elf has
+    /// no room next to the right side.
     private static func broken(_ set: StageSet) -> HungCharm? {
-        let top = set.garland?.charms.filter(\.dangles) ?? []
-        let lights = top.filter(\.charm.isLight)
-        let candidates = lights.isEmpty ? top : lights
+        let reachable = set.garland?.charms.filter { $0.spot != .side(.right) } ?? []
+        let top = reachable.filter(\.dangles)
+        let choices = [top.filter(\.charm.isLight), top, reachable]
+        let candidates = choices.first { !$0.isEmpty } ?? []
         guard !candidates.isEmpty else { return nil }
         return candidates[(candidates.count / 3 + set.seed % 5) % candidates.count]
     }
 
     static func effects(_ set: StageSet) -> GarlandEffects {
         var effects = GarlandEffects()
+        guard let broken = broken(set) else { return effects }
         switch set.time {
         case ..<dark:
             // The lights get weaker and never flicker. A flicker would add to the flashes of the pattern and go past
@@ -29,7 +32,7 @@ enum BurnedOutBulbShow {
         case ..<lightsOn: effects.power = 0.02
         default: effects.power = set.ease(lightsOn, lightsOn + 0.5)
         }
-        if set.time < removal, set.time > 0.6 { effects.brokenOrder = broken(set)?.order }
+        if set.time < removal, set.time > 0.6 { effects.brokenOrder = broken.order }
         return effects
     }
 

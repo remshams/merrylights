@@ -33,6 +33,9 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
     }
 
     /// How long the show runs, in seconds.
+    /// The surprise plays with the lights, so they show for it even when they are turned off.
+    public var needsGarland: Bool { self == .burnedOutBulb || self == .cat }
+
     public var duration: Double {
         switch self {
         case .sleigh: 15
@@ -61,7 +64,9 @@ public struct Performance: Equatable, Sendable {
     }
 
     public func elapsed(at date: Date) -> Double { date.timeIntervalSince(start) }
-    func isOver(at date: Date) -> Bool { elapsed(at: date) >= surprise.duration }
+
+    /// Also true when the clock stepped back to before the start, or the show would freeze until the clock catches up.
+    func isOver(at date: Date) -> Bool { !(-1..<surprise.duration).contains(elapsed(at: date)) }
 }
 
 /// How often surprises happen on their own.

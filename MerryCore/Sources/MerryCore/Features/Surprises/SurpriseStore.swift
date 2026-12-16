@@ -46,7 +46,8 @@ public final class SurpriseStore {
             return
         }
         guard let wait = pace.wait else { return }
-        guard let due = next else {
+        // A due date beyond the longest wait means that the clock stepped back.
+        guard let due = next, due.timeIntervalSince(now) <= max(wait.upperBound, Self.firstWait) else {
             next = now.addingTimeInterval(.random(in: wait, using: &random))
             return
         }
