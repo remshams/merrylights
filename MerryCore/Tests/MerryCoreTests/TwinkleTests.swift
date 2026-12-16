@@ -30,20 +30,35 @@ struct TwinkleTests {
         }
     }
 
-    /// Songs repeat notes at any speed, so the fade has to hold the limit.
-    @Test(arguments: [0.1, 0.25, 0.37, 0.45, 0.5, 0.6])
-    func aRepeatedNoteFlashesAtMostTwiceASecond(interval: Double) {
+    /// Counts each time a light gets visibly brighter, by a tenth of the full brightness, within any one second.
+    @Test(arguments: Carol.ID.allCases)
+    func noCarolFlashesALightMoreThanTwiceASecond(id: Carol.ID) {
         let twinkle = Twinkle(pattern: .singAlong)
-        var rises = 0
-        var wasBright = true
-        for frame in 0..<1200 {
-            let age = (Double(frame) / 120).truncatingRemainder(dividingBy: interval)
-            let notes = [SungNote(pitch: 60, age: age)]
-            let isBright = twinkle.brightness(order: 0, of: 12, variant: 0, at: 0, notes: notes) > 0.5
-            if isBright && !wasBright { rises += 1 }
-            wasBright = isBright
+        let score = Carol.named(id).score
+        for order in 0..<12 {
+            var flashes: [Double] = []
+            var low = 1.0
+            var high = 1.0
+            var isRising = true
+            for frame in 0..<Int(score.duration * 60) {
+                let time = Double(frame) / 60
+                let notes = score.sounding(at: time).map { SungNote(pitch: $0.pitch, age: time - $0.start) }
+                let level = twinkle.brightness(order: order, of: 12, variant: 0, at: time, notes: notes)
+                if isRising {
+                    high = max(high, level)
+                    if level < high - 0.1 { (isRising, low) = (false, level) }
+                } else {
+                    low = min(low, level)
+                    if level > low + 0.1 {
+                        (isRising, high) = (true, level)
+                        flashes.append(time)
+                    }
+                }
+            }
+            for (first, third) in zip(flashes, flashes.dropFirst(2)) {
+                #expect(third - first > 0.95, "\(id) light \(order) at \(first) seconds")
+            }
         }
-        #expect(rises <= 20)
     }
 
     @Test func alternateLightsTakeTurns() {
