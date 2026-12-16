@@ -1,6 +1,6 @@
 # Merrylights architecture
 
-Merrylights is a macOS menu bar app with one process and no server. A see-through window on each screen shows the decorations. A local Swift package, `MerryCore`, holds the rules and the state. The app target draws them and talks to macOS.
+Merrylights is a macOS menu bar app with one process and no server. A see-through window on each screen shows the decorations. A local Swift package, `MerryCore`, holds the rules and the state ([ADR 0001](adr/0001-keep-the-domain-in-a-package.md)). The app target draws them with Metal ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)) and talks to macOS.
 
 ## Domain language
 
@@ -24,29 +24,100 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
 
-## The two targets
+## Context
 
 ```mermaid
-flowchart LR
-    subgraph app["Merrylights (app)"]
-        App --> Windows["Features: pages, menu bar"]
-        App --> Overlay["Features: overlay, night show"]
-        App --> Infra["Infrastructure: audio, desktop, files, login, preferences"]
-    end
-    subgraph core["MerryCore (package)"]
-        Stores["Stores"] --> Rules["Rules and layout"]
-        Stores --> Ports["Protocols"]
-    end
-    Windows --> Stores
-    Overlay --> Stores
-    Infra -. implements .-> Ports
+---
+title: Merrylights and its surroundings
+---
+flowchart TD
+    user(["User<br>works on the Mac"]):::person
+    merry["Merrylights<br>Decorates the screen for Christmas"]:::system
+    desktop["macOS desktop<br>windows, pointer, idle time"]:::external
+    audio["macOS audio<br>AVAudioEngine"]:::external
+    login["macOS login items<br>SMAppService"]:::external
+    settings[("Settings<br>UserDefaults")]:::store
+    files[("Pictures and songs<br>Application Support folder")]:::store
+    user -->|"chooses lights, snow and songs"| merry
+    merry -->|"reads windows and input, shows overlays"| desktop
+    merry -->|"plays songs"| audio
+    merry -->|"registers itself"| login
+    merry -->|"loads and saves"| settings
+    merry -->|"copies and reads files"| files
 ```
 
-- `MerryCore` can import Foundation, CoreGraphics types and Observation, never SwiftUI or AppKit ([ADR 0001](adr/0001-keep-the-domain-in-a-package.md)).
-- `HolidayRuntime` in the app creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment.
-- [feature-dependencies.toml](../../feature-dependencies.toml) lists which folder uses which ([ADR 0002](adr/0002-check-the-dependencies-between-features.md)).
+- `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
+- Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
+- The app has no network access.
 
-Each store owns one settings value and saves it through `PreferenceStorage` when it changes.
+## Modules and dependencies
+
+Arrows show the dependencies that a folder may have. [feature-dependencies.py](../../scripts/feature-dependencies.py) compares the code with [feature-dependencies.toml](../../feature-dependencies.toml) and refuses cycles between the folders of a target ([ADR 0002](adr/0002-check-the-dependencies-between-features.md)). The package boundary keeps `MerryCore` from using the app. `MerryCore` imports only Foundation, CoreGraphics and Observation, never SwiftUI or AppKit. Review enforces that, not the build.
+
+```mermaid
+---
+title: The app and the MerryCore package
+---
+flowchart TD
+    app["App<br>start, HolidayRuntime, snapshots"]:::group
+    features["App features<br>10 folders: pages, overlay, night show"]:::group
+    infra["Infrastructure<br>5 folders: macOS adapters"]:::group
+    shared["App shared code<br>drawing, components, design tokens"]:::group
+    core["MerryCore<br>package: rules, state, protocols"]:::group
+    app --> features & infra & shared & core
+    features --> infra & shared & core
+    infra --> shared & core
+```
+
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. Of the features, only `MainWindow` (the login item) and `Overlay` (the desktop) use `Infrastructure` directly. The others reach macOS through a protocol of `MerryCore`.
+
+```mermaid
+---
+title: Features of the app
+---
+flowchart TD
+    menu["MenuBar<br>Features/MenuBar<br>Menu bar panel"]:::module
+    main["MainWindow<br>Features/MainWindow<br>Window with one page per topic"]:::module
+    overlay["Overlay<br>Features/Overlay<br>Decorations on every screen"]:::module
+    advent["Advent<br>Features/Advent<br>Calendar page"]:::module
+    carols["Carols<br>Features/Carols<br>Music box page"]:::module
+    workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
+    night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
+    surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
+    snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
+    garland["Garland<br>Features/Garland<br>Draws charms, lights page"]:::module
+    infra["Infrastructure<br>macOS adapters"]:::group
+    menu --> main & night & garland
+    main --> advent & carols & workshop & night & surprises & snow & garland & infra
+    overlay --> surprises & snow & garland & infra
+    advent --> night & garland
+    workshop --> garland
+    night --> surprises & snow & garland
+    surprises --> garland
+```
+
+Every feature may also use the app's `Shared` folder and `MerryCore`.
+
+```mermaid
+---
+title: Features of MerryCore
+---
+flowchart TD
+    season["Season<br>Features/Season<br>Rules between the stores"]:::module
+    advent["Advent<br>Features/Advent<br>Doors, facts and gifts"]:::module
+    carols["Carols<br>Features/Carols<br>Scores, synthesizer, jukebox"]:::module
+    garland["Garland<br>Features/Garland<br>Charms and their layout"]:::module
+    surprises["Surprises<br>Features/Surprises<br>Which scene plays when"]:::module
+    snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
+    night["NightShow<br>Features/NightShow<br>When the show runs"]:::module
+    twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
+    shared["Contracts and Shared<br>settings protocol, random numbers"]:::group
+    season --> carols & garland & surprises & snow & night
+    advent --> carols & garland & surprises
+    carols & garland & surprises & snow & night & twinkle --> shared
+```
+
+`Season` and `Advent` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
 
 | Protocol in `MerryCore` | What it is for | Adapter in the app |
 |---|---|---|
@@ -55,26 +126,86 @@ Each store owns one settings value and saves it through `PreferenceStorage` when
 | `SongFiles` | MIDI files the user added | `SongFolder` |
 | `SongPlayer` | Playing a score | `SpeakerPlayer` |
 
-## How a frame is drawn
+## Runtime flow
+
+### Drawing the decorations
+
+```mermaid
+---
+title: From a tick to a frame on the screen
+---
+sequenceDiagram
+    participant Runtime as HolidayRuntime
+    participant Season as Season
+    participant Overlay as OverlayController
+    participant View as SpriteView
+    participant Scene as ScreenScene
+    participant Renderer as SpriteRenderer
+    loop several times a second
+        Runtime->>Season: tick(idle time, pointer)
+        Note over Season: may start a surprise,<br>a squall or the night show
+        Runtime->>Overlay: update
+        Overlay->>Scene: setLedges(windows)
+        Overlay->>View: frame rate, or nil to stop
+    end
+    loop every frame
+        View->>Scene: advance(decorations)
+        View->>Scene: sprites
+        Scene-->>View: sprite batches
+        View->>Renderer: draw
+    end
+```
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
-2. `HolidayRuntime` ticks several times a second, less often while nobody touches the Mac. It passes idle time and the pointer to `Season`, which starts surprises and the night show. Then `OverlayController` looks up where the windows are, and stops drawing when there is nothing to see. It asks for the windows often only while the user drags something.
-3. The overlay's `SpriteView` draws as seldom as the motion allows (`FrameRate`), and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value, calls `ScreenScene.advance` and then `ScreenScene.sprites`, and draws the sprites with Metal. The night show does the same with `NightShowScene` ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)).
-4. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen.
+2. `HolidayRuntime` ticks less often while nobody touches the Mac. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows often only while the user drags something.
+3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value. The night show draws the same way with `NightShowScene`.
+4. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
 
-## Music
+### Playing a song
 
-`CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. `MusicBox` turns a score into samples away from the main actor, and `SpeakerPlayer` plays them. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)).
+```mermaid
+---
+title: From the play button to lights that sing along
+---
+sequenceDiagram
+    actor User as User
+    participant Jukebox as JukeboxStore
+    participant Files as SongFolder
+    participant Player as SpeakerPlayer
+    participant Synth as MusicBox
+    participant Overlay as OverlayController
+    User->>Jukebox: play(song)
+    opt a file the user added
+        Jukebox->>Files: data(named)
+        Files-->>Jukebox: MIDI data
+    end
+    Jukebox->>Player: play(score, instrument)
+    Player->>Synth: play(score), in the background
+    Synth-->>Player: samples
+    loop every frame
+        Overlay->>Jukebox: soundingNotes
+        Jukebox->>Player: position
+        Player-->>Jukebox: seconds into the song
+        Jukebox-->>Overlay: notes and their age
+    end
+    Player-->>Jukebox: the song ended, play the next
+```
 
-## What the app touches
+`CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)). When a file is missing or broken, the page says why and the playlist goes on with the next song.
 
-- It reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
-- Settings are in the app's `UserDefaults`. Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
-- "Open at login" registers the app through `SMAppService`.
-- It has no network access.
+## Tests and quality gates
+
+[check.sh](../../scripts/check.sh) runs everything on the developer's Mac. There is no CI.
+
+- `swift format`, SwiftLint and the folder dependencies.
+- `MerryCoreTests` test the rules without a screen.
+- `MerrylightsTests` run in the app. They limit the CPU instructions of a frame and the number of frames, and check that surprises don't flicker the lights. They also fail when the sprite shader doesn't compile.
+- [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of macOS's window server.
+
+[AGENTS.md](../../AGENTS.md) lists each rule with what enforces it.
 
 ## Decisions
 
-See the [ADR index](adr/README.md).
+The [ADR index](adr/README.md) lists the decisions behind this design.
