@@ -2,16 +2,20 @@
 ///
 /// macOS compiles it when the app starts, so building the app doesn't need Xcode's separate Metal toolchain.
 enum SpriteShader {
+    /// `Sprite.Kind` in the shader's language, so both sides agree on the numbers.
+    private static let kinds = Sprite.Kind.allCases.map { "\($0) = \($0.rawValue)" }.joined(separator: ", ")
+
     static let source = """
         #include <metal_stdlib>
         using namespace metal;
+
+        enum class Kind : uint { \(kinds) };
 
         // The same fields as `Sprite` in Swift.
         struct Sprite {
             float2 center, half_size, axis, data;
             float4 color;
             uint kind, slice;
-            float2 unused;
         };
 
         struct Corner {
@@ -54,23 +58,23 @@ enum SpriteShader {
             auto inside = [scale](float depth) { return saturate(depth * scale + 0.5); };
             float4 color = 0;
 
-            switch (in.kind) {
-            case 0:  // Disc
+            switch (Kind(in.kind)) {
+            case Kind::disc:
                 color = paint(in.color.rgb, in.color.a * inside(in.data.x - length(in.place)));
                 break;
-            case 1: {  // Image
+            case Kind::image: {
                 float2 spot = in.place / in.half_size * 0.5 + 0.5;
                 color = (screen.w > 0 ? sheet.sample(hard, spot, in.slice) : sheet.sample(smooth, spot, in.slice))
                     * in.color.a * step(spot.x, in.data.x);
                 break;
             }
-            case 2: {  // Glow
+            case Kind::glow: {
                 float far = length(in.place / in.half_size);
                 float light = far < 0.35 ? mix(0.75, 0.28, far / 0.35) : mix(0.28, 0.0, saturate((far - 0.35) / 0.65));
                 color = paint(in.color.rgb, light * in.color.a);
                 return {color, float4(0)};
             }
-            case 3: {  // Wire
+            case Kind::wire: {
                 float side = abs(in.place.y);
                 if (in.data.y > 0) {
                     color = paint(float3(0, 0.4, 0.2), inside(1 - side));
@@ -84,7 +88,7 @@ enum SpriteShader {
                 color = over(paint(float3(0.247, 0.682, 0.416), inside(0.7 - side) * inside(twist)), color);
                 break;
             }
-            case 5: {  // Ray
+            case Kind::ray: {
                 float down = in.place.y / in.half_size.y * 0.5 + 0.5;
                 float3 tip = float3(uint3(in.slice >> 16, in.slice >> 8, in.slice) & 255) / 255;
                 float4 high = paint(tip, in.color.a * 0.5), low = paint(in.color.rgb, in.color.a);
@@ -92,7 +96,7 @@ enum SpriteShader {
                     : down < 0.86 ? mix(high, low, (down - 0.35) / 0.51) : low * ((1 - down) / 0.14);
                 return {color, float4(0)};
             }
-            case 6: {  // Sparkle
+            case Kind::sparkle: {
                 // One edge, from the tip of a point to the notch beside it, stands for all eight.
                 float2 spot = float2(max(abs(in.place.x), abs(in.place.y)), min(abs(in.place.x), abs(in.place.y)));
                 float2 tip = float2(in.data.x, 0), notch = float2(in.data.y * 0.7071);
@@ -101,7 +105,7 @@ enum SpriteShader {
                               in.color.a * inside(dot(spot - tip, float2(-edge.y, edge.x))));
                 break;
             }
-            default: {  // Drift
+            case Kind::drift: {
                 float across = in.place.x / in.half_size.x * 0.5 + 0.5;
                 float height = mix(mix(in.color.x, in.color.y, across), mix(in.color.y, in.color.z, across), across);
                 float above = in.data.x - in.place.y;

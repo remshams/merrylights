@@ -1,0 +1,115 @@
+import CoreGraphics
+import Foundation
+
+/// One rectangle with something in it. `SpriteShader` reads the same fields in the same order.
+struct Sprite {
+    /// The shader gets this list too, see `SpriteShader`.
+    enum Kind: UInt32, CaseIterable {
+        case disc, image, glow, wire, drift, ray, sparkle
+    }
+
+    /// The middle and half of the size, in points from the top left of the screen.
+    private var center: SIMD2<Float>
+    private var half: SIMD2<Float>
+    /// Cosine and sine of the rotation.
+    private var axis = SIMD2<Float>(1, 0)
+    /// Numbers that mean something else for each kind.
+    private var data = SIMD2<Float>()
+    private var color: SIMD4<Float>
+    private let kind: UInt32
+    /// The number of an image on the sheet, or the second color of a ray.
+    private var slice: UInt32 = 0
+
+    private init(_ kind: Kind, in frame: CGRect, color: SIMD4<Float> = SIMD4()) {
+        self.kind = kind.rawValue
+        center = SIMD2(Float(frame.midX), Float(frame.midY))
+        half = SIMD2(Float(frame.width), Float(frame.height)) / 2
+        self.color = color
+    }
+
+    private init(_ kind: Kind, around center: CGPoint, reach: CGFloat, color: SIMD4<Float>) {
+        self.kind = kind.rawValue
+        self.center = SIMD2(center)
+        half = SIMD2(repeating: Float(reach))
+        self.color = color
+    }
+
+    /// Turns the sprite around a point that may lie outside its middle.
+    func turned(by angle: Double, around point: CGPoint) -> Sprite {
+        var sprite = self
+        let (cosine, sine) = (Float(cos(angle)), Float(sin(angle)))
+        let arm = center - SIMD2(point)
+        sprite.center = SIMD2(point) + SIMD2(arm.x * cosine - arm.y * sine, arm.x * sine + arm.y * cosine)
+        sprite.axis = SIMD2(cosine, sine)
+        return sprite
+    }
+
+    /// A picture from the batch's sheet. `shown` cuts off its right side, where 1 shows all of it.
+    static func image(_ slice: Int, in frame: CGRect, opacity: Double = 1, shown: Double = 1) -> Sprite {
+        var sprite = Sprite(.image, in: frame, color: SIMD4(0, 0, 0, Float(opacity)))
+        sprite.slice = UInt32(slice)
+        sprite.data.x = Float(shown)
+        return sprite
+    }
+
+    static func disc(at center: CGPoint, radius: CGFloat, color: SIMD4<Float>) -> Sprite {
+        // Half a point more leaves room for the soft edge.
+        var sprite = Sprite(.disc, around: center, reach: radius + 0.5, color: color)
+        sprite.data.x = Float(radius)
+        return sprite
+    }
+
+    /// A star with four long points.
+    static func sparkle(at center: CGPoint, outer: CGFloat, inner: CGFloat, color: SIMD4<Float>) -> Sprite {
+        var sprite = Sprite(.sparkle, around: center, reach: outer + 0.5, color: color)
+        sprite.data = SIMD2(Float(outer), Float(inner))
+        return sprite
+    }
+
+    /// A soft round light that brightens what is behind it, like `GraphicsContext.glow`.
+    static func glow(at center: CGPoint, radius: CGFloat, color: SIMD4<Float>, strength: Double) -> Sprite {
+        var sprite = Sprite(.glow, around: center, reach: radius, color: color)
+        sprite.color.w = Float(strength)
+        return sprite
+    }
+
+    /// A strip of northern lights that glows in `color` near its lower end and fades into `top`, as 0xRRGGBB.
+    static func ray(in frame: CGRect, color: SIMD4<Float>, top: UInt32, strength: Double) -> Sprite {
+        var sprite = Sprite(.ray, in: frame, color: color)
+        sprite.color.w = Float(strength)
+        sprite.slice = top
+        return sprite
+    }
+
+    /// One straight piece of cable. `distance` is the length of the cable before it, which keeps the twist regular.
+    static func wire(from start: CGPoint, to end: CGPoint, distance: CGFloat, isRetro: Bool) -> Sprite {
+        let length = hypot(end.x - start.x, end.y - start.y)
+        var sprite = Sprite(.wire, in: CGRect(x: start.x, y: start.y - 2.6, width: length, height: 5.2))
+        sprite.data = SIMD2(Float(distance + length / 2), isRetro ? 1 : 0)
+        return sprite.turned(by: atan2(end.y - start.y, end.x - start.x), around: start)
+    }
+
+    /// A piece of settled snow on a ledge at `y`. Its surface bends from `heights.0` to `heights.2`, pulled toward
+    /// `heights.1`. `top` is the highest snow on the ledge, where the shading starts.
+    static func drift(
+        from left: CGFloat, to right: CGFloat, y: CGFloat, heights: (CGFloat, CGFloat, CGFloat), top: CGFloat
+    ) -> Sprite {
+        let highest = max(heights.0, heights.1, heights.2) + 2
+        let lowest: CGFloat = -2.5
+        var sprite = Sprite(
+            .drift, in: CGRect(x: left, y: y - highest, width: right - left, height: highest - lowest),
+            color: SIMD4(Float(heights.0), Float(heights.1), Float(heights.2), 0))
+        sprite.data = SIMD2(Float(highest + lowest) / 2, Float(top))
+        return sprite
+    }
+}
+
+extension SIMD2<Float> {
+    fileprivate init(_ point: CGPoint) { self.init(Float(point.x), Float(point.y)) }
+}
+
+extension CGRect {
+    static func square(around center: CGPoint, side: CGFloat) -> CGRect {
+        CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
+    }
+}
