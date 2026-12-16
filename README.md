@@ -36,7 +36,6 @@ scripts/check.sh              # format, lint, folder dependencies, tests with co
 scripts/install-muter.py      # build the mutation testing tool, once per worktree
 scripts/mutation-tests.py     # break MerryCore in small ways and see whether the tests notice
 scripts/measure-usage.py      # CPU use of the running app and macOS's window server
-swift scripts/watch-lock.swift  # what macOS reports while you lock and unlock the Mac
 scripts/make-icon.sh          # draw the app icon again
 ```
 
