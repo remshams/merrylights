@@ -1,14 +1,21 @@
 import AppKit
 import QuartzCore
 
+/// Frames per second. Each one costs time in the app and more in macOS's window server, however little changes, so use
+/// the lowest rate that the motion allows. All divide the 60 of a common screen, which keeps the steps even.
+enum FrameRate: Float {
+    /// For the decorations around other work: falling snow, slow lights and charms in the breeze.
+    case calm = 7.5
+    /// For pictures that the user looks at, and lights that follow music.
+    case smooth = 20
+    /// For swinging charms, storms and surprises.
+    case lively = 30
+}
+
 /// Plays sprite batches at a frame rate that can change at any time.
 final class SpriteView: NSView {
-    /// For snow, fading lights and everything else that moves slowly. Views that share a rate also share the moment they
-    /// draw, so macOS puts the screen together once for all of them.
-    static let calmFrameRate: Float = 20
-
-    /// Frames per second, or nil to stand still. Every frame costs, so ask for no more than the motion needs.
-    var frameRate: Float? {
+    /// Nil to stand still.
+    var frameRate: FrameRate? {
         didSet { if frameRate != oldValue { updateClock() } }
     }
 
@@ -16,7 +23,7 @@ final class SpriteView: NSView {
     private var clock: CADisplayLink?
 
     /// `makeFrame` moves the scene to a point in time and returns what it looks like.
-    init(frameRate: Float? = calmFrameRate, makeFrame: @escaping (CGSize, Date) -> [SpriteBatch]) {
+    init(frameRate: FrameRate? = .smooth, makeFrame: @escaping (CGSize, Date) -> [SpriteBatch]) {
         self.frameRate = frameRate
         self.makeFrame = makeFrame
         super.init(frame: .zero)
@@ -71,7 +78,7 @@ final class SpriteView: NSView {
     private func updateClock() {
         if let frameRate {
             clock?.preferredFrameRateRange = CAFrameRateRange(
-                minimum: frameRate, maximum: frameRate, preferred: frameRate)
+                minimum: frameRate.rawValue, maximum: frameRate.rawValue, preferred: frameRate.rawValue)
         }
         clock?.isPaused = frameRate == nil
     }

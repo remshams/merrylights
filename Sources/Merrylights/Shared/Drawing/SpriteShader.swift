@@ -62,6 +62,13 @@ enum SpriteShader {
             case Kind::disc:
                 color = paint(in.color.rgb, in.color.a * inside(in.data.x - length(in.place)));
                 break;
+            case Kind::flake: {
+                // A disc drawn out along its way. The faint blue rim keeps it visible on white windows.
+                float depth = in.data.x - length(float2(max(abs(in.place.x) - in.data.y, 0.0), in.place.y));
+                color = over(paint(in.color.rgb, in.color.a * inside(depth)),
+                             paint(float3(0.424, 0.561, 0.722), in.color.a * 0.35 * inside(depth + 0.5)));
+                break;
+            }
             case Kind::image: {
                 float2 spot = in.place / in.half_size * 0.5 + 0.5;
                 color = (screen.w > 0 ? sheet.sample(hard, spot, in.slice) : sheet.sample(smooth, spot, in.slice))

@@ -10,6 +10,11 @@ final class SpriteRenderer {
     let device: any MTLDevice
     private let queue: any MTLCommandQueue
     private let pipeline: any MTLRenderPipelineState
+    /// Room for the sprites of many frames. Each batch takes the next free part, and by the time the buffer starts
+    /// over, the old frames are drawn. A new buffer for every batch would cost more than filling it.
+    private let buffer: any MTLBuffer
+    private static let bufferLength = 8 << 20
+    private var used = 0
     /// Stands in when a batch shows no images.
     private let emptyTexture: any MTLTexture
 
@@ -18,7 +23,8 @@ final class SpriteRenderer {
         blank.textureType = .type2DArray
         blank.pixelFormat = .bgra8Unorm
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
-            let emptyTexture = device.makeTexture(descriptor: blank)
+            let emptyTexture = device.makeTexture(descriptor: blank),
+            let buffer = device.makeBuffer(length: Self.bufferLength, options: .storageModeShared)
         else { return nil }
         do {
             let library = try device.makeLibrary(source: SpriteShader.source, options: nil)
@@ -41,6 +47,7 @@ final class SpriteRenderer {
         self.device = device
         self.queue = queue
         self.emptyTexture = emptyTexture
+        self.buffer = buffer
     }
 
     /// Shows a frame on a layer whose picture is `size` points large.
@@ -82,12 +89,17 @@ final class SpriteRenderer {
         encoder.setRenderPipelineState(pipeline)
         for batch in frame {
             let length = batch.sprites.count * MemoryLayout<Sprite>.stride
-            guard length > 0, let buffer = device.makeBuffer(bytes: batch.sprites, length: length) else { continue }
+            guard length > 0, length <= Self.bufferLength else { continue }
+            if used + length > Self.bufferLength { used = 0 }
+            batch.sprites.withUnsafeBytes {
+                UnsafeMutableRawBufferPointer(start: buffer.contents() + used, count: length).copyMemory(from: $0)
+            }
             // The size of the screen in points, pixels per point, and whether images keep hard pixels.
             var screen = SIMD4(
                 Float(size.width), Float(size.height), Float(CGFloat(texture.width) / size.width),
                 batch.sheet?.isPixelated == true ? 1 : 0)
-            encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+            encoder.setVertexBuffer(buffer, offset: used, index: 0)
+            used += length
             encoder.setVertexBytes(&screen, length: MemoryLayout.size(ofValue: screen), index: 1)
             encoder.setFragmentBytes(&screen, length: MemoryLayout.size(ofValue: screen), index: 1)
             encoder.setFragmentTexture(batch.sheet?.texture ?? emptyTexture, index: 0)
