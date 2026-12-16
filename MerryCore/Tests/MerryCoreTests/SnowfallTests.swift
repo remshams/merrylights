@@ -30,6 +30,22 @@ struct SnowfallTests {
         #expect(deepest <= 30)
     }
 
+    /// The overlay draws as seldom as it can, so a flake must not jump over a window's snow between two frames.
+    @Test func asMuchSnowSettlesAtALowFrameRate() {
+        func settledSnow(framesPerSecond: Double) -> CGFloat {
+            var snow = Snowfall(size: screen, seed: 1)
+            let window = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 600, height: 300))
+            snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
+            for _ in 0..<Int(60 * framesPerSecond) {
+                snow.advance(by: 1 / framesPerSecond, weather: Weather(amount: 1))
+            }
+            return snow.drifts.flatMap(\.heights).reduce(0, +)
+        }
+        let (low, high) = (settledSnow(framesPerSecond: 10), settledSnow(framesPerSecond: 60))
+        // The flakes land elsewhere, so the sums differ a little.
+        #expect(abs(low - high) < high * 0.25)
+    }
+
     @Test func nothingSettlesWhenTheUserTurnsThatOff() {
         var snow = Snowfall(size: screen, seed: 1)
         run(&snow, seconds: 60, Weather(amount: 1, settles: false))

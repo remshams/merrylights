@@ -3,16 +3,14 @@ import SwiftUI
 
 /// Draws falling and settled snow.
 enum SnowArt {
-    /// Far flakes are fainter. The faint blue rim keeps flakes visible on white windows.
-    private static let shades = [0.55, 0.78, 0.95].map { opacity in
-        (rim: Color(hex: 0x6C8FB8).opacity(opacity * 0.35).components, body: Color.white.opacity(opacity).components)
-    }
+    /// Far flakes are fainter.
+    private static let opacities = [0.55, 0.78, 0.95]
 
     static func addFlakes(_ snow: Snowfall, to batch: inout SpriteBatch) {
         for flake in snow.flakes {
-            let shade = shades[flake.depth < 0.25 ? 0 : (flake.depth < 0.6 ? 1 : 2)]
-            batch.sprites.append(.disc(at: flake.position, radius: flake.radius + 0.5, color: shade.rim))
-            batch.sprites.append(.disc(at: flake.position, radius: flake.radius, color: shade.body))
+            let opacity = opacities[flake.depth < 0.25 ? 0 : (flake.depth < 0.6 ? 1 : 2)]
+            batch.sprites.append(
+                .flake(at: flake.position, radius: flake.radius, travel: flake.travel, opacity: opacity))
         }
     }
 

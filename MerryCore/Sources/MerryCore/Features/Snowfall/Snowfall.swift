@@ -5,6 +5,8 @@ public struct Snowflake: Equatable, Sendable {
     public internal(set) var position: CGPoint
     /// 0 is far away, small and slow. 1 is close.
     public internal(set) var depth: Double
+    /// How far it moved in the last step, for a trail that smooths the motion.
+    public internal(set) var travel = CGVector.zero
     var sway: Double
     /// A clump that slid off a moved window. It falls fast and melts on the ground.
     public internal(set) var isClump = false
@@ -84,7 +86,7 @@ public struct Snowfall: Sendable {
     }
 
     public mutating func advance(by seconds: Double, weather: Weather) {
-        let seconds = min(seconds, 0.1)
+        let seconds = min(seconds, 0.2)
         time += seconds
         squall = max(0, squall - seconds / 7)
         let target = targetCount(weather)
@@ -92,7 +94,7 @@ public struct Snowfall: Sendable {
 
         var index = 0
         while index < flakes.count {
-            move(&flakes[index], by: seconds, weather: weather)
+            flakes[index] = moved(flakes[index], by: seconds, weather: weather)
             if hasLanded(flakes[index], settles: weather.settles) {
                 if flakes[index].isClump || flakes.count > target {
                     flakes.swapAt(index, flakes.count - 1)
@@ -130,11 +132,13 @@ public struct Snowfall: Sendable {
             sway: random.unit * 2 * .pi)
     }
 
-    private func move(_ flake: inout Snowflake, by seconds: Double, weather: Weather) {
+    private func moved(_ flake: Snowflake, by seconds: Double, weather: Weather) -> Snowflake {
+        var flake = flake
         let closeness = 0.4 + 0.6 * flake.depth
         let fall = flake.isClump ? 320 : (26 + 62 * flake.depth) * (1 + squall * 1.4)
         let wind = (weather.wind + squall * 260) * closeness
         let flutter = flake.isClump ? 0 : sin(time * 1.3 + flake.sway) * 14
+        let start = flake.position
         flake.position.x += (wind + flutter) * seconds
         flake.position.y += fall * seconds
         if let pointer = weather.pointer {
@@ -146,10 +150,12 @@ public struct Snowfall: Sendable {
                 flake.position.y += offset.y / distance * push
             }
         }
+        flake.travel = CGVector(dx: flake.position.x - start.x, dy: flake.position.y - start.y)
         // The wind carries flakes out on one side and new ones in on the other.
         let span = size.width + 120
         if flake.position.x > size.width + 60 { flake.position.x -= span }
         if flake.position.x < -60 { flake.position.x += span }
+        return flake
     }
 
     /// Far flakes pass behind the windows. So does every third close one, or the ground below a window and the windows
@@ -163,8 +169,9 @@ public struct Snowfall: Sendable {
         guard settles, !flake.isClump else { return false }
         for index in drifts.indices where index == Self.ground || settlesOnWindow(flake, index) {
             guard let height = drifts[index].height(at: flake.position.x) else { continue }
-            let surface = drifts[index].ledge.y - height
-            if flake.position.y >= surface, flake.position.y < surface + height + 8 {
+            let ledge = drifts[index].ledge.y
+            // Only a flake that has just come down to the snow lands. One that is further below passes behind.
+            if flake.position.y >= ledge - height, flake.position.y - flake.travel.dy < ledge + 8 {
                 drifts[index].settle(0.5 + CGFloat(flake.depth) * 0.9, at: flake.position.x)
                 return true
             }
