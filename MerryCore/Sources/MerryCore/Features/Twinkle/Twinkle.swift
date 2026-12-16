@@ -68,6 +68,9 @@ public struct Twinkle: Codable, Equatable, Sendable {
         return Self.slowestFlashesPerSecond + (Self.fastestFlashesPerSecond - Self.slowestFlashesPerSecond) * tempo
     }
 
+    /// True when the lights change so fast that a low frame rate would make them stumble.
+    public var isBrisk: Bool { pattern != .steady && flashesPerSecond > 1 }
+
     /// The brightness of one light, 0 to 1. `order` counts clockwise around the screen, `count` is the number of
     /// charms, and `notes` holds what the carol sounds now, or nil while no music plays.
     public func brightness(
