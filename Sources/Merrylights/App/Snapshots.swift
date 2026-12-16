@@ -138,18 +138,14 @@
         {
             let view = Canvas { context, size in
                 drawDesktop(size, in: context)
-                draw(scene.sprites(decorations, size: size, date: date), in: context, size: size, scale: scale)
+                let sprites = scene.sprites(decorations, size: size, date: date)
+                if let image = SpriteRenderer.shared?.image(of: sprites, size: size, scale: scale) {
+                    context.draw(Image(decorative: image, scale: scale), in: CGRect(origin: .zero, size: size))
+                }
                 // A layer of its own, like the surprise's view in the overlay's window.
                 context.drawLayer { scene.drawSurprise(decorations, in: $0, size: size, date: date) }
             }
-            let renderer = ImageRenderer(content: view.frame(width: screen.width, height: screen.height))
-            renderer.scale = scale
-            return renderer.cgImage
-        }
-
-        private static func draw(_ sprites: [SpriteBatch], in context: GraphicsContext, size: CGSize, scale: CGFloat) {
-            guard let image = SpriteRenderer.shared?.image(of: sprites, size: size, scale: scale) else { return }
-            context.draw(Image(decorative: image, scale: scale), in: CGRect(origin: .zero, size: size))
+            return view.cgImage(size: screen, scale: scale)
         }
 
         /// A stand-in desktop with two windows.
@@ -180,12 +176,9 @@
             let scene = NightShowScene(sprites: runtime.sprites)
             let look = decorations(runtime, nil).look
             func picture(at time: Double) -> CGImage? {
-                let canvas = Canvas { context, size in
-                    let sprites = scene.sprites(
-                        size: size, time: time, greeting: runtime.nightShow.greeting, look: look)
-                    draw(sprites, in: context, size: size, scale: 1)
-                }
-                return ImageRenderer(content: canvas.frame(width: screen.width, height: screen.height)).cgImage
+                let sprites = scene.sprites(
+                    size: screen, time: time, greeting: runtime.nightShow.greeting, look: look)
+                return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
             }
             for step in stride(from: 0.0, through: 24.5, by: 0.1) {
                 scene.advance(size: screen, to: step, look: look)
@@ -224,8 +217,6 @@
             }
         }
     }
-
-    // Snapshots show the app as it ships, without the user's own files.
 
     private final class NoPictures: CharmPictures {
         func add(from source: URL, id: UUID) throws {}

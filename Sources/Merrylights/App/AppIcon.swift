@@ -5,10 +5,7 @@
     /// The app icon: one big red bulb on a snowy night. `scripts/make-icon.sh` turns it into `AppIcon.icns`.
     enum AppIcon {
         static func render() -> CGImage? {
-            let renderer = ImageRenderer(
-                content: Canvas { context, _ in draw(in: context) }.frame(width: 1024, height: 1024))
-            renderer.scale = 1
-            return renderer.cgImage
+            Canvas { context, _ in draw(in: context) }.cgImage(size: CGSize(width: 1024, height: 1024), scale: 1)
         }
 
         private static func draw(in context: GraphicsContext) {
