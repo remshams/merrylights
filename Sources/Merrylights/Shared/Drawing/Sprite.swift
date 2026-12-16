@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// One rectangle with something in it. `SpriteShader` reads the same fields in the same order.
+/// One rectangle with something in it. `SpriteShader` takes its fields from here.
 struct Sprite {
     /// The shader gets this list too, see `SpriteShader`.
     enum Kind: UInt32, CaseIterable {
@@ -10,7 +10,7 @@ struct Sprite {
 
     /// The middle and half of the size, in points from the top left of the screen.
     private var center: SIMD2<Float>
-    private var half: SIMD2<Float>
+    private var halfSize: SIMD2<Float>
     /// Cosine and sine of the rotation.
     private var axis = SIMD2<Float>(1, 0)
     /// Numbers that mean something else for each kind.
@@ -23,14 +23,14 @@ struct Sprite {
     private init(_ kind: Kind, in frame: CGRect, color: SIMD4<Float> = SIMD4()) {
         self.kind = kind.rawValue
         center = SIMD2(Float(frame.midX), Float(frame.midY))
-        half = SIMD2(Float(frame.width), Float(frame.height)) / 2
+        halfSize = SIMD2(Float(frame.width), Float(frame.height)) / 2
         self.color = color
     }
 
     private init(_ kind: Kind, around center: CGPoint, reach: CGFloat, color: SIMD4<Float>) {
         self.kind = kind.rawValue
         self.center = SIMD2(center)
-        half = SIMD2(repeating: Float(reach))
+        halfSize = SIMD2(repeating: Float(reach))
         self.color = color
     }
 
