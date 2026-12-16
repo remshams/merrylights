@@ -16,13 +16,16 @@ enum CornerRadius {
 }
 
 enum TextRole {
-    static let display = Font.custom("SnellRoundhand-Black", size: 34)
-    static let door = Font.custom("SnellRoundhand-Black", size: 30)
+    static let display = script(34)
+    static let door = script(30)
     static let title = Font.title2.weight(.semibold)
     static let heading = Font.headline
     static let body = Font.body
     static let detail = Font.callout
     static let caption = Font.caption
+
+    /// The handwriting of greetings and door numbers.
+    static func script(_ size: CGFloat) -> Font { .custom("SnellRoundhand-Black", size: size) }
 }
 
 /// The look of a selected card.

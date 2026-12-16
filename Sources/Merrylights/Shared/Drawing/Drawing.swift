@@ -98,12 +98,10 @@ extension Path {
 
 extension GraphicsContext {
     /// Fills a shape from light at the top to dark at the bottom and draws its outline.
-    func paint(_ path: Path, _ color: Color, outline: CGFloat = 1.5, flat: Bool = false) {
+    func paint(_ path: Path, _ color: Color, outline: CGFloat = 1.5) {
         let box = path.boundingRect
         let shading: Shading =
-            flat
-            ? .color(color)
-            : .linearGradient(
+            .linearGradient(
                 Gradient(colors: [color.lighter(0.22), color, color.darker(0.2)]),
                 startPoint: CGPoint(x: box.minX, y: box.minY), endPoint: CGPoint(x: box.maxX, y: box.maxY))
         fill(path, with: shading)
@@ -126,11 +124,11 @@ extension GraphicsContext {
     }
 
     /// A white reflection.
-    func gloss(_ path: Path, _ strength: Double = 0.75) { fill(path, with: .color(.white.opacity(strength))) }
+    func gloss(_ path: Path, _ strength: Double) { fill(path, with: .color(.white.opacity(strength))) }
 
     /// Two dot eyes, or closed happy ones.
     func eyes(
-        _ x: CGFloat, _ y: CGFloat, apart: CGFloat, size: CGFloat = 1.9, closedLeft: Bool = false,
+        _ x: CGFloat, _ y: CGFloat, apart: CGFloat, size: CGFloat, closedLeft: Bool = false,
         closedRight: Bool = false
     ) {
         for (side, isClosed) in [(-1.0, closedLeft), (1.0, closedRight)] {
@@ -167,11 +165,10 @@ extension GraphicsContext {
 
     /// Draws in a 64 by 64 box of the given size around a center.
     func picture(
-        at center: CGPoint, size: CGFloat, angle: Double = 0, mirrored: Bool = false, opacity: Double = 1,
+        at center: CGPoint, size: CGFloat, angle: Double = 0, mirrored: Bool = false,
         _ draw: (GraphicsContext) -> Void
     ) {
         var context = self
-        context.opacity *= opacity
         context.translateBy(x: center.x, y: center.y)
         context.rotate(by: .radians(angle))
         context.scaleBy(x: size / 64 * (mirrored ? -1 : 1), y: size / 64)
