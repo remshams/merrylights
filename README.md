@@ -40,4 +40,6 @@ $app --snapshots snapshots    # every page, every surprise, every garland
 $app --film cat snapshots/cat # the frames of one surprise, 30 a second
 ```
 
+A Debug build needs half a minute or more before a song starts, because the synthesizer runs without optimization. Listen in a Release build, where it takes half a second.
+
 Read [AGENTS.md](AGENTS.md) for the rules and [docs/architecture/architecture.md](docs/architecture/architecture.md) for the design.
