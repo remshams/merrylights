@@ -65,8 +65,8 @@ final class NightShowScene {
         let fontSize = min(size.width * 0.085, size.width * 1.35 / CGFloat(max(greeting.count, 8)))
         let font = TextRole.script(fontSize)
         let center = CGPoint(x: size.width * 0.42, y: size.height * 0.27)
-        let text = context.resolve(Text(greeting).font(font).foregroundStyle(.white))
-        let box = text.measure(in: size)
+        let text = Text(greeting).font(font)
+        let box = context.resolve(text).measure(in: size)
         // The line writes itself in the first seconds.
         let written = min(1, max(0, (time - 0.8) / 3))
         var ink = context
@@ -76,13 +76,13 @@ final class NightShowScene {
         var halo = ink
         halo.addFilter(.blur(radius: fontSize * 0.16))
         halo.opacity = 0.75 + 0.15 * sin(time * 1.6)
-        halo.draw(context.resolve(Text(greeting).font(font).foregroundStyle(Paint.gold)), at: center)
+        halo.draw(context.resolve(text.foregroundStyle(Paint.gold)), at: center)
         ink.draw(
-            context.resolve(Text(greeting).font(font).foregroundStyle(Paint.wine)),
+            context.resolve(text.foregroundStyle(Paint.wine)),
             at: CGPoint(x: center.x + 2, y: center.y + 4))
         ink.draw(
             context.resolve(
-                Text(greeting).font(font).foregroundStyle(
+                text.foregroundStyle(
                     LinearGradient(colors: [.white, Paint.warm, Paint.gold], startPoint: .top, endPoint: .bottom))),
             at: center)
         if written < 1, written > 0 {

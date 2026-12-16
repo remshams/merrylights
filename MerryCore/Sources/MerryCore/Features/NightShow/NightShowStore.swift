@@ -47,7 +47,7 @@ public final class NightShowStore {
         startedAt = now
     }
 
-    public func stop() { startedAt = nil }
+    func stop() { startedAt = nil }
 
     /// Starts the show when nobody touched the Mac for long enough. `isDisplayInUse` is true while an app, such as a
     /// video player, keeps the display awake. It is asked only when the show is due.
