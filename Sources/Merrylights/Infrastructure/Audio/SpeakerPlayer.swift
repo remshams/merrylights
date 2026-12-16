@@ -12,7 +12,7 @@ final class SpeakerPlayer: SongPlayer {
     /// Where in the song the node started, in seconds. It is above zero after the output device changed.
     private var offset = 0.0
     /// When the node started. The engine forgets its position as soon as the output device changes.
-    private var startedAt: ContinuousClock.Instant?
+    private var startedAt: SuspendingClock.Instant?
     /// Goes up with each scheduled sound, so the end of a stopped one is ignored.
     private var playback = 0
 
@@ -51,6 +51,7 @@ final class SpeakerPlayer: SongPlayer {
         onEnd = nil
         sound = nil
         startedAt = nil
+        offset = 0
         playback += 1
         node.stop()
         engine.stop()
@@ -125,9 +126,11 @@ final class SpeakerPlayer: SongPlayer {
     /// The engine stops when headphones are plugged in or out. The song goes on where it was.
     private func resumeAfterDeviceChange() {
         guard let sound else { return }
-        let position = offset + (startedAt.map { ($0.duration(to: .now)) / .seconds(1) } ?? 0)
+        // Kept in `offset`, so the time without an output device doesn't count.
+        offset += startedAt.map { $0.duration(to: .now) / .seconds(1) } ?? 0
+        startedAt = nil
         playback += 1
         node.stop()
-        schedule(sound, from: position)
+        schedule(sound, from: offset)
     }
 }
