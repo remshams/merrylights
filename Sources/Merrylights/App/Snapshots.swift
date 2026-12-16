@@ -137,12 +137,18 @@
         {
             let view = Canvas { context, size in
                 drawDesktop(size, in: context)
-                // A layer of its own, like the overlay's window.
-                context.drawLayer { scene.draw(decorations, in: $0, size: size, date: date) }
+                draw(scene.sprites(decorations, size: size, date: date), in: context, size: size, scale: scale)
+                // A layer of its own, like the surprise's view in the overlay's window.
+                context.drawLayer { scene.drawSurprise(decorations, in: $0, size: size, date: date) }
             }
             let renderer = ImageRenderer(content: view.frame(width: screen.width, height: screen.height))
             renderer.scale = scale
             return renderer.cgImage
+        }
+
+        private static func draw(_ sprites: [SpriteBatch], in context: GraphicsContext, size: CGSize, scale: CGFloat) {
+            guard let image = SpriteRenderer.shared?.image(of: sprites, size: size, scale: scale) else { return }
+            context.draw(Image(decorative: image, scale: scale), in: CGRect(origin: .zero, size: size))
         }
 
         /// A stand-in desktop with two windows.
@@ -174,7 +180,9 @@
             let look = decorations(runtime, nil).look
             func picture(at time: Double) -> CGImage? {
                 let canvas = Canvas { context, size in
-                    scene.draw(in: context, size: size, time: time, greeting: runtime.nightShow.greeting, look: look)
+                    let sprites = scene.sprites(
+                        size: size, time: time, greeting: runtime.nightShow.greeting, look: look)
+                    draw(sprites, in: context, size: size, scale: 1)
                 }
                 return ImageRenderer(content: canvas.frame(width: screen.width, height: screen.height)).cgImage
             }
