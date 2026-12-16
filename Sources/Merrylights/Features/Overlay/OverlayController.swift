@@ -7,7 +7,7 @@ final class OverlayController {
     private struct Overlay {
         let panel: NSPanel
         let scene: ScreenScene
-        let clock: OverlayClock
+        let view: OverlayView
     }
 
     private let garland: GarlandStore
@@ -16,7 +16,7 @@ final class OverlayController {
     private let season: Season
     private let sprites: CharmSprites
     private let look: () -> GarlandLook
-    private var looksForWindows = false
+    private var lastLookForWindows = Date.distantPast
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
 
     init(
@@ -32,10 +32,12 @@ final class OverlayController {
     }
 
     /// Matches the windows to the screens and settings. Runs several times a second, because macOS doesn't announce
-    /// when the Dock moves or another app's window does.
-    func update(isHidden: Bool) {
-        // The list of windows is the slowest thing to ask for, so every second update does without it.
-        looksForWindows.toggle()
+    /// when the Dock moves or another app's window does. `isUserActive` is false when the last input is a while ago.
+    func update(isHidden: Bool, isUserActive: Bool) {
+        // The list of windows is the slowest thing to ask for, and without the user they hardly move.
+        let now = Date.now
+        let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > (isUserActive ? 0.1 : 1)
+        if looksForWindows { lastLookForWindows = now }
         var screens: [CGDirectDisplayID: NSScreen] = [:]
         for screen in NSScreen.screens { if let id = screen.displayID { screens[id] = screen } }
         for (id, overlay) in overlays where screens[id] == nil {
@@ -54,12 +56,14 @@ final class OverlayController {
             let hasContent =
                 garland.isOn || snow.isOn || surprises.performance != nil || !overlay.scene.isSnowClear
             let isShown = hasContent && !isHidden
-            if overlay.clock.isRunning != isShown { overlay.clock.isRunning = isShown }
             if isShown != overlay.panel.isVisible {
                 if isShown { overlay.panel.orderFrontRegardless() } else { overlay.panel.orderOut(nil) }
             }
-            let isFast = surprises.performance.map { $0.surprise != .northernLights } ?? false
-            if overlay.clock.isFast != isFast { overlay.clock.isFast = isFast }
+            let surprise = isShown ? surprises.performance?.surprise : nil
+            overlay.view.surprise = surprise
+            // Nobody sees the overlay behind a full-screen app or while the display sleeps.
+            let isSeen = isShown && overlay.panel.occlusionState.contains(.visible)
+            overlay.view.sprites.frameRate = isSeen ? overlay.scene.frameRate(for: surprise) : nil
             if isShown, snow.isOn, looksForWindows { overlay.scene.setLedges(ledges(in: area)) }
         }
     }
@@ -89,12 +93,9 @@ final class OverlayController {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         let scene = ScreenScene(sprites: sprites)
-        let clock = OverlayClock()
-        let view = OverlayView(scene: scene, clock: clock) { [weak self, weak panel] in
-            self?.decorations(in: panel?.frame ?? .zero)
-        }
-        panel.contentView = NSHostingView(rootView: view)
-        return Overlay(panel: panel, scene: scene, clock: clock)
+        let view = OverlayView(scene: scene) { [weak self, weak panel] in self?.decorations(in: panel?.frame ?? .zero) }
+        panel.contentView = view
+        return Overlay(panel: panel, scene: scene, view: view)
     }
 
     private func decorations(in area: CGRect) -> Decorations {
@@ -111,29 +112,61 @@ final class OverlayController {
     }
 }
 
-/// Tells an overlay's view how often to draw.
-@Observable
-final class OverlayClock {
-    var isRunning = false
-    /// Most surprises move fast and get twice the frames.
-    var isFast = false
+/// The snow and the garland, with a canvas for the surprise while one plays.
+private final class OverlayView: NSView {
+    let sprites: SpriteView
+    var surprise: Surprise? {
+        didSet { if surprise != oldValue { showSurprise() } }
+    }
+
+    private let scene: ScreenScene
+    private let decorations: () -> Decorations?
+    private var stage: NSView?
+
+    init(scene: ScreenScene, decorations: @escaping () -> Decorations?) {
+        self.scene = scene
+        self.decorations = decorations
+        sprites = SpriteView(frameRate: nil) { size, date in
+            guard let decorations = decorations() else { return [] }
+            scene.advance(decorations, size: size, to: date)
+            return scene.sprites(decorations, size: size, date: date)
+        }
+        super.init(frame: .zero)
+        sprites.autoresizingMask = [.width, .height]
+        addSubview(sprites)
+        setAccessibilityHidden(true)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    private func showSurprise() {
+        stage?.removeFromSuperview()
+        stage = nil
+        guard let surprise, !surprise.isSky else { return }
+        let stage = NSHostingView(
+            rootView: SurpriseView(scene: scene, decorations: decorations))
+        stage.sizingOptions = []
+        stage.frame = bounds
+        stage.autoresizingMask = [.width, .height]
+        addSubview(stage)
+        self.stage = stage
+    }
 }
 
-private struct OverlayView: View {
+/// Most surprises move fast, so they get twice the frames of the garland.
+private struct SurpriseView: View {
     let scene: ScreenScene
-    let clock: OverlayClock
     let decorations: () -> Decorations?
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: clock.isFast ? 1.0 / 60 : 1.0 / 30, paused: !clock.isRunning)) {
-            timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
             Canvas { context, size in
                 guard let decorations = decorations() else { return }
-                scene.advance(decorations, size: size, to: timeline.date)
-                scene.draw(decorations, in: context, size: size, date: timeline.date)
+                scene.drawSurprise(decorations, in: context, size: size, date: timeline.date)
             }
         }
-        .accessibilityHidden(true)
+        .ignoresSafeArea()
     }
 }
 

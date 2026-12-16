@@ -65,7 +65,7 @@ final class HolidayRuntime {
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         season.tick(now: .now, surroundings, isDisplayInUse: Desktop.isDisplayInUse)
         nightShowWindows?.update()
-        overlay?.update(isHidden: nightShow.isRunning)
+        overlay?.update(isHidden: nightShow.isRunning, isUserActive: surroundings.idleSeconds < 1)
     }
 
     // MARK: Main window
