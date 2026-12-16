@@ -4,9 +4,14 @@ import MerryCore
 /// The folder of MIDI files, the counterpart of the original's Music Files folder.
 final class SongFolder: SongFiles {
     enum Failure: LocalizedError {
-        case tooLarge
+        case notAFile, tooLarge
 
-        var errorDescription: String? { "It is larger than 5 MB." }
+        var errorDescription: String? {
+            switch self {
+            case .notAFile: "It isn't a file."
+            case .tooLarge: "It is larger than 5 MB."
+            }
+        }
     }
 
     /// Far above any real MIDI file. It keeps a film dropped by mistake from being copied.
@@ -25,9 +30,11 @@ final class SongFolder: SongFiles {
     func add(_ source: URL) throws -> String {
         let isScoped = source.startAccessingSecurityScopedResource()
         defer { if isScoped { source.stopAccessingSecurityScopedResource() } }
-        guard try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0 <= Self.largestFile else {
-            throw Failure.tooLarge
-        }
+        // A link reports its own small size, so look at what it points to.
+        let file = source.resolvingSymlinksInPath()
+        let values = try file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values.isRegularFile == true, let size = values.fileSize else { throw Failure.notAFile }
+        guard size <= Self.largestFile else { throw Failure.tooLarge }
         let folder = try AppFolder.music.url()
         let base = source.deletingPathExtension().lastPathComponent
         var name = "\(base).mid"
@@ -36,7 +43,7 @@ final class SongFolder: SongFiles {
             name = "\(base) \(copy).mid"
             copy += 1
         }
-        try FileManager.default.copyItem(at: source, to: folder.appending(path: name))
+        try FileManager.default.copyItem(at: file, to: folder.appending(path: name))
         return name
     }
 
