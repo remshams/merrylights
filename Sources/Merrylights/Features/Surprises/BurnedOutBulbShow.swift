@@ -23,8 +23,9 @@ enum BurnedOutBulbShow {
         var effects = GarlandEffects()
         switch set.time {
         case ..<dark:
-            // Three tired flickers, slow enough for photosensitive eyes.
-            effects.power = 0.35 + 0.65 * abs(cos(set.time * .pi * 1.2))
+            // The lights get weaker and never flicker. A flicker would add to the flashes of the pattern and go past
+            // the limit that protects photosensitive eyes.
+            effects.power = 1 - 0.98 * set.ease(0.3, dark)
         case ..<lightsOn: effects.power = 0.02
         default: effects.power = set.ease(lightsOn, lightsOn + 0.5)
         }
