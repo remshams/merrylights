@@ -150,10 +150,10 @@ struct NightShowStoreTests {
     @Test func checksAgainWhenTheIdleTimeCanBeOver() {
         let store = store()
         let later = start.addingTimeInterval(3600)
-        #expect(store.startWhenIdle(now: later, idleSeconds: 30, isDisplayInUse: { false }) == 90)
-        #expect(store.startWhenIdle(now: later, idleSeconds: 119, isDisplayInUse: { false }) == 1)
+        #expect(store.startWhenIdle(now: later, idleSeconds: 30, isDisplayInUse: false) == 90)
+        #expect(store.startWhenIdle(now: later, idleSeconds: 119, isDisplayInUse: false) == 1)
         #expect(!store.isRunning)
-        #expect(store.startWhenIdle(now: later, idleSeconds: 120, isDisplayInUse: { false }) == nil)
+        #expect(store.startWhenIdle(now: later, idleSeconds: 120, isDisplayInUse: false) == nil)
         #expect(store.startedAt == later)
     }
 
@@ -165,9 +165,9 @@ struct NightShowStoreTests {
             questions += 1
             return true
         }
-        _ = store.startWhenIdle(now: later, idleSeconds: 119, isDisplayInUse: film)
+        _ = store.startWhenIdle(now: later, idleSeconds: 119, isDisplayInUse: film())
         #expect(questions == 0)
-        #expect(store.startWhenIdle(now: later, idleSeconds: 500, isDisplayInUse: film) == 30)
+        #expect(store.startWhenIdle(now: later, idleSeconds: 500, isDisplayInUse: film()) == 30)
         #expect(questions == 1)
         #expect(!store.isRunning)
     }
@@ -175,9 +175,9 @@ struct NightShowStoreTests {
     @Test func waitsTheWholeIdleTimeAfterTheLaunch() {
         let store = store()
         let soon = start.addingTimeInterval(50)
-        #expect(store.startWhenIdle(now: soon, idleSeconds: 9000, isDisplayInUse: { false }) == 70)
+        #expect(store.startWhenIdle(now: soon, idleSeconds: 9000, isDisplayInUse: false) == 70)
         #expect(!store.isRunning)
-        _ = store.startWhenIdle(now: start.addingTimeInterval(120), idleSeconds: 9000, isDisplayInUse: { false })
+        _ = store.startWhenIdle(now: start.addingTimeInterval(120), idleSeconds: 9000, isDisplayInUse: false)
         #expect(store.isRunning)
     }
 
@@ -185,7 +185,7 @@ struct NightShowStoreTests {
         let store = store()
         store.start(now: start)
         let later = start.addingTimeInterval(3600)
-        #expect(store.startWhenIdle(now: later, idleSeconds: 30, isDisplayInUse: { false }) == nil)
+        #expect(store.startWhenIdle(now: later, idleSeconds: 30, isDisplayInUse: false) == nil)
         #expect(store.startedAt == start)
     }
 
@@ -194,7 +194,7 @@ struct NightShowStoreTests {
         NightShowStore(preferences: preferences, now: start).idleMinutes = nil
         let store = NightShowStore(preferences: preferences, now: start)
         let later = start.addingTimeInterval(100_000)
-        #expect(store.startWhenIdle(now: later, idleSeconds: 100_000, isDisplayInUse: { false }) == nil)
+        #expect(store.startWhenIdle(now: later, idleSeconds: 100_000, isDisplayInUse: false) == nil)
         #expect(!store.isRunning)
     }
 
