@@ -18,9 +18,8 @@ final class HolidayRuntime {
 
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
-    private var screenWatch: ScreenWatch?
     private var timer: Timer?
-    /// Fires when the night show may be due. Nil while it runs, starts only on request or nobody can see the screen.
+    /// Fires when the night show may be due. Nil while it runs or starts only on request.
     private(set) var nightShowTimer: Timer?
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
@@ -47,9 +46,7 @@ final class HolidayRuntime {
         overlay = OverlayController(
             garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites, look: look)
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: look)
-        let screenWatch = ScreenWatch { [weak self] in self?.follow($0) }
-        self.screenWatch = screenWatch
-        follow(screenWatch.state)
+        update()
         Task { [weak self, nightShow, surprises, garland, snow] in
             // None of this can wait for the next tick, which may be seconds away.
             let changes = Observations {
@@ -58,11 +55,6 @@ final class HolidayRuntime {
             }
             for await _ in changes { self?.update() }
         }
-    }
-
-    private func follow(_ screen: ScreenState) {
-        season.screenChanged(to: screen, now: .now)
-        update()
     }
 
     private func update() {
@@ -85,7 +77,7 @@ final class HolidayRuntime {
 
     private func startNightShowWhenIdle() {
         nightShowTimer?.invalidate()
-        let wait = season.startNightShowWhenIdle(
+        let wait = nightShow.startWhenIdle(
             now: .now, idleSeconds: Desktop.idleSeconds, isDisplayInUse: Desktop.isDisplayInUse)
         nightShowTimer = schedule(after: wait) { $0.startNightShowWhenIdle() }
     }
@@ -102,7 +94,7 @@ final class HolidayRuntime {
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         let wait = season.tick(now: .now, surroundings)
         nightShowWindows?.update()
-        overlay?.update(isHidden: nightShow.isRunning || season.isPaused, isUserActive: surroundings.isUserActive)
+        overlay?.update(isHidden: nightShow.isRunning, isUserActive: surroundings.isUserActive)
         timer?.invalidate()
         timer = schedule(after: wait) { $0.tick() }
     }

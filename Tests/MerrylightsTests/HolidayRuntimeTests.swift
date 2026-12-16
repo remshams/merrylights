@@ -4,12 +4,8 @@ import Testing
 @testable import Merrylights
 
 struct HolidayRuntimeTests {
-    /// While the Mac is locked, the runtime has no timers to look at.
-    private static var isScreenHidden: Bool { ScreenWatch { _ in }.state.isHidden }
-
     /// A timer that isn't set again would let the night show start only once.
-    @Test(.enabled("The Mac must be unlocked and its display awake.") { await !isScreenHidden })
-    func theNightShowTimerFollowsTheStore() async throws {
+    @Test func theNightShowTimerFollowsTheStore() async throws {
         let runtime = Snapshots.makeRuntime()
         // Nothing to draw, so this test doesn't slow down the ones that measure.
         runtime.garland.isOn = false
