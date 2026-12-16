@@ -40,6 +40,11 @@ public final class SurpriseStore {
 
     func stop() { performance = nil }
 
+    /// Plans a new surprise in place of one that came due while nobody could see it.
+    func skipMissed(now: Date) {
+        if let next, next < now { self.next = nil }
+    }
+
     /// Ends a finished show and starts the next one when its time has come. `isQuiet` holds surprises back, for
     /// example while the lights are off.
     public func tick(now: Date, isQuiet: Bool = false) {
