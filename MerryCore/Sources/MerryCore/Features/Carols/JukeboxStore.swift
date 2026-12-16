@@ -1,0 +1,150 @@
+import Foundation
+import Observation
+
+/// The music box: which songs it plays, how they sound and what plays now.
+@MainActor
+@Observable
+public final class JukeboxStore {
+    struct Settings: Codable, Equatable {
+        var skipped: Set<Song> = []
+        var volume = 0.5
+        var instrument = Instrument.musicBox
+        var playsInNightShow = true
+    }
+
+    private static let key = "jukebox"
+
+    private let preferences: any PreferenceStorage
+    private let files: any SongFiles
+    private let player: any SongPlayer
+    private var settings: Settings {
+        didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
+    }
+
+    public private(set) var songs: [Song]
+    public private(set) var current: Song?
+    /// What went wrong with the last file, in words for the user.
+    public var problem: String?
+    @ObservationIgnored private var score: Score?
+
+    public init(preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer) {
+        self.preferences = preferences
+        self.files = files
+        self.player = player
+        settings = preferences.load(Self.key, fallback: Settings())
+        songs = Carol.ID.allCases.map(Song.carol) + files.names().map(Song.file)
+        player.volume = settings.volume
+    }
+
+    public var isPlaying: Bool { current != nil }
+
+    public var volume: Double {
+        get { settings.volume }
+        set {
+            settings.volume = min(max(newValue, 0), 1)
+            player.volume = settings.volume
+        }
+    }
+
+    public var instrument: Instrument {
+        get { settings.instrument }
+        set {
+            guard newValue != settings.instrument else { return }
+            settings.instrument = newValue
+            if let current { play(current) }
+        }
+    }
+
+    public var playsInNightShow: Bool {
+        get { settings.playsInNightShow }
+        set { settings.playsInNightShow = newValue }
+    }
+
+    public func isEnabled(_ song: Song) -> Bool { !settings.skipped.contains(song) }
+
+    public func setEnabled(_ song: Song, _ isEnabled: Bool) {
+        if isEnabled { settings.skipped.remove(song) } else { settings.skipped.insert(song) }
+    }
+
+    /// Plays one song, even one the playlist skips. The playlist goes on after it.
+    public func play(_ song: Song) {
+        do {
+            let score =
+                switch song {
+                case .carol(let id): Carol.named(id).score
+                case .file(let name): try MidiFile.score(from: files.data(named: name))
+                }
+            self.score = score
+            current = song
+            problem = nil
+            player.play(score, with: instrument) { [weak self] in self?.next() }
+        } catch {
+            problem = "\(song.title) can't be played. \(Self.explain(error))"
+            stop()
+        }
+    }
+
+    public func start() {
+        guard !isPlaying, let first = songs.first(where: isEnabled) else { return }
+        play(first)
+    }
+
+    public func stop() {
+        player.stop()
+        current = nil
+        score = nil
+    }
+
+    public func toggle() { if isPlaying { stop() } else { start() } }
+
+    /// Goes to the next enabled song after the current one, and around to the first.
+    public func next() {
+        let start = current.flatMap(songs.firstIndex(of:)).map { $0 + 1 } ?? 0
+        let upcoming = songs[start...] + songs[..<start]
+        guard let song = upcoming.first(where: isEnabled) else { return stop() }
+        play(song)
+    }
+
+    public func addFile(_ url: URL) {
+        do {
+            let name = try files.add(url)
+            do {
+                _ = try MidiFile.score(from: files.data(named: name))
+            } catch {
+                files.remove(name)
+                throw error
+            }
+            songs.append(.file(name))
+            problem = nil
+        } catch {
+            problem = "\(url.lastPathComponent) can't be added. \(Self.explain(error))"
+        }
+    }
+
+    public func removeFile(_ song: Song) {
+        guard case .file(let name) = song else { return }
+        if current == song { stop() }
+        files.remove(name)
+        songs.removeAll { $0 == song }
+        settings.skipped.remove(song)
+    }
+
+    /// The melody notes that sound now, for lights that sing along, or nil while the box is silent.
+    public var soundingNotes: [Score.Note]? {
+        guard let position = player.position, let score else { return nil }
+        return score.sounding(at: position)
+    }
+
+    /// Seconds into the current song.
+    public var position: Double? { player.position }
+
+    private static func explain(_ error: any Error) -> String {
+        switch error as? MidiFile.Failure {
+        case .notMidi: "It isn't a MIDI file."
+        case .damaged: "The file is damaged."
+        case .noNotes: "It has no notes."
+        case .tooLong: "It is longer than 20 minutes."
+        case nil: error.localizedDescription
+        }
+    }
+}

@@ -1,0 +1,224 @@
+import Foundation
+import Testing
+
+@testable import MerryCore
+
+struct CarolTests {
+    @Test(arguments: Carol.ID.allCases)
+    func melodyAndChordsHaveTheSameLength(id: Carol.ID) throws {
+        let carol = Carol.named(id)
+        let melody = try #require(CarolNotation.melody(carol.melody))
+        let chords = try #require(CarolNotation.chords(carol.chords))
+        #expect(carol.id == id)
+        #expect(melody.reduce(0) { $0 + $1.beats } == chords.reduce(0) { $0 + $1.beats })
+        #expect(melody.compactMap(\.pitch).allSatisfy { (57...84).contains($0) })
+    }
+
+    /// A wrong note in the transcription mostly shows up as a clash with the chord under it.
+    @Test(arguments: Carol.ID.allCases)
+    func longNotesFitTheirChord(id: Carol.ID) throws {
+        let carol = Carol.named(id)
+        let melody = try #require(CarolNotation.melody(carol.melody))
+        let chords = try #require(CarolNotation.chords(carol.chords))
+        var time = 0.0
+        var clashes = 0
+        var held = 0
+        for tone in melody {
+            var start = 0.0
+            let chord = chords.first { chord in
+                defer { start += chord.beats }
+                return time < start + chord.beats
+            }
+            if let pitch = tone.pitch, tone.beats >= 2, let chord, !chord.tones.isEmpty {
+                held += 1
+                if !chord.tones.contains(where: { $0 % 12 == pitch % 12 }) { clashes += 1 }
+            }
+            time += tone.beats
+        }
+        #expect(Double(clashes) <= Double(held) * 0.2, "\(clashes) of \(held) held notes clash")
+    }
+
+    @Test func notationRejectsTypos() {
+        #expect(CarolNotation.melody("H4:1") == nil)
+        #expect(CarolNotation.melody("C4") == nil)
+        #expect(CarolNotation.melody("C#5:.5 | Bb4:2 R:1")?.map(\.pitch) == [73, 70, nil])
+        #expect(CarolNotation.chords("Am:2 N:1")?.map(\.tones) == [[9, 12, 16], []])
+    }
+
+    @Test func soundingNotesAreTheRecentMelody() {
+        let score = Score(notes: [
+            .init(pitch: 60, start: 0, length: 1, loudness: 1, isMelody: true),
+            .init(pitch: 62, start: 3, length: 1, loudness: 1, isMelody: true),
+            .init(pitch: 40, start: 3, length: 1, loudness: 1, isMelody: false),
+            .init(pitch: 64, start: 4, length: 1, loudness: 1, isMelody: true),
+        ])
+        #expect(score.sounding(at: 3.5).map(\.pitch) == [62])
+        #expect(score.sounding(at: 4.5).map(\.pitch) == [64, 62])
+        #expect(score.sounding(at: -1).isEmpty)
+        #expect(score.duration == 5)
+    }
+}
+
+struct MusicBoxTests {
+    /// Goertzel: how strong one frequency is in the samples.
+    private func strength(of frequency: Double, in samples: [Float], sampleRate: Double) -> Double {
+        let turn = 2 * cos(2 * .pi * frequency / sampleRate)
+        var before = 0.0
+        var last = 0.0
+        for sample in samples { (before, last) = (last, Double(sample) + turn * last - before) }
+        return before * before + last * last - turn * before * last
+    }
+
+    private func sound(_ instrument: Instrument, _ notes: [Score.Note]) throws -> MusicBox.Sound {
+        try MusicBox(instrument: instrument, sampleRate: 16_000).play(Score(notes: notes))
+    }
+
+    @Test(arguments: Instrument.allCases)
+    func everyInstrumentPlaysInTune(instrument: Instrument) throws {
+        let sound = try sound(instrument, [.init(pitch: 69, start: 0, length: 1, loudness: 0.8, isMelody: true)])
+        let samples = Array(sound.left.prefix(16_000))
+        let right = strength(of: 440, in: samples, sampleRate: 16_000)
+        #expect(right > 20 * strength(of: 415.3, in: samples, sampleRate: 16_000))
+        #expect(right > 20 * strength(of: 466.2, in: samples, sampleRate: 16_000))
+    }
+
+    @Test func aLoudChordDoesNotClip() throws {
+        let notes = (0..<30).map { Score.Note(pitch: 50 + $0, start: 0, length: 1, loudness: 1, isMelody: true) }
+        let sound = try sound(.handbells, notes)
+        #expect((sound.left + sound.right).allSatisfy { abs($0) <= 0.91 })
+    }
+
+    @Test func notesStartOnTime() throws {
+        let sound = try sound(.musicBox, [.init(pitch: 72, start: 0.5, length: 1, loudness: 0.8, isMelody: true)])
+        let first = try #require(sound.left.firstIndex { abs($0) > 0.01 })
+        #expect(abs(Double(first) / 16_000 - 0.5) < 0.005)
+        #expect(sound.left.last == 0)
+    }
+
+    @Test func aCancelledSongStopsRendering() async {
+        let score = Carol.named(.jingleBells).score
+        let task = Task.detached {
+            while !Task.isCancelled { await Task.yield() }
+            return try MusicBox(instrument: .musicBox).play(score)
+        }
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+}
+
+struct MidiFileTests {
+    @Test func readsNotesTempoAndRunningStatus() throws {
+        let track: [UInt8] = [
+            0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40,  // 60 beats a minute
+            0x00, 0x90, 60, 100,
+            0x83, 0x60, 60, 0,  // running status, velocity 0 ends the note after 480 ticks
+            0x00, 64, 127,
+            0x83, 0x60, 0x80, 64, 0,
+        ]
+        let score = try MidiFile.score(from: midi(track + endOfTrack))
+        #expect(score.notes.map(\.pitch) == [60, 64])
+        #expect(score.notes.map(\.start) == [0, 1])
+        #expect(score.notes.map(\.length) == [1, 1])
+    }
+
+    @Test func leavesOutDrums() {
+        let track: [UInt8] = [0x00, 0x99, 36, 100, 0x10, 0x89, 36, 0]
+        #expect(throws: MidiFile.Failure.noNotes) { try MidiFile.score(from: midi(track + endOfTrack)) }
+    }
+
+    @Test func rejectsOtherFiles() {
+        #expect(throws: MidiFile.Failure.notMidi) { try MidiFile.score(from: Data("Dear Santa".utf8)) }
+        #expect(throws: MidiFile.Failure.notMidi) { try MidiFile.score(from: Data()) }
+    }
+
+    @Test func everyTruncationFailsInsteadOfCrashing() {
+        let track: [UInt8] = [0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0]
+        let whole = midi(track + endOfTrack)
+        for length in 0..<whole.count - 1 {
+            #expect(throws: MidiFile.Failure.self) { try MidiFile.score(from: whole.prefix(length)) }
+        }
+    }
+
+    @Test func aDataByteWithoutAStatusIsDamage() {
+        #expect(throws: MidiFile.Failure.damaged) { try MidiFile.score(from: midi([0x00, 60, 100] + endOfTrack)) }
+    }
+}
+
+@MainActor
+struct JukeboxStoreTests {
+    private let preferences = InMemoryPreferences()
+    private let files = FakeSongFiles()
+    private let player = FakePlayer()
+
+    private func store() -> JukeboxStore { JukeboxStore(preferences: preferences, files: files, player: player) }
+
+    private let oneNote = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
+
+    @Test func goesOnToTheNextEnabledSong() {
+        let store = store()
+        store.setEnabled(.carol(.silentNight), false)
+        store.start()
+        #expect(store.current == .carol(.jingleBells))
+        player.finish()
+        #expect(store.current == .carol(.deckTheHalls))
+    }
+
+    @Test func startsOverAfterTheLastSong() {
+        let store = store()
+        store.play(.carol(.angelsWeHaveHeard))
+        store.next()
+        #expect(store.current == .carol(.jingleBells))
+    }
+
+    @Test func staysSilentWithAnEmptyPlaylist() {
+        let store = store()
+        for song in store.songs { store.setEnabled(song, false) }
+        store.start()
+        #expect(!store.isPlaying)
+        store.play(.carol(.joyToTheWorld))
+        player.finish()
+        #expect(!store.isPlaying)
+        #expect(player.position == nil)
+    }
+
+    @Test func changingTheInstrumentRestartsTheSong() {
+        let store = store()
+        store.instrument = .handbells
+        #expect(player.played.isEmpty)
+        store.start()
+        store.instrument = .soundChip
+        #expect(player.played.count == 2)
+        #expect(player.instrument == .soundChip)
+        #expect(self.store().instrument == .soundChip)
+    }
+
+    @Test func addsAndRemovesAMidiFile() {
+        files.incoming["Tune.mid"] = oneNote
+        let store = store()
+        store.addFile(URL(filePath: "/tmp/Tune.mid"))
+        #expect(store.songs.last == .file("Tune.mid"))
+        store.play(.file("Tune.mid"))
+        store.removeFile(.file("Tune.mid"))
+        #expect(!store.isPlaying)
+        #expect(files.stored.isEmpty)
+        #expect(!store.songs.contains(.file("Tune.mid")))
+    }
+
+    @Test func aBrokenFileIsRefusedAndNotKept() {
+        files.incoming["Photo.mid"] = Data("JPEG".utf8)
+        let store = store()
+        store.addFile(URL(filePath: "/tmp/Photo.mid"))
+        #expect(store.problem == "Photo.mid can't be added. It isn't a MIDI file.")
+        #expect(files.stored.isEmpty)
+        #expect(store.songs.count == Carol.ID.allCases.count)
+    }
+
+    @Test func soundingNotesFollowThePlayer() {
+        let store = store()
+        #expect(store.soundingNotes == nil)
+        store.play(.carol(.jingleBells))
+        player.position = 0.1
+        // D4 in the book, an octave higher in the box.
+        #expect(store.soundingNotes?.map(\.pitch) == [74])
+    }
+}

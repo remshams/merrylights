@@ -1,0 +1,97 @@
+import MerryCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct MusicBoxView: View {
+    @Environment(JukeboxStore.self) private var jukebox
+    @State private var isImporting = false
+
+    var body: some View {
+        @Bindable var jukebox = jukebox
+        Form {
+            Section {
+                PageHeader(
+                    title: "Music box",
+                    detail:
+                        "Twelve carols, played note by note. Choose \"Sing along\" under Lights and the lights follow the tune."
+                )
+                HStack(spacing: Spacing.medium) {
+                    Button(
+                        jukebox.isPlaying ? "Stop" : "Play", systemImage: jukebox.isPlaying ? "stop.fill" : "play.fill"
+                    ) {
+                        jukebox.toggle()
+                    }
+                    .buttonStyle(.borderedProminent).tint(Paint.cranberry)
+                    Button("Next song", systemImage: "forward.fill") { jukebox.next() }.disabled(!jukebox.isPlaying)
+                    Text(jukebox.current?.title ?? "Silent").font(TextRole.heading).lineLimit(1)
+                    Spacer()
+                }
+                Slider(value: $jukebox.volume, in: 0...1) {
+                    Text("Volume")
+                } minimumValueLabel: {
+                    Image(systemName: "speaker")
+                } maximumValueLabel: {
+                    Image(systemName: "speaker.wave.3")
+                }
+                Picker("Instrument", selection: $jukebox.instrument) {
+                    ForEach(Instrument.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Toggle("Play during the night show", isOn: $jukebox.playsInNightShow)
+            }
+            Section("Songs") {
+                ForEach(jukebox.songs) { SongRow(song: $0) }
+                if let problem = jukebox.problem { Text(problem).foregroundStyle(.red) }
+                Button("Add a MIDI file…", systemImage: "plus") { isImporting = true }
+            }
+        }
+        .formStyle(.grouped)
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.midi], allowsMultipleSelection: true) {
+            result in
+            switch result {
+            case .success(let urls): for url in urls { jukebox.addFile(url) }
+            case .failure(let error): jukebox.problem = error.localizedDescription
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            for url in urls { jukebox.addFile(url) }
+            return !urls.isEmpty
+        }
+    }
+}
+
+private struct SongRow: View {
+    @Environment(JukeboxStore.self) private var jukebox
+    let song: Song
+
+    var body: some View {
+        let isCurrent = jukebox.current == song
+        HStack(spacing: Spacing.medium) {
+            Toggle(
+                "In the playlist", isOn: .init(get: { jukebox.isEnabled(song) }, set: { jukebox.setEnabled(song, $0) })
+            )
+            .toggleStyle(.checkbox).labelsHidden()
+            .accessibilityLabel("\(song.title) in the playlist")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(song.title).fontWeight(isCurrent ? .semibold : .regular)
+                Text(song.origin).font(TextRole.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if case .file = song {
+                Button("Remove", systemImage: "trash") { jukebox.removeFile(song) }.labelStyle(.iconOnly).buttonStyle(
+                    .borderless)
+            }
+            Button(
+                isCurrent ? "Stop" : "Play \(song.title)", systemImage: isCurrent ? "stop.circle.fill" : "play.circle"
+            ) {
+                if isCurrent { jukebox.stop() } else { jukebox.play(song) }
+            }
+            .labelStyle(.iconOnly).buttonStyle(.borderless).imageScale(.large)
+            .foregroundStyle(isCurrent ? Paint.cranberry : .secondary)
+        }
+    }
+}
+
+extension UTType {
+    fileprivate static let midi = UTType("public.midi-audio") ?? .audio
+}
