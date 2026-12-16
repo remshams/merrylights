@@ -11,8 +11,12 @@ extension PreferenceStorage {
     /// Reads a setting. A missing or unreadable value gives `fallback`. A field that an older version didn't save
     /// yet comes from `fallback` too, so a new setting doesn't erase the others.
     ///
-    /// A field that is nil isn't saved, so it would come back as its default. Don't use optional fields.
+    /// A field that is nil isn't saved, so it would come back as its default.
     func load<Value: Codable>(_ key: String, fallback: Value) -> Value {
+        assert(
+            Mirror(reflecting: fallback).children.allSatisfy { Mirror(reflecting: $0.value).displayStyle != .optional },
+            "\(Value.self) has an optional field, and nil isn't saved. Give it a value that means none, like the 0 in NightShowStore.Settings."
+        )
         guard let data = data(for: key) else { return fallback }
         return (try? JSONDecoder().decode(Value.self, from: Self.complete(data, with: fallback))) ?? fallback
     }
