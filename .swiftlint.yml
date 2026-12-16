@@ -7,6 +7,7 @@ included:
 
 # Formatting belongs to swift-format. These rules check code patterns.
 only_rules:
+  - custom_rules
   - duplicate_imports
   - force_cast
   - force_try
@@ -18,3 +19,9 @@ only_rules:
   - weak_delegate
 
 strict: true
+
+custom_rules:
+  today_in_a_view:
+    included: Sources/Merrylights
+    regex: '\bon: (Date)?\.now\b'
+    message: "The view won't change at midnight. Wrap it in TimelineView(.everyMinute) and pass timeline.date."
