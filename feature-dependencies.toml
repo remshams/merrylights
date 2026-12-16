@@ -36,7 +36,6 @@ uses = [
     "Features/Snowfall",
     "Features/Surprises",
     "Features/Workshop",
-    "Infrastructure/Login",
 ]
 
 [targets.Merrylights.nodes."Features/MenuBar"]
@@ -66,9 +65,6 @@ uses = ["Features/Garland"]
 uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Files"]
-uses = []
-
-[targets.Merrylights.nodes."Infrastructure/Login"]
 uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Preferences"]
