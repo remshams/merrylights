@@ -61,8 +61,8 @@ title: The app and the MerryCore package
 ---
 flowchart TD
     app["App<br>start, HolidayRuntime, snapshots"]:::group
-    features["App features<br>10 folders: pages, overlay, night show"]:::group
-    infra["Infrastructure<br>5 folders: macOS adapters"]:::group
+    features["App features<br>10 folders: views, drawing, their own macOS adapters"]:::group
+    infra["Infrastructure<br>3 folders: macOS access that features share"]:::group
     shared["App shared code<br>drawing, components, design tokens"]:::group
     core["MerryCore<br>package: rules, state, protocols"]:::group
     app --> features & infra & shared & core
@@ -70,7 +70,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. Of the features, only `MainWindow` (the login item) and `Overlay` (the desktop) use `Infrastructure` directly. The others reach macOS through a protocol of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder: the song files and the player in `Carols`, the pictures in `Garland`, the login item in `MainWindow`. `Infrastructure` holds only what no single feature owns: the desktop, the settings and the app's folders in Application Support. The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
@@ -78,23 +78,24 @@ title: Features of the app
 ---
 flowchart TD
     menu["MenuBar<br>Features/MenuBar<br>Menu bar panel"]:::module
-    main["MainWindow<br>Features/MainWindow<br>Window with one page per topic"]:::module
+    main["MainWindow<br>Features/MainWindow<br>Window with one page per topic, login item"]:::module
     overlay["Overlay<br>Features/Overlay<br>Decorations on every screen"]:::module
     advent["Advent<br>Features/Advent<br>Calendar page"]:::module
-    carols["Carols<br>Features/Carols<br>Music box page"]:::module
+    carols["Carols<br>Features/Carols<br>Music box page, song files, player"]:::module
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
-    garland["Garland<br>Features/Garland<br>Draws charms, lights page"]:::module
-    infra["Infrastructure<br>macOS adapters"]:::group
+    garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files"]:::module
+    infra["Infrastructure<br>desktop, settings, app folders"]:::group
     menu --> main & night & garland
-    main --> advent & carols & workshop & night & surprises & snow & garland & infra
+    main --> advent & carols & workshop & night & surprises & snow & garland
     overlay --> surprises & snow & garland & infra
     advent --> night & garland
     workshop --> garland
     night --> surprises & snow & garland
     surprises --> garland
+    carols & garland --> infra
 ```
 
 Every feature may also use the app's `Shared` folder and `MerryCore`.
@@ -120,12 +121,12 @@ flowchart TD
 
 `Season` and `Advent` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
 
-| Protocol in `MerryCore` | What it is for | Adapter in the app |
-|---|---|---|
-| `PreferenceStorage` | Settings | `UserDefaultsPreferences` |
-| `CharmPictures` | Pictures the user added | `CharmPictureFiles` |
-| `SongFiles` | MIDI files the user added | `SongFolder` |
-| `SongPlayer` | Playing a score | `SpeakerPlayer` |
+| Protocol in `MerryCore` | What it is for | Adapter in the app | Folder |
+|---|---|---|---|
+| `PreferenceStorage` | Settings | `UserDefaultsPreferences` | `Infrastructure/Preferences` |
+| `CharmPictures` | Pictures the user added | `CharmPictureFiles` | `Features/Garland` |
+| `SongFiles` | MIDI files the user added | `SongFolder` | `Features/Carols` |
+| `SongPlayer` | Playing a score | `SpeakerPlayer` | `Features/Carols` |
 
 ## Runtime flow
 
