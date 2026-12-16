@@ -1,0 +1,53 @@
+import Foundation
+import Observation
+
+/// Remembers which doors the user opened this year.
+@MainActor
+@Observable
+public final class AdventStore {
+    struct Opened: Codable, Equatable {
+        var year: Int
+        var doors: Set<Int>
+    }
+
+    private static let key = "advent"
+    private let preferences: any PreferenceStorage
+    private let calendar: Calendar
+    private var opened: Opened {
+        didSet { if opened != oldValue { preferences.save(opened, for: Self.key) } }
+    }
+
+    public init(preferences: any PreferenceStorage, calendar: Calendar = .current) {
+        self.preferences = preferences
+        self.calendar = calendar
+        opened = preferences.load(Self.key, fallback: Opened(year: 0, doors: []))
+    }
+
+    public func canOpen(_ door: Int, on date: Date) -> Bool {
+        AdventCalendar.canOpen(door, on: date, calendar: calendar)
+    }
+
+    public func isOpen(_ door: Int, on date: Date) -> Bool {
+        opened.year == year(of: date) && opened.doors.contains(door)
+    }
+
+    /// Today's door, if it can open and is still closed.
+    public func waitingDoor(on date: Date) -> Int? {
+        let today = calendar.component(.day, from: date)
+        return canOpen(today, on: date) && !isOpen(today, on: date) ? today : nil
+    }
+
+    public func countdown(on date: Date) -> ChristmasCountdown { ChristmasCountdown(on: date, calendar: calendar) }
+
+    /// Opens a door and returns its treat, or nil when it isn't time yet.
+    @discardableResult
+    public func open(_ door: Int, on date: Date) -> AdventTreat? {
+        guard canOpen(door, on: date) else { return nil }
+        let year = year(of: date)
+        if opened.year != year { opened = Opened(year: year, doors: []) }
+        opened.doors.insert(door)
+        return AdventCalendar.treat(behind: door)
+    }
+
+    private func year(of date: Date) -> Int { calendar.component(.year, from: date) }
+}
