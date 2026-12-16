@@ -56,11 +56,15 @@ struct MainWindowView: View {
                     }
                 }
             }
-            .navigationSplitViewColumnWidth(190)
+            .navigationSplitViewColumnWidth(214)
         } detail: {
-            VStack(spacing: 0) {
-                LightStrip().frame(height: 38)
-                MainPageView(page: state.page ?? .workshop)
+            // The split view grows the pane to the full height of a page's list, past the bottom of the window. An
+            // empty view asks for no room, and the page on top of it gets what there is.
+            Color.clear.overlay {
+                VStack(spacing: 0) {
+                    LightStrip().frame(height: 38)
+                    MainPageView(page: state.page ?? .workshop)
+                }
             }
         }
         .navigationTitle("Merrylights")
