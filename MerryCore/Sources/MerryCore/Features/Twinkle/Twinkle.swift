@@ -51,8 +51,7 @@ public struct Twinkle: Codable, Equatable, Sendable {
     /// A light that is off still shows a little of its color.
     private static let ember = 0.08
     private static let singAlongLanes = 12
-    /// Slow enough that a light needs half a second to fall to half its brightness. A note that repeats faster keeps
-    /// the light on instead of flashing it more than twice a second.
+    /// A light needs half a second to fall to half its brightness. `Score` leaves out repeats that come faster.
     private static let singAlongFade = 1.38
 
     public var pattern: TwinklePattern
