@@ -109,4 +109,30 @@ struct SeasonTests {
         tick(after: -90_000 + 600, idle: 600)
         #expect(nightShow.isRunning)
     }
+
+    @Test func aSurpriseThatNeedsLightsBringsThem() {
+        garland.isOn = false
+        tick(after: 0)
+        #expect(season.shownGarland == nil)
+        surprises.play(.burnedOutBulb, now: start)
+        tick(after: 1)
+        #expect(season.shownGarland == GarlandPreset.classic.garland)
+        surprises.play(.train, now: start)
+        #expect(season.shownGarland == nil)
+        garland.isOn = true
+        let bareTop = Garland(left: [.builtIn(.bell)])
+        garland.garland = bareTop
+        #expect(season.shownGarland == bareTop)
+        surprises.play(.cat, now: start)
+        #expect(season.shownGarland == GarlandPreset.classic.garland)
+    }
+
+    @Test func turningTheLightsOffEndsAShowThatNeedsThem() {
+        surprises.play(.cat, now: start)
+        tick(after: 1)
+        garland.isOn = false
+        tick(after: 2)
+        #expect(surprises.performance == nil)
+        #expect(season.shownGarland == nil)
+    }
 }

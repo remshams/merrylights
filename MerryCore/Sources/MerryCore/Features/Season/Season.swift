@@ -27,6 +27,7 @@ public final class Season {
     private let nightShow: NightShowStore
     private let jukebox: JukeboxStore
     private var shake = PointerShake()
+    private var wasGarlandOn: Bool
     private var showStartedMusic = false
 
     public init(
@@ -38,6 +39,16 @@ public final class Season {
         self.surprises = surprises
         self.nightShow = nightShow
         self.jukebox = jukebox
+        wasGarlandOn = garland.isOn
+    }
+
+    /// What hangs on the screen now, or nil. A surprise that plays with the lights brings a string of its own when the
+    /// lights are off or the top side is bare.
+    public var shownGarland: Garland? {
+        if surprises.performance?.surprise.needsGarland == true {
+            if !garland.isOn || garland.garland.pattern(on: .top).isEmpty { return GarlandPreset.classic.garland }
+        }
+        return garland.isOn ? garland.garland : nil
     }
 
     /// Call it several times a second. `isDisplayInUse` is asked only when the night show is due.
@@ -51,6 +62,9 @@ public final class Season {
                 snow.startSquall()
             }
         }
+        // Turning the lights off means now, not after the show.
+        if wasGarlandOn, !garland.isOn, surprises.performance?.surprise.needsGarland == true { surprises.stop() }
+        wasGarlandOn = garland.isOn
         playNightMusic()
     }
 
