@@ -28,9 +28,9 @@ final class ScreenScene {
     func advance(_ decorations: Decorations, size: CGSize, to date: Date) {
         let step = min(max(date.timeIntervalSince(lastFrame ?? date), 0), 0.1)
         lastFrame = date
-        let time = date.timeIntervalSinceReferenceDate
-        advanceSnow(decorations, by: step, time: time, size: size)
+        advanceSnow(decorations, by: step, size: size)
         guard decorations.showsGarland else { return }
+        let time = date.timeIntervalSinceReferenceDate
         garland.advance(by: step, time: time, look: look(decorations, size: size, date: date), size: size)
     }
 
@@ -67,14 +67,12 @@ final class ScreenScene {
         return look
     }
 
-    private func advanceSnow(_ decorations: Decorations, by step: Double, time: Double, size: CGSize) {
+    private func advanceSnow(_ decorations: Decorations, by step: Double, size: CGSize) {
         var snow = snow ?? Snowfall(size: size, seed: UInt64(size.width))
         if snow.size != size { snow = Snowfall(size: size, seed: UInt64(size.width)) }
         if let squallCount, squallCount != decorations.squallCount { snow.startSquall() }
         squallCount = decorations.squallCount
-        var weather = decorations.weather
-        weather.wind *= 0.6 + 0.4 * sin(time * 0.13) + 0.3 * sin(time * 0.41)
-        snow.advance(by: step, weather: weather)
+        snow.advance(by: step, weather: decorations.weather)
         self.snow = snow
     }
 }

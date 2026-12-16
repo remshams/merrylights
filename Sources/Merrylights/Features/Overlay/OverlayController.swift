@@ -99,10 +99,8 @@ final class OverlayController {
         let pointer = Desktop.pointer(in: area)
         var look = look()
         look.pointer = garland.stepsAside ? pointer : nil
-        look.wind = snow.isOn ? snow.windiness * 1.6 : 0
-        let weather = Weather(
-            amount: snow.isOn ? snow.amount : 0, wind: snow.windiness * 70, pointer: pointer,
-            settles: snow.isOn && snow.settles)
+        look.wind = snow.breeze
+        let weather = snow.weather(at: Date.now.timeIntervalSinceReferenceDate, pointer: pointer)
         return Decorations(
             look: look, showsGarland: garland.isOn, weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance)
