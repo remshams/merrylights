@@ -103,7 +103,9 @@ final class GarlandScene {
             let power = charm.order == look.effects.brokenOrder ? 0 : look.effects.power
             let level = look.twinkle.brightness(
                 order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
-            draw(charm, swing: swings[index].angle, level: level * power, time: time, look: look, in: context)
+            draw(
+                charm, swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time, look: look,
+                in: context)
         }
     }
 
