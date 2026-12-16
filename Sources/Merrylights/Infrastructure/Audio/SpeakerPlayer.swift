@@ -39,7 +39,7 @@ final class SpeakerPlayer: SongPlayer {
         reverb.wetDryMix = instrument == .soundChip ? 0 : 24
         rendering = Task { [weak self] in
             guard let sound = try? await Self.render(score, with: instrument), !Task.isCancelled else { return }
-            self?.start(sound, from: 0)
+            self?.start(sound)
         }
     }
 
@@ -58,7 +58,7 @@ final class SpeakerPlayer: SongPlayer {
         try MusicBox(instrument: instrument).play(score)
     }
 
-    private func start(_ sound: MusicBox.Sound, from seconds: Double) {
+    private func start(_ sound: MusicBox.Sound) {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sound.sampleRate, channels: 2),
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sound.left.count)),
             let channels = buffer.floatChannelData
@@ -71,7 +71,7 @@ final class SpeakerPlayer: SongPlayer {
             }
         }
         self.sound = buffer
-        schedule(buffer, from: seconds)
+        schedule(buffer, from: 0)
     }
 
     private func schedule(_ buffer: AVAudioPCMBuffer, from seconds: Double) {
