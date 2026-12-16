@@ -2,6 +2,7 @@
 """Break MerryCore in small ways with Muter and fail when the tests don't notice."""
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -9,7 +10,8 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections import Counter
+import time
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,24 +46,54 @@ def missed_mutants(report: dict) -> list[str]:
     ]
 
 
+def descendants(root: int) -> list[int]:
+    """The process and everything it started, parents first."""
+    children = defaultdict(list)
+    for line in subprocess.check_output(["ps", "-axo", "pid=,ppid="], text=True).splitlines():
+        pid, parent = map(int, line.split())
+        children[parent].append(pid)
+    found = [root]
+    for pid in found:
+        found += children[pid]
+    return found
+
+
+def is_running(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def stop(process: subprocess.Popen) -> None:
+    """Stops a command with everything it started. Swift's tests run in process groups of their own."""
+    processes = descendants(process.pid)
+    for pid in processes:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+    process.wait()
+    # They could still write to the folder that gets deleted next.
+    deadline = time.monotonic() + 5
+    while any(map(is_running, processes)) and time.monotonic() < deadline:
+        time.sleep(0.1)
+
+
 def run(arguments: list[str], directory: Path, log) -> int:
-    """Runs a command and stops everything it started, also after Ctrl-C."""
     environment = {**os.environ, "SWIFT_BACKTRACE": "enable=no"}  # A backtrace per crash would take minutes.
     process = subprocess.Popen(
         arguments, cwd=directory, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env=environment
     )
     try:
         return process.wait()
-    finally:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass  # Nothing is left to stop.
+    except BaseException:  # Ctrl-C, or the exit that SIGTERM causes.
+        stop(process)
+        raise
 
 
 def mutate(files: list[str]) -> dict:
     if not MUTER.exists() or MUTER.stat().st_mtime < INSTALLER.stat().st_mtime:
-        raise MutationError("Muter is missing or older than its installer. Run scripts/install-muter.py")
+        raise MutationError("Muter is missing or older than its installer. Run scripts/install-muter.py.")
     for file in files:
         if not (PACKAGE / file).is_file():
             raise MutationError(f"No such file in MerryCore: {file}")
@@ -84,7 +116,7 @@ def mutate(files: list[str]) -> dict:
             command += ["--files-to-mutate", file]
         status = run(command, package, log)
     if status or not report.exists():
-        raise MutationError("Muter failed, or it found nothing to change in these files")
+        raise MutationError(f"Muter failed, or it found nothing to change in these files. See {OUTPUT / 'run.log'}")
     return json.loads(report.read_text())
 
 
@@ -98,7 +130,7 @@ def main() -> int:
         report = mutate(files)
         missed = missed_mutants(report)
     except MutationError as error:
-        print(f"{error}. See {OUTPUT / 'run.log'}", file=sys.stderr)
+        print(error, file=sys.stderr)
         return 1
     mutated = {file["fileName"] for file in report["fileReports"]}
     for file in files:

@@ -1,6 +1,8 @@
 import contextlib
 import importlib.util
 import io
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -41,6 +43,17 @@ class MutationTests(unittest.TestCase):
     def test_a_run_without_mutants_proves_nothing(self):
         with self.assertRaises(mutations.MutationError):
             self.missed()
+
+
+class StopTests(unittest.TestCase):
+    def test_stops_a_grandchild_in_a_process_group_of_its_own(self):
+        code = "import subprocess; p = subprocess.Popen(['sleep', '60'], start_new_session=True); print(p.pid, flush=True); p.wait()"
+        process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+        with process.stdout as output:
+            grandchild = int(output.readline())
+        self.assertTrue(mutations.is_running(grandchild))
+        mutations.stop(process)
+        self.assertFalse(mutations.is_running(grandchild))
 
 
 class CoverageTests(unittest.TestCase):

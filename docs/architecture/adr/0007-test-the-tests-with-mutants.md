@@ -15,7 +15,7 @@ A test can run a line and still not notice when the line is wrong. Only review c
 ## Decision
 
 - `scripts/core-coverage.py` sets a minimum for the lines of `MerryCore` that the tests run. `scripts/check.sh` runs it.
-- `scripts/mutation-tests.py` runs Muter on a copy of `MerryCore`. Every mutant must be noticed. It runs by hand, because the whole package takes about a quarter of an hour.
+- `scripts/mutation-tests.py` runs Muter on a copy of `MerryCore`. Every mutant must be noticed. It runs by hand, because the whole package takes about 20 minutes.
 - `scripts/install-muter.py` downloads a pinned version of Muter from GitHub and builds it with Time Tracker's fixes. Muter is a tool, not a dependency of the app.
 - The app target has neither check. Most of it draws, and a changed picture needs a person to judge it.
 - There is no CRAP score. `cargo-crap` only reads Rust, and the functions here are short.
