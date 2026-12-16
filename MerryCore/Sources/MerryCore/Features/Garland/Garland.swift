@@ -54,30 +54,47 @@ public struct Garland: Codable, Equatable, Sendable {
         }
     }
 
-    /// Adds a charm to the end of a side's pattern, or puts it in a corner in place of the one there.
-    /// Returns false when the side is full.
+    /// Adds a charm to a side's pattern, at a position or at the end, or puts it in a corner in place of the one
+    /// there. Returns false when the side is full.
     @discardableResult
-    public mutating func hang(_ charm: Charm, at spot: Spot) -> Bool {
+    public mutating func hang(_ charm: Charm, at spot: Spot, position: Int? = nil) -> Bool {
         guard hasRoom(at: spot) else { return false }
         switch spot {
-        case .side(let side): sides[side, default: []].append(charm)
+        case .side(let side):
+            let end = pattern(on: side).count
+            sides[side, default: []].insert(charm, at: min(max(position ?? end, 0), end))
         case .corner(let corner): corners[corner] = charm
         }
         return true
     }
 
-    public mutating func takeDown(at spot: Spot, index: Int) {
+    /// Takes down a charm. Returns false when it no longer hangs there, for example after a drag that began before
+    /// the garland changed.
+    @discardableResult
+    public mutating func takeDown(_ charm: Charm, at spot: Spot, index: Int) -> Bool {
+        let charms = charms(at: spot)
+        guard charms.indices.contains(index), charms[index] == charm else { return false }
         switch spot {
-        case .side(let side):
-            guard pattern(on: side).indices.contains(index) else { return }
-            sides[side]?.remove(at: index)
-        case .corner(let corner):
-            corners[corner] = nil
+        case .side(let side): sides[side]?.remove(at: index)
+        case .corner(let corner): corners[corner] = nil
         }
+        return true
+    }
+
+    /// Moves a charm to another spot, or to another position on the same side. `position` counts the charms as they
+    /// hang before the move. Returns false and changes nothing when there is no room or the charm is gone.
+    public mutating func move(_ charm: Charm, from origin: Spot, index: Int, to spot: Spot, position: Int) -> Bool {
+        var changed = self
+        // Taken down first, so a charm can move within a full side.
+        guard changed.takeDown(charm, at: origin, index: index) else { return false }
+        let closesGap = origin == spot && index < position
+        guard changed.hang(charm, at: spot, position: closesGap ? position - 1 : position) else { return false }
+        self = changed
+        return true
     }
 
     /// Takes down every copy of a charm, for example when the user deletes a picture of their own.
-    public mutating func takeDownAll(_ charm: Charm) {
+    mutating func takeDownAll(_ charm: Charm) {
         sides = sides.mapValues { $0.filter { $0 != charm } }
         corners = corners.filter { $0.value != charm }
     }

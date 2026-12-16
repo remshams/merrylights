@@ -24,14 +24,41 @@ struct GarlandTests {
         garland.hang(.builtIn(.bell), at: .corner(.topLeft))
         garland.hang(.builtIn(.star), at: .corner(.topLeft))
         #expect(garland.charm(in: .topLeft) == .builtIn(.star))
-        garland.takeDown(at: .corner(.topLeft), index: 0)
+        garland.takeDown(.builtIn(.star), at: .corner(.topLeft), index: 0)
         #expect(garland.charm(in: .topLeft) == nil)
     }
 
-    @Test func takingDownAnIndexThatIsGoneDoesNothing() {
+    @Test func takingDownACharmThatIsGoneDoesNothing() {
         var garland = Garland(top: [.builtIn(.bell)])
-        garland.takeDown(at: .side(.top), index: 3)
+        garland.takeDown(.builtIn(.bell), at: .side(.top), index: 3)
+        garland.takeDown(.builtIn(.star), at: .side(.top), index: 0)
         #expect(garland.pattern(on: .top) == [.builtIn(.bell)])
+    }
+
+    /// Positions count the gaps between the charms before the move.
+    @Test(arguments: [
+        (0, 3, [CharmKind.star, .holly, .bell]), (0, 2, [.star, .bell, .holly]), (0, 1, [.bell, .star, .holly]),
+        (2, 0, [.holly, .bell, .star]), (1, 1, [.bell, .star, .holly]),
+    ])
+    func aCharmMovesWithinItsSide(index: Int, position: Int, expected: [CharmKind]) {
+        let start = [Charm.builtIn(.bell), .builtIn(.star), .builtIn(.holly)]
+        var garland = Garland(top: start)
+        let hasMoved = garland.move(
+            start[index], from: .side(.top), index: index, to: .side(.top), position: position)
+        #expect(hasMoved)
+        #expect(garland.pattern(on: .top) == expected.map(Charm.builtIn))
+    }
+
+    @Test func aMoveWithoutRoomOrCharmChangesNothing() {
+        let full = Array(repeating: Charm.builtIn(.bell), count: Garland.Side.left.capacity)
+        var garland = Garland(top: [.builtIn(.star)], left: full)
+        let before = garland
+        let hasMoved = garland.move(
+            .builtIn(.star), from: .side(.top), index: 0, to: .side(.left), position: 0)
+        let hasMovedAGhost = garland.move(
+            .builtIn(.cocoa), from: .side(.top), index: 0, to: .side(.bottom), position: 0)
+        #expect(!hasMoved && !hasMovedAGhost)
+        #expect(garland == before)
     }
 
     @Test func aGarlandSurvivesStorage() throws {

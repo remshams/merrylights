@@ -257,8 +257,7 @@ enum CharmArt {
                 clockwise: true)
             path.addLine(to: CGPoint(x: 16, y: 27))
         }
-        context.ink(spine, 14)
-        context.ink(spine, 11, Paint.snow)
+        context.tube(spine, 11, Paint.snow, edge: 14)
         var stripes = context
         stripes.clip(to: spine.strokedPath(StrokeStyle(lineWidth: 11, lineCap: .round)))
         for y in stride(from: -6, through: 70, by: 11.0) {
@@ -363,8 +362,7 @@ enum CharmArt {
         for x in [24.0, 34] {
             context.ink(.curve([(x, 20), (x + drift, 14), (x - drift, 8), (x + drift, 2)]), 2.4, .white.opacity(0.8))
         }
-        context.ink(.curve([(46, 32), (57, 32), (57, 47), (45, 48)]), 6.5)
-        context.ink(.curve([(46, 32), (57, 32), (57, 47), (45, 48)]), 3.5, Paint.cranberry)
+        context.tube(.curve([(46, 32), (57, 32), (57, 47), (45, 48)]), 3.5, Paint.cranberry, edge: 6.5)
         context.paint(.blob([(11, 26), (12, 44), (17, 58), (30, 61), (42, 58), (47, 44), (48, 26)]), Paint.cranberry)
         context.paint(.oval(29.5, 26, 37, 11), Paint.cocoa)
         for (x, y) in [(21.0, 24.0), (30, 26), (38, 23)] {
@@ -468,8 +466,7 @@ enum CharmArt {
                 path.addPath(.curve([(x(13), 12), (x(11), 6), (x(12), 2)]))
                 path.addPath(.curve([(x(17), 8), (x(24), 10), (x(28), 7)]))
             }
-            context.ink(antler, 5)
-            context.ink(antler, 2.8, Color(hex: 0xD9A066))
+            context.tube(antler, 2.8, Color(hex: 0xD9A066), edge: 5)
             let drop: CGFloat = isLit ? 0 : 3
             context.paint(.blob([(x(14), 25), (x(26), 19 + drop), (x(28), 25 + drop), (x(17), 32)]), Paint.fur)
         }
@@ -515,8 +512,7 @@ enum CharmArt {
             path.addPath(.line([(37, 47), (43, 58)]))
         }
         context.ink(body, 3)
-        context.ink(limbs, 14)
-        context.ink(limbs, 11, Paint.cookie)
+        context.tube(limbs, 11, Paint.cookie, edge: 14)
         context.fill(
             body,
             with: .linearGradient(

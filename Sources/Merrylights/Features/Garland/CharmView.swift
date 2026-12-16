@@ -29,8 +29,9 @@ extension EnvironmentValues {
 
 /// A live strip of lights, for window headers and pattern samples.
 struct LightStrip: View {
+    private static let garland = Garland(top: [.builtIn(.standardBulb)])
+
     @Environment(\.charmSprites) private var sprites
-    var garland = Garland(top: [.builtIn(.standardBulb)])
     var twinkle = Twinkle(pattern: .twinkle, tempo: 0.5)
     var size = 26.0
     @State private var scene: GarlandScene?
@@ -42,7 +43,7 @@ struct LightStrip: View {
             Canvas { context, canvas in
                 guard let scene else { return }
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                let look = GarlandLook(garland: garland, size: size, twinkle: twinkle)
+                let look = GarlandLook(garland: Self.garland, size: size, twinkle: twinkle)
                 // The layout wants a whole screen, so the strip shows only its top.
                 let screen = CGSize(width: canvas.width, height: 600)
                 scene.advance(by: 1.0 / 20, time: time, look: look, size: screen)

@@ -98,7 +98,7 @@ final class GarlandScene {
 
     func draw(in context: GraphicsContext, time: Double, look: GarlandLook) {
         guard let layout else { return }
-        drawWires(wires, look: look, in: context)
+        drawWires(look: look, in: context)
         for (index, charm) in layout.charms.enumerated() {
             let power = charm.order == look.effects.brokenOrder ? 0 : look.effects.power
             let level = look.twinkle.brightness(
@@ -107,7 +107,7 @@ final class GarlandScene {
         }
     }
 
-    private func drawWires(_ wires: [GarlandWire], look: GarlandLook, in context: GraphicsContext) {
+    private func drawWires(look: GarlandLook, in context: GraphicsContext) {
         for wire in wires {
             if look.isRetro {
                 context.fill(wire.retro, with: .color(Color(hex: 0x006633)))

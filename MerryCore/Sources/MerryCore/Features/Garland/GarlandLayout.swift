@@ -9,7 +9,7 @@ public struct HungCharm: Equatable, Sendable {
     /// The direction from the anchor to the charm's body in radians. 0 hangs down, π stands up.
     public let hangAngle: Double
     /// Upright charms draw without rotation, whatever side they are on.
-    public let isUpright: Bool
+    public var isUpright: Bool { !charm.isLight }
     /// Which color variant to draw.
     public let variant: Int
     /// The position around the screen, clockwise from the top left corner. Twinkle patterns count with it.
@@ -82,8 +82,8 @@ public struct GarlandLayout: Equatable, Sendable {
 
         charms = placed.enumerated().map { order, item in
             HungCharm(
-                charm: item.charm, spot: item.spot, anchor: item.anchor, hangAngle: item.angle,
-                isUpright: !item.charm.isLight, variant: item.variant, order: order)
+                charm: item.charm, spot: item.spot, anchor: item.anchor, hangAngle: item.angle, variant: item.variant,
+                order: order)
         }
         wires = Self.wires(garland: garland, size: size, charmSize: charmSize, margin: margin)
     }
