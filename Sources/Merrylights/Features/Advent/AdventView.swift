@@ -11,7 +11,7 @@ struct AdventView: View {
     @State private var shaken: Int?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { timeline in
+        TimelineView(.everyMinute) { timeline in
             page(on: timeline.date)
         }
     }
