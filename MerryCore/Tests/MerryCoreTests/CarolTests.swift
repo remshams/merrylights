@@ -136,6 +136,13 @@ struct MidiFileTests {
         #expect(score.notes.map(\.length) == [0.5, 0.5])
     }
 
+    @Test func aNoteNobodyEndsLastsAsLongAsTheSong() throws {
+        let track: [UInt8] = [0x00, 0x90, 60, 100, 0x00, 64, 100, 0x83, 0x60, 64, 0]
+        let score = try MidiFile.score(from: midi(track + endOfTrack))
+        #expect(score.notes.map(\.pitch) == [60, 64])
+        #expect(score.notes.map(\.length) == [0.5, 0.5])
+    }
+
     @Test func skipsWhatItDoesNotKnow() throws {
         let systemExclusive: [UInt8] = [0x00, 0xF0, 0x02, 0x01, 0xF7]
         let note: [UInt8] = [0x00, 0x90, 60, 100, 0x83, 0x60, 60, 0]
