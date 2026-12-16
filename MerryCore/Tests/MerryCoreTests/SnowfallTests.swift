@@ -96,6 +96,15 @@ struct SnowfallTests {
         #expect(flakesNearby(Weather(amount: 1, pointer: pointer)) < undisturbed / 4)
     }
 
+    @Test func aPointerFarAwayMovesNoFlake() {
+        var alone = Snowfall(size: screen, seed: 3)
+        var watched = alone
+        run(&alone, seconds: 10, Weather(amount: 1))
+        run(&watched, seconds: 10, Weather(amount: 1, pointer: CGPoint(x: 400, y: 2000)))
+        #expect(!alone.flakes.isEmpty)
+        #expect(alone.flakes == watched.flakes)
+    }
+
     @Test func aSnowfallBuildsUpOverSixSeconds() {
         var snow = Snowfall(size: screen, seed: 1)
         run(&snow, seconds: 60, Weather(amount: 1))
