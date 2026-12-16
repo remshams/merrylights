@@ -2,11 +2,9 @@ import AppKit
 import QuartzCore
 
 /// Frames per second. Each one costs time in the app and more in macOS's window server, however little changes, so use
-/// the lowest rate that the motion allows. All divide the 60 of a common screen, which keeps the steps even.
+/// the lowest rate that still looks smooth. All divide the 60 of a common screen, which keeps the steps even.
 enum FrameRate: Float, CaseIterable {
-    /// For the decorations around other work: falling snow, slow lights and charms in the breeze.
-    case calm = 7.5
-    /// For pictures that the user looks at, and lights that follow music.
+    /// For falling snow, lights and charms in the breeze. Below this rate they visibly jump.
     case smooth = 20
     /// For swinging charms, storms and surprises.
     case lively = 30
