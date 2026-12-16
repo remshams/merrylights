@@ -26,7 +26,7 @@ uses = ["Features/Garland", "Features/NightShow"]
 uses = []
 
 [targets.Merrylights.nodes."Features/Garland"]
-uses = ["Infrastructure/Desktop"]
+uses = []
 
 [targets.Merrylights.nodes."Features/MainWindow"]
 uses = [
@@ -37,6 +37,7 @@ uses = [
     "Features/Snowfall",
     "Features/Surprises",
     "Features/Workshop",
+    "Infrastructure/Login",
 ]
 
 [targets.Merrylights.nodes."Features/MenuBar"]
@@ -71,6 +72,9 @@ uses = []
 [targets.Merrylights.nodes."Infrastructure/Files"]
 uses = []
 
+[targets.Merrylights.nodes."Infrastructure/Login"]
+uses = []
+
 [targets.Merrylights.nodes."Infrastructure/Preferences"]
 uses = []
 
@@ -95,6 +99,15 @@ uses = []
 
 [targets.MerryCore.nodes."Features/NightShow"]
 uses = []
+
+[targets.MerryCore.nodes."Features/Season"]
+uses = [
+    "Features/Carols",
+    "Features/Garland",
+    "Features/NightShow",
+    "Features/Snowfall",
+    "Features/Surprises",
+]
 
 [targets.MerryCore.nodes."Features/Snowfall"]
 uses = []

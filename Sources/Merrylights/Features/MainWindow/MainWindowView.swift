@@ -57,6 +57,7 @@ struct MainWindowView: View {
                 }
             }
             .navigationSplitViewColumnWidth(214)
+            .safeAreaInset(edge: .bottom) { LoginToggle().padding(Spacing.large) }
         } detail: {
             // The split view grows the pane to the full height of a page's list, past the bottom of the window. An
             // empty view asks for no room, and the page on top of it gets what there is.
