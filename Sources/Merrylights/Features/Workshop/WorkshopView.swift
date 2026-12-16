@@ -37,18 +37,19 @@ struct WorkshopView: View {
     }
 
     private var factory: some View {
-        Grid(horizontalSpacing: Spacing.small, verticalSpacing: Spacing.small) {
-            GridRow {
+        VStack(spacing: Spacing.small) {
+            HStack(spacing: Spacing.small) {
                 SpotBox(spot: .corner(.topLeft), selection: $selection)
                 SpotBox(spot: .side(.top), selection: $selection)
                 SpotBox(spot: .corner(.topRight), selection: $selection)
             }
-            GridRow {
+            HStack(spacing: Spacing.small) {
                 SpotBox(spot: .side(.left), selection: $selection)
                 CharmList(selection: selection, importPictures: { isImporting = true }, addPictures: add)
+                    .frame(maxWidth: .infinity)
                 SpotBox(spot: .side(.right), selection: $selection)
             }
-            GridRow {
+            HStack(spacing: Spacing.small) {
                 SpotBox(spot: .corner(.bottomLeft), selection: $selection)
                 SpotBox(spot: .side(.bottom), selection: $selection)
                 SpotBox(spot: .corner(.bottomRight), selection: $selection)
