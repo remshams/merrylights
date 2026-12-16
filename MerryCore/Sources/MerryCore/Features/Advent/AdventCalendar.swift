@@ -18,7 +18,7 @@ public struct AdventTreat: Equatable, Sendable {
 
 /// The 24 doors of December.
 public enum AdventCalendar {
-    public static let days = 1...24
+    static let days = 1...24
 
     /// The doors as they hang on the house, in a mixed order that stays the same every year.
     public static let arrangement: [Int] = [
@@ -26,7 +26,7 @@ public enum AdventCalendar {
     ]
 
     /// A door opens on its day and stays open for the rest of December.
-    public static func canOpen(_ door: Int, on date: Date, calendar: Calendar) -> Bool {
+    static func canOpen(_ door: Int, on date: Date, calendar: Calendar) -> Bool {
         let today = calendar.dateComponents([.month, .day], from: date)
         guard today.month == 12, let day = today.day else { return false }
         return days.contains(door) && door <= day

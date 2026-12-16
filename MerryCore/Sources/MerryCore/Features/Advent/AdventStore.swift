@@ -17,7 +17,7 @@ public final class AdventStore {
         didSet { if opened != oldValue { preferences.save(opened, for: Self.key) } }
     }
 
-    public init(preferences: any PreferenceStorage, calendar: Calendar = .current) {
+    public init(preferences: any PreferenceStorage, calendar: Calendar = .autoupdatingCurrent) {
         self.preferences = preferences
         self.calendar = calendar
         opened = preferences.load(Self.key, fallback: Opened(year: 0, doors: []))

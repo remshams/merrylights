@@ -7,14 +7,12 @@ struct AdventView: View {
     @Environment(SurpriseStore.self) private var surprises
     @Environment(JukeboxStore.self) private var jukebox
     @Environment(GarlandStore.self) private var garland
-    /// The day the page shows. Snapshots fix it.
-    var today: Date?
     @State private var shown: Int?
     @State private var shaken: Int?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
-            page(on: today ?? timeline.date)
+            page(on: timeline.date)
         }
     }
 
