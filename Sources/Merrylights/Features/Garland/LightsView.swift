@@ -5,8 +5,6 @@ import SwiftUI
 struct LightsView: View {
     @Environment(GarlandStore.self) private var garland
     @Environment(TwinkleStore.self) private var twinkle
-    @State private var loginProblem: String?
-    @State private var opensAtLogin = LoginItem.isEnabled
 
     var body: some View {
         @Bindable var garland = garland
@@ -60,23 +58,7 @@ struct LightsView: View {
                     Text("Draws every charm as a 32-pixel icon in 216 colors.")
                 }
             }
-            Section("App") {
-                Toggle("Open Merrylights at login", isOn: $opensAtLogin)
-                    .onChange(of: opensAtLogin) { _, isEnabled in setLogin(isEnabled) }
-                if let loginProblem { Text(loginProblem).font(TextRole.caption).foregroundStyle(.red) }
-            }
         }
         .formStyle(.grouped)
-    }
-
-    private func setLogin(_ isEnabled: Bool) {
-        guard isEnabled != LoginItem.isEnabled else { return }
-        do {
-            try LoginItem.setEnabled(isEnabled)
-            loginProblem = nil
-        } catch {
-            loginProblem = "macOS refused the change. \(error.localizedDescription)"
-            opensAtLogin = LoginItem.isEnabled
-        }
     }
 }

@@ -19,7 +19,7 @@ final class CharmSprites {
     private var images: [Key: Image] = [:]
 
     /// `picture` loads a charm the user added.
-    init(picture: @escaping (UUID) -> CGImage?) { self.picture = picture }
+    init(picture: @escaping @MainActor (UUID) -> CGImage?) { self.picture = picture }
 
     func image(for charm: Charm, variant: Int, isLit: Bool, size: CGFloat, isRetro: Bool) -> Image? {
         var variant = variant
@@ -31,9 +31,6 @@ final class CharmSprites {
         images[key] = image
         return image
     }
-
-    /// Forgets a picture, for example after the user deleted it.
-    func forget(_ charm: Charm) { images = images.filter { $0.key.charm != charm } }
 
     private func render(_ key: Key) -> Image? {
         // A quarter of extra room keeps outlines that reach past the 64 by 64 box.
