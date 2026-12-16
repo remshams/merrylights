@@ -8,5 +8,6 @@ python3 scripts/feature-dependencies.py
 python3 -m unittest discover -s scripts/tests
 swift test --quiet --package-path MerryCore
 xcodebuild -quiet -project Merrylights.xcodeproj -scheme Merrylights -configuration Debug \
-    -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode test
+    -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode \
+    -enableCodeCoverage NO test
 echo "All checks passed."

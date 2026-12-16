@@ -63,6 +63,7 @@ import Testing
         }
         play(0..<200)
         let cost = instructions { play(200..<240) } / 40
+        #expect(cost > 0, "The Mac doesn't count instructions.")
         return (cost / 1_000_000, drawCalls)
     }
 
@@ -77,9 +78,26 @@ import Testing
         #expect(scene.frameRate(for: .sleigh) <= 30)
     }
 
+    /// Only a push may speed up the overlay. The breeze goes on all day.
+    @Test func strongestBreezeKeepsTheCalmRate() {
+        let scene = ScreenScene(sprites: runtime.sprites)
+        runtime.snow.windiness = 1
+        var look = Self.look
+        look.wind = runtime.snow.breeze
+        let decorations = Decorations(
+            look: look, showsGarland: true, weather: Weather(amount: 0), squallCount: 0, performance: nil)
+        var fastFrames = 0
+        for number in 0..<4000 {
+            scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(Double(number) / 20))
+            // New charms swing for a few seconds until they settle in the wind.
+            if number > 200, scene.frameRate(for: nil) != SpriteView.calmFrameRate { fastFrames += 1 }
+        }
+        #expect(fastFrames == 0)
+    }
+
     /// The upper limits also hold on a Mac whose display sleeps, where a view draws nothing at all.
-    @Test(arguments: [(20, 22), (nil, 0)] as [(Float?, Int)])
-    func viewDrawsNoMoreThanItsRate(rate: Float?, limit: Int) async throws {
+    @Test(arguments: [20, nil] as [Float?])
+    func viewDrawsNoMoreThanItsRate(rate: Float?) async throws {
         var frames = 0
         let view = SpriteView(frameRate: rate) { _, _ in
             frames += 1
@@ -92,8 +110,11 @@ import Testing
         panel.contentView = view
         panel.orderFrontRegardless()
         defer { panel.close() }
+        let began = ContinuousClock.now
         try await Task.sleep(for: .seconds(1))
-        #expect(frames <= limit)
+        let seconds = (ContinuousClock.now - began) / .seconds(1)
+        // The screen rounds the rate to one it can show, for example 25 at 75 Hz.
+        #expect(Double(frames) <= Double(rate ?? 0) * 1.3 * seconds)
     }
 
     @Test func overlayStandsStillWhenNobodySeesIt() async throws {
@@ -101,22 +122,25 @@ import Testing
         let overlay = OverlayController(
             garland: runtime.garland, snow: runtime.snow, surprises: runtime.surprises, season: runtime.season,
             sprites: runtime.sprites, look: { Self.look })
-        func frameRates() -> [Float] {
-            NSApp.windows.filter { !others.contains($0) }.flatMap { $0.contentView?.subviews ?? [] }
-                .compactMap { ($0 as? SpriteView)?.frameRate }
-        }
         overlay.update(isHidden: false, isUserActive: false)
+        let panels = NSApp.windows.filter { !others.contains($0) }
+        let views = panels.flatMap { $0.contentView?.subviews ?? [] }.compactMap { $0 as? SpriteView }
+        #expect(!views.isEmpty)
+        #expect(panels.filter(\.isVisible).count == panels.count)
+
         // The window server needs a moment before it reports the new window as visible.
         try await Task.sleep(for: .seconds(0.3))
         overlay.update(isHidden: false, isUserActive: false)
-        #expect(frameRates().allSatisfy { $0 == SpriteView.calmFrameRate })
+        #expect(views.compactMap(\.frameRate).allSatisfy { $0 == SpriteView.calmFrameRate })
 
         overlay.update(isHidden: true, isUserActive: false)
-        #expect(frameRates().isEmpty)
+        #expect(panels.filter(\.isVisible).isEmpty)
+        #expect(views.compactMap(\.frameRate).isEmpty)
 
         runtime.garland.isOn = false
         runtime.snow.isOn = false
         overlay.update(isHidden: false, isUserActive: false)
-        #expect(frameRates().isEmpty)
+        #expect(panels.filter(\.isVisible).isEmpty)
+        #expect(views.compactMap(\.frameRate).isEmpty)
     }
 }
