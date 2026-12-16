@@ -14,8 +14,12 @@ struct MenuBarPanel: View {
     let open: (MainPage) -> Void
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in page(on: timeline.date) }
+    }
+
+    private func page(on date: Date) -> some View {
         VStack(spacing: Spacing.medium) {
-            header
+            header(on: date)
             VStack(spacing: Spacing.medium) {
                 HStack(spacing: Spacing.small) {
                     PanelSwitch(title: "Lights", charm: .standardBulb, isOn: garland.isOn) { garland.isOn.toggle() }
@@ -33,7 +37,7 @@ struct MenuBarPanel: View {
                     Label("Surprise me", systemImage: "gift.fill").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent).tint(Paint.cranberry).controlSize(.large)
-                if let door = advent.waitingDoor(on: .now) {
+                if let door = advent.waitingDoor(on: date) {
                     Button {
                         open(.advent)
                     } label: {
@@ -54,11 +58,11 @@ struct MenuBarPanel: View {
         .frame(width: 320)
     }
 
-    private var header: some View {
+    private func header(on date: Date) -> some View {
         ZStack(alignment: .top) {
             VillagePicture()
             LightStrip(size: 20)
-            Text(advent.countdown(on: .now).headline)
+            Text(advent.countdown(on: date).headline)
                 .font(TextRole.script(24)).foregroundStyle(Paint.warm)
                 .shadow(color: .black, radius: 4, y: 1).padding(.top, Spacing.xLarge + Spacing.small)
         }
