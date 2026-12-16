@@ -131,9 +131,11 @@ public struct Snowfall: Sendable {
 
     /// Ends a usual snowfall at once when the user turns on calm snow. Also removes snow that slides off a window.
     private mutating func keepOnlyCalmFlakes() {
-        let reach = size.width * Self.calmReach
-        let middle = reach...(size.width - reach)
-        flakes.removeAll { $0.isClump || $0.depth > Self.calmDepth || middle.contains($0.position.x) }
+        let (width, sides) = (size.width, 0...(size.width * Self.calmReach))
+        flakes.removeAll { flake in
+            let inset = min(flake.position.x, width - flake.position.x)
+            return flake.isClump || flake.depth > Self.calmDepth || !sides.contains(inset)
+        }
     }
 
     private mutating func spawn(toward target: Int, seconds: Double, weather: Weather) {

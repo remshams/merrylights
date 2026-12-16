@@ -276,6 +276,21 @@ struct CalmSnowTests {
         #expect(!snow.flakes.contains(where: isInTheMiddle))
     }
 
+    @Test func usualSnowComesBack() {
+        var snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 60, calm)
+        run(&snow, seconds: 60, Weather(amount: 1))
+        #expect(snow.flakes.contains(where: isInTheMiddle))
+    }
+
+    @Test func turnedOffCalmSnowClearsCompletely() {
+        var snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 60, calm)
+        #expect(!snow.isClear)
+        run(&snow, seconds: 60, Weather(amount: 0, settles: false, isCalm: true))
+        #expect(snow.isClear)
+    }
+
     @Test func calmSnowSettlesOnWindowsToo() {
         var snow = Snowfall(size: screen, seed: 5)
         let window = DesktopWindow(id: 9, frame: CGRect(x: 0, y: 300, width: 300, height: 200))

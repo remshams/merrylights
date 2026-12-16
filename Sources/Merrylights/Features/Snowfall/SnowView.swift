@@ -13,10 +13,9 @@ struct SnowView: View {
                 Toggle(isOn: $snow.isCalm) {
                     Text("Calm snow")
                     Text(
-                        "For anyone who gets seasick in a snow globe. A few small flakes fall straight down at the sides of the screen. No wind, no blizzards, and snow on a window you move just disappears."
+                        "For anyone who gets seasick in a snow globe. A few small flakes fall straight down at the sides of the screen, in the night show too. No wind, no blizzards, and snow on a window you move just disappears."
                     )
                 }
-                .disabled(!snow.isOn)
                 Slider(value: $snow.amount, in: 0.1...1) {
                     Text("Amount")
                 } minimumValueLabel: {
