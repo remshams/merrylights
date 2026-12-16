@@ -105,7 +105,7 @@
                 look: GarlandLook(
                     garland: runtime.garland.garland, size: 46, isRetro: runtime.garland.isRetro,
                     twinkle: Twinkle(pattern: .twinkle), wind: 0.4),
-                weather: Weather(amount: 0.45, wind: 20), performance: performance)
+                showsGarland: true, weather: Weather(amount: 0.45, wind: 20), squallCount: 0, performance: performance)
         }
 
         private static func still(
