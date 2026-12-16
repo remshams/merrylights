@@ -112,6 +112,12 @@ extension GraphicsContext {
         stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
     }
 
+    /// A thick line with an outline, for limbs and pipes. `edge` is the width with the outline.
+    func tube(_ path: Path, _ width: CGFloat, _ color: Color, edge: CGFloat) {
+        ink(path, edge)
+        ink(path, width, color)
+    }
+
     /// A ball with light from the upper left.
     func ball(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ color: Color, outline: CGFloat = 1.5) {
         let path = Path.circle(x, y, radius)
