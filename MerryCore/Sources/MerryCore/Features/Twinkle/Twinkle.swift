@@ -46,7 +46,7 @@ public struct SungNote: Equatable, Sendable {
 /// Computes how bright each light is.
 public struct Twinkle: Codable, Equatable, Sendable {
     /// Flashing above three times a second can trigger seizures, so no setting goes past two.
-    public static let fastestFlashesPerSecond = 2.0
+    static let fastestFlashesPerSecond = 2.0
     private static let slowestFlashesPerSecond = 0.25
     /// A light that is off still shows a little of its color.
     private static let ember = 0.08
@@ -64,7 +64,7 @@ public struct Twinkle: Codable, Equatable, Sendable {
         self.tempo = tempo
     }
 
-    public var flashesPerSecond: Double {
+    var flashesPerSecond: Double {
         let tempo = min(max(tempo, 0), 1)
         return Self.slowestFlashesPerSecond + (Self.fastestFlashesPerSecond - Self.slowestFlashesPerSecond) * tempo
     }
