@@ -1,0 +1,32 @@
+import CoreGraphics
+import MerryCore
+import Testing
+
+@testable import Merrylights
+
+struct SurpriseTests {
+    /// A surprise dims the lights on top of their flashing pattern, so a flicker adds to the pattern's flashes and can
+    /// trigger seizures (ADR 0005). It may take the lights away and bring them back once.
+    @Test(arguments: Surprise.allCases)
+    func surprisesDoNotFlickerTheLights(surprise: Surprise) {
+        let size = CGSize(width: 1920, height: 1080)
+        let layout = GarlandLayout(garland: GarlandPreset.classic.garland, size: size, charmSize: 46)
+        let returns = layout.charms.map { charm in
+            var rises = 0
+            var isRising = false
+            var last = 10.0
+            for frame in 0..<Int(surprise.duration * 30) {
+                let effects = SurpriseStage.effects(
+                    StageSet(size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout))
+                // In tenths, because nobody sees smaller changes.
+                let power = (effects.power(of: charm) * 10).rounded()
+                if power > last, !isRising { rises += 1 }
+                if power != last { isRising = power > last }
+                last = power
+            }
+            return rises
+        }
+        #expect(!returns.isEmpty)
+        #expect(returns.allSatisfy { $0 <= 1 }, "Some lights came back \(returns.max() ?? 0) times")
+    }
+}
