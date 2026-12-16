@@ -1,0 +1,11 @@
+# Architecture decision records
+
+Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections Status, Date, Context, Decision and Consequences. A record starts as Proposed. Accepted records don't change. Write a new record to replace one, and add a row here.
+
+| Record | Title | Status |
+|---|---|---|
+| [0001](0001-keep-the-domain-in-a-package.md) | Keep the domain in a package | Proposed |
+| [0002](0002-check-the-dependencies-between-features.md) | Check the dependencies between features | Proposed |
+| [0003](0003-draw-everything-in-one-canvas-per-screen.md) | Draw everything in one canvas per screen | Proposed |
+| [0004](0004-synthesize-the-music.md) | Synthesize the music | Proposed |
+| [0005](0005-never-flash-faster-than-twice-a-second.md) | Never flash faster than twice a second | Proposed |
