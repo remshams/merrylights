@@ -31,7 +31,7 @@ flowchart LR
     subgraph app["Merrylights (app)"]
         App --> Windows["Features: pages, menu bar"]
         App --> Overlay["Features: overlay, night show"]
-        App --> Infra["Infrastructure: audio, desktop, files, preferences"]
+        App --> Infra["Infrastructure: audio, desktop, files, login, preferences"]
     end
     subgraph core["MerryCore (package)"]
         Stores["Stores"] --> Rules["Rules and layout"]
