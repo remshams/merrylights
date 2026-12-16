@@ -11,10 +11,15 @@ public struct SeededRandom: RandomNumberGenerator, Sendable {
         value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
         return value ^ (value >> 31)
     }
+
+    /// The next number in 0..<1.
+    var unit: Double {
+        mutating get { Double(next() >> 11) / Double(1 << 53) }
+    }
 }
 
 /// A fixed pseudo-random number in 0..<1 for an index, for drawing code that needs the same scatter every frame.
 public func scatter(_ index: Int, _ salt: Int = 0) -> Double {
     var random = SeededRandom(seed: UInt64(bitPattern: Int64(index &* 7919 &+ salt &* 104_729)))
-    return Double(random.next() >> 11) / Double(1 << 53)
+    return random.unit
 }

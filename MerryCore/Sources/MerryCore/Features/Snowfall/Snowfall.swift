@@ -170,9 +170,3 @@ public struct Snowfall: Sendable {
         return false
     }
 }
-
-extension SeededRandom {
-    fileprivate var unit: Double {
-        mutating get { Double(next() >> 11) / Double(1 << 53) }
-    }
-}

@@ -93,7 +93,7 @@ public struct SnowDrift: Equatable, Sendable {
     /// Moves snow from a steep column to its lower neighbor.
     private mutating func slide(around column: Int) {
         let steepest: CGFloat = 2.5
-        for index in max(1, column - 3)...max(1, min(heights.count - 1, column + 3)) {
+        for index in max(1, column - 3)...min(heights.count - 1, column + 3) {
             let difference = heights[index] - heights[index - 1]
             guard abs(difference) > steepest else { continue }
             let moved = (abs(difference) - steepest) / 2 * (difference > 0 ? 1 : -1)
