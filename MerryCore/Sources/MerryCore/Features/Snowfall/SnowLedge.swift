@@ -69,7 +69,7 @@ public struct SnowDrift: Equatable, Sendable {
     public var isEmpty: Bool { heights.allSatisfy { $0 < 0.3 } }
 
     /// The outline of the snow from left to right.
-    public var surface: [CGPoint] {
+    var surface: [CGPoint] {
         let step = (ledge.right - ledge.left) / CGFloat(heights.count - 1)
         return heights.enumerated().map { CGPoint(x: ledge.left + CGFloat($0) * step, y: ledge.y - $1) }
     }
