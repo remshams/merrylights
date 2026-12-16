@@ -59,6 +59,26 @@ struct AdventTests {
     }
 }
 
+struct SurpriseDeckTests {
+    @Test(arguments: 0..<50)
+    func aNewDeckDoesNotStartWithTheLastCard(seed: UInt64) {
+        var random = SeededRandom(seed: seed)
+        var deck = SurpriseDeck()
+        let dealt = (0..<Surprise.allCases.count * 3).map { _ in deck.deal(using: &random) }
+        for (first, second) in zip(dealt, dealt.dropFirst()) { #expect(first != second) }
+    }
+
+    @Test func aSurpriseTheUserAskedForLeavesTheDeck() throws {
+        var random = SeededRandom(seed: 1)
+        var deck = SurpriseDeck()
+        let first = deck.deal(using: &random)
+        let asked = try #require(Surprise.allCases.first { $0 != first })
+        deck.discard(asked)
+        let rest = (0..<Surprise.allCases.count - 2).map { _ in deck.deal(using: &random) }
+        #expect(Set(rest) == Set(Surprise.allCases).subtracting([first, asked]))
+    }
+}
+
 @MainActor
 struct SurpriseStoreTests {
     private let start = day(2026, 12, 16)
