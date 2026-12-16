@@ -45,7 +45,8 @@ public final class SnowStore {
         set { settings.settles = newValue }
     }
 
-    /// Snow for people who get motion sick, see `Weather.isCalm`. There is no wind and no squall.
+    /// Snow for people who get motion sick, see `Weather.isCalm`. There is no wind and no squall. The user chooses it,
+    /// whatever the Mac's Reduce Motion setting says.
     public var isCalm: Bool {
         get { settings.isCalm }
         set { settings.isCalm = newValue }
