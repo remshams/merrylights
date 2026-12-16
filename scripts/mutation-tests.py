@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "MerryCore"
+INSTALLER = ROOT / "scripts/install-muter.py"
 MUTER = ROOT / ".build/swift-tools/muter"
 OUTPUT = ROOT / ".build/mutation-tests"
 # Slower than any healthy run of the tests. A mutant that takes longer hangs.
@@ -59,8 +60,8 @@ def run(arguments: list[str], directory: Path, log) -> int:
 
 
 def mutate(files: list[str]) -> dict:
-    if not MUTER.exists():
-        raise MutationError("Muter is missing. Run scripts/install-muter.py first.")
+    if not MUTER.exists() or MUTER.stat().st_mtime < INSTALLER.stat().st_mtime:
+        raise MutationError("Muter is missing or older than its installer. Run scripts/install-muter.py")
     for file in files:
         if not (PACKAGE / file).is_file():
             raise MutationError(f"No such file in MerryCore: {file}")
@@ -81,9 +82,9 @@ def mutate(files: list[str]) -> dict:
         command = [str(MUTER), "--skip-update-check", "--skip-coverage", "--format", "json", "--output", str(report)]
         for file in files:
             command += ["--files-to-mutate", file]
-        run(command, package, log)
-    if not report.exists():
-        raise MutationError("Muter wrote no report")
+        status = run(command, package, log)
+    if status or not report.exists():
+        raise MutationError("Muter failed, or it found nothing to change in these files")
     return json.loads(report.read_text())
 
 
@@ -94,10 +95,15 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # So that a stopped run cleans up too.
     print(f"Testing mutants. This takes minutes. Follow it in {OUTPUT / 'run.log'}", flush=True)
     try:
-        missed = missed_mutants(mutate(files))
+        report = mutate(files)
+        missed = missed_mutants(report)
     except MutationError as error:
         print(f"{error}. See {OUTPUT / 'run.log'}", file=sys.stderr)
         return 1
+    mutated = {file["fileName"] for file in report["fileReports"]}
+    for file in files:
+        if Path(file).name not in mutated:
+            print(f"Not tested, because Muter found nothing to change: {file}")
     for mutant in missed:
         print(f"Not noticed: {mutant}", file=sys.stderr)
     if missed:

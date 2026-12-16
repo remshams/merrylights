@@ -55,7 +55,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(coverage.percent(files), 75)
 
     def test_a_report_without_sources_proves_nothing(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(SystemExit):
             coverage.percent(self.files("/Core/Tests/CatTests.swift"))
 
 

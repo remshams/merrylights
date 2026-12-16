@@ -4,7 +4,6 @@
 The script comes from Time Tracker, without its parts for Linux.
 """
 
-import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -135,7 +134,7 @@ def patch_flag_lookups(source: Path) -> None:
     imports.write_text(contents, encoding="utf-8")
 
 
-def install(swift: str, jobs: int) -> Path:
+def install() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="muter-install-") as temporary:
         directory = Path(temporary)
@@ -147,33 +146,18 @@ def install(swift: str, jobs: int) -> Path:
         unpack(archive, directory)
         source = directory / f"muter-{REVISION}"
         patch_source(source)
-        build = OUTPUT / "muter-build"
-        arguments = [swift, "build", "--package-path", str(source),
-                     "--scratch-path", str(build), "--force-resolved-versions",
-                     "--product", "muter", "-j", str(jobs)]
-        subprocess.run(arguments, check=True)
-        binary_directory = subprocess.check_output(
-            [swift, "build", "--package-path", str(source), "--scratch-path", str(build),
-             "--show-bin-path"], text=True,
-        ).strip()
-        binary = OUTPUT / "muter"
-        staged = OUTPUT / "muter.new"
-        shutil.copy2(Path(binary_directory) / "muter", staged)
-        os.replace(staged, binary)
-        (OUTPUT / "muter-revision.txt").write_text(REVISION + "\n", encoding="utf-8")
-        print(f"Installed {binary}")
-        return binary
+        build = ["swift", "build", "--package-path", str(source), "--scratch-path", str(OUTPUT / "muter-build")]
+        subprocess.run([*build, "--force-resolved-versions", "--product", "muter"], check=True)
+        binaries = subprocess.check_output([*build, "--show-bin-path"], text=True).strip()
+        # Not copy2: mutation-tests.py compares the time of the installation with this script's.
+        shutil.copy(Path(binaries) / "muter", OUTPUT / "muter.new")
+        os.replace(OUTPUT / "muter.new", OUTPUT / "muter")
+        print(f"Installed {OUTPUT / 'muter'}")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--swift", default="swift")
-    parser.add_argument("--jobs", type=int, default=4)
-    arguments = parser.parse_args()
-    if arguments.jobs < 1:
-        parser.error("--jobs must be positive")
     try:
-        install(arguments.swift, arguments.jobs)
+        install()
     except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
         print(f"Muter installation failed: {error}", file=sys.stderr)
         return 1

@@ -25,7 +25,7 @@ def line_coverage(report: dict, sources: Path) -> dict[str, tuple[int, int]]:
 def percent(files: dict[str, tuple[int, int]]) -> float:
     count = sum(count for _, count in files.values())
     if not count:
-        raise ValueError("The coverage report has no lines of MerryCore")
+        sys.exit("The coverage report has no lines of MerryCore")
     return 100 * sum(covered for covered, _ in files.values()) / count
 
 
