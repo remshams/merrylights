@@ -19,6 +19,13 @@ final class NightShowController {
 
     /// Opens or closes the windows to match the store, and follows screens that come, go or change size.
     func update() {
+        matchPanels()
+        // The show takes the keyboard, so the key that ends it doesn't type into a document. macOS can refuse that or
+        // give the keyboard to another app later, so the show asks until it has it.
+        if !panels.contains(where: \.isKeyWindow) { panels.first?.makeKey() }
+    }
+
+    private func matchPanels() {
         let frames = store.isRunning ? NSScreen.screens.map(\.frame) : []
         guard frames != panels.map(\.frame) else { return }
         let isStarting = panels.isEmpty
@@ -29,8 +36,6 @@ final class NightShowController {
             panel.orderFrontRegardless()
             panel.animator().alphaValue = 1
         }
-        // The show takes the keyboard, so the key that ends it doesn't type into a document.
-        panels.first?.makeKey()
         if isStarting { NSCursor.setHiddenUntilMouseMoves(true) }
     }
 
