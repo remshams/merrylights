@@ -1,0 +1,60 @@
+import Foundation
+import Observation
+
+/// The full-screen winter night that replaces a screen saver.
+@MainActor
+@Observable
+public final class NightShowStore {
+    struct Settings: Codable, Equatable {
+        /// Nil means the show starts only when the user asks for it.
+        var idleMinutes: Int? = 10
+        var greeting = "Merry Christmas!"
+    }
+
+    public static let idleChoices: [Int?] = [nil, 2, 5, 10, 20, 30]
+    /// The user's hand is still on the mouse right after they start the show, so input ends it only after this.
+    static let grace = 1.2
+    private static let key = "nightShow"
+
+    private let preferences: any PreferenceStorage
+    private var settings: Settings {
+        didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
+    }
+    /// When the running show started, or nil while there is none.
+    public private(set) var startedAt: Date?
+
+    public init(preferences: any PreferenceStorage) {
+        self.preferences = preferences
+        settings = preferences.load(Self.key, fallback: Settings())
+    }
+
+    public var isRunning: Bool { startedAt != nil }
+    public var idleMinutes: Int? {
+        get { settings.idleMinutes }
+        set { settings.idleMinutes = newValue }
+    }
+    public var greeting: String {
+        get { settings.greeting }
+        set { settings.greeting = newValue }
+    }
+
+    public func start(now: Date) {
+        guard !isRunning else { return }
+        startedAt = now
+    }
+
+    public func stop() { startedAt = nil }
+
+    /// Starts the show when nobody touched the Mac for long enough. `isDisplayInUse` is true while an app, such as a
+    /// video player, keeps the display awake. It is asked only when the show is due.
+    public func tick(now: Date, idleSeconds: Double, isDisplayInUse: @autoclosure () -> Bool) {
+        guard !isRunning, let idleMinutes, idleSeconds >= Double(idleMinutes) * 60, !isDisplayInUse() else { return }
+        start(now: now)
+    }
+
+    /// Ends the show when the user comes back.
+    public func noticeInput(now: Date) {
+        guard let startedAt, now.timeIntervalSince(startedAt) > Self.grace else { return }
+        stop()
+    }
+}

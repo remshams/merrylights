@@ -1,0 +1,257 @@
+import MerryCore
+import SwiftUI
+
+/// A snowy village at night. The night show and the advent calendar share it.
+enum VillageArt {
+    private struct House {
+        let x: CGFloat
+        let y: CGFloat
+        let scale: CGFloat
+        let wall: UInt32
+        let isChurch: Bool
+    }
+
+    /// Places are fractions of the picture.
+    private static let houses = [
+        House(x: 0.08, y: 0.765, scale: 0.62, wall: 0x7A4B3A, isChurch: false),
+        House(x: 0.2, y: 0.74, scale: 0.72, wall: 0x8C3B3B, isChurch: false),
+        House(x: 0.33, y: 0.715, scale: 0.95, wall: 0x6E6A86, isChurch: true),
+        House(x: 0.46, y: 0.75, scale: 0.66, wall: 0x3F6B5B, isChurch: false),
+        House(x: 0.93, y: 0.755, scale: 0.74, wall: 0x8A6238, isChurch: false),
+        House(x: 0.12, y: 0.875, scale: 1.05, wall: 0xA04438, isChurch: false),
+        House(x: 0.4, y: 0.865, scale: 0.95, wall: 0x4A5F8F, isChurch: false),
+    ]
+    private static let treePlace = CGPoint(x: 0.7, y: 0.87)
+
+    private static func unit(_ size: CGSize) -> CGFloat { min(size.width / 1600, size.height / 900) }
+
+    static func moon(_ size: CGSize) -> (center: CGPoint, radius: CGFloat) {
+        (CGPoint(x: size.width * 0.89, y: size.height * 0.15), 62 * unit(size))
+    }
+
+    // MARK: Still parts
+
+    static func drawBackdrop(size: CGSize, in context: GraphicsContext) {
+        let full = Path(CGRect(origin: .zero, size: size))
+        context.fill(
+            full,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0x070B24), Color(hex: 0x14204D), Color(hex: 0x2E3F7C), Color(hex: 0x6B6FA6),
+                ]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height * 0.75)))
+        let moon = moon(size)
+        context.glow(at: moon.center, radius: moon.radius * 5, color: Color(hex: 0xBFD4FF), strength: 0.75)
+        context.ball(moon.center.x, moon.center.y, moon.radius, Color(hex: 0xFFF4D6), outline: 0)
+        for (x, y, radius) in [(-0.35, -0.2, 0.2), (0.3, 0.25, 0.15), (0.1, -0.5, 0.1), (-0.15, 0.45, 0.12)] {
+            context.fill(
+                .circle(moon.center.x + x * moon.radius, moon.center.y + y * moon.radius, radius * moon.radius),
+                with: .color(Color(hex: 0xD9C9A0).opacity(0.5)))
+        }
+        hills(size, in: context)
+        for (index, house) in houses.enumerated() { draw(house, seed: index, size: size, in: context) }
+        trunk(size, in: context)
+        foreground(size, in: context)
+    }
+
+    private static func ridge(_ size: CGSize, _ heights: [CGFloat]) -> Path {
+        let step = size.width / CGFloat(heights.count - 1)
+        var path = Path.curve(heights.enumerated().map { (CGFloat($0) * step, size.height * $1) })
+        path.addLine(to: CGPoint(x: size.width, y: size.height))
+        path.addLine(to: CGPoint(x: 0, y: size.height))
+        path.closeSubpath()
+        return path
+    }
+
+    private static func hills(_ size: CGSize, in context: GraphicsContext) {
+        func fill(_ path: Path, _ top: UInt32, _ bottom: UInt32, from: CGFloat) {
+            context.fill(
+                path,
+                with: .linearGradient(
+                    Gradient(colors: [Color(hex: top), Color(hex: bottom)]),
+                    startPoint: CGPoint(x: 0, y: size.height * from),
+                    endPoint: CGPoint(x: 0, y: size.height * (from + 0.28))))
+        }
+        fill(ridge(size, [0.62, 0.5, 0.58, 0.44, 0.56, 0.47, 0.6, 0.5, 0.57]), 0x8F9BCB, 0x5A66A0, from: 0.44)
+        pines(size, count: 46, y: 0.655, height: 46, color: Color(hex: 0x33427A), salt: 30, in: context)
+        fill(ridge(size, [0.68, 0.64, 0.66, 0.63, 0.67, 0.64, 0.68]), 0xB9C6E8, 0x7F8FC4, from: 0.62)
+        pines(size, count: 26, y: 0.73, height: 74, color: Color(hex: 0x22335F), salt: 31, in: context)
+        fill(ridge(size, [0.72, 0.745, 0.72, 0.75, 0.73, 0.74, 0.73]), 0xDCE6F7, 0x9FB0DA, from: 0.72)
+    }
+
+    private static func pines(
+        _ size: CGSize, count: Int, y: CGFloat, height: CGFloat, color: Color, salt: Int, in context: GraphicsContext
+    ) {
+        for index in 0..<count {
+            let x = (CGFloat(index) + scatter(index, salt)) / CGFloat(count) * size.width
+            let tall = height * unit(size) * (0.6 + 0.7 * scatter(index, salt + 5))
+            let base = size.height * (y + 0.02 * scatter(index, salt + 9))
+            for (from, width) in [(1.0, 0.24), (0.72, 0.32), (0.42, 0.4)] {
+                context.fill(
+                    .polygon([
+                        (x, base - tall * from), (x - tall * width, base - tall * (from - 0.44)),
+                        (x + tall * width, base - tall * (from - 0.44)),
+                    ]),
+                    with: .color(color))
+                context.ink(
+                    .line([(x, base - tall * from), (x - tall * width * 0.6, base - tall * (from - 0.26))]),
+                    1.6 * unit(size),
+                    .white.opacity(0.4))
+            }
+        }
+    }
+
+    private static func inPlace(_ place: CGPoint, scale: CGFloat, size: CGSize, in context: GraphicsContext)
+        -> GraphicsContext
+    {
+        var local = context
+        local.translateBy(x: place.x * size.width, y: place.y * size.height)
+        local.scaleBy(x: scale * unit(size), y: scale * unit(size))
+        return local
+    }
+
+    private static func draw(_ house: House, seed: Int, size: CGSize, in context: GraphicsContext) {
+        let local = inPlace(CGPoint(x: house.x, y: house.y), scale: house.scale, size: size, in: context)
+        let wall = Color(hex: house.wall)
+        local.fill(.oval(0, 4, 230, 26), with: .color(Color(hex: 0x4D5F99).opacity(0.5)))
+        if house.isChurch {
+            local.paint(.box(-28, -190, 56, 190), wall, outline: 2)
+            local.paint(.polygon([(-38, -186), (0, -300), (38, -186)]), Paint.snow, outline: 2)
+            local.ink(.line([(0, -326), (0, -298)]), 4, Paint.gold)
+            local.ink(.line([(-8, -316), (8, -316)]), 4, Paint.gold)
+            local.paint(.circle(0, -156, 15), Paint.warm, outline: 2)
+            local.ink(.line([(0, -156), (0, -166)]), 2)
+            local.ink(.line([(0, -156), (6, -153)]), 2)
+        }
+        let left: CGFloat = house.isChurch ? 20 : -80
+        local.paint(.box(left, -84, 160, 84), wall, outline: 2)
+        if !house.isChurch {
+            local.paint(.box(left + 108, -166, 24, 50), Color(hex: 0x6B3A30), outline: 2)
+            local.paint(.box(left + 103, -172, 34, 10, round: 5), Paint.snow, outline: 1.4)
+        }
+        local.paint(.polygon([(left - 16, -80), (left + 80, -152), (left + 176, -80)]), Paint.snow, outline: 2)
+        local.paint(
+            .polygon([(left + 10, -80), (left + 80, -130), (left + 150, -80)]), wall.darker(0.12), outline: 1.4)
+        for x in stride(from: left - 8, to: left + 172, by: 15) {
+            let drop = 8 + 12 * scatter(Int(x) + seed, 40)
+            local.fill(.polygon([(x, -80), (x + 4, -80 + drop), (x + 8, -80)]), with: .color(Paint.ice))
+        }
+        local.paint(.box(left + 66, -50, 30, 50, round: 3), Color(hex: 0x4B2A1C), outline: 2)
+        local.ink(.circle(left + 81, -34, 7), 4, Paint.pine.lighter(0.1))
+        local.fill(.circle(left + 81, -27, 2.4), with: .color(Paint.cranberry))
+    }
+
+    private static func windows(of house: House) -> [CGRect] {
+        let left: CGFloat = house.isChurch ? 20 : -80
+        let all = [
+            CGRect(x: left + 16, y: -58, width: 34, height: 32), CGRect(x: left + 112, y: -58, width: 34, height: 32),
+            CGRect(x: left + 69, y: -112, width: 24, height: 22),
+        ]
+        return house.isChurch ? Array(all.dropFirst()) : all
+    }
+
+    private static func trunk(_ size: CGSize, in context: GraphicsContext) {
+        let local = inPlace(treePlace, scale: 1, size: size, in: context)
+        local.fill(.oval(0, 6, 300, 36), with: .color(Color(hex: 0x4D5F99).opacity(0.5)))
+        local.paint(.box(-16, -40, 32, 46), Paint.crust, outline: 2)
+        for (index, tier) in treeTiers.enumerated() {
+            let (top, width, bottom) = tier
+            let color = Color(hex: 0x14603A).lighter(Double(index) * 0.03)
+            local.paint(
+                .blob([
+                    (0, top), (-width * 0.27, (top + bottom) / 2), (-width / 2, bottom), (-width * 0.22, bottom + 10),
+                    (0, bottom + 2), (width * 0.22, bottom + 10), (width / 2, bottom),
+                    (width * 0.27, (top + bottom) / 2),
+                ]),
+                color, outline: 2)
+            local.ink(
+                .curve([
+                    (-width * 0.47, bottom - 3), (-width * 0.22, bottom + 5), (0, bottom - 3),
+                    (width * 0.22, bottom + 5), (width * 0.47, bottom - 3),
+                ]), 7, Paint.snow)
+        }
+        for (index, x) in [-118.0, -74, 78, 122].enumerated() {
+            local.picture(at: CGPoint(x: x, y: -14 + abs(x) * 0.1), size: 58) {
+                CharmArt.draw(.present, variant: index, isLit: false, in: $0)
+            }
+        }
+    }
+
+    private static let treeTiers: [(CGFloat, CGFloat, CGFloat)] = [
+        (-200, 250, -30), (-262, 208, -100), (-320, 160, -168), (-368, 108, -232),
+    ]
+
+    private static func foreground(_ size: CGSize, in context: GraphicsContext) {
+        let path = ridge(size, [0.9, 0.925, 0.905, 0.935, 0.915, 0.93, 0.9])
+        context.fill(
+            path,
+            with: .linearGradient(
+                Gradient(colors: [.white, Color(hex: 0xC6D3F0)]), startPoint: CGPoint(x: 0, y: size.height * 0.9),
+                endPoint: CGPoint(x: 0, y: size.height)))
+        let people: [(CharmKind, CGFloat, CGFloat, CGFloat)] = [
+            (.snowman, 0.27, 0.875, 120), (.penguin, 0.56, 0.905, 62), (.penguin, 0.595, 0.912, 48),
+            (.reindeer, 0.86, 0.89, 100),
+        ]
+        for (kind, x, y, side) in people {
+            context.picture(at: CGPoint(x: x * size.width, y: y * size.height), size: side * unit(size)) {
+                CharmArt.draw(kind, variant: 0, isLit: true, in: $0)
+            }
+        }
+    }
+
+    // MARK: Moving parts
+
+    static func drawStars(size: CGSize, time: Double, in context: GraphicsContext) {
+        for index in 0..<170 {
+            let x = scatter(index, 50) * size.width
+            let y = pow(scatter(index, 51), 1.4) * size.height * 0.5
+            let light = 0.35 + 0.65 * abs(sin(time * (0.3 + scatter(index, 52)) + Double(index)))
+            let radius = 0.7 + scatter(index, 53) * 1.5
+            if index.isMultiple(of: 17) {
+                context.fill(
+                    .star(x, y, outer: radius * 4, inner: radius, points: 4), with: .color(.white.opacity(light)))
+            } else {
+                context.fill(.circle(x, y, radius), with: .color(.white.opacity(light)))
+            }
+        }
+    }
+
+    /// Warm windows, chimney smoke and the lights on the big tree.
+    static func drawLife(size: CGSize, time: Double, in context: GraphicsContext) {
+        for (index, house) in houses.enumerated() {
+            let local = inPlace(CGPoint(x: house.x, y: house.y), scale: house.scale, size: size, in: context)
+            for (number, window) in windows(of: house).enumerated() {
+                let flicker = 0.86 + 0.14 * sin(time * (2 + scatter(index, 54) * 3) + Double(number) * 2)
+                local.fill(Path(window), with: .color(Paint.gold.mix(with: Paint.warm, by: flicker)))
+                local.ink(Path(window), 3, Color(hex: 0x3A2418))
+                local.ink(.line([(window.midX, window.minY), (window.midX, window.maxY)]), 2, Color(hex: 0x3A2418))
+                local.ink(.line([(window.minX, window.midY), (window.maxX, window.midY)]), 2, Color(hex: 0x3A2418))
+                local.paint(.box(window.minX - 3, window.maxY, window.width + 6, 5, round: 2), Paint.snow, outline: 0)
+                local.glow(
+                    at: CGPoint(x: window.midX, y: window.midY), radius: 62, color: Paint.gold, strength: 0.6 * flicker)
+            }
+            guard !house.isChurch else { continue }
+            for puff in 0..<6 {
+                let age = (time * 0.16 + Double(puff) / 6 + scatter(index, 55)).truncatingRemainder(dividingBy: 1)
+                local.fill(
+                    .circle(40 + sin(age * 5 + Double(index)) * 10 + age * 26, -180 - age * 120, 7 + age * 22),
+                    with: .color(Color(hex: 0xD6DDF2).opacity(0.34 * (1 - age))))
+            }
+        }
+        let tree = inPlace(treePlace, scale: 1, size: size, in: context)
+        for (row, tier) in treeTiers.enumerated() {
+            let count = 9 - row * 2
+            for index in 0..<count {
+                let along = (Double(index) + 0.5) / Double(count) * 2 - 1
+                let x = along * tier.1 * 0.4
+                let y = tier.2 - 26 + (1 - along * along) * 12
+                let color = CharmArt.bulbColors[(index + row) % CharmArt.bulbColors.count]
+                let light = 0.5 + 0.5 * sin(time * 1.7 + Double(index * 3 + row * 5))
+                tree.ball(x, y, 6, light > 0.4 ? color.lighter(0.25) : color.darker(0.35), outline: 1)
+                tree.glow(at: CGPoint(x: x, y: y), radius: 26, color: color, strength: light)
+            }
+        }
+        tree.paint(.star(0, -378, outer: 25, inner: 11), Color(hex: 0xFFE27A), outline: 2)
+        tree.glow(at: CGPoint(x: 0, y: -378), radius: 110, color: Paint.warm, strength: 0.75 + 0.25 * sin(time * 2))
+    }
+}
