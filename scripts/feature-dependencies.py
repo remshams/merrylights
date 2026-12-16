@@ -40,7 +40,7 @@ class Location:
 class Target:
     """The nodes of one compilation target and the edges found between them."""
 
-    name: str | None
+    name: str
     nodes: set[str] = field(default_factory=set)
     edges: dict[tuple[str, str], list[Location]] = field(default_factory=lambda: defaultdict(list))
     problems: list[str] = field(default_factory=list)
@@ -238,11 +238,9 @@ def extract_swift(app_root: Path) -> list[Target]:
 # Config loading, comparison, cycles and the report.
 
 
-def parse_config(text: str) -> dict[str | None, Config]:
+def parse_config(text: str) -> dict[str, Config]:
     data = tomllib.loads(text)
-    if "targets" in data:
-        return {name: config_section(section) for name, section in data["targets"].items()}
-    return {None: config_section(data)}
+    return {name: config_section(section) for name, section in data.get("targets", {}).items()}
 
 
 def config_section(section: dict) -> Config:
@@ -253,9 +251,8 @@ def config_section(section: dict) -> Config:
     )
 
 
-def section_name(target: str | None, node: str) -> str:
-    prefix = f"targets.{target}." if target else ""
-    return f'[{prefix}nodes."{node}"]'
+def section_name(target: str, node: str) -> str:
+    return f'[targets.{target}.nodes."{node}"]'
 
 
 def with_examples(message: str, locations: list[Location]) -> str:
@@ -364,16 +361,15 @@ def check(target: Target, config: Config, config_path: Path) -> list[str]:
     return problems
 
 
-def check_all(targets: list[Target], configs: dict[str | None, Config], config_path: Path) -> list[str]:
+def check_all(targets: list[Target], configs: dict[str, Config], config_path: Path) -> list[str]:
     problems = []
     name = display(config_path)
     names = {target.name for target in targets}
-    for missing in sorted(configs.keys() - names, key=str):
+    for missing in sorted(configs.keys() - names):
         problems.append(f"{name} has a section for target {missing!r}, which doesn't exist. Remove it.")
     for target in targets:
         if target.name not in configs:
-            label = f"[targets.{target.name}]" if target.name else "the top level"
-            problems.append(f"{name} has no config for target {target.name!r}. Add it under {label}.")
+            problems.append(f"{name} has no config for target {target.name!r}. Add [targets.{target.name}].")
             continue
         problems.extend(check(target, configs[target.name], config_path))
     return problems
