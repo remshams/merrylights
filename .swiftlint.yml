@@ -25,3 +25,8 @@ custom_rules:
     included: Sources/Merrylights
     regex: '\bon: (Date)?\.now\b'
     message: "The view won't change at midnight. Wrap it in TimelineView(.everyMinute) and pass timeline.date."
+  image_of_a_view:
+    included: Sources/Merrylights
+    excluded: Sources/Merrylights/Shared/Drawing/SpriteSheet.swift
+    regex: '\bImageRenderer\b'
+    message: "Use View.cgImage(size:scale:) from SpriteSheet.swift, which sets the size and the scale."
