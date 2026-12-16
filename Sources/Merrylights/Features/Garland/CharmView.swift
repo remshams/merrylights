@@ -13,10 +13,7 @@ struct CharmView: View {
         Canvas { context, canvas in
             let image = sprites?.image(for: charm, variant: variant, isLit: isLit, size: size, isRetro: false)
             guard let image else { return }
-            let side = size * CharmSprite.room
-            context.draw(
-                Image(decorative: image, scale: 2),
-                in: CGRect(x: canvas.width / 2 - side / 2, y: canvas.height / 2 - side / 2, width: side, height: side))
+            context.draw(Image(decorative: image, scale: 2), in: CGRect(origin: .zero, size: canvas))
         }
         .frame(width: size * CharmSprite.room, height: size * CharmSprite.room)
         .accessibilityHidden(true)
@@ -50,7 +47,6 @@ private struct GarlandStrip: NSViewRepresentable {
     final class Player {
         let scene: GarlandScene
         var look: GarlandLook
-        private var lastFrame: Date?
 
         init(scene: GarlandScene, look: GarlandLook) {
             self.scene = scene
@@ -61,8 +57,7 @@ private struct GarlandStrip: NSViewRepresentable {
             // The layout wants a whole screen, so the strip shows only its top.
             let screen = CGSize(width: size.width, height: 600)
             let time = date.timeIntervalSinceReferenceDate
-            scene.advance(by: date.timeIntervalSince(lastFrame ?? date), time: time, look: look, size: screen)
-            lastFrame = date
+            scene.advance(by: 1 / Double(SpriteView.calmFrameRate), time: time, look: look, size: screen)
             var batch = SpriteBatch()
             scene.add(to: &batch, time: time, look: look)
             return [batch]

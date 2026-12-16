@@ -30,8 +30,8 @@ struct GarlandEffects: Equatable {
     var pushes: [Push] = []
 }
 
-/// How one hung charm looks, worked out once per layout.
-private struct CharmLook {
+/// What one hung charm is put together from, worked out once per layout.
+private struct CharmParts {
     /// Numbers in the sprite sheet. Nil when the picture is missing.
     var dark: Int?
     var lit: Int?
@@ -44,14 +44,14 @@ private struct CharmLook {
 /// The garland of one screen with the motion of every charm on it.
 final class GarlandScene {
     private static let pointerReach = 2.2
-    /// The breeze stays below this angle. Beyond it, something pushed the charm.
-    private static let calmAngle = 0.08
+    /// The strongest breeze stays below this angle. Beyond it, something pushed the charm.
+    private static let calmAngle = 0.1
 
     private let sprites: CharmSprites
     private(set) var layout: GarlandLayout?
     private var laidOut: (garland: Garland, size: CGSize, charmSize: Double, isRetro: Bool)?
     private var wires: [Sprite] = []
-    private var looks: [CharmLook] = []
+    private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
     private var swings: [Swing] = []
     private var lastPointer: CGPoint?
@@ -92,10 +92,11 @@ final class GarlandScene {
     }
 
     private func updatedLayout(_ look: GarlandLook, size: CGSize) -> GarlandLayout {
-        if let layout, let laidOut, laidOut == (look.garland, size, look.size, look.isRetro) { return layout }
+        let wanted = (look.garland, size, look.size, look.isRetro)
+        if let layout, let laidOut, laidOut == wanted { return layout }
         let layout = GarlandLayout(garland: look.garland, size: size, charmSize: look.size)
         self.layout = layout
-        laidOut = (look.garland, size, look.size, look.isRetro)
+        laidOut = wanted
         wires = layout.wires.flatMap { wire in
             var distance: CGFloat = 0
             return zip(wire, wire.dropFirst()).map { start, end in
@@ -110,29 +111,25 @@ final class GarlandScene {
 
     private func loadSprites(for layout: GarlandLayout, look: GarlandLook) {
         var images: [CGImage] = []
-        var slices: [ObjectIdentifier: Int] = [:]
         func slice(_ charm: HungCharm, isLit: Bool) -> Int? {
             let image = sprites.image(
                 for: charm.charm, variant: charm.variant, isLit: isLit, size: look.size, isRetro: look.isRetro)
             guard let image else { return nil }
             // The same charm returns the same image object, so each one is on the sheet once.
-            let id = ObjectIdentifier(image)
-            if let slice = slices[id] { return slice }
+            if let slice = images.firstIndex(where: { $0 === image }) { return slice }
             images.append(image)
-            slices[id] = images.count - 1
             return images.count - 1
         }
-        looks = layout.charms.map { charm in
-            guard case .builtIn(let kind) = charm.charm else { return CharmLook(lit: slice(charm, isLit: true)) }
+        parts = layout.charms.map { charm in
+            guard case .builtIn(let kind) = charm.charm else { return CharmParts(lit: slice(charm, isLit: true)) }
             let place = CharmArt.glowCenter(kind)
-            return CharmLook(
+            return CharmParts(
                 dark: slice(charm, isLit: false), lit: slice(charm, isLit: true),
                 glow: CharmArt.glow(kind, variant: charm.variant)?.components,
                 glowOffset: CGPoint(x: (place.x - 32) / 64 * look.size, y: (place.y - 32) / 64 * look.size),
                 glowReach: look.size * (kind == .fairyLight || kind == .reindeer ? 0.75 : 1.15))
         }
-        let side = CharmSprites.pixels(size: look.size, isRetro: look.isRetro)
-        sheet = SpriteSheet(images, width: side, height: side, isPixelated: look.isRetro)
+        sheet = SpriteSheet(images, isPixelated: look.isRetro)
     }
 
     /// Adds the cable, the charms and their light to a frame.
@@ -145,52 +142,50 @@ final class GarlandScene {
             let level = look.twinkle.brightness(
                 order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
             add(
-                charm, looks[index], swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time,
+                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time,
                 look: look, to: &batch)
         }
     }
 
     private func add(
-        _ charm: HungCharm, _ sprite: CharmLook, swing: Double, level: Double, time: Double, look: GarlandLook,
+        _ charm: HungCharm, _ parts: CharmParts, swing: Double, level: Double, time: Double, look: GarlandLook,
         to batch: inout SpriteBatch
     ) {
         let center = charm.center(size: look.size, swing: swing)
-        let angle = charm.isUpright ? (charm.dangles ? swing : 0) : charm.hangAngle + swing
+        let angle = charm.isUpright ? swing : charm.hangAngle + swing
         let opacity = opacity(at: center, look: look)
+        let frame = CGRect.square(around: center, side: look.size * CharmSprite.room)
 
         func image(_ slice: Int?, _ strength: Double = 1) {
             guard let slice, opacity * strength > 0.01 else { return }
             batch.sprites.append(
-                .image(
-                    slice, at: center, side: look.size * CharmSprite.room, angle: angle, opacity: opacity * strength))
+                .image(slice, in: frame, opacity: opacity * strength).turned(by: angle, around: center))
         }
         func glow(_ strength: Double) {
-            guard let color = sprite.glow, strength > 0.01 else { return }
-            let offset = sprite.glowOffset
-            let point = CGPoint(
-                x: center.x + offset.x * cos(angle) - offset.y * sin(angle),
-                y: center.y + offset.x * sin(angle) + offset.y * cos(angle))
+            guard let color = parts.glow, strength > 0.01 else { return }
+            let point = CGPoint(x: center.x + parts.glowOffset.x, y: center.y + parts.glowOffset.y)
             batch.sprites.append(
-                .glow(at: point, radius: sprite.glowReach, color: color, strength: strength * 0.85 * opacity))
+                .glow(at: point, radius: parts.glowReach, color: color, strength: strength * 0.85 * opacity)
+                    .turned(by: angle, around: center))
         }
 
         guard case .builtIn(let kind) = charm.charm else {
-            image(sprite.lit, 0.8 + 0.2 * level)
+            image(parts.lit, 0.8 + 0.2 * level)
             return
         }
         if kind.changesPose {
             let isLit = pose(charm, level: level, time: time, isSinging: look.notes != nil)
             if isLit { glow(0.7) }
-            image(isLit ? sprite.lit : sprite.dark)
-        } else if sprite.glow == nil {
-            image(level > 0.5 ? sprite.lit : sprite.dark)
+            image(isLit ? parts.lit : parts.dark)
+        } else if parts.glow == nil {
+            image(level > 0.5 ? parts.lit : parts.dark)
         } else if look.isRetro {
             // Retro bulbs are either on or off, like two icons that take turns.
-            image(sprite.dark)
-            if level > 0.5 { image(sprite.lit) }
+            image(parts.dark)
+            if level > 0.5 { image(parts.lit) }
         } else {
-            image(sprite.dark)
-            image(sprite.lit, level)
+            image(parts.dark)
+            image(parts.lit, level)
             glow(level)
         }
     }

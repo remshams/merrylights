@@ -21,11 +21,6 @@ final class CharmSprites {
     /// `picture` loads a charm the user added.
     init(picture: @escaping @MainActor (UUID) -> CGImage?) { self.picture = picture }
 
-    /// The width in pixels of the images for charms of a size.
-    static func pixels(size: CGFloat, isRetro: Bool) -> Int {
-        Int((isRetro ? CGFloat(retroPixels) : size.rounded() * 2) * CharmSprite.room)
-    }
-
     func image(for charm: Charm, variant: Int, isLit: Bool, size: CGFloat, isRetro: Bool) -> CGImage? {
         var variant = variant
         if case .builtIn(let kind) = charm { variant %= kind.variantCount } else { variant = 0 }
@@ -56,9 +51,8 @@ final class CharmSprites {
                 }
             }
         }
-        let renderer = ImageRenderer(content: canvas.frame(width: full, height: full))
-        renderer.scale = key.isRetro ? 1 : 2
-        guard let image = renderer.cgImage else { return nil }
+        let size = CGSize(width: full, height: full)
+        guard let image = canvas.cgImage(size: size, scale: key.isRetro ? 1 : 2) else { return nil }
         return key.isRetro ? RetroPalette.reduce(image) ?? image : image
     }
 }
