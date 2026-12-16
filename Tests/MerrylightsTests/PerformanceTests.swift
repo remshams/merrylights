@@ -35,7 +35,9 @@ import Testing
 
     @Test func nightShowFrameIsCheap() throws {
         let scene = NightShowScene(sprites: runtime.sprites)
-        let cost = try costOfFrame { time in
+        let cost = try costOfFrame { seconds in
+            // Late enough that the sleigh flies past the moon.
+            let time = seconds + 5
             scene.advance(size: Self.size, to: time, look: Self.look)
             return scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
         }
