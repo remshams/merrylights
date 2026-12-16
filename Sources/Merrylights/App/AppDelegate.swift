@@ -4,9 +4,12 @@ import MerryCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let hasLaunchedKey = "hasLaunched"
 
-    let runtime = HolidayRuntime(
-        preferences: UserDefaultsPreferences(), pictures: CharmPictureFiles(), songs: SongFolder(),
-        player: SpeakerPlayer())
+    let runtime: HolidayRuntime = {
+        let pictures = CharmPictureFiles()
+        return HolidayRuntime(
+            preferences: UserDefaultsPreferences(), pictures: pictures, picture: pictures.picture, songs: SongFolder(),
+            player: SpeakerPlayer())
+    }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG

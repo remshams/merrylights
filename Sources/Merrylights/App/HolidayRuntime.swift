@@ -16,17 +16,20 @@ final class HolidayRuntime {
     let nightShow: NightShowStore
     let mainWindow = MainWindowState()
     let sprites: CharmSprites
+    private let season: Season
 
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
     private var timer: Timer?
-    private var shake = PointerShake()
-    private var showStartedMusic = false
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
 
-    init(preferences: any PreferenceStorage, pictures: CharmPictureFiles, songs: any SongFiles, player: any SongPlayer)
-    {
+    /// `picture` loads a picture that `pictures` keeps.
+    init(
+        preferences: any PreferenceStorage, pictures: any CharmPictures,
+        picture: @escaping @MainActor (UUID) -> CGImage?,
+        songs: any SongFiles, player: any SongPlayer
+    ) {
         garland = GarlandStore(preferences: preferences, pictures: pictures)
         twinkle = TwinkleStore(preferences: preferences)
         snow = SnowStore(preferences: preferences)
@@ -34,7 +37,8 @@ final class HolidayRuntime {
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences)
         nightShow = NightShowStore(preferences: preferences, now: .now)
-        sprites = CharmSprites(picture: pictures.picture)
+        sprites = CharmSprites(picture: picture)
+        season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
     }
 
     func start() {
@@ -59,32 +63,12 @@ final class HolidayRuntime {
     }
 
     private func tick() {
-        let now = Date.now
-        let idle = Desktop.idleSeconds
-        if nightShow.isRunning {
-            if idle < 0.3 { nightShow.noticeInput(now: now) }
-        } else {
-            nightShow.tick(now: now, idleSeconds: idle, isDisplayInUse: Desktop.isDisplayInUse)
-            let reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            surprises.tick(now: now, isQuiet: !garland.isOn || reducesMotion)
-            if snow.isOn, shake.move(to: NSEvent.mouseLocation.x, at: now.timeIntervalSinceReferenceDate) {
-                snow.startSquall()
-            }
-        }
-        playNightMusic()
+        let surroundings = Surroundings(
+            idleSeconds: Desktop.idleSeconds, pointerX: NSEvent.mouseLocation.x,
+            reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        season.tick(now: .now, surroundings, isDisplayInUse: Desktop.isDisplayInUse)
         nightShowWindows?.update()
         overlay?.update(isHidden: nightShow.isRunning)
-    }
-
-    /// Music that the show started ends with the show. Music the user started goes on.
-    private func playNightMusic() {
-        if nightShow.isRunning, jukebox.playsInNightShow, !jukebox.isPlaying, !showStartedMusic {
-            jukebox.start()
-            showStartedMusic = true
-        } else if !nightShow.isRunning, showStartedMusic {
-            jukebox.stop()
-            showStartedMusic = false
-        }
     }
 
     // MARK: Main window

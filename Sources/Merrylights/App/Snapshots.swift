@@ -35,7 +35,7 @@
 
         private static func makeRuntime() -> HolidayRuntime {
             HolidayRuntime(
-                preferences: InMemoryPreferences(), pictures: CharmPictureFiles(), songs: SongFolder(),
+                preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
                 player: SilentPlayer())
         }
 
@@ -172,17 +172,17 @@
         private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL) {
             let scene = NightShowScene(sprites: runtime.sprites)
             let look = decorations(runtime, nil).look
-            var image: CGImage?
-            for step in stride(from: 0.0, through: 24.5, by: 0.1) {
-                let renderer = ImageRenderer(
-                    content: Canvas { context, size in
-                        scene.draw(
-                            in: context, size: size, time: step, greeting: runtime.nightShow.greeting, look: look)
-                    }.frame(width: screen.width, height: screen.height))
-                image = renderer.cgImage
-                if abs(step - 2.2) < 0.01 { write(image, folder, "night-show-writes") }
+            func picture(at time: Double) -> CGImage? {
+                let canvas = Canvas { context, size in
+                    scene.draw(in: context, size: size, time: time, greeting: runtime.nightShow.greeting, look: look)
+                }
+                return ImageRenderer(content: canvas.frame(width: screen.width, height: screen.height)).cgImage
             }
-            write(image, folder, "night-show")
+            for step in stride(from: 0.0, through: 24.5, by: 0.1) {
+                scene.advance(size: screen, to: step, look: look)
+                if abs(step - 2.2) < 0.01 { write(picture(at: step), folder, "night-show-writes") }
+            }
+            write(picture(at: 24.5), folder, "night-show")
         }
 
         private static func film(_ name: String, to folder: URL) {
@@ -214,6 +214,20 @@
                 print("Can't write \(name): \(error)")
             }
         }
+    }
+
+    // Snapshots show the app as it ships, without the user's own files.
+
+    private final class NoPictures: CharmPictures {
+        func add(from source: URL, id: UUID) throws {}
+        func remove(_ id: UUID) {}
+    }
+
+    private final class NoSongs: SongFiles {
+        func names() -> [String] { [] }
+        func data(named name: String) throws -> Data { Data() }
+        func add(_ source: URL) throws -> String { source.lastPathComponent }
+        func remove(_ name: String) {}
     }
 
     private final class SilentPlayer: SongPlayer {
