@@ -45,8 +45,8 @@ final class OverlayController {
             overlay.panel.close()
             overlays[id] = nil
         }
-        // All screens share one list.
-        lazy var windows = Desktop.windows()
+        // All screens share one list. Behind the windows, snow on top of them would float in the air.
+        lazy var windows = snow.settles && garland.level == .aboveWindows ? Desktop.windows() : []
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
             overlays[id] = overlay
@@ -54,12 +54,9 @@ final class OverlayController {
             let isShown = !isHidden && hasContent(overlay)
             show(overlay, isShown: isShown)
             if isShown, snow.isOn, looksForWindows {
-                // Behind the windows, snow on top of them would float in the air.
-                let canSettle = snow.settles && garland.level == .aboveWindows
                 let area = screen.visibleFrame
-                let ledges =
-                    canSettle ? SnowLedge.ledges(of: windows, in: area.size, at: Desktop.topLeft(of: area)) : []
-                overlay.scene.setLedges(ledges)
+                overlay.scene.setLedges(
+                    SnowLedge.ledges(of: windows, in: area.size, at: Desktop.topLeft(of: area)))
             }
         }
     }
