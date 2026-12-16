@@ -12,13 +12,11 @@ struct Decorations {
 
 /// The decorations of one screen: snow, garland and the running surprise.
 final class ScreenScene {
-    /// Frames per second while charms swing, a storm blows or a surprise plays.
-    private static let livelyFrameRate: Float = 30
-
     private let garland: GarlandScene
     private var snow: Snowfall?
     private var squallCount: Int?
     private var lastFrame: Date?
+    private var hasFastLights = false
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
 
@@ -29,9 +27,11 @@ final class ScreenScene {
 
     /// Moves everything to `date`. Call it once per frame before `sprites`.
     func advance(_ decorations: Decorations, size: CGSize, to date: Date) {
-        let step = min(max(date.timeIntervalSince(lastFrame ?? date), 0), 0.1)
+        let step = min(max(date.timeIntervalSince(lastFrame ?? date), 0), 0.2)
         lastFrame = date
         advanceSnow(decorations, by: step, size: size)
+        hasFastLights =
+            decorations.showsGarland && (decorations.look.notes != nil || decorations.look.twinkle.isBrisk)
         guard decorations.showsGarland else {
             garland.rest()
             return
@@ -59,11 +59,11 @@ final class ScreenScene {
         SurpriseStage.draw(set, in: context)
     }
 
-    /// How many frames a second the motion needs. Each one costs as much in macOS's window server as in this app,
-    /// however little it changes.
-    func frameRate(for surprise: Surprise?) -> Float {
-        let isLively = surprise?.isSky == false || snow?.isStormy == true || garland.isSwinging
-        return isLively ? Self.livelyFrameRate : SpriteView.calmFrameRate
+    /// What the motion needs at the moment.
+    func frameRate(for surprise: Surprise?) -> FrameRate {
+        if surprise?.isSky == false || snow?.isStormy == true || garland.isSwinging { return .lively }
+        // The northern lights cover the sky, so the user looks at them.
+        return hasFastLights || surprise != nil ? .smooth : .calm
     }
 
     private func stageSet(_ decorations: Decorations, size: CGSize, date: Date) -> StageSet? {

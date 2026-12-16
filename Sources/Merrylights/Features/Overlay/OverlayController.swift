@@ -34,9 +34,10 @@ final class OverlayController {
     /// Matches the windows to the screens and settings. Runs several times a second, because macOS doesn't announce
     /// when the Dock moves or another app's window does. `isUserActive` is false when the last input is a while ago.
     func update(isHidden: Bool, isUserActive: Bool) {
-        // The list of windows is the slowest thing to ask for, and without the user they hardly move.
+        // The list of windows is the slowest thing to ask for. They move smoothly only while the user drags them.
+        let wait = NSEvent.pressedMouseButtons != 0 ? 0.05 : isUserActive ? 0.3 : 3
         let now = Date.now
-        let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > (isUserActive ? 0.1 : 1)
+        let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > wait
         if looksForWindows { lastLookForWindows = now }
         var screens: [CGDirectDisplayID: NSScreen] = [:]
         for screen in NSScreen.screens { if let id = screen.displayID { screens[id] = screen } }
