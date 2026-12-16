@@ -81,12 +81,89 @@ struct SnowfallTests {
     }
 
     @Test func flakesMakeRoomForThePointer() {
-        var snow = Snowfall(size: screen, seed: 3)
         let pointer = CGPoint(x: 400, y: 300)
-        run(&snow, seconds: 40, Weather(amount: 1, pointer: pointer))
-        let near = snow.flakes.count { hypot($0.position.x - pointer.x, $0.position.y - pointer.y) < 30 }
-        // The same circle holds about eight flakes without a pointer.
-        #expect(near <= 2)
+        /// Adds up the flakes close to the pointer's place over half a minute, because a single frame has one or none.
+        func flakesNearby(_ weather: Weather) -> Int {
+            var snow = Snowfall(size: screen, seed: 3)
+            run(&snow, seconds: 10, weather)
+            return (0..<900).reduce(0) { sum, _ in
+                snow.advance(by: 1.0 / 30, weather: weather)
+                return sum + snow.flakes.count { hypot($0.position.x - pointer.x, $0.position.y - pointer.y) < 30 }
+            }
+        }
+        let undisturbed = flakesNearby(Weather(amount: 1))
+        #expect(undisturbed > 200)
+        #expect(flakesNearby(Weather(amount: 1, pointer: pointer)) < undisturbed / 4)
+    }
+
+    @Test func aSnowfallBuildsUpOverSixSeconds() {
+        var snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 60, Weather(amount: 1))
+        let all = snow.flakes.count
+        snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 3, Weather(amount: 1))
+        #expect((all * 2 / 5...all * 3 / 5).contains(snow.flakes.count))
+    }
+
+    @Test func theSkyIsClearOnlyWithoutFlakesAndDrifts() {
+        var snow = Snowfall(size: screen, seed: 1)
+        #expect(snow.isClear)
+        run(&snow, seconds: 1, Weather(amount: 1))
+        #expect(snow.drifts.allSatisfy { $0.isEmpty })
+        #expect(!snow.isClear)
+        run(&snow, seconds: 60, Weather(amount: 1))
+        run(&snow, seconds: 60, Weather(amount: 0))
+        #expect(snow.flakes.isEmpty)
+        #expect(!snow.isClear)
+    }
+
+    @Test(arguments: [-200.0, 200])
+    func theWindCarriesFlakesAroundTheScreen(wind: Double) {
+        var snow = Snowfall(size: screen, seed: 1)
+        run(&snow, seconds: 20, Weather(amount: 1, wind: wind))
+        #expect(!snow.flakes.isEmpty)
+        #expect(snow.flakes.allSatisfy { (-60...860).contains($0.position.x) })
+    }
+
+    @Test func farFlakesPassBehindTheWindows() {
+        var snow = Snowfall(size: screen, seed: 2)
+        let window = DesktopWindow(id: 1, frame: CGRect(x: 0, y: 300, width: 800, height: 200))
+        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
+        run(&snow, seconds: 20, Weather(amount: 1))
+        var landed: [Snowflake] = []
+        for _ in 0..<1800 {
+            let before = snow.flakes
+            snow.advance(by: 1.0 / 30, weather: Weather(amount: 1))
+            // A flake that landed starts again at the top, in the same place of the list.
+            landed += zip(before, snow.flakes).filter { $0.sway != $1.sway && $0.position.y < 400 }.map(\.0)
+        }
+        #expect(landed.count > 50)
+        #expect(landed.allSatisfy { $0.depth > 0.22 })
+    }
+
+    @Test func closeFlakesAreBigger() {
+        let far = Snowflake(position: .zero, depth: 0, sway: 0)
+        let close = Snowflake(position: .zero, depth: 1, sway: 0)
+        let clump = Snowflake(position: .zero, depth: 1, sway: 0, isClump: true)
+        #expect(far.radius == 1)
+        #expect(close.radius == 3.1)
+        #expect(clump.radius == 2.4)
+    }
+
+    @Test func onlyDeepSnowFallsOffInClumpsAndStraightDown() throws {
+        var snow = Snowfall(size: screen, seed: 5)
+        let window = DesktopWindow(id: 9, frame: CGRect(x: 200, y: 300, width: 300, height: 200))
+        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
+        run(&snow, seconds: 200, Weather(amount: 1))
+        let heights = try #require(snow.drifts.last).heights
+        let deep = heights.indices.filter { $0.isMultiple(of: 2) && heights[$0] > 1.5 }
+        #expect(deep.count > 5 && deep.count < heights.count / 2)
+        snow.setLedges([])
+        func clumps() -> [CGFloat] { snow.flakes.filter(\.isClump).map(\.position.x).sorted() }
+        let start = clumps()
+        #expect(start == deep.map { 200 + CGFloat($0) * 6 })
+        run(&snow, seconds: 0.5, Weather(amount: 1))
+        #expect(clumps() == start)
     }
 
     @Test func snowSettlesOnAWindowAndFallsOffWhenItMoves() throws {
@@ -114,6 +191,22 @@ struct SnowfallTests {
         #expect(ledges.map(\.left) == [300, 100, 500])
         #expect(ledges.map(\.right) == [500, 300, 700])
         #expect(Set(ledges.map(\.id)).count == 3)
+    }
+
+    @Test func aWindowFurtherDownOrUpCoversNoEdge() {
+        let back = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 600, height: 300))
+        let below = DesktopWindow(id: 2, frame: CGRect(x: 300, y: 250, width: 200, height: 300))
+        let above = DesktopWindow(id: 3, frame: CGRect(x: 300, y: 100, width: 200, height: 50))
+        let ledges = SnowLedge.ledges(of: [below, above, back], in: screen)
+        #expect(ledges.last?.left == 100)
+        #expect(ledges.last?.right == 700)
+    }
+
+    @Test func aDriftIsAsWideAsItsLedge() {
+        let drift = SnowDrift(ledge: .ground(size: screen))
+        #expect(drift.height(at: -1) == nil)
+        #expect(drift.height(at: 400) == 0)
+        #expect(drift.height(at: 801) == nil)
     }
 
     @Test func aWindowUnderTheMenuBarStaysClear() {
