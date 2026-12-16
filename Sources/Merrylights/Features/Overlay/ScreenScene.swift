@@ -18,7 +18,6 @@ final class ScreenScene {
     private var snow: Snowfall?
     private var squallCount: Int?
     private var clock = FrameClock()
-    private var hasFastLights = false
 
     init(sprites: CharmSprites) { charms = sprites }
 
@@ -32,8 +31,6 @@ final class ScreenScene {
         let time = date.timeIntervalSinceReferenceDate
         let step = clock.step(to: time)
         advanceSnow(decorations, by: step, size: size)
-        hasFastLights =
-            decorations.showsGarland && (decorations.look.notes != nil || decorations.look.twinkle.isBrisk)
         guard decorations.showsGarland else {
             garland = nil
             return
@@ -64,9 +61,7 @@ final class ScreenScene {
 
     /// What the motion needs at the moment.
     func frameRate(for surprise: Surprise?) -> FrameRate {
-        if surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true { return .lively }
-        // The northern lights cover the sky, so the user looks at them.
-        return hasFastLights || surprise != nil ? .smooth : .calm
+        surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true ? .lively : .smooth
     }
 
     private func stageSet(_ decorations: Decorations, size: CGSize, date: Date) -> StageSet? {

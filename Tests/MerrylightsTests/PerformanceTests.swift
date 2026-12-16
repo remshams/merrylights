@@ -72,33 +72,22 @@ import Testing
 
     // MARK: The number of frames
 
-    /// Each frame also costs time in the window server, however little changes.
-    @Test func backgroundScenesKeepToTheCalmRate() {
-        #expect(FrameRate.calm.rawValue <= 7.5)
-        #expect(frameRate(look: Self.look) == .calm)
-        #expect(frameRate(look: Self.look, surprise: .northernLights) == .smooth)
-    }
-
-    @Test func lightsThatKeepTimeGetMoreFrames() {
-        var look = Self.look
-        look.twinkle = Twinkle(pattern: .chase, tempo: 1)
-        #expect(frameRate(look: look) == .smooth)
-        look.twinkle.pattern = .steady
-        #expect(frameRate(look: look) == .calm)
-        look.notes = []
-        #expect(frameRate(look: look) == .smooth)
-    }
-
-    private func frameRate(look: GarlandLook, surprise: Surprise? = nil) -> FrameRate {
+    /// Each frame also costs time in the window server, however little changes. Fewer frames would save more, but below 20
+    /// a second snow and lights visibly jump.
+    @Test func backgroundScenesDrawJustEnoughFrames() {
+        #expect(FrameRate.smooth.rawValue == 20)
         let scene = ScreenScene(sprites: runtime.sprites)
         let decorations = Decorations(
-            look: look, showsGarland: true, weather: Weather(amount: 0), squallCount: 0, performance: nil)
+            look: Self.look, showsGarland: true, weather: Weather(amount: 0.45, wind: 20), squallCount: 0,
+            performance: nil)
         scene.advance(decorations, size: Self.size, to: Self.start)
-        return scene.frameRate(for: surprise)
+        #expect(scene.frameRate(for: nil) == .smooth)
+        #expect(scene.frameRate(for: .northernLights) == .smooth)
+        #expect(scene.frameRate(for: .sleigh) == .lively)
     }
 
     /// Only a push may speed up the overlay. The breeze goes on all day.
-    @Test func strongestBreezeKeepsTheCalmRate() {
+    @Test func strongestBreezeDoesNotSpeedUpTheOverlay() {
         let scene = ScreenScene(sprites: runtime.sprites)
         runtime.snow.windiness = 1
         var look = Self.look
@@ -109,7 +98,7 @@ import Testing
         for number in 0..<4000 {
             scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(Double(number) / 20))
             // New charms swing for a few seconds until they settle in the wind.
-            if number > 200, scene.frameRate(for: nil) != FrameRate.calm { fastFrames += 1 }
+            if number > 200, scene.frameRate(for: nil) != .smooth { fastFrames += 1 }
         }
         #expect(fastFrames == 0)
     }
@@ -126,7 +115,7 @@ import Testing
         #expect(scene.frameRate(for: nil) == .lively)
         decorations.showsGarland = false
         scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(1))
-        #expect(scene.frameRate(for: nil) == .calm)
+        #expect(scene.frameRate(for: nil) == .smooth)
     }
 
     /// A view draws nothing at all while the display sleeps, so only a visible one must draw.
@@ -167,7 +156,7 @@ import Testing
         try await Task.sleep(for: .seconds(0.3))
         overlay.update(isHidden: false, isUserActive: false)
         // Behind a sleeping display or a full-screen app, no panel is visible and no view may draw.
-        #expect(views.map(\.frameRate) == panels.map { $0.occlusionState.contains(.visible) ? .calm : nil })
+        #expect(views.map(\.frameRate) == panels.map { $0.occlusionState.contains(.visible) ? .smooth : nil })
 
         overlay.update(isHidden: true, isUserActive: false)
         #expect(panels.filter(\.isVisible).isEmpty)
