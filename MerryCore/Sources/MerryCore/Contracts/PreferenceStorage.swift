@@ -8,10 +8,21 @@ public protocol PreferenceStorage: AnyObject {
 }
 
 extension PreferenceStorage {
-    /// Reads a setting. A missing value, or one that an older version wrote in another shape, gives `fallback`.
-    func load<Value: Decodable>(_ key: String, fallback: Value) -> Value {
+    /// Reads a setting. A missing or unreadable value gives `fallback`. A field that an older version didn't save
+    /// yet comes from `fallback` too, so a new setting doesn't erase the others.
+    ///
+    /// A field that is nil isn't saved, so it would come back as its default. Don't use optional fields.
+    func load<Value: Codable>(_ key: String, fallback: Value) -> Value {
         guard let data = data(for: key) else { return fallback }
-        return (try? JSONDecoder().decode(Value.self, from: data)) ?? fallback
+        return (try? JSONDecoder().decode(Value.self, from: Self.complete(data, with: fallback))) ?? fallback
+    }
+
+    private static func complete(_ data: Data, with fallback: some Encodable) throws -> Data {
+        guard let saved = try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) as? [String: Any],
+            let defaults = try JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(fallback), options: .fragmentsAllowed) as? [String: Any]
+        else { return data }
+        return try JSONSerialization.data(withJSONObject: defaults.merging(saved) { _, saved in saved })
     }
 
     func save<Value: Encodable>(_ value: Value, for key: String) {
