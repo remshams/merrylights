@@ -14,11 +14,13 @@ public final class NightShowStore {
     public static let idleChoices: [Int?] = [nil, 2, 5, 10, 20, 30]
     /// The user's hand is still on the mouse right after they start the show, so input ends it only after this.
     static let grace = 1.2
+    /// How long to wait before asking again whether an app still keeps the display awake.
+    static let displayInUseWait = 30.0
     private static let key = "nightShow"
 
     private let preferences: any PreferenceStorage
-    /// Nobody has seen the app yet when it starts on an idle Mac, so the wait begins here.
-    private var launch: Date
+    /// Nobody has seen the app yet when it starts on an idle Mac, so the wait begins no earlier than the launch.
+    private var waitStart: Date
     private var settings: Settings {
         didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
     }
@@ -27,7 +29,7 @@ public final class NightShowStore {
 
     public init(preferences: any PreferenceStorage, now: Date) {
         self.preferences = preferences
-        launch = now
+        waitStart = now
         settings = preferences.load(Self.key, fallback: Settings())
     }
 
@@ -49,14 +51,21 @@ public final class NightShowStore {
 
     func stop() { startedAt = nil }
 
-    /// Starts the show when nobody touched the Mac for long enough. `isDisplayInUse` is true while an app, such as a
-    /// video player, keeps the display awake. It is asked only when the show is due.
-    public func tick(now: Date, idleSeconds: Double, isDisplayInUse: @autoclosure () -> Bool) {
+    /// Counts the idle time from now on, however long ago the last input was.
+    func restartWait(now: Date) { waitStart = now }
+
+    /// Starts the show when nobody touched the Mac for long enough. Returns the seconds until the next check, or nil
+    /// when the show runs or starts only on request. `isDisplayInUse` is true while an app, such as a video player,
+    /// keeps the display awake. It is asked only when the show is due.
+    func startWhenIdle(now: Date, idleSeconds: Double, isDisplayInUse: () -> Bool) -> Double? {
+        guard !isRunning, let idleMinutes else { return nil }
         // The clock can step back, for example when the Mac sets its time from the network.
-        launch = min(launch, now)
-        let idle = min(idleSeconds, now.timeIntervalSince(launch))
-        guard !isRunning, let idleMinutes, idle >= Double(idleMinutes) * 60, !isDisplayInUse() else { return }
+        waitStart = min(waitStart, now)
+        let remaining = Double(idleMinutes) * 60 - min(idleSeconds, now.timeIntervalSince(waitStart))
+        guard remaining <= 0 else { return remaining }
+        guard !isDisplayInUse() else { return Self.displayInUseWait }
         start(now: now)
+        return nil
     }
 
     /// Ends the show when the user comes back.
