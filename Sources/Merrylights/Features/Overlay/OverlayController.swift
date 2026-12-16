@@ -31,7 +31,7 @@ final class OverlayController {
         self.look = look
     }
 
-    /// Matches the windows to the screens and settings. Runs several times a second, because macOS doesn't announce
+    /// Matches the windows to the screens and settings. Runs at every tick, because macOS doesn't announce
     /// when the Dock moves or another app's window does. `isUserActive` is false when the last input is a while ago.
     func update(isHidden: Bool, isUserActive: Bool) {
         // The list of windows is the slowest thing to ask for. They move smoothly only while the user drags them.
@@ -45,6 +45,8 @@ final class OverlayController {
             overlay.panel.close()
             overlays[id] = nil
         }
+        // All screens share one list.
+        lazy var windows = Desktop.windows()
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
             overlays[id] = overlay
@@ -52,7 +54,12 @@ final class OverlayController {
             let isShown = !isHidden && hasContent(overlay)
             show(overlay, isShown: isShown)
             if isShown, snow.isOn, looksForWindows {
-                overlay.scene.setLedges(ledges(in: screen.visibleFrame))
+                // Behind the windows, snow on top of them would float in the air.
+                let canSettle = snow.settles && garland.level == .aboveWindows
+                let area = screen.visibleFrame
+                let ledges =
+                    canSettle ? SnowLedge.ledges(of: windows, in: area.size, at: Desktop.topLeft(of: area)) : []
+                overlay.scene.setLedges(ledges)
             }
         }
     }
@@ -86,12 +93,6 @@ final class OverlayController {
         // One above the desktop icons, as far back as a window can be without hiding behind them.
         case .onDesktop: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         }
-    }
-
-    private func ledges(in area: CGRect) -> [SnowLedge] {
-        // Behind the windows, snow on top of them would float in the air.
-        guard snow.settles, garland.level == .aboveWindows else { return [] }
-        return SnowLedge.ledges(of: Desktop.windows(in: area), in: area.size)
     }
 
     private func makeOverlay() -> Overlay {
