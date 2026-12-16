@@ -20,7 +20,8 @@ final class HolidayRuntime {
     private var nightShowWindows: NightShowController?
     private var screenWatch: ScreenWatch?
     private var timer: Timer?
-    private var nightShowTimer: Timer?
+    /// Fires when the night show may be due. Nil while it runs, starts only on request or nobody can see the screen.
+    private(set) var nightShowTimer: Timer?
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
 
@@ -49,10 +50,12 @@ final class HolidayRuntime {
         let screenWatch = ScreenWatch { [weak self] in self?.follow($0) }
         self.screenWatch = screenWatch
         follow(screenWatch.state)
-        Task { [weak self, nightShow, surprises] in
-            // The user starts a show or a surprise or chooses another idle time, and input or a lock ends the show. None
-            // of it can wait for the next tick, which may be seconds away.
-            let changes = Observations { (nightShow.isRunning, nightShow.idleMinutes, surprises.performance?.start) }
+        Task { [weak self, nightShow, surprises, garland, snow] in
+            // None of this can wait for the next tick, which may be seconds away.
+            let changes = Observations {
+                let switches = [garland.isOn, snow.isOn, nightShow.isRunning]
+                return (switches, nightShow.idleMinutes, surprises.performance?.start)
+            }
             for await _ in changes { self?.update() }
         }
     }
