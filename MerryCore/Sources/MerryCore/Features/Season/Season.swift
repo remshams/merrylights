@@ -40,9 +40,9 @@ public final class Season {
     static let restingBeat = 1.0 / 4
     /// Enough for somebody who isn't there.
     static let awayBeat = 3.0
-    /// The user is away after this many seconds without input. Somebody who only reads still shakes the pointer or
-    /// drags a window, and both need a quick answer.
-    static let awayAfter = 30.0
+    /// The user is away after this many seconds without input. Somebody who only reads may shake the pointer or drag a
+    /// window at any moment, and both need a quick answer.
+    static let awayAfter = 120.0
 
     private let garland: GarlandStore
     private let snow: SnowStore
@@ -102,7 +102,7 @@ public final class Season {
     /// Moves everything on. Returns the seconds until the next tick, or nil when the next one comes with the screen.
     public func tick(now: Date, _ surroundings: Surroundings) -> Double? {
         guard !isPaused else { return nil }
-        // The idle time only falls when there was input, however late this tick comes.
+        // The idle time only falls when there was input.
         let hadInput = surroundings.idleSeconds < lastIdleSeconds
         lastIdleSeconds = surroundings.idleSeconds
         if nightShow.isRunning {
@@ -117,9 +117,10 @@ public final class Season {
         if wasGarlandOn, !garland.isOn, surprises.performance?.surprise.needsGarland == true { surprises.stop() }
         wasGarlandOn = garland.isOn
         playNightMusic()
+        // A surprise stands still behind the night show.
+        if nightShow.isRunning { return Self.restingBeat }
         if surroundings.isUserActive || surprises.performance != nil { return Self.beat }
-        let isAway = surroundings.idleSeconds >= Self.awayAfter && !nightShow.isRunning
-        return isAway ? Self.awayBeat : Self.restingBeat
+        return surroundings.idleSeconds < Self.awayAfter ? Self.restingBeat : Self.awayBeat
     }
 
     /// Music that the show started ends with the show. Music the user started goes on.

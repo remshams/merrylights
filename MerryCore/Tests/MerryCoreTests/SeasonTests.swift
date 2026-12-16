@@ -123,16 +123,22 @@ struct SeasonTests {
     @Test func checksOftenOnlyWhileSomethingHappens() {
         #expect(tick(after: 0, idle: 0.9) == Season.beat)
         #expect(tick(after: 1, idle: 1) == Season.restingBeat)
-        #expect(tick(after: 29, idle: 29.9) == Season.restingBeat)
-        #expect(tick(after: 30, idle: 30) == Season.awayBeat)
-        surprises.play(.cat, now: start.addingTimeInterval(31))
-        #expect(tick(after: 31, idle: 31) == Season.beat)
+        #expect(tick(after: 2, idle: 119.9) == Season.restingBeat)
+        #expect(tick(after: 3, idle: 120) == Season.awayBeat)
+        surprises.play(.cat, now: start.addingTimeInterval(4))
+        #expect(tick(after: 4, idle: 121) == Season.beat)
         #expect(Season.beat < Season.restingBeat && Season.restingBeat < Season.awayBeat)
     }
 
     @Test func theEndOfTheShowIsNoticedQuickly() {
         checkNightShow(after: 600, idle: 600)
         #expect(tick(after: 600, idle: 600) == Season.restingBeat)
+    }
+
+    @Test func aSurpriseBehindTheShowNeedsNoFastChecks() {
+        surprises.play(.cat, now: start)
+        nightShow.start(now: start)
+        #expect(tick(after: 5000, idle: 5000) == Season.restingBeat)
     }
 
     // MARK: A locked Mac and a sleeping display
