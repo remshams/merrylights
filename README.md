@@ -33,6 +33,7 @@ This builds a Release version, puts it at `~/Applications/Merrylights.app` and s
 
 ```sh
 scripts/check.sh              # format, lint, folder dependencies, tests and a Debug build
+scripts/measure-usage.py      # CPU use of the running app and macOS's window server
 scripts/make-icon.sh          # draw the app icon again
 ```
 
