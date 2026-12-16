@@ -12,13 +12,15 @@ struct Decorations {
 
 /// The decorations of one screen: snow, garland and the running surprise.
 final class ScreenScene {
-    private let garland: GarlandScene
+    private let charms: CharmSprites
+    /// Nil while the lights are off, so charms that nobody sees can't swing on and keep the frame rate up.
+    private var garland: GarlandScene?
     private var snow: Snowfall?
     private var squallCount: Int?
     private var clock = FrameClock()
     private var hasFastLights = false
 
-    init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
+    init(sprites: CharmSprites) { charms = sprites }
 
     /// True when no snow falls or lies.
     var isSnowClear: Bool { snow?.isClear ?? true }
@@ -33,9 +35,11 @@ final class ScreenScene {
         hasFastLights =
             decorations.showsGarland && (decorations.look.notes != nil || decorations.look.twinkle.isBrisk)
         guard decorations.showsGarland else {
-            garland.rest()
+            garland = nil
             return
         }
+        let garland = garland ?? GarlandScene(sprites: charms)
+        self.garland = garland
         let set = stageSet(decorations, size: size, date: date)
         garland.advance(by: step, time: time, look: look(decorations, in: set), size: size)
     }
@@ -47,7 +51,7 @@ final class ScreenScene {
         if let set { SurpriseStage.addSky(set, to: &batch) }
         if let snow { SnowArt.addFlakes(snow, to: &batch) }
         if decorations.showsGarland {
-            garland.add(to: &batch, time: date.timeIntervalSinceReferenceDate, look: look(decorations, in: set))
+            garland?.add(to: &batch, time: date.timeIntervalSinceReferenceDate, look: look(decorations, in: set))
         }
         if let snow { SnowArt.addDrifts(snow, to: &batch) }
         return [batch]
@@ -60,7 +64,7 @@ final class ScreenScene {
 
     /// What the motion needs at the moment.
     func frameRate(for surprise: Surprise?) -> FrameRate {
-        if surprise?.isSky == false || snow?.isStormy == true || garland.isSwinging { return .lively }
+        if surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true { return .lively }
         // The northern lights cover the sky, so the user looks at them.
         return hasFastLights || surprise != nil ? .smooth : .calm
     }
@@ -69,7 +73,7 @@ final class ScreenScene {
         decorations.performance.map { performance in
             StageSet(
                 size: size, time: max(0, performance.elapsed(at: date)), surprise: performance.surprise,
-                seed: performance.seed, garland: decorations.showsGarland ? garland.layout : nil)
+                seed: performance.seed, garland: decorations.showsGarland ? garland?.layout : nil)
         }
     }
 
