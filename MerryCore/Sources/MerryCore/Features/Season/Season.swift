@@ -53,7 +53,7 @@ public final class Season {
     private var wasGarlandOn: Bool
     private var showStartedMusic = false
     private var lastIdleSeconds = 0.0
-    /// While the screen is hidden, nothing is drawn or checked.
+    /// While the screen is hidden, the overlay stops and nothing is checked.
     public private(set) var isPaused = false
 
     public init(
