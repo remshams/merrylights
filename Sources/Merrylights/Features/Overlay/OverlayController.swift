@@ -47,25 +47,36 @@ final class OverlayController {
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
             overlays[id] = overlay
-            // Inside the menu bar and the Dock, so the figures stand on the Dock.
-            let area = screen.visibleFrame
-            if overlay.panel.frame != area { overlay.panel.setFrame(area, display: true) }
-            let level = windowLevel
-            if overlay.panel.level != level { overlay.panel.level = level }
-
-            let hasContent =
-                garland.isOn || snow.isOn || surprises.performance != nil || !overlay.scene.isSnowClear
-            let isShown = hasContent && !isHidden
-            if isShown != overlay.panel.isVisible {
-                if isShown { overlay.panel.orderFrontRegardless() } else { overlay.panel.orderOut(nil) }
+            place(overlay, on: screen)
+            let isShown = !isHidden && hasContent(overlay)
+            show(overlay, isShown: isShown)
+            if isShown, snow.isOn, looksForWindows {
+                overlay.scene.setLedges(ledges(in: screen.visibleFrame))
             }
-            let surprise = isShown ? surprises.performance?.surprise : nil
-            overlay.view.surprise = surprise
-            // Nobody sees the overlay behind a full-screen app or while the display sleeps.
-            let isSeen = isShown && overlay.panel.occlusionState.contains(.visible)
-            overlay.view.sprites.frameRate = isSeen ? overlay.scene.frameRate(for: surprise) : nil
-            if isShown, snow.isOn, looksForWindows { overlay.scene.setLedges(ledges(in: area)) }
         }
+    }
+
+    private func place(_ overlay: Overlay, on screen: NSScreen) {
+        // Inside the menu bar and the Dock, so the figures stand on the Dock.
+        let area = screen.visibleFrame
+        if overlay.panel.frame != area { overlay.panel.setFrame(area, display: true) }
+        let level = windowLevel
+        if overlay.panel.level != level { overlay.panel.level = level }
+    }
+
+    private func hasContent(_ overlay: Overlay) -> Bool {
+        garland.isOn || snow.isOn || surprises.performance != nil || !overlay.scene.isSnowClear
+    }
+
+    private func show(_ overlay: Overlay, isShown: Bool) {
+        if isShown != overlay.panel.isVisible {
+            if isShown { overlay.panel.orderFrontRegardless() } else { overlay.panel.orderOut(nil) }
+        }
+        let surprise = isShown ? surprises.performance?.surprise : nil
+        overlay.view.surprise = surprise
+        // Nobody sees the overlay behind a full-screen app or while the display sleeps.
+        let isSeen = isShown && overlay.panel.occlusionState.contains(.visible)
+        overlay.view.sprites.frameRate = isSeen ? overlay.scene.frameRate(for: surprise) : nil
     }
 
     private var windowLevel: NSWindow.Level {

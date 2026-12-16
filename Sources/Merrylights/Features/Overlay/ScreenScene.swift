@@ -12,7 +12,7 @@ struct Decorations {
 
 /// The decorations of one screen: snow, garland and the running surprise.
 final class ScreenScene {
-    /// Frames per second while charms swing or a storm blows.
+    /// Frames per second while charms swing, a storm blows or a surprise plays.
     private static let livelyFrameRate: Float = 30
 
     private let garland: GarlandScene
@@ -22,7 +22,7 @@ final class ScreenScene {
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
 
-    /// True when there is nothing to draw, so the overlay can stop its clock.
+    /// True when no snow falls or lies.
     var isSnowClear: Bool { snow?.isClear ?? true }
 
     func setLedges(_ ledges: [SnowLedge]) { snow?.setLedges(ledges) }
@@ -45,9 +45,7 @@ final class ScreenScene {
     func sprites(_ decorations: Decorations, size: CGSize, date: Date) -> [SpriteBatch] {
         var batch = SpriteBatch()
         let set = stageSet(decorations, size: size, date: date)
-        if let set, let surprise = decorations.performance?.surprise {
-            SurpriseStage.addSky(of: surprise, set: set, to: &batch)
-        }
+        if let set { SurpriseStage.addSky(set, to: &batch) }
         if let snow { SnowArt.addFlakes(snow, to: &batch) }
         if decorations.showsGarland {
             garland.add(to: &batch, time: date.timeIntervalSinceReferenceDate, look: look(decorations, in: set))
@@ -57,10 +55,8 @@ final class ScreenScene {
     }
 
     func drawSurprise(_ decorations: Decorations, in context: GraphicsContext, size: CGSize, date: Date) {
-        guard let surprise = decorations.performance?.surprise,
-            let set = stageSet(decorations, size: size, date: date)
-        else { return }
-        SurpriseStage.draw(surprise, set: set, in: context)
+        guard let set = stageSet(decorations, size: size, date: date) else { return }
+        SurpriseStage.draw(set, in: context)
     }
 
     /// How many frames a second the motion needs. Each one costs as much in macOS's window server as in this app,
@@ -73,25 +69,21 @@ final class ScreenScene {
     private func stageSet(_ decorations: Decorations, size: CGSize, date: Date) -> StageSet? {
         decorations.performance.map { performance in
             StageSet(
-                size: size, time: max(0, performance.elapsed(at: date)), duration: performance.surprise.duration,
+                size: size, time: max(0, performance.elapsed(at: date)), surprise: performance.surprise,
                 seed: performance.seed, garland: decorations.showsGarland ? garland.layout : nil)
         }
     }
 
     private func look(_ decorations: Decorations, in set: StageSet?) -> GarlandLook {
         var look = decorations.look
-        if let surprise = decorations.performance?.surprise, let set {
-            look.effects = SurpriseStage.effects(of: surprise, set: set)
-        }
+        if let set { look.effects = SurpriseStage.effects(set) }
         return look
     }
 
     private func advanceSnow(_ decorations: Decorations, by step: Double, size: CGSize) {
-        var snow = snow ?? Snowfall(size: size, seed: UInt64(size.width))
-        if snow.size != size { snow = Snowfall(size: size, seed: UInt64(size.width)) }
-        if let squallCount, squallCount != decorations.squallCount { snow.startSquall() }
+        if snow?.size != size { snow = Snowfall(size: size, seed: UInt64(size.width)) }
+        if let squallCount, squallCount != decorations.squallCount { snow?.startSquall() }
         squallCount = decorations.squallCount
-        snow.advance(by: step, weather: decorations.weather)
-        self.snow = snow
+        snow?.advance(by: step, weather: decorations.weather)
     }
 }
