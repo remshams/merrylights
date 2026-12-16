@@ -2,6 +2,10 @@
 
 Christmas lights for the edge of your Mac's screen. It is a new take on Holiday Lights, the 1990s Mac app from Tiger Technologies that hung blinking bulbs around the desktop.
 
+![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
+
+![The workshop, where you build a garland](docs/screenshots/workshop.png)
+
 ## What it does
 
 - **Lights.** 24 kinds of charms hang on a cable around every screen, inside the menu bar and the Dock. Eight flashing patterns, none faster than two flashes a second.
