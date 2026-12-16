@@ -59,9 +59,8 @@ public struct Snowfall: Sendable {
 
     /// Updates where the windows are. Snow on a window that moved or closed falls off.
     public mutating func setLedges(_ ledges: [SnowLedge]) {
-        var old = Dictionary(uniqueKeysWithValues: drifts.map { ($0.ledge.id, $0) })
-        let ground = old.removeValue(forKey: SnowLedge.ground(size: size).id)
-        var updated = [ground ?? SnowDrift(ledge: .ground(size: size))]
+        var old = Dictionary(drifts.dropFirst().map { ($0.ledge.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var updated = [drifts[Self.ground]]
         for ledge in ledges {
             if let drift = old[ledge.id], drift.ledge == ledge {
                 updated.append(drift)
