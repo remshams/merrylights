@@ -8,12 +8,12 @@ implicit = ["Shared"]
 
 [targets.Merrylights.nodes."App"]
 uses = [
+    "Features/Carols",
     "Features/Garland",
     "Features/MainWindow",
     "Features/MenuBar",
     "Features/NightShow",
     "Features/Overlay",
-    "Infrastructure/Audio",
     "Infrastructure/Desktop",
     "Infrastructure/Files",
     "Infrastructure/Preferences",
@@ -23,7 +23,7 @@ uses = [
 uses = ["Features/Garland", "Features/NightShow"]
 
 [targets.Merrylights.nodes."Features/Carols"]
-uses = []
+uses = ["Infrastructure/Files"]
 
 [targets.Merrylights.nodes."Features/Garland"]
 uses = []
@@ -62,9 +62,6 @@ uses = ["Features/Garland"]
 
 [targets.Merrylights.nodes."Features/Workshop"]
 uses = ["Features/Garland"]
-
-[targets.Merrylights.nodes."Infrastructure/Audio"]
-uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Desktop"]
 uses = []
