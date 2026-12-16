@@ -32,7 +32,9 @@ This builds a Release version, puts it at `~/Applications/Merrylights.app` and s
 ## Work on it
 
 ```sh
-scripts/check.sh              # format, lint, folder dependencies, tests and a Debug build
+scripts/check.sh              # format, lint, folder dependencies, tests with coverage and a Debug build
+scripts/install-muter.py      # build the mutation testing tool, needed once
+scripts/mutation-tests.py     # break MerryCore in small ways and see whether the tests notice
 scripts/measure-usage.py      # CPU use of the running app and macOS's window server
 scripts/make-icon.sh          # draw the app icon again
 ```

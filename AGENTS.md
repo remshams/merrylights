@@ -30,6 +30,8 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 | A setting is never nil, because nil isn't saved. | An assertion in `PreferenceStorage.load` |
 | A view that shows something about today changes at midnight. | SwiftLint, `today_in_a_view` |
 | `View.cgImage` is the only way to turn a view into an image. | SwiftLint, `image_of_a_view` |
+| The tests of `MerryCore` run enough of its lines. The minimum is in `scripts/core-coverage.py`. | `scripts/check.sh` |
+| A test of `MerryCore` fails when the code it covers breaks ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). | `scripts/mutation-tests.py`, run by hand |
 | A test fails when it has nothing to measure. | Review. Break the code once and watch the new test fail. |
 | A number has one owner in the code. Docs and comments name the owner, such as `FrameRate.smooth`, and don't repeat the number. Measurements in an ADR are fine. | Review |
 | Songs the app ships are in the public domain. | Review. Give each carol its composer and year in `CarolBook.swift`. |
@@ -40,6 +42,7 @@ An exception to a SwiftLint rule goes on its line with a reason, an expiry date 
 ## Before you finish
 
 - Run `scripts/check.sh`. It must pass.
+- For a change to `MerryCore` or its tests, run `scripts/mutation-tests.py` with the changed source files, such as `Sources/MerryCore/Features/Twinkle/Twinkle.swift`. Without arguments it tests the whole package, which takes about a quarter of an hour. Every mutant must be noticed. Add a test for one that isn't. If no input can show the difference, make the code simpler. Build Muter first with `scripts/install-muter.py`, once per worktree.
 - For a visible change, run `--snapshots` (see the README) and look at the pictures.
 - For a change to drawing or timing, install the app before and after and compare `scripts/measure-usage.py`. The tests can't see what the window server pays, or the cost of the windows.
 - Always apply the `unslop` skill to text, including comments and commit messages.
