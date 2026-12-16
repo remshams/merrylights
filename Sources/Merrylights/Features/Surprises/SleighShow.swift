@@ -34,11 +34,14 @@ enum SleighShow {
         drawTeam(time: set.time, in: team)
     }
 
+    /// Every motion of the team starts over after this many seconds, so a short loop of images can show it.
+    static let loop = Double.pi / 2
+
     /// Draws sleigh and reindeer flying to the right. The origin is the sleigh's seat.
     static func drawTeam(time: Double, in context: GraphicsContext) {
         let deer: [(CGFloat, CGFloat)] = [(92, -4), (148, 2), (204, -4), (262, 2)]
         for (index, place) in deer.enumerated() {
-            let bob = sin(time * 5 + Double(index) * 1.3) * 3
+            let bob = sin(time * 4 + Double(index) * 1.3) * 3
             let from = index == 0 ? (30.0, -2.0) : (deer[index - 1].0 + 12, deer[index - 1].1)
             context.ink(
                 .curve([(from.0, from.1), ((from.0 + place.0) / 2, 6), (place.0 - 4, place.1 + bob)]), 1.4, Paint.gold)
@@ -65,7 +68,7 @@ enum SleighShow {
         context.picture(at: CGPoint(x: 4, y: -34), size: 34) {
             CharmArt.draw(.santa, variant: 0, isLit: time.truncatingRemainder(dividingBy: 3) < 0.4, in: $0)
         }
-        let wave = sin(time * 7) * 5
+        let wave = sin(time * 8) * 5
         context.tube(.line([(12, -12), (25, -26 + wave)]), 5.4, Paint.cranberry, edge: 8)
         context.ball(26, -28 + wave, 4, Paint.snow, outline: 1.2)
         context.paint(

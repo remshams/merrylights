@@ -3,17 +3,15 @@ import SwiftUI
 
 /// Curtains of light along the top of the screen.
 enum NorthernLights {
-    private static let curtains: [(hue: Color, top: Color, offset: Double, height: Double)] = [
-        (Color(hex: 0x2BFF9B), Color(hex: 0x7A4DFF), 0, 0.46),
-        (Color(hex: 0x1FE3C2), Color(hex: 0xFF4FB8), 2.1, 0.36),
-        (Color(hex: 0x7CFF5E), Color(hex: 0x37A8FF), 4.4, 0.28),
+    private static let curtains: [(hue: SIMD4<Float>, top: UInt32, offset: Double, height: Double)] = [
+        (Color(hex: 0x2BFF9B).components, 0x7A4DFF, 0, 0.46),
+        (Color(hex: 0x1FE3C2).components, 0xFF4FB8, 2.1, 0.36),
+        (Color(hex: 0x7CFF5E).components, 0x37A8FF, 4.4, 0.28),
     ]
     private static let stripWidth: CGFloat = 8
 
-    static func draw(size: CGSize, time: Double, strength: Double, in context: GraphicsContext) {
+    static func add(to batch: inout SpriteBatch, size: CGSize, time: Double, strength: Double) {
         guard strength > 0.01 else { return }
-        var sky = context
-        sky.blendMode = .plusLighter
         for curtain in curtains {
             for x in stride(from: CGFloat(0), to: size.width, by: stripWidth) {
                 let along = Double(x / size.width) * 6 + curtain.offset
@@ -24,15 +22,10 @@ enum NorthernLights {
                 let top = bottom - size.height * (0.24 + 0.1 * ray)
                 let light = 0.42 * strength * ray * patch
                 guard light > 0.01 else { continue }
-                sky.fill(
-                    Path(CGRect(x: x, y: top, width: stripWidth, height: bottom - top)),
-                    with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: curtain.top.opacity(0), location: 0),
-                            .init(color: curtain.top.opacity(light * 0.5), location: 0.35),
-                            .init(color: curtain.hue.opacity(light), location: 0.86),
-                            .init(color: curtain.hue.opacity(0), location: 1),
-                        ]), startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: bottom)))
+                batch.sprites.append(
+                    .ray(
+                        in: CGRect(x: x, y: top, width: stripWidth, height: bottom - top), color: curtain.hue,
+                        top: curtain.top, strength: light))
             }
         }
     }

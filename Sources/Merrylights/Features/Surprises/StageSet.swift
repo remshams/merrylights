@@ -32,6 +32,13 @@ struct StageSet {
 
 /// Draws the running surprise and tells the garland what happens to it.
 enum SurpriseStage {
+    /// What a surprise shows behind the snow and the garland.
+    static func addSky(of surprise: Surprise, set: StageSet, to batch: inout SpriteBatch) {
+        guard surprise.isSky else { return }
+        NorthernLights.add(to: &batch, size: set.size, time: set.time, strength: set.fade(4))
+    }
+
+    /// What a surprise shows in front of them.
     static func draw(_ surprise: Surprise, set: StageSet, in context: GraphicsContext) {
         switch surprise {
         case .sleigh: SleighShow.draw(set, context)
@@ -41,7 +48,7 @@ enum SurpriseStage {
         case .train: TrainShow.draw(set, context)
         case .snowballFight: SnowballShow.draw(set, context)
         case .reindeer: ReindeerShow.draw(set, context)
-        case .northernLights: NorthernLights.draw(size: set.size, time: set.time, strength: set.fade(4), in: context)
+        case .northernLights: break
         case .shootingStar: ShootingStarShow.draw(set, context)
         }
     }
@@ -55,4 +62,9 @@ enum SurpriseStage {
         default: GarlandEffects()
         }
     }
+}
+
+extension Surprise {
+    /// The northern lights have nothing in front of the garland, and they move slowly.
+    var isSky: Bool { self == .northernLights }
 }
