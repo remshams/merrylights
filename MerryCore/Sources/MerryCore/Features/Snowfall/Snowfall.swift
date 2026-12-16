@@ -5,8 +5,8 @@ public struct Snowflake: Equatable, Sendable {
     public internal(set) var position: CGPoint
     /// 0 is far away, small and slow. 1 is close.
     public internal(set) var depth: Double
-    /// How far it moved in the last step, for a trail that smooths the motion.
-    public internal(set) var travel = CGVector.zero
+    /// How far it came down in the last step.
+    var descent = 0.0
     var sway: Double
     /// A clump that slid off a moved window. It falls fast and melts on the ground.
     public internal(set) var isClump = false
@@ -137,7 +137,7 @@ public struct Snowfall: Sendable {
         let fall = flake.isClump ? 320 : (26 + 62 * flake.depth) * (1 + squall * 1.4)
         let wind = (weather.wind + squall * 260) * closeness
         let flutter = flake.isClump ? 0 : sin(time * 1.3 + flake.sway) * 14
-        let start = flake.position
+        let start = flake.position.y
         flake.position.x += (wind + flutter) * seconds
         flake.position.y += fall * seconds
         if let pointer = weather.pointer {
@@ -149,7 +149,7 @@ public struct Snowfall: Sendable {
                 flake.position.y += offset.y / distance * push
             }
         }
-        flake.travel = CGVector(dx: flake.position.x - start.x, dy: flake.position.y - start.y)
+        flake.descent = flake.position.y - start
         // The wind carries flakes out on one side and new ones in on the other.
         let span = size.width + 120
         if flake.position.x > size.width + 60 { flake.position.x -= span }
@@ -170,7 +170,7 @@ public struct Snowfall: Sendable {
             guard let height = drifts[index].height(at: flake.position.x) else { continue }
             let ledge = drifts[index].ledge.y
             // Only a flake that has just come down to the snow lands. One that is further below passes behind.
-            if flake.position.y >= ledge - height, flake.position.y - flake.travel.dy < ledge + 8 {
+            if flake.position.y >= ledge - height, flake.position.y - flake.descent < ledge + 8 {
                 drifts[index].settle(0.5 + CGFloat(flake.depth) * 0.9, at: flake.position.x)
                 return true
             }

@@ -9,8 +9,7 @@ enum SnowArt {
     static func addFlakes(_ snow: Snowfall, to batch: inout SpriteBatch) {
         for flake in snow.flakes {
             let opacity = opacities[flake.depth < 0.25 ? 0 : (flake.depth < 0.6 ? 1 : 2)]
-            batch.sprites.append(
-                .flake(at: flake.position, radius: flake.radius, travel: flake.travel, opacity: opacity))
+            batch.sprites.append(.flake(at: flake.position, radius: flake.radius, opacity: opacity))
         }
     }
 

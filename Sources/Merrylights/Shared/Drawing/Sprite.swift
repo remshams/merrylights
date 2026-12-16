@@ -36,12 +36,8 @@ struct Sprite {
 
     /// Turns the sprite around a point that may lie outside its middle.
     func turned(by angle: Double, around point: CGPoint) -> Sprite {
-        turned(cosine: cos(angle), sine: sin(angle), around: point)
-    }
-
-    private func turned(cosine: Double, sine: Double, around point: CGPoint) -> Sprite {
         var sprite = self
-        let (cosine, sine) = (Float(cosine), Float(sine))
+        let (cosine, sine) = (Float(cos(angle)), Float(sin(angle)))
         let arm = center - SIMD2(point)
         sprite.center = SIMD2(point) + SIMD2(arm.x * cosine - arm.y * sine, arm.x * sine + arm.y * cosine)
         sprite.axis = SIMD2(cosine, sine)
@@ -63,16 +59,10 @@ struct Sprite {
         return sprite
     }
 
-    /// A snowflake with a trail over half of its last step. Film cameras blur motion the same way, and without it a low
-    /// frame rate looks like jumps.
-    static func flake(at center: CGPoint, radius: CGFloat, travel: CGVector, opacity: Double) -> Sprite {
-        let step = hypot(travel.dx, travel.dy)
-        let reach = radius + 1
-        let frame = CGRect(
-            x: center.x - reach - step / 2, y: center.y - reach, width: reach * 2 + step / 2, height: reach * 2)
-        var sprite = Sprite(.flake, in: frame, color: SIMD4(1, 1, 1, Float(opacity)))
-        sprite.data = SIMD2(Float(radius), Float(step) / 4)
-        return step > 0 ? sprite.turned(cosine: travel.dx / step, sine: travel.dy / step, around: center) : sprite
+    static func flake(at center: CGPoint, radius: CGFloat, opacity: Double) -> Sprite {
+        var sprite = Sprite(.flake, around: center, reach: radius + 1, color: SIMD4(1, 1, 1, Float(opacity)))
+        sprite.data.x = Float(radius)
+        return sprite
     }
 
     /// A star with four long points.
