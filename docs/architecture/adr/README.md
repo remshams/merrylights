@@ -11,4 +11,3 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0005](0005-never-flash-faster-than-twice-a-second.md) | Never flash faster than twice a second | Proposed |
 | [0006](0006-draw-the-decorations-with-metal.md) | Draw the decorations with Metal | Proposed |
 | [0007](0007-test-the-tests-with-mutants.md) | Test the tests with mutants | Proposed |
-| [0008](0008-follow-the-lock-through-announcements.md) | Follow the lock through macOS's announcements | Proposed |

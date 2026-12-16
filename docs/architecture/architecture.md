@@ -21,7 +21,6 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall, some surprises bring their own lights. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
-| Screen state | Whether the Mac is locked and whether its display sleeps. Either one hides the screen and pauses the season. | `Features/Season` |
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
 
@@ -34,7 +33,7 @@ title: Merrylights and its surroundings
 flowchart TD
     user(["User<br>works on the Mac"]):::person
     merry["Merrylights<br>Decorates the screen for Christmas"]:::system
-    desktop["macOS desktop<br>windows, pointer, idle time, lock"]:::external
+    desktop["macOS desktop<br>windows, pointer, idle time"]:::external
     audio["macOS audio<br>AVAudioEngine"]:::external
     login["macOS login items<br>SMAppService"]:::external
     settings[("Settings<br>UserDefaults")]:::store
@@ -142,7 +141,7 @@ sequenceDiagram
     participant View as SpriteView
     participant Scene as ScreenScene
     participant Renderer as SpriteRenderer
-    loop until the screen is hidden
+    loop as often as Season asks
         Runtime->>Season: tick(idle time, pointer)
         Note over Season: may start a surprise or a squall<br>or end the night show
         Season-->>Runtime: seconds until the next tick
@@ -172,35 +171,25 @@ sequenceDiagram
 title: From an idle Mac to the night show and back
 ---
 sequenceDiagram
-    participant Watch as ScreenWatch
     participant Runtime as HolidayRuntime
     participant Season as Season
     participant Store as NightShowStore
     participant Windows as NightShowController
-    Runtime->>Season: startNightShowWhenIdle(idle time)
-    Season->>Store: startWhenIdle
+    Runtime->>Store: startWhenIdle(idle time)
     Store-->>Runtime: seconds until the next check
     Note over Runtime: one timer waits that long
-    Runtime->>Season: startNightShowWhenIdle(idle time)
-    Season->>Store: startWhenIdle, now it is due
+    Runtime->>Store: startWhenIdle(idle time), now it is due
     Store-->>Runtime: isRunning changed
     Runtime->>Windows: update, opens the panels
-    alt input
-        Runtime->>Season: tick(idle time)
-        Season->>Store: noticeInput
-    else the Mac locks or its display sleeps
-        Watch->>Runtime: screen state
-        Runtime->>Season: screenChanged
-        Season->>Store: stop
-    end
+    Runtime->>Season: tick(idle time), lower than before
+    Season->>Store: noticeInput
     Store-->>Runtime: isRunning changed
     Runtime->>Windows: update, closes the panels
 ```
 
 1. A tick sees input when the idle time is lower than at the tick before. The panel also ends the show when it gets a key or a click.
 2. `NightShowController` asks for the keyboard at every tick until a panel has it. The app in front stays in front.
-3. While the screen is hidden, the season's timers and the overlay stop. Afterwards the idle time counts from zero ([ADR 0008](adr/0008-follow-the-lock-through-announcements.md)).
-4. While an app keeps the display awake, the store checks again after a fixed wait.
+3. While an app keeps the display awake, the store checks again after a fixed wait.
 
 ### Playing a song
 
@@ -243,7 +232,6 @@ sequenceDiagram
 - `MerrylightsTests` run in the app. They limit the CPU instructions of a frame and the number of frames, and check that surprises don't flicker the lights. They also fail when the sprite shader doesn't compile.
 - [mutation-tests.py](../../scripts/mutation-tests.py) runs by hand. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of macOS's window server.
-- [watch-lock.swift](../../scripts/watch-lock.swift) prints by hand what macOS reports during a real lock, which no test can cause.
 
 [AGENTS.md](../../AGENTS.md) lists each rule with what enforces it.
 
