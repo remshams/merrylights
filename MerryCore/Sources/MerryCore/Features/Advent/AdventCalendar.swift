@@ -6,6 +6,9 @@ public struct AdventTreat: Equatable, Sendable {
         case surprise(Surprise)
         case carol(Carol.ID)
         case garland(GarlandPreset)
+
+        /// A new garland would replace the user's own, so it waits until the user asks for it.
+        public var startsByItself: Bool { if case .garland = self { false } else { true } }
     }
 
     public let text: String

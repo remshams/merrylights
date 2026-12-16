@@ -52,7 +52,7 @@ struct AdventView: View {
                 Button(treat.gift.actionName) { unwrap(treat.gift) }
             } else {
                 CharmView(charm: .builtIn(.holly), size: 48)
-                Text(hint(on: date)).font(TextRole.body)
+                Text(advent.hint(on: date)).font(TextRole.body)
                 Spacer(minLength: 0)
             }
         }
@@ -61,12 +61,6 @@ struct AdventView: View {
             .frame(maxWidth: .infinity, minHeight: 72)
             .background(.regularMaterial, in: .rect(cornerRadius: CornerRadius.medium))
             .environment(\.colorScheme, .dark)
-    }
-
-    private func hint(on date: Date) -> String {
-        if let door = advent.waitingDoor(on: date) { return "Door \(door) is waiting for you." }
-        return advent.canOpen(1, on: date)
-            ? "Come back tomorrow for the next door." : "The first door opens on December 1."
     }
 
     private func knock(_ door: Int, on date: Date) {
@@ -81,8 +75,7 @@ struct AdventView: View {
             return
         }
         withAnimation { shown = door }
-        // A new garland would replace the user's own, so it waits for the button.
-        if !wasOpen, !treat.gift.replacesGarland { unwrap(treat.gift) }
+        if !wasOpen, treat.gift.startsByItself { unwrap(treat.gift) }
     }
 
     private func unwrap(_ gift: AdventTreat.Gift) {
@@ -102,8 +95,6 @@ extension AdventTreat.Gift {
         case .garland(let preset): "Hang up \(preset.name)"
         }
     }
-
-    fileprivate var replacesGarland: Bool { if case .garland = self { true } else { false } }
 }
 
 private struct AdventDoor: View {

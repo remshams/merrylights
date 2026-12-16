@@ -37,6 +37,14 @@ public final class AdventStore {
         return canOpen(today, on: date) && !isOpen(today, on: date) ? today : nil
     }
 
+    /// One line about what to do at the calendar today.
+    public func hint(on date: Date) -> String {
+        if let door = waitingDoor(on: date) { return "Door \(door) is waiting for you." }
+        if canOpen(AdventCalendar.days.upperBound, on: date) { return "That was the last door. See you next year." }
+        return canOpen(AdventCalendar.days.lowerBound, on: date)
+            ? "Come back tomorrow for the next door." : "The first door opens on December 1."
+    }
+
     public func countdown(on date: Date) -> ChristmasCountdown { ChristmasCountdown(on: date, calendar: calendar) }
 
     /// Opens a door and returns its treat, or nil when it isn't time yet.
