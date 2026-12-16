@@ -33,4 +33,5 @@ This replaces the canvas and the frame rates of 0003. The rest of that record st
 
 - Lights and snow take about 2.5% in the app and 4.5% in the window server. With both turned off, the app takes 0.1%.
 - A new kind of sprite needs a case in both `Sprite` and `SpriteShader`. The compiler doesn't notice when their fields differ. `--snapshots` does.
-- A shader error shows up at launch, not in the build.
+- The build doesn't notice a shader error. The tests do.
+- `PerformanceTests` limits the CPU instructions of a frame and the frames per second. What the window server pays shows only in `scripts/measure-usage.py`.
