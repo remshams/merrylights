@@ -54,17 +54,16 @@ enum ChimneyShow: SurpriseShow {
 
     static func effects(_ set: StageSet) -> GarlandEffects {
         let center = CGPoint(x: set.x(spot(set)), y: StageSet.garlandHeight)
-        let sign: Double = set.isMirrored ? 1 : -1
+        let sign: Double = set.isMirrored ? -1 : 1
         var pushes: [GarlandEffects.Push] = []
         if set.time > sticks, set.time < pops {
-            pushes.append(
-                .init(center: center, reach: 380, strength: -70 * effort(set) * sign * sin(rhythm(set) + 1.3)))
+            pushes.append(.init(center: center, reach: 380, strength: 70 * effort(set) * sign * sin(rhythm(set) + 1.3)))
         }
         if set.time > falls + 0.4, set.time < sticks + 0.15 {
-            pushes.append(.init(center: center, reach: 420, strength: -60 * sign))
+            pushes.append(.init(center: center, reach: 420, strength: 60 * sign))
         }
         if set.time > pops - 0.05, set.time < pops + 0.35 {
-            pushes.append(.init(center: center, reach: 560, strength: -110 * sign))
+            pushes.append(.init(center: center, reach: 560, strength: 110 * sign))
         }
         return GarlandEffects(pushes: pushes)
     }
@@ -107,9 +106,9 @@ enum ChimneyShow: SurpriseShow {
         let phase = rhythm(set)
         let idle = sin(set.time * 1.6) * 0.04
         let split = set.ease(pops, pops + 0.12) * 0.95
-        // A leg never swings past straight down towards the other one, so both boots show.
-        let left = min(idle + strength * sin(phase), 0)
-        let right = max(idle * 0.6 + strength * sin(phase + 2.6), 0)
+        // The legs kick nearly together, a little out of step, so they never cross and both boots show.
+        let left = idle + strength * sin(phase)
+        let right = idle * 0.6 + strength * sin(phase + 0.5)
         return Pose(left: left - split, right: right + split, hasBoot: hasBoot)
     }
 
