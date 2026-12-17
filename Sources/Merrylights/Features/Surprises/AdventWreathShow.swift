@@ -50,11 +50,7 @@ enum AdventWreathShow: SurpriseShow {
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         let lit = min(max(set.adventSundays, 0), AdventSundays.candles)
-        var stage = context
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
+        let stage = set.mirrored(context)
         let home = CGPoint(x: set.size.width / 2, y: set.ground - height)
         let lift = (1 - set.ease(rises, risen) + set.ease(sinks, set.duration - 0.4)) * hidingDepth
         var wreath = stage
