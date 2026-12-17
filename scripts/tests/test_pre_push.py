@@ -209,6 +209,15 @@ class RepositoryTests(unittest.TestCase):
         head = self.commit("Tests/MerryCoreTests/SnowTests.swift")
         self.assertEqual(push.changed_core_sources(head, push.base(head, self.main, "origin")), [])
 
+    def test_a_name_with_an_accent_stays_as_it_is(self):
+        head = self.commit("Sources/MerryCore/Café.swift")
+        self.assertEqual(push.changed_core_sources(head, self.main), ["Sources/MerryCore/Café.swift"])
+
+    def test_a_history_without_main_in_it_mutates_everything(self):
+        self.git("switch", "-q", "--orphan", "cat")
+        head = self.commit("Sources/MerryCore/Cat.swift")
+        self.assertIsNone(push.base(head, NONE, "origin"))
+
     def test_an_unknown_start_without_main_is_unknown(self):
         self.git("update-ref", "-d", "refs/remotes/origin/main")
         self.assertIsNone(push.base(self.main, OLD, "origin"))

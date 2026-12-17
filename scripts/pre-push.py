@@ -64,14 +64,20 @@ def base(commit: str, old: str, remote: str) -> str | None:
     if not is_none(old) and known(old) and is_ancestor(old, commit):
         return old
     main = f"refs/remotes/{remote}/main"
-    return git("merge-base", commit, main) if known(main) else None
+    if not known(main):
+        return None
+    # A shallow clone, or a history without main in it, has no merge base.
+    found = subprocess.run(["git", "merge-base", commit, main], cwd=ROOT, capture_output=True, text=True)
+    return found.stdout.strip() if found.returncode == 0 else None
 
 
 def changed_core_sources(commit: str, start: str | None) -> list[str] | None:
     """The MerryCore sources to mutate. None means all of them, because the start is unknown."""
     if start is None:
         return None
-    return core_sources(git("diff", "--name-only", "--relative=MerryCore", "--diff-filter=d", start, commit).splitlines())
+    # Names end with NUL, so git doesn't quote names such as Café.swift.
+    names = git("diff", "-z", "--name-only", "--relative=MerryCore", "--diff-filter=d", start, commit)
+    return core_sources([name for name in names.split("\0") if name])
 
 
 def without_repository_variables(environment: dict[str, str]) -> dict[str, str]:
