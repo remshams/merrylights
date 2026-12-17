@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 if [ "$#" -eq 0 ]; then
-    swift format lint --strict -r --configuration .swift-format Sources MerryCore/Sources MerryCore/Tests Tests
+    swift format lint --strict -r --configuration .swift-format Sources MerryCore/Sources MerryCore/Tests MerryCore/Package.swift Tests
     swiftlint --strict --quiet
 else
     swift format lint --strict --configuration .swift-format "$@"
