@@ -37,6 +37,18 @@ extension Surprise {
         case .reindeer: ReindeerShow.self
         case .northernLights: NorthernLightsShow.self
         case .shootingStar: ShootingStarShow.self
+        case .nutcracker: NutcrackerShow.self
+        case .smokerMan: SmokerManShow.self
+        case .candlePyramid: CandlePyramidShow.self
+        case .nikolausBoots: NikolausBootsShow.self
+        case .christkind: ChristkindShow.self
+        case .adventWreath: AdventWreathShow.self
+        case .candleArch: CandleArchShow.self
+        case .christmasPickle: ChristmasPickleShow.self
+        case .stuckInChimney: ChimneyShow.self
+        case .penguinRace: PenguinRaceShow.self
+        case .yeti: YetiShow.self
+        case .drone: DroneShow.self
         }
     }
 

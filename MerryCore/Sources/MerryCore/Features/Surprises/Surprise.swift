@@ -3,6 +3,8 @@ import Foundation
 /// A short show that interrupts the lights.
 public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
+    case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
+    case stuckInChimney, penguinRace, yeti, drone
 
     public var name: String {
         switch self {
@@ -15,6 +17,18 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .reindeer: "Curious reindeer"
         case .northernLights: "Northern lights"
         case .shootingStar: "Shooting stars"
+        case .nutcracker: "Nussknacker parade"
+        case .smokerMan: "The Räuchermännchen"
+        case .candlePyramid: "Weihnachtspyramide"
+        case .nikolausBoots: "Nikolaus boots"
+        case .christkind: "The Christkind"
+        case .adventWreath: "Adventskranz"
+        case .candleArch: "Schwibbogen"
+        case .christmasPickle: "Weihnachtsgurke"
+        case .stuckInChimney: "Stuck in the chimney"
+        case .penguinRace: "Penguin sled race"
+        case .yeti: "Yeti"
+        case .drone: "Present drone"
         }
     }
 
@@ -29,11 +43,36 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .reindeer: "Somebody looks in from the side."
         case .northernLights: "The sky over your desktop turns green for a while."
         case .shootingStar: "Make a wish. Several, if you type fast."
+        case .nutcracker: "A wooden soldier marches in, cracks a walnut, and the shells fly into the lights."
+        case .smokerMan: "A little wooden man burns incense and blows smoke rings at the lights."
+        case .candlePyramid: "A candle pyramid rises. The warm air turns its propeller, slowly at first."
+        case .nikolausBoots: "Boots by the door on 6 December. Nikolaus fills them, and somebody gets a twig."
+        case .christkind: "The golden angel who brings the presents rings the bell. Presents are ready."
+        case .adventWreath: "A wreath with one candle lit for every Advent Sunday so far."
+        case .candleArch: "A candle arch from the Ore Mountains rises along the bottom and lights up."
+        case .christmasPickle: "A pickle hides in the garland. Most Germans have never heard of this."
+        case .stuckInChimney: "The menu bar is a narrower chimney than Santa thought."
+        case .penguinRace: "Three penguins race along the bottom of the screen on their bellies."
+        case .yeti: "Big footprints, then a shy visitor who makes a snow angel."
+        case .drone: "Santa tries a delivery drone. The garland is in the way."
         }
     }
 
     /// The surprise plays with the lights on the top side.
-    var needsGarland: Bool { self == .burnedOutBulb || self == .cat }
+    var needsGarland: Bool { self == .burnedOutBulb || self == .cat || self == .christmasPickle }
+
+    /// Where the surprise comes from. The surprises page has a section for each.
+    public var tradition: SurpriseTradition {
+        switch self {
+        case .sleigh, .burnedOutBulb, .cat, .gingerbreadChase, .train, .snowballFight, .reindeer, .northernLights,
+            .shootingStar:
+            .classic
+        case .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
+            .christmasPickle:
+            .german
+        case .stuckInChimney, .penguinRace, .yeti, .drone: .wild
+        }
+    }
 
     /// How long the show runs, in seconds.
     public var duration: Double {
@@ -47,6 +86,31 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .reindeer: 9
         case .northernLights: 22
         case .shootingStar: 8
+        case .nutcracker: 13
+        case .smokerMan: 14
+        case .candlePyramid: 18
+        case .nikolausBoots: 16
+        case .christkind: 12
+        case .adventWreath: 14
+        case .candleArch: 15
+        case .christmasPickle: 12
+        case .stuckInChimney: 13
+        case .penguinRace: 11
+        case .yeti: 15
+        case .drone: 14
+        }
+    }
+}
+
+/// The sections of the surprises page.
+public enum SurpriseTradition: String, CaseIterable, Sendable {
+    case classic, german, wild
+
+    public var name: String {
+        switch self {
+        case .classic: "Classics"
+        case .german: "German Christmas"
+        case .wild: "Wild ones"
         }
     }
 }

@@ -126,6 +126,7 @@ struct SurpriseStoreTests {
 struct SurpriseWordingTests {
     @Test(arguments: [
         Surprise.allCases.map(\.name), Surprise.allCases.map(\.blurb), SurprisePace.allCases.map(\.name),
+        SurpriseTradition.allCases.map(\.name),
     ])
     func everyChoiceReadsDifferently(texts: [String]) {
         expectDistinctWording(texts)

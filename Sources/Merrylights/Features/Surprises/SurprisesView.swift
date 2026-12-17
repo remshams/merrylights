@@ -15,17 +15,20 @@ struct SurprisesView: View {
                 Button("Surprise me", systemImage: "gift.fill") { surprises.play(now: .now) }
                     .buttonStyle(.borderedProminent).tint(Paint.cranberry)
             }
-            Section("Ask for one") {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: Spacing.small)], spacing: Spacing.small)
-                {
-                    ForEach(Surprise.allCases, id: \.self) { surprise in
-                        ChoiceCard(
-                            title: surprise.name, detail: surprise.blurb,
-                            isSelected: surprises.performance?.surprise == surprise
-                        ) {
-                            surprises.play(surprise, now: .now)
-                        } picture: {
-                            Emblem(show: surprise.show)
+            ForEach(SurpriseTradition.allCases, id: \.self) { tradition in
+                Section(tradition.name) {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 230), spacing: Spacing.small)], spacing: Spacing.small
+                    ) {
+                        ForEach(Surprise.allCases.filter { $0.tradition == tradition }, id: \.self) { surprise in
+                            ChoiceCard(
+                                title: surprise.name, detail: surprise.blurb,
+                                isSelected: surprises.performance?.surprise == surprise
+                            ) {
+                                surprises.play(surprise, now: .now)
+                            } picture: {
+                                Emblem(show: surprise.show)
+                            }
                         }
                     }
                 }
