@@ -220,7 +220,7 @@ enum NutcrackerShow: SurpriseShow {
     private static let coat = Color(hex: 0xC8202F)
     private static let hatBlack = Color(hex: 0x24232C)
 
-    /// Draws the soldier facing the front, with his feet at the origin and the hat 118 points above it.
+    /// Draws the soldier facing the front, with his feet at the origin and the hat on top.
     private static func figure(_ pose: Pose, in context: GraphicsContext) {
         let lifts = (
             left: CGFloat(pose.swing * 5 * max(0, sin(pose.phase))),
