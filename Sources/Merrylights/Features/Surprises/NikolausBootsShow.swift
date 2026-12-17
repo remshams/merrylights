@@ -82,11 +82,7 @@ enum NikolausBootsShow: SurpriseShow {
     // MARK: Drawing
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        var stage = context
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
+        let stage = set.mirrored(context)
         // He stands behind the boots, so the boots in front of him hide his hem and his staff.
         bishop(set, stage)
         for index in 0..<bootCount { boot(index, set, stage) }
