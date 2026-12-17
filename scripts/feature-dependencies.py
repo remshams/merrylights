@@ -21,7 +21,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from swift_code import SWIFT_DECLARATION, SWIFT_PRIVATE, SWIFT_WORD, strip_swift
+from swift_code import SWIFT_DECLARATION, SWIFT_PRIVATE, SWIFT_WORD, line_of, strip_swift
 
 # A type with the protocols it adopts, such as `final class SpeakerPlayer: SongPlayer {`.
 TYPE_HEADER = re.compile(
@@ -86,8 +86,6 @@ def node_of(relative: Path) -> str:
         return f"{parts[0]}/{parts[1]}"
     return parts[0]
 
-def line_of(text: str, offset: int) -> int:
-    return text.count("\n", 0, offset) + 1
 
 # Edges from uses of top-level declarations in other folders.
 
@@ -96,6 +94,8 @@ SWIFT_TARGETS = {
     "Merrylights": "Sources/Merrylights",
     "MerryCore": "MerryCore/Sources/MerryCore",
 }
+
+
 def swift_top_level_names(code: str) -> list[tuple[str, int]]:
     """Names and offsets of the non-private declarations at brace depth 0."""
     depths = []
