@@ -13,7 +13,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from swift_code import SWIFT_DECLARATION, SWIFT_WORD, strip_swift
+from swift_code import SWIFT_DECLARATION, SWIFT_WORD, line_of, strip_swift
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["Sources/Merrylights", "MerryCore/Sources/MerryCore"]
@@ -40,7 +40,7 @@ def unused(code_by_file: dict[str, str]) -> list[str]:
             declared = match.group("name")
             if uses[declared] > 1 or declared in CALLED_BY_THE_SYSTEM or "override" in match.group("modifiers"):
                 continue
-            found.append(f"{name}:{code.count(chr(10), 0, match.start('name')) + 1} {declared}")
+            found.append(f"{name}:{line_of(code, match.start('name'))} {declared}")
     return found
 
 

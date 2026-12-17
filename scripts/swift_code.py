@@ -19,6 +19,10 @@ SWIFT_WORD = re.compile(r"\b[A-Za-z_]\w*\b")
 SWIFT_STRING_START = re.compile(r'(#*)(""")|(#*)"')
 
 
+def line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
 def strip_swift(text: str) -> str:
     """Blank out comments and string contents, keeping lines and columns.
 
