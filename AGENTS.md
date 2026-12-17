@@ -16,7 +16,8 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 
 - Follow domain-driven design. Use the names from the [domain language](docs/architecture/architecture.md#domain-language) for types, functions and folders.
 - Rules, state and stores live in the `MerryCore` package, which can't import SwiftUI or AppKit. Views, drawing and macOS calls live in the app ([ADR 0001](docs/architecture/adr/0001-keep-the-domain-in-a-package.md)).
-- Split code by feature, not by technical layer. Don't add folders such as `Models/` or `Views/`.
+- Split code by feature, not by technical layer. Don't add folders such as `Models/` or `Views/`. A feature keeps its rules in `MerryCore/Sources/MerryCore/Features/<Name>` and its views in `Sources/Merrylights/Features/<Name>`, under the same name. When you change one, look at the other.
+- A macOS adapter that serves one feature goes in that feature's folder in the app. `Infrastructure` holds only adapters that several features share.
 - Folders in a target may depend on each other, but not in a cycle. List every dependency in `feature-dependencies.toml` by hand ([ADR 0002](docs/architecture/adr/0002-check-the-dependencies-between-features.md)).
 
 ## Rules and what enforces them
