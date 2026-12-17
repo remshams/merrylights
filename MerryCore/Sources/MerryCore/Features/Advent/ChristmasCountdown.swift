@@ -15,7 +15,7 @@ public enum ChristmasCountdown: Equatable, Sendable {
         case (12, 26): self = .boxingDay
         default:
             let year = (day.year ?? 0) + (day.month == 12 && (day.day ?? 0) > 26 ? 1 : 0)
-            let christmas = calendar.date(from: DateComponents(year: year, month: 12, day: 25)) ?? date
+            let christmas = calendar.christmasDay(in: year) ?? date
             let today = calendar.startOfDay(for: date)
             self = .sleeps(calendar.dateComponents([.day], from: today, to: christmas).day ?? 0)
         }
