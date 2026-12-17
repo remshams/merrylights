@@ -1,19 +1,11 @@
 import contextlib
-import importlib.util
 import io
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-
-def load(name: str):
-    path = Path(__file__).resolve().parents[1] / name
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
+from support import load
 
 mutations = load("mutation-tests.py")
 coverage = load("core-coverage.py")

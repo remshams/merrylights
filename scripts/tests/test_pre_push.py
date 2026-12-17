@@ -1,5 +1,4 @@
 import contextlib
-import importlib.util
 import io
 import os
 import subprocess
@@ -8,14 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-
-def load(name: str):
-    path = Path(__file__).resolve().parents[1] / name
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
+from support import load
 
 push = load("pre-push.py")
 NONE = "0" * 40
