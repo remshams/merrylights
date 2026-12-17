@@ -20,9 +20,31 @@ struct AdventSundaysTests {
         #expect(AdventSundays.count(on: day(2022, 12, 18), calendar: utc) == 4)
     }
 
+    /// When Christmas Day is a Monday, the fourth Sunday of Advent is the day before it.
+    @Test func adventEndsTheDayBeforeWhenChristmasIsAMonday() {
+        #expect(AdventSundays.count(on: day(2023, 12, 3), calendar: utc) == 1)
+        #expect(AdventSundays.count(on: day(2023, 12, 23), calendar: utc) == 3)
+        #expect(AdventSundays.count(on: day(2023, 12, 24), calendar: utc) == 4)
+    }
+
     @Test func aPerformanceCountsTheCandlesOnTheDayItStarts() {
         let performance = Performance(surprise: .cat, start: day(2026, 12, 12, hour: 23), calendar: utc)
         #expect(performance.adventSundays == 2)
+    }
+}
+
+struct SurpriseTraditionTests {
+    @Test func everySurpriseComesFromItsTradition() {
+        let german: Set<Surprise> = [
+            .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
+            .christmasPickle,
+        ]
+        let wild: Set<Surprise> = [.stuckInChimney, .penguinRace, .yeti, .drone]
+        for surprise in Surprise.allCases {
+            let expected: SurpriseTradition =
+                german.contains(surprise) ? .german : wild.contains(surprise) ? .wild : .classic
+            #expect(surprise.tradition == expected, "\(surprise)")
+        }
     }
 }
 
