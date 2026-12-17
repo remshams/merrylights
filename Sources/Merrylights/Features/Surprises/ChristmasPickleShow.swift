@@ -92,9 +92,8 @@ enum ChristmasPickleShow: SurpriseShow {
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         guard let spot = spot(set) else { return }
-        let target = spot.x
         let stage = set.mirrored(context)
-        let x = position(set, target: target)
+        let x = position(set, target: spot.x)
         let hanging = CGPoint(x: x, y: spot.wireY(at: set.x(x)))
         var pickle = stage
         pickle.translateBy(x: hanging.x, y: hanging.y)
@@ -102,7 +101,7 @@ enum ChristmasPickleShow: SurpriseShow {
         pickle.scaleBy(x: scale, y: scale)
         drawPickle(face(set), in: pickle)
         guard set.time > lensEnters - 0.5, set.time < lensGone + 0.5 else { return }
-        drawLens(at: CGPoint(x: lensX(set, target: target), y: 92 + sin(set.time * 3) * 10), in: stage)
+        drawLens(at: CGPoint(x: lensX(set, target: spot.x), y: 92 + sin(set.time * 3) * 10), in: stage)
     }
 
     /// How the pickle hangs from its hook. It leans back in a hop and rocks when it stops. Frozen, it doesn't move.
