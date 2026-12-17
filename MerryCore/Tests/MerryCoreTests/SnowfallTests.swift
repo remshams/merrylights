@@ -225,7 +225,10 @@ struct SnowfallTests {
         let origin = random.pick([CGPoint.zero, CGPoint(x: 1000, y: -400)])
         let windows = (0..<random.int(1...6)).map { id in
             let frame = CGRect(
-                x: random.int(-200...900), y: random.pick([30, 60, 61, random.int(-100...700)]),
+                x: random.int(-200...900),
+                y: random.pick([
+                    30, Int(SnowLedge.topClearance), Int(SnowLedge.topClearance) + 1, random.int(-100...700),
+                ]),
                 width: random.int(20...700), height: random.int(20...500))
             return DesktopWindow(id: id, frame: frame.offsetBy(dx: origin.x, dy: origin.y))
         }
