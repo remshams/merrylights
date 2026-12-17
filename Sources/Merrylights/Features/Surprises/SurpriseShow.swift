@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// How the app draws one surprise. Each show is a file of its own. `Surprise.show` names the show for every surprise.
+/// How the app draws one surprise. Each show is a type of its own. `Surprise.show` names the show for every surprise.
 protocol SurpriseShow {
     /// Draws the picture on the card of the surprises page, in a 64 by 64 box.
     static func emblem(_ box: GraphicsContext)
