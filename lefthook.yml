@@ -1,0 +1,24 @@
+# Git hooks. Install lefthook with `brew install lefthook` and run `lefthook install` once per clone.
+# Commits get the quick checks. Every push runs scripts/check.sh and the mutation tests of the changed MerryCore
+# sources, which takes minutes.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: "*.swift"
+      run: swift format lint --strict --configuration .swift-format {staged_files}
+    - name: lint
+      glob: "*.swift"
+      run: swiftlint lint --strict --quiet --force-exclude {staged_files}
+    - name: feature dependencies
+      glob:
+        - "*.swift"
+        - "feature-dependencies.toml"
+      run: python3 scripts/feature-dependencies.py
+
+pre-push:
+  jobs:
+    - name: checks
+      use_stdin: true
+      run: python3 scripts/pre-push.py {1}
