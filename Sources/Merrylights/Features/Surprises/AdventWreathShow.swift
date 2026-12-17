@@ -190,7 +190,7 @@ enum AdventWreathShow: SurpriseShow {
 
     // MARK: Elf
 
-    /// The step of the elf from candle to candle: 0 at the first, 3 at the last, with a pause at each one.
+    /// The step of the elf from candle to candle: from the first to the last, with a pause at each one.
     private static func place(lit: Int, at time: Double) -> Double {
         let steps = (time - firstLight - 0.3) / lightGap
         guard steps > 0 else { return 0 }
@@ -275,8 +275,9 @@ enum AdventWreathShow: SurpriseShow {
     /// Where the match goes next, in the coordinates of the screen. The wick the elf aims at changes smoothly.
     private static func wickPosition(_ set: StageSet, home: CGPoint, lit: Int) -> CGPoint {
         let step = place(lit: lit, at: set.time)
-        let index = min(Int(step), 3)
-        let next = min(index + 1, 3)
+        let last = AdventSundays.candles - 1
+        let index = min(Int(step), last)
+        let next = min(index + 1, last)
         let mix = CGFloat(step - Double(index))
         func wick(_ index: Int) -> CGPoint {
             CGPoint(x: home.x + candleX(index), y: home.y + baseY(index) - candleSize.height)
