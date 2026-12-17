@@ -80,7 +80,7 @@ enum MidiFile {
             case 0x80..<0xF0:
                 running = status
                 let hasOneByte = (0xC0..<0xE0).contains(status)
-                // A data byte keeps its top bit clear. One with it set would give a key past 127 or a loudness past 1.
+                // A data byte keeps its top bit clear. One with it set is a status byte where a key or velocity belongs.
                 guard let key = reader.number(1), key < 0x80, let value = hasOneByte ? 0 : reader.number(1),
                     value < 0x80
                 else { throw .damaged }
