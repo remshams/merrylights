@@ -1,3 +1,4 @@
+import AppKit
 import MerryCore
 import Testing
 
@@ -20,5 +21,19 @@ struct HolidayRuntimeTests {
         let wait = try #require(runtime.nightShowTimer).fireDate.timeIntervalSinceNow
         // The wait counts from the start of the runtime, however long ago the last input was.
         #expect((1700...1800).contains(wait))
+    }
+
+    @Test func theGarlandFollowsDarkMode() {
+        let runtime = Snapshots.makeRuntime()
+        runtime.snow.isOn = false
+        runtime.garland.followsDarkMode = true
+        defer { NSApplication.shared.appearance = nil }
+        NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        runtime.start()
+        #expect(!runtime.garland.isOn)
+        NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        #expect(runtime.garland.isOn)
+        NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        #expect(!runtime.garland.isOn)
     }
 }

@@ -19,6 +19,7 @@ final class HolidayRuntime {
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
     private var timer: Timer?
+    private var darkMode: NSKeyValueObservation?
     /// Fires when the night show may be due. Nil while it runs or starts only on request.
     private(set) var nightShowTimer: Timer?
     private var openWindow: OpenWindowAction?
@@ -46,6 +47,7 @@ final class HolidayRuntime {
         overlay = OverlayController(
             garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites, look: look)
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: look)
+        darkMode = Desktop.observeDarkMode { [garland] in garland.noticeAppearance(isDark: $0) }
         update()
         Task { [weak self, nightShow, surprises, garland, snow] in
             // None of this can wait for the next tick, which may be seconds away.
