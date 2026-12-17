@@ -43,7 +43,7 @@ An exception to a SwiftLint rule goes on its line with a reason, an expiry date 
 ## Before you finish
 
 - Run `scripts/check.sh`. It must pass. The pre-push hook runs it again with the mutation tests. Don't skip it with `--no-verify` or `LEFTHOOK=0`.
-- The pre-push hook runs `scripts/mutation-tests.py` with the changed `MerryCore` sources. For a change to the tests alone, run it by hand with the sources they cover, such as `Sources/MerryCore/Features/Twinkle/Twinkle.swift`. Without arguments it tests the whole package, which takes a while ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). Every mutant must be noticed. Add a test for one that isn't. If no input can show the difference, make the code simpler. It builds Muter first when a worktree has none.
+- For a change to `MerryCore` or its tests, run `scripts/mutation-tests.py` with the changed source files, or with the sources that changed tests cover, such as `Sources/MerryCore/Features/Twinkle/Twinkle.swift`. Without arguments it tests the whole package, which takes a while ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). Every mutant must be noticed. Add a test for one that isn't. If no input can show the difference, make the code simpler. It builds Muter first when a worktree has none. The pre-push hook runs it again on the changed sources, but you finish before anyone pushes.
 - For a visible change, run `--snapshots` (see the README) and look at the pictures.
 - For a change to drawing or timing, install the app before and after and compare `scripts/measure-usage.py`. The tests can't see what the window server pays, or the cost of the windows.
 - Always apply the `unslop` skill to text, including comments and commit messages.
