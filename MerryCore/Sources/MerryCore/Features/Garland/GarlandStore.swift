@@ -75,7 +75,7 @@ public final class GarlandStore {
         get { settings.isOn }
         set { settings.isOn = newValue }
     }
-    /// Dark mode turns the lights on and light mode turns them off. A switch by hand holds until the mode changes.
+    /// Dark mode turns the lights on and light mode turns them off. A switch by hand holds until the mode changes or the app starts again.
     public var followsDarkMode: Bool {
         get { settings.followsDarkMode }
         set {
