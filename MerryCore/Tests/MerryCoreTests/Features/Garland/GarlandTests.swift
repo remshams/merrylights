@@ -241,6 +241,20 @@ struct GarlandTests {
         }
     }
 
+    @Test func theTopWireRunsThroughTheCharmsOnTop() throws {
+        let layout = GarlandLayout(garland: Garland(top: [.builtIn(.bell)]), size: screen, charmSize: 46)
+        let top = layout.charms.filter(\.dangles)
+        #expect(top.count > 4)
+        for charm in top { #expect(try #require(layout.topWireY(at: charm.anchor.x)) == charm.anchor.y) }
+        let between = (top[0].anchor.x + top[1].anchor.x) / 2
+        #expect(try #require(layout.topWireY(at: between)) > top[0].anchor.y)
+    }
+
+    @Test func aGarlandWithoutCharmsOnTopHasNoTopWire() {
+        let layout = GarlandLayout(garland: Garland(left: [.builtIn(.bell)]), size: screen, charmSize: 46)
+        #expect(layout.topWireY(at: 100) == nil)
+    }
+
     @Test func aScreenTooSmallForACharmStaysBare() {
         let layout = GarlandLayout(
             garland: Garland(top: [.builtIn(.bell)]), size: CGSize(width: 50, height: 50), charmSize: 46)

@@ -37,11 +37,17 @@ public struct GarlandLayout: Equatable, Sendable {
     public let charms: [HungCharm]
     /// The wire as polylines: the top swag and one line per side that holds lights.
     public let wires: [[CGPoint]]
+    private let margin: CGFloat
+    /// The distance between two charms on top, or nil when nothing hangs there.
+    private let topStep: CGFloat?
 
     public init(garland: Garland, size: CGSize, charmSize: CGFloat) {
         self.charmSize = charmSize
-        var placed: [(charm: Charm, spot: Garland.Spot, anchor: CGPoint, angle: Double, variant: Int)] = []
         let margin = charmSize * Self.inset
+        self.margin = margin
+        topStep =
+            garland.pattern(on: .top).isEmpty ? nil : Self.spacing(length: size.width, charmSize: charmSize)?.step
+        var placed: [(charm: Charm, spot: Garland.Spot, anchor: CGPoint, angle: Double, variant: Int)] = []
 
         func corner(_ corner: Garland.Corner) {
             guard let charm = garland.charm(in: corner) else { return }
@@ -88,6 +94,11 @@ public struct GarlandLayout: Equatable, Sendable {
         wires = Self.wires(garland: garland, size: size, charmSize: charmSize, margin: margin)
     }
 
+    /// How far below the top edge the top wire hangs at a horizontal position, or nil when nothing hangs on top.
+    public func topWireY(at x: CGFloat) -> CGFloat? {
+        topStep.map { Self.wireY(at: x, step: $0, margin: margin) }
+    }
+
     /// How many charms fit between the corners of a side, and how far apart they hang. Nil when none fits.
     private static func spacing(length: CGFloat, charmSize: CGFloat) -> (count: Int, step: CGFloat)? {
         let available = length - 2 * charmSize * (1 + inset)
@@ -100,7 +111,7 @@ public struct GarlandLayout: Equatable, Sendable {
     ) -> (anchor: CGPoint, angle: Double) {
         switch side {
         case .top:
-            return (CGPoint(x: along, y: margin + sag(at: along, step: step, depth: margin * 2)), 0)
+            return (CGPoint(x: along, y: wireY(at: along, step: step, margin: margin)), 0)
         case .bottom:
             return (CGPoint(x: along, y: size.height), .pi)
         case .left:
@@ -110,11 +121,13 @@ public struct GarlandLayout: Equatable, Sendable {
         }
     }
 
-    /// How far the top wire hangs below its pins. Each swag is a parabola between two pins.
-    private static func sag(at x: CGFloat, step: CGFloat, depth: CGFloat) -> CGFloat {
+    /// The height of the top wire. It hangs `margin` below the edge at its pins, and each swag between two pins sags
+    /// as a parabola twice as deep.
+    private static func wireY(at x: CGFloat, step: CGFloat, margin: CGFloat) -> CGFloat {
         let swag = step * charmsPerSwag
         let phase = (x / swag).truncatingRemainder(dividingBy: 1)
-        return 4 * depth * phase * (1 - phase)
+        let depth = margin * 2
+        return margin + 4 * depth * phase * (1 - phase)
     }
 
     private static func wires(
@@ -123,7 +136,7 @@ public struct GarlandLayout: Equatable, Sendable {
         var wires: [[CGPoint]] = []
         if !garland.pattern(on: .top).isEmpty, let (_, step) = spacing(length: size.width, charmSize: charmSize) {
             let points = stride(from: 0, through: size.width, by: 6).map { x in
-                CGPoint(x: x, y: margin + sag(at: x, step: step, depth: margin * 2))
+                CGPoint(x: x, y: wireY(at: x, step: step, margin: margin))
             }
             wires.append(points)
         }
