@@ -27,10 +27,10 @@ struct GarlandTests {
         (0..<random.int(1...60)).map { _ in
             let charm = random.pick(charms)
             let spot = random.pick(spots)
-            switch random.int(0...9) {
-            case 0...4: return .hang(charm, at: spot, position: random.bool(0.2) ? nil : random.int(-1...9))
-            case 5...6: return .takeDown(charm, at: spot, index: random.int(-1...8))
-            case 7...8:
+            switch random.int(0...19) {
+            case 0...11: return .hang(charm, at: spot, position: random.bool(0.2) ? nil : random.int(-1...9))
+            case 12...14: return .takeDown(charm, at: spot, index: random.int(-1...8))
+            case 15...18:
                 return .move(
                     charm, from: spot, index: random.int(-1...8), to: random.pick(spots), position: random.int(-1...9))
             default: return .takeDownAll(charm)
@@ -82,10 +82,12 @@ struct GarlandTests {
 
     @Test func everyEditKeepsTheRulesOfTheWorkshop() {
         let bell = Charm.builtIn(.bell)
+        let holly = Charm.builtIn(.holly)
         let fullSide =
             Array(repeating: Edit.hang(bell, at: .side(.left), position: 0), count: 6) + [
                 .move(bell, from: .side(.left), index: 0, to: .side(.left), position: 5),
-                .move(bell, from: .side(.top), index: 0, to: .side(.left), position: 0),
+                .hang(holly, at: .side(.top), position: nil),
+                .move(holly, from: .side(.top), index: 0, to: .side(.left), position: 0),
             ]
         let corner: [Edit] = [
             .hang(bell, at: .corner(.topLeft), position: nil),
