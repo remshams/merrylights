@@ -30,12 +30,19 @@ struct SurpriseTests {
         #expect(returns.allSatisfy { $0 <= 1 }, "Some lights came back \(returns.max() ?? 0) times")
     }
 
+    /// The shows that push the garland. A show that stops pushing leaves the comparison below with nothing to measure,
+    /// so the test fails for these. A new show that pushes belongs here too.
+    private static let pushers: Set<Surprise> = [
+        .cat, .christmasPickle, .drone, .nutcracker, .reindeer, .sleigh, .smokerMan, .stuckInChimney,
+    ]
+
     /// A show that runs the other way pushes the garland at the mirror image of the spot where the plain show does,
     /// and the other way.
     @Test(arguments: Surprise.allCases)
     func aMirroredSurprisePushesTheGarlandAtTheMirroredSpot(surprise: Surprise) {
         let size = CGSize(width: 1920, height: 1080)
         let layout = GarlandLayout(garland: GarlandPreset.classic.garland, size: size, charmSize: 46)
+        var compared = 0
         for time in stride(from: 0.0, to: surprise.duration, by: 0.1) {
             let plain = surprise.show.effects(
                 StageSet(size: size, time: time, surprise: surprise, seed: 0, garland: layout)
@@ -44,11 +51,15 @@ struct SurpriseTests {
                 StageSet(size: size, time: time, surprise: surprise, seed: 1, garland: layout)
             ).pushes
             #expect(plain.count == mirrored.count, "\(surprise) at \(time)")
+            compared += plain.count
             for (one, other) in zip(plain, mirrored) {
                 #expect(abs(one.center.x + other.center.x - size.width) < 0.001, "\(surprise) at \(time)")
                 #expect(one.reach == other.reach, "\(surprise) at \(time)")
                 #expect(abs(one.strength + other.strength) < 0.001, "\(surprise) at \(time)")
             }
+        }
+        if Self.pushers.contains(surprise) {
+            #expect(compared > 0, "\(surprise) pushed nothing, so there was nothing to compare")
         }
     }
 }
