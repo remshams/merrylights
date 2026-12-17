@@ -62,5 +62,55 @@ class FeatureDependencyTests(unittest.TestCase):
         self.assertIn("form a cycle", errors)
 
 
+class SingleFeatureAdapterTests(unittest.TestCase):
+    """An adapter that serves one feature belongs in that feature's folder, not in Infrastructure."""
+
+    CORE = {"Features/Carols/SongLibrary.swift": "public protocol SongPlayer: AnyObject {}"}
+
+    def problems(self, app: dict[str, str]) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for prefix, files in (("MerryCore/Sources/MerryCore", self.CORE), ("Sources/Merrylights", app)):
+                for name, text in files.items():
+                    path = root / prefix / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(text)
+            return checker.single_feature_adapters(checker.extract_swift(root))
+
+    def test_rejects_an_adapter_that_one_feature_uses(self):
+        app = {
+            "Infrastructure/Login/LoginItem.swift": "enum LoginItem { static var isOn: Bool { true } }",
+            "Features/MainWindow/LoginToggle.swift": "let on = LoginItem.isOn",
+        }
+        [problem] = self.problems(app)
+        self.assertIn("LoginItem", problem)
+        self.assertIn("Move it to Sources/Merrylights/Features/MainWindow", problem)
+
+    def test_rejects_an_adapter_for_the_protocol_of_one_feature_that_only_the_app_creates(self):
+        app = {
+            "Infrastructure/Audio/SpeakerPlayer.swift": "final class SpeakerPlayer: SongPlayer {}",
+            "App/HolidayRuntime.swift": "let player = SpeakerPlayer()",
+        }
+        [problem] = self.problems(app)
+        self.assertIn("SpeakerPlayer", problem)
+        self.assertIn("serves only Features/Carols", problem)
+
+    def test_accepts_an_adapter_that_two_folders_use(self):
+        app = {
+            "Infrastructure/Desktop/Desktop.swift": "enum Desktop { static let windows = 1 }",
+            "Features/Overlay/Overlay.swift": "let windows = Desktop.windows",
+            "App/HolidayRuntime.swift": "let count = Desktop.windows",
+        }
+        self.assertEqual(self.problems(app), [])
+
+    def test_accepts_an_adapter_for_a_contract_that_no_feature_owns(self):
+        self.CORE = {"Contracts/PreferenceStorage.swift": "public protocol PreferenceStorage {}"}
+        app = {
+            "Infrastructure/Preferences/UserDefaultsPreferences.swift": "class UserDefaultsPreferences: PreferenceStorage {}",
+            "App/HolidayRuntime.swift": "let preferences = UserDefaultsPreferences()",
+        }
+        self.assertEqual(self.problems(app), [])
+
+
 if __name__ == "__main__":
     unittest.main()
