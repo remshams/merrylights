@@ -19,11 +19,7 @@ enum TrainShow: SurpriseShow {
         let engineX = progress * travel - 80
         rails(set, context)
         smoke(engineX: engineX, travel: travel, set, context)
-        var train = context
-        if set.isMirrored {
-            train.translateBy(x: set.size.width, y: 0)
-            train.scaleBy(x: -1, y: 1)
-        }
+        var train = set.mirrored(context)
         train.translateBy(x: engineX, y: set.ground - 9)
         let roll = engineX / 15
         for (index, load) in cars.enumerated() {
