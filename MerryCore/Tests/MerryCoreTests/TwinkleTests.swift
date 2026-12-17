@@ -34,8 +34,9 @@ struct TwinkleTests {
                 let level = lit.twinkle.brightness(
                     order: lit.order, of: lit.count, variant: lit.order, at: lit.start + Double(frame) / 120)
                 guard (0...1).contains(level) else { return false }
-                if level > 0.5 && !wasBright { rises += 1 }
-                wasBright = level > 0.5
+                let isBright = level > 0.5
+                if isBright && !wasBright { rises += 1 }
+                wasBright = isBright
             }
             return rises <= 21
         }
@@ -43,7 +44,7 @@ struct TwinkleTests {
 
     /// The times when a light gets visibly brighter, by a tenth of the full brightness, while a score plays. Looks 60
     /// times a second.
-    private func flashes(of order: Int, playing score: Score) -> [Double] {
+    private static func flashes(of order: Int, playing score: Score) -> [Double] {
         let twinkle = Twinkle(pattern: .singAlong)
         var flashes: [Double] = []
         var low = 1.0
@@ -68,7 +69,7 @@ struct TwinkleTests {
     }
 
     /// The first time a light starts its third flash within a second, or nil.
-    private func tooFast(_ flashes: [Double]) -> Double? {
+    private static func tooFast(_ flashes: [Double]) -> Double? {
         zip(flashes, flashes.dropFirst(2)).first { $1 - $0 <= 0.95 }?.1
     }
 
@@ -76,7 +77,7 @@ struct TwinkleTests {
     func noCarolFlashesALightMoreThanTwiceASecond(id: Carol.ID) {
         let score = Carol.named(id).score
         for order in 0..<12 {
-            let time = tooFast(flashes(of: order, playing: score))
+            let time = Self.tooFast(Self.flashes(of: order, playing: score))
             #expect(time == nil, "\(id) light \(order) at \(time ?? 0) seconds")
         }
     }
@@ -90,7 +91,11 @@ struct TwinkleTests {
         let tones = (0..<random.int(1...3)).map { _ in random.int(0...11) }
         var start = 0.0
         return (0..<random.int(2...30)).map { _ in
-            start += random.bool() ? random.pick([0, 0.05, 0.25, 0.49, 0.5, 0.51, 1]) : random.double(0...0.6)
+            start +=
+                random.bool()
+                ? random.pick([
+                    0, 0.05, 0.25, Score.shortestRepeat - 0.01, Score.shortestRepeat, Score.shortestRepeat + 0.01, 1,
+                ]) : random.double(0...0.6)
             return Score.Note(
                 pitch: 12 * random.int(4...6) + random.pick(tones), start: start, length: random.double(0.05...1),
                 loudness: 1, isMelody: random.bool(0.8))
@@ -106,7 +111,7 @@ struct TwinkleTests {
         ]
         forAll(seed: 2, edges: edges, Self.restlessTune) { notes in
             let score = Score(notes: notes)
-            return (0..<12).allSatisfy { tooFast(flashes(of: $0, playing: score)) == nil }
+            return (0..<12).allSatisfy { Self.tooFast(Self.flashes(of: $0, playing: score)) == nil }
         }
     }
 
