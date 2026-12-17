@@ -54,8 +54,7 @@ enum CandlePyramidShow: SurpriseShow {
     private enum Figure { case mary, joseph, crib, shepherd, sheep, angel }
 
     static func emblem(_ box: GraphicsContext) {
-        box.ink(.line([(32, 50), (32, 9)]), 3, Paint.ink)
-        box.ink(.line([(32, 50), (32, 9)]), 1.3, wood)
+        box.tube(.line([(32, 50), (32, 9)]), 1.3, wood, edge: 3)
         box.paint(.oval(32, 52, 46, 11), wood, outline: 1.3)
         box.paint(.oval(32, 37, 32, 8), lightWood, outline: 1.3)
         box.paint(.oval(32, 24, 21, 6), lightWood, outline: 1.3)
