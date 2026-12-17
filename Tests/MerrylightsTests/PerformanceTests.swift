@@ -30,32 +30,38 @@ import Testing
         #expect(cost.drawCalls == 1)
     }
 
+    /// The limits after each change. A show's first second has a limit of its own, so a slow start can't hide below
+    /// the show's busiest frame.
+    nonisolated private static let changes: [(Change, average: Double, worst: Double, firstSecond: Double?)] = [
+        (.squall, 9.5, 11, nil), (.windowMoves, 10.4, 19, nil), (.garlandChanges, 8, 58, nil),
+        (.surprise(.sleigh), 17.7, 20.6, 11.4), (.surprise(.burnedOutBulb), 9, 12.2, 6.8),
+        (.surprise(.cat), 7.7, 9.1, 6.3), (.surprise(.gingerbreadChase), 8.3, 9, 6.9),
+        (.surprise(.train), 15.8, 16.8, 13.8), (.surprise(.snowballFight), 8, 8.6, 6.3),
+        (.surprise(.reindeer), 7.6, 8.6, 6.2), (.surprise(.northernLights), 8.5, 8.9, 6.8),
+        (.surprise(.shootingStar), 7.2, 8.1, 5.9),
+    ]
+
+    @Test func everySurpriseHasLimits() {
+        let surprises = Self.changes.compactMap { change -> Surprise? in
+            guard case .surprise(let surprise) = change.0, change.firstSecond != nil else { return nil }
+            return surprise
+        }
+        #expect(surprises == Surprise.allCases)
+    }
+
     /// Measures from the change until the overlay is calm again, so a surprise for its whole `Surprise.duration`.
-    @Test(arguments: [
-        (Change.squall, 9.5, 11.0), (.windowMoves, 10.4, 19), (.garlandChanges, 8, 58),
-        (.surprise(.sleigh), 17.7, 20.6), (.surprise(.burnedOutBulb), 9, 12.2), (.surprise(.cat), 7.7, 9.1),
-        (.surprise(.gingerbreadChase), 8.3, 9), (.surprise(.train), 15.8, 16.8), (.surprise(.snowballFight), 8, 8.6),
-        (.surprise(.reindeer), 7.6, 8.6), (.surprise(.northernLights), 8.5, 8.9), (.surprise(.shootingStar), 7.2, 8.1),
-    ])
-    func overlayFrameAfterAChangeIsCheap(change: Change, average: Double, worst: Double) throws {
-        let (calm, cost) = try costOfFrames(after: change, untilCalm: true)
+    @Test(arguments: changes)
+    func overlayFrameAfterAChangeIsCheap(
+        change: Change, average: Double, worst: Double, firstSecond: Double?
+    ) throws {
+        let (calm, cost) = try costOfFrames(after: change)
         // Without the change in the picture, the test would have nothing to measure. Noise moves a frame by a few
         // hundredths.
         #expect(cost.worst > calm.worst * 1.1)
         #expect(cost.average < average)
         #expect(cost.worst < worst)
+        if let firstSecond { #expect(cost.firstSecond < firstSecond) }
         #expect(cost.drawCalls == 1)
-    }
-
-    /// The first second of a show has a limit of its own, so a slow start can't hide below the show's busiest frame.
-    /// The test above makes sure that the show is in the picture.
-    @Test(arguments: [
-        (Surprise.sleigh, 11.4), (.burnedOutBulb, 6.8), (.cat, 6.3), (.gingerbreadChase, 6.9), (.train, 13.8),
-        (.snowballFight, 6.3), (.reindeer, 6.2), (.northernLights, 6.8), (.shootingStar, 5.9),
-    ])
-    func surpriseStartsCheaply(surprise: Surprise, worst: Double) throws {
-        let cost = try costOfFrames(after: .surprise(surprise), untilCalm: false).changed
-        #expect(cost.worst < worst)
     }
 
     @Test func nightShowFrameIsCheap() throws {
@@ -78,9 +84,9 @@ import Testing
         #expect(cost.drawCalls == 6)
     }
 
-    /// Plays the overlay until it settles and measures a second of it. Then makes the change and measures a second
-    /// after it, and with `untilCalm` on until the overlay is calm again.
-    private func costOfFrames(after change: Change, untilCalm: Bool) throws -> (calm: FrameCosts, changed: FrameCosts) {
+    /// Plays the overlay until it settles and measures a second of it. Then makes the change and measures at least a
+    /// second after it, until the overlay is calm again.
+    private func costOfFrames(after change: Change) throws -> (calm: FrameCosts, changed: FrameCosts) {
         let overlay = OverlayPlayer(runtime: runtime)
         let screen = try Screen()
         if change == .windowMoves { overlay.windows = Self.windows }
@@ -89,7 +95,7 @@ import Testing
         let calm = screen.measure(Self.second, overlay.frame)
         overlay.apply(change)
         var changed = screen.measure(Self.second, overlay.frame)
-        while untilCalm, !overlay.isCalm { changed.append(screen.measure(1, overlay.frame)) }
+        while !overlay.isCalm { changed.append(screen.measure(1, overlay.frame)) }
         return (calm, changed)
     }
 
@@ -131,7 +137,7 @@ import Testing
         var windows: [DesktopWindow] = [] {
             didSet { hasNewWindows = true }
         }
-        private(set) var number = 0
+        private var number = 0
         private var hasNewWindows = false
 
         init(runtime: HolidayRuntime) { scene = ScreenScene(sprites: runtime.sprites) }
@@ -164,9 +170,10 @@ import Testing
         func frame() -> [SpriteBatch] {
             advance()
             if let performance = decorations.performance, !performance.surprise.isSky {
-                let (decorations, scene, date) = (decorations, scene, date)
-                _ = Canvas { context, size in scene.drawSurprise(decorations, in: context, size: size, date: date) }
-                    .cgImage(size: PerformanceTests.size, scale: 1)
+                _ = Canvas { context, size in
+                    self.scene.drawSurprise(self.decorations, in: context, size: size, date: self.date)
+                }
+                .cgImage(size: PerformanceTests.size, scale: 1)
             }
             return scene.sprites(decorations, size: PerformanceTests.size, date: date)
         }
@@ -223,8 +230,10 @@ import Testing
         var frames: [Double] = []
         var drawCalls = 0
 
-        var average: Double { frames.reduce(0, +) / Double(max(1, frames.count)) }
-        var worst: Double { frames.max() ?? 0 }
+        /// Not a number without frames, so no limit holds.
+        var average: Double { frames.reduce(0, +) / Double(frames.count) }
+        var worst: Double { frames.max() ?? .nan }
+        var firstSecond: Double { frames.prefix(PerformanceTests.second).max() ?? .nan }
 
         mutating func append(_ other: FrameCosts) {
             frames += other.frames
