@@ -113,7 +113,7 @@ flowchart TD
     snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
     night["NightShow<br>Features/NightShow<br>When the show runs"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
-    shared["Contracts and Shared<br>settings protocol, random numbers"]:::group
+    shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
     season --> carols & garland & surprises & snow & night
     advent --> carols & garland & surprises
     carols & garland & surprises & snow & night & twinkle --> shared
