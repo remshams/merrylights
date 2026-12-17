@@ -129,8 +129,8 @@ enum NikolausBootsShow: SurpriseShow {
     private static func sparkles(since start: Double, _ set: StageSet, _ context: GraphicsContext) {
         let age = (set.time - start) / 1.2
         guard age > 0, age < 1 else { return }
+        let envelope = sin(age * .pi)
         for index in 0..<3 {
-            let envelope = sin(age * .pi)
             let x = (scatter(index, 6010) - 0.5) * 34
             context.fill(
                 .star(x, -rim - 22 - age * 20 - Double(index) * 6, outer: 5, inner: 1.8, points: 4),
@@ -188,7 +188,7 @@ enum NikolausBootsShow: SurpriseShow {
 
     /// The hand's way from the side, to the sack, to the boot.
     private struct Reach {
-        var hand = CGPoint(x: 27, y: -66)
+        var hand = rest
         var held: Treat?
         var isWagging = false
     }
@@ -278,7 +278,6 @@ enum NikolausBootsShow: SurpriseShow {
         context.tube(.line([(-27, 0), (-27, -192)]), 4, Paint.gold, edge: 6.5)
         context.tube(
             .curve([(-27, -192), (-27, -204), (-19, -209), (-12, -203), (-14, -194)]), 4, Paint.gold, edge: 6.5)
-        context.ball(-27, -66, 5.5, Paint.snow, outline: 1.2)
         context.tube(.curve([(-16, -106), (-24, -86), (-27, -68)]), 10, skirt, edge: 13)
         context.ball(-27, -66, 5.5, Paint.snow, outline: 1.2)
     }
