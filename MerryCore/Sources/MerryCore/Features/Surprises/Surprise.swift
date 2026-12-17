@@ -52,14 +52,16 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .candleArch: "A candle arch from the Ore Mountains rises along the bottom and lights up."
         case .christmasPickle: "A pickle hides in the garland. Most Germans have never heard of this."
         case .stuckInChimney: "The menu bar is a narrower chimney than Santa thought."
-        case .penguinRace: "Three penguins race along the bottom of the screen on their bellies."
+        case .penguinRace: "Penguins race along the bottom of the screen on their bellies. One of them trips."
         case .yeti: "Big footprints, then a shy visitor who makes a snow angel."
         case .drone: "Santa tries a delivery drone. The garland is in the way."
         }
     }
 
     /// The surprise plays with the lights on the top side.
-    var needsGarland: Bool { self == .burnedOutBulb || self == .cat || self == .christmasPickle }
+    var needsGarland: Bool {
+        self == .burnedOutBulb || self == .cat || self == .christmasPickle || self == .drone || self == .nutcracker
+    }
 
     /// Where the surprise comes from. The surprises page has a section for each.
     public var tradition: SurpriseTradition {
