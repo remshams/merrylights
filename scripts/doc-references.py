@@ -37,7 +37,7 @@ LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
 PARTICIPANT = re.compile(r"^\s*participant \w+ as ([A-Za-z0-9]+)\s*$", re.MULTILINE)
 # `Type`, `Type.member` or `Type.member(label:)`.
-SWIFT_NAME = re.compile(r"^([A-Z][A-Za-z0-9]*)(?:\.([a-z][A-Za-z0-9]*))?(?:\([A-Za-z0-9_:]*\))?$")
+SWIFT_NAME = re.compile(r"^([A-Z][A-Za-z0-9]*)(?:\.([A-Za-z][A-Za-z0-9]*))?(?:\([A-Za-z0-9_:]*\))?$")
 PATH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
