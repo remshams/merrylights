@@ -65,10 +65,6 @@ enum NikolausBootsShow: SurpriseShow {
 
     private static func standX(_ set: StageSet, _ index: Int) -> CGFloat { bootX(set, index) - gap }
 
-    private static func at(_ set: StageSet, _ time: Double) -> StageSet {
-        StageSet(size: set.size, time: time, surprise: set.surprise, seed: set.seed, garland: set.garland)
-    }
-
     private static func bishopX(_ set: StageSet) -> CGFloat {
         let time = set.time
         let last = bootCount - 1
@@ -240,7 +236,7 @@ enum NikolausBootsShow: SurpriseShow {
 
     private static func bishop(_ set: StageSet, _ context: GraphicsContext) {
         let x = bishopX(set)
-        let speed = abs(bishopX(at(set, set.time + 0.03)) - bishopX(at(set, set.time - 0.03)))
+        let speed = abs(bishopX(set.at(set.time + 0.03)) - bishopX(set.at(set.time - 0.03)))
         let isWalking = speed > 0.5
         let phase = Double(x * .pi / 50)
         let state = reach(set)
