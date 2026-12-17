@@ -213,6 +213,41 @@ struct GarlandStoreTests {
         #expect(second.size == 84)
     }
 
+    @Test func darkModeSwitchesTheLightsOnlyWhenFollowed() {
+        let store = store()
+        store.noticeAppearance(isDark: false)
+        #expect(store.isOn)
+        store.followsDarkMode = true
+        #expect(!store.isOn)
+        store.noticeAppearance(isDark: true)
+        #expect(store.isOn)
+        #expect(self.store().followsDarkMode)
+        store.followsDarkMode = false
+        store.noticeAppearance(isDark: false)
+        #expect(store.isOn)
+    }
+
+    @Test func aSwitchByHandHoldsUntilTheModeChanges() {
+        let store = store()
+        store.followsDarkMode = true
+        store.noticeAppearance(isDark: false)
+        #expect(!store.isOn)
+        store.isOn = true
+        store.noticeAppearance(isDark: false)
+        #expect(store.isOn)
+        store.noticeAppearance(isDark: true)
+        store.isOn = false
+        store.noticeAppearance(isDark: false)
+        store.noticeAppearance(isDark: true)
+        #expect(store.isOn)
+    }
+
+    @Test func followingWaitsForTheFirstAppearance() {
+        let store = store()
+        store.followsDarkMode = true
+        #expect(store.isOn)
+    }
+
     @Test func unreadableSettingsFallBackToTheDefaults() {
         preferences.set(Data("{}".utf8), for: "garland")
         #expect(store().preset == .classic)
