@@ -2,6 +2,8 @@
 # Commits get the quick checks. Every push runs scripts/check.sh and the mutation tests of the changed MerryCore
 # sources, which takes minutes.
 
+min_version: 1.10.0
+
 pre-commit:
   parallel: true
   jobs:
