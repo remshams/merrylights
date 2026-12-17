@@ -39,6 +39,8 @@ enum YetiShow: SurpriseShow {
     private static let printCount = 9
     private static let firstPrint = 0.4
     private static let printGap = 0.45
+    /// How far above the bottom edge the footprints walk, which keeps them off the charms of the garland.
+    private static let printHeight: CGFloat = 130
     private static let peeks = 4.8
     private static let looks = 5.9
     private static let steps = 6.8
@@ -88,19 +90,19 @@ enum YetiShow: SurpriseShow {
 
     // MARK: Footprints
 
-    /// A bare foot seen from above, toes to the right. The left foot is the right one turned over.
-    private static func footprint(isLeft: Bool) -> Path {
+    /// A bare foot seen from above, toes to the right: an oval sole and five toes apart from it. This is the right
+    /// foot, with the big toe on the inside. The left foot is the right one turned over.
+    private static func footprint(isLeft: Bool) -> (sole: Path, toes: Path) {
         let flip: CGFloat = isLeft ? -1 : 1
         let sole = Path.blob([
-            (-58, 2), (-54, -12), (-36, -16), (-14, -17), (10, -24), (30, -24), (38, -8), (38, 12), (30, 24), (10, 26),
-            (-10, 14), (-34, 10), (-54, 16),
+            (-46, 4), (-40, -9), (-20, -11), (0, -20), (22, -25), (34, -14), (35, 8), (26, 22), (4, 22), (-22, 13),
+            (-40, 14),
         ])
-        return Path { path in
-            path.addPath(sole.applying(CGAffineTransform(scaleX: 0.88, y: flip)))
-            for (x, y, radius) in [(44.5, -19.0, 5.5), (50, -9, 6.2), (52, 0.5, 6.8), (50, 10.5, 7.4), (44, 22, 8.6)] {
-                path.addPath(.circle(x, y * flip, radius))
-            }
+        var toes = Path()
+        for (x, y, radius) in [(49.0, -17.0, 9.0), (61, -3, 6.0), (62, 10, 5.4), (57, 22, 4.8), (47, 31, 4.2)] {
+            toes.addPath(.circle(x, y * flip, radius))
         }
+        return (sole.applying(CGAffineTransform(scaleX: 1, y: flip)), toes)
     }
 
     /// An invisible giant walks across. Each foot dents the snow and puffs it up.
@@ -110,19 +112,21 @@ enum YetiShow: SurpriseShow {
             let age = set.time - born
             guard age >= 0 else { continue }
             let spot = CGPoint(
-                x: set.size.width * (0.06 + 0.88 * CGFloat(index) / CGFloat(printCount - 1)),
-                y: set.ground - 78 + (index.isMultiple(of: 2) ? -14 : 14))
+                x: set.size.width * (0.06 + 0.8 * CGFloat(index) / CGFloat(printCount - 1)),
+                y: set.ground - printHeight + (index.isMultiple(of: 2) ? -16 : 16))
             var print = context
             print.translateBy(x: spot.x, y: spot.y)
             let pop = 0.7 + 0.3 * StageSet.ease(0, 0.15, at: age)
-            print.scaleBy(x: pop * 1.35, y: pop * 1.35)
-            let shape = footprint(isLeft: index.isMultiple(of: 2))
-            // The rim of the dent is in shade and the floor of it catches the light.
-            print.ink(shape, 4, Paint.frost)
-            print.fill(shape, with: .color(Paint.frost))
-            var floor = print
-            floor.clip(to: shape)
-            floor.fill(shape.offsetBy(dx: 3, dy: 4), with: .color(Paint.ice))
+            print.scaleBy(x: pop * 1.3, y: pop * 1.3)
+            let (sole, toes) = footprint(isLeft: index.isMultiple(of: 2))
+            // The rim of each dent is in shade and the floor of it catches the light.
+            for dent in [sole, toes] {
+                print.ink(dent, 3, Paint.frost)
+                print.fill(dent, with: .color(Paint.frost))
+                var floor = print
+                floor.clip(to: dent)
+                floor.fill(dent.offsetBy(dx: 2, dy: 3), with: .color(Paint.ice))
+            }
             if age < 0.8 { puff(at: CGPoint(x: spot.x - 20, y: spot.y + 8), age: age, salt: 480 + index * 7, context) }
         }
     }
@@ -175,28 +179,35 @@ enum YetiShow: SurpriseShow {
         print.opacity *= set.ease(lies, lies + 0.3)
         let reach = swept(set.time)
         var shape = Path()
+        var marks = Path()
         shape.addPath(Self.fluff(0, 8, 76, 90, tufts: 12, depth: 0.04))
         shape.addPath(.circle(0, -108, 50))
         for side in [-1.0, 1.0] {
             let armTop = CGPoint(x: side * shoulder.x, y: shoulder.y)
-            shape.addPath(fan(from: armTop, side: side, length: armLength + 22, sweep: reach.arm, steps: 10))
+            marks.addPath(sweep(from: armTop, side: side, length: armLength + 22, sweep: reach.arm))
             let top = CGPoint(x: side * hip.x, y: hip.y)
-            shape.addPath(fan(from: top, side: side, length: legLength + 30, sweep: reach.leg, steps: 6))
+            marks.addPath(sweep(from: top, side: side, length: legLength + 30, sweep: reach.leg))
         }
         print.ink(shape, 6 / scale, Paint.frost)
         print.fill(shape, with: .color(Paint.shade))
+        // The limbs leave soft arcs in the snow.
+        print.ink(marks, 13, Paint.frost)
+        print.ink(marks, 8, Paint.shade)
     }
 
-    /// The wedge a limb sweeps from `origin`, swinging out to `side` by `sweep` radians.
-    private static func fan(from origin: CGPoint, side: Double, length: CGFloat, sweep: Double, steps: Int) -> Path {
-        var fan = Path()
-        fan.move(to: origin)
-        for step in 0...steps {
-            let angle = sweep * Double(step) / Double(steps)
-            fan.addLine(to: CGPoint(x: origin.x + side * length * sin(angle), y: origin.y + length * cos(angle)))
+    /// The arcs a limb draws in the snow from `origin`, swinging out to `side` by `sweep` radians.
+    private static func sweep(from origin: CGPoint, side: Double, length: CGFloat, sweep: Double) -> Path {
+        var arcs = Path()
+        guard sweep > 0.05 else { return arcs }
+        for radius in [0.55, 0.8, 1.0] {
+            let reach = length * radius
+            for step in 0...12 {
+                let angle = sweep * Double(step) / 12
+                let point = CGPoint(x: origin.x + side * reach * sin(angle), y: origin.y + reach * cos(angle))
+                if step == 0 { arcs.move(to: point) } else { arcs.addLine(to: point) }
+            }
         }
-        fan.closeSubpath()
-        return fan
+        return arcs
     }
 
     /// A few puffs follow the hands and feet of the angel.
