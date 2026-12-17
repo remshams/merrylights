@@ -20,7 +20,9 @@ enum CatShow: SurpriseShow {
     static func effects(_ set: StageSet) -> GarlandEffects {
         guard set.time > hits - 0.1, set.time < hits + 0.35 else { return GarlandEffects() }
         let strength: Double = set.isMirrored ? 120 : -120
-        return GarlandEffects(pushes: [.init(center: CGPoint(x: spot(set), y: 30), reach: 420, strength: strength)])
+        return GarlandEffects(pushes: [
+            .init(center: CGPoint(x: spot(set), y: StageSet.garlandHeight), reach: 420, strength: strength)
+        ])
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
