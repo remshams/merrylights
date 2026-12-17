@@ -50,6 +50,27 @@ struct StageSet {
 
     /// Maps a path that runs left to right onto the direction of this show.
     func x(_ value: CGFloat) -> CGFloat { isMirrored ? size.width - value : value }
+
+    /// `context` flipped around the middle of the stage when the show runs the other way.
+    func mirrored(_ context: GraphicsContext) -> GraphicsContext {
+        var stage = context
+        if isMirrored {
+            stage.translateBy(x: size.width, y: 0)
+            stage.scaleBy(x: -1, y: 1)
+        }
+        return stage
+    }
+
+    /// The things an emitter has sent out `rate` times a second and that still live, which is `life` seconds. `born`
+    /// is the moment of the emission and `age` the seconds since.
+    func emissions(rate: Double, life: Double) -> [(index: Int, born: Double, age: Double)] {
+        let newest = Int(time * rate)
+        return (max(0, newest - Int(life * rate))...newest).compactMap { index in
+            let born = Double(index) / rate
+            let age = time - born
+            return age >= 0 && age < life ? (index, born, age) : nil
+        }
+    }
 }
 
 /// Draws the running surprise and tells the garland what happens to it.
