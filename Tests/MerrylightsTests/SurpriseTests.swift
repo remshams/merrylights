@@ -29,4 +29,24 @@ struct SurpriseTests {
         #expect(!returns.isEmpty)
         #expect(returns.allSatisfy { $0 <= 1 }, "Some lights came back \(returns.max() ?? 0) times")
     }
+
+    /// A show that runs the other way pushes the garland at the mirror image of the spot where the plain show does.
+    @Test(arguments: Surprise.allCases)
+    func aMirroredSurprisePushesTheGarlandAtTheMirroredSpot(surprise: Surprise) {
+        let size = CGSize(width: 1920, height: 1080)
+        let layout = GarlandLayout(garland: GarlandPreset.classic.garland, size: size, charmSize: 46)
+        for time in stride(from: 0.0, to: surprise.duration, by: 0.1) {
+            let plain = surprise.show.effects(
+                StageSet(size: size, time: time, surprise: surprise, seed: 0, garland: layout)
+            ).pushes
+            let mirrored = surprise.show.effects(
+                StageSet(size: size, time: time, surprise: surprise, seed: 1, garland: layout)
+            ).pushes
+            #expect(plain.count == mirrored.count, "\(surprise) at \(time)")
+            for (one, other) in zip(plain, mirrored) {
+                #expect(abs(one.center.x + other.center.x - size.width) < 0.001, "\(surprise) at \(time)")
+                #expect(one.reach == other.reach, "\(surprise) at \(time)")
+            }
+        }
+    }
 }
