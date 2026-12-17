@@ -49,7 +49,10 @@ struct GarlandTests {
             }
             let charms = after.charms(at: spot)
             guard case .side = spot else { return charms == [charm] ? after : nil }
-            return charms.count == end + 1 && charms[min(max(position ?? end, 0), end)] == charm ? after : nil
+            // Without a position the charm goes to the end. Outside the pattern it goes to one of the ends.
+            let place = position ?? end
+            let isPlaced = (0...end).contains(place) ? charms[place] == charm : charms.contains(charm)
+            return charms.count == end + 1 && isPlaced ? after : nil
         case .takeDown(let charm, let spot, let index):
             let charms = before.charms(at: spot)
             let isThere = charms.indices.contains(index) && charms[index] == charm
