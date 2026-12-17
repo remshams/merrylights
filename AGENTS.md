@@ -35,6 +35,7 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 | Every push passes `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md)). | `lefthook.yml` and `scripts/pre-push.py`. `--no-verify` skips them, so don't use it. |
 | A test of `MerryCore` fails when the code it covers breaks ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). | `scripts/mutation-tests.py`, run by the pre-push hook on the changed sources and by hand on sources whose tests changed |
 | A test fails when it has nothing to measure. | Review. Break the code once and watch the new test fail. |
+| A rule that must hold for every input runs on seeded random inputs with `forAll`, after its edge cases. Fix a surviving mutant with an edge case, never with another seed ([ADR 0009](docs/architecture/adr/0009-check-rules-with-seeded-random-inputs.md)). | Review |
 | A number has one owner in the code. Docs and comments name the owner, such as `FrameRate.smooth`, and don't repeat the number. Measurements in an ADR are fine. | Review |
 | Songs the app ships are in the public domain. | Review. Give each carol its composer and year in `CarolBook.swift`. |
 | Scenes split into `advance`, which changes state, and `sprites` or `draw`, which only describe the picture ([ADR 0003](docs/architecture/adr/0003-draw-everything-in-one-canvas-per-screen.md), [0006](docs/architecture/adr/0006-draw-the-decorations-with-metal.md)). | Review, with `--snapshots` |
