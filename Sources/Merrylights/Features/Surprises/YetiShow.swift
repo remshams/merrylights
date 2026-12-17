@@ -73,7 +73,7 @@ enum YetiShow: SurpriseShow {
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         let stage = set.mirrored(context)
         var ground = stage
-        ground.opacity *= 1 - StageSet.progress(fadeStart, leaves, at: set.time)
+        ground.opacity *= 1 - set.progress(fadeStart, leaves)
         footprints(set, ground)
         if set.time > lies { snowAngel(set, ground) }
         guard let pose = pose(set) else { return }
@@ -114,7 +114,7 @@ enum YetiShow: SurpriseShow {
                 y: set.ground - 78 + (index.isMultiple(of: 2) ? -14 : 14))
             var print = context
             print.translateBy(x: spot.x, y: spot.y)
-            let pop = 0.7 + 0.3 * StageSet.smooth(min(1, age / 0.15))
+            let pop = 0.7 + 0.3 * StageSet.ease(0, 0.15, at: age)
             print.scaleBy(x: pop * 1.35, y: pop * 1.35)
             let shape = footprint(isLeft: index.isMultiple(of: 2))
             // The rim of the dent is in shade and the floor of it catches the light.
@@ -172,7 +172,7 @@ enum YetiShow: SurpriseShow {
         print.translateBy(x: spot.x, y: spot.y)
         print.rotate(by: .radians(-.pi / 2))
         print.scaleBy(x: scale, y: scale)
-        print.opacity *= StageSet.smooth(StageSet.progress(lies, lies + 0.3, at: set.time))
+        print.opacity *= set.ease(lies, lies + 0.3)
         let reach = swept(set.time)
         var shape = Path()
         shape.addPath(Self.fluff(0, 8, 76, 90, tufts: 12, depth: 0.04))
@@ -226,7 +226,7 @@ enum YetiShow: SurpriseShow {
             return nil
         case ..<steps:
             // The body stays behind the edge and only the head and one hand come out.
-            let rise = StageSet.smooth(StageSet.progress(peeks, peeks + 1, at: time))
+            let rise = StageSet.ease(peeks, peeks + 1, at: time)
             pose.x = edge + 340 - 240 * rise
             let glance = StageSet.progress(looks, steps, at: time)
             pose.headLean = -105 - 42 * sin(glance * .pi)
@@ -236,7 +236,7 @@ enum YetiShow: SurpriseShow {
             pose.mood = .shy
             pose.blush = 0.8
         case ..<falls:
-            let walk = StageSet.smooth(StageSet.progress(steps, falls, at: time))
+            let walk = StageSet.ease(steps, falls, at: time)
             pose.x = edge + 100 + (spot.x - edge - 100) * walk
             pose.headLean = -105 * (1 - walk)
             pose.headTilt = -0.15 * (1 - walk)
@@ -265,7 +265,7 @@ enum YetiShow: SurpriseShow {
             let bounce = StageSet.progress(lies - 0.1, lies + 0.25, at: time)
             pose.y -= sin(bounce * .pi) * 14
         case ..<standsUp:
-            let rise = StageSet.smooth(StageSet.progress(rests, standsUp, at: time))
+            let rise = StageSet.ease(rests, standsUp, at: time)
             pose.angle = -.pi / 2 * (1 - rise)
             pose.leftArm = 0.1 + 0.8 * sin(rise * .pi)
             pose.rightArm = pose.leftArm
