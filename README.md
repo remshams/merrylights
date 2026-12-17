@@ -31,6 +31,15 @@ This builds a Release version, puts it at `~/Applications/Merrylights.app` and s
 
 ## Work on it
 
+Install the git hooks once per clone:
+
+```sh
+brew install lefthook
+lefthook install
+```
+
+A commit then checks the format, the lint rules and the folder dependencies. A push runs `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources, which takes minutes. Push from a clean checkout of the branch you push.
+
 ```sh
 scripts/check.sh              # format, lint, folder dependencies, tests with coverage and a Debug build
 scripts/install-muter.py      # build the mutation testing tool, once per worktree
