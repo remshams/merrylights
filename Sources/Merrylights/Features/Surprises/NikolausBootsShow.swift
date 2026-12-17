@@ -198,10 +198,6 @@ enum NikolausBootsShow: SurpriseShow {
     private static let over = CGPoint(x: 50, y: -122)
     private static let raised = CGPoint(x: 31, y: -112)
 
-    private static func lerp(_ from: CGPoint, _ to: CGPoint, _ amount: Double) -> CGPoint {
-        CGPoint(x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount)
-    }
-
     private static func reach(_ set: StageSet) -> Reach {
         guard set.time >= firstStop else { return Reach() }
         let index = min(bootCount - 1, Int((set.time - firstStop) / step))
@@ -212,16 +208,16 @@ enum NikolausBootsShow: SurpriseShow {
         let toBoot = StageSet.ease(0.4, 0.8, at: time)
         let back = StageSet.ease(1.0, 1.4, at: time)
         if time < 0.4 {
-            reach.hand = lerp(rest, sack, toSack)
+            reach.hand = rest.mixed(with: sack, by: toSack)
         } else if time < 1.0 {
-            reach.hand = lerp(sack, over, toBoot)
+            reach.hand = sack.mixed(with: over, by: toBoot)
         } else if isLast {
             let lift = StageSet.ease(1.0, finger + 0.3, at: time)
             let lower = StageSet.ease(finger + 1.3, finger + 1.6, at: time)
-            reach.hand = lerp(lerp(over, raised, lift), rest, lower)
+            reach.hand = over.mixed(with: raised, by: lift).mixed(with: rest, by: lower)
             reach.isWagging = lift > 0.99 && lower < 0.01
         } else {
-            reach.hand = lerp(over, rest, back)
+            reach.hand = over.mixed(with: rest, by: back)
         }
         if time > 0.3, time < 0.85 { reach.held = loads[index][0].treat }
         return reach
