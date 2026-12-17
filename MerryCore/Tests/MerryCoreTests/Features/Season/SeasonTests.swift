@@ -179,6 +179,17 @@ struct SeasonTests {
         #expect(season.shownGarland == GarlandPreset.classic.garland)
     }
 
+    /// `Season` brings the lights only for surprises that say they need them, so the pickle must say so.
+    @Test func theChristmasPickleNeedsTheLightsAndTheSleighDoesNot() {
+        #expect(Surprise.christmasPickle.needsGarland)
+        #expect(!Surprise.sleigh.needsGarland)
+        garland.isOn = false
+        tick(after: 0)
+        surprises.play(.christmasPickle, now: start)
+        tick(after: 1)
+        #expect(season.shownGarland == GarlandPreset.classic.garland)
+    }
+
     @Test func turningTheLightsOffEndsAShowThatNeedsThem() {
         surprises.play(.cat, now: start)
         tick(after: 1)
