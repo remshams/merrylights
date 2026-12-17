@@ -29,7 +29,7 @@ enum DroneShow: SurpriseShow {
     private static let drops = 7.6
     private static let relief = 8.9
     private static let leaves = 12.9
-    /// The status LED goes on and off in this many seconds, which is slower than the limit of two flashes a second.
+    /// The status LED goes on and off in this many seconds, slow enough for ADR 0005.
     private static let blinkPeriod = 0.7
 
     private static let scale: CGFloat = 1.7
