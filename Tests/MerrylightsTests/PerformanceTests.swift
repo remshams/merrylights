@@ -130,8 +130,8 @@ import Testing
 
     /// Plays the overlay of one screen.
     private final class OverlayPlayer {
-        let scene: ScreenScene
-        var decorations = Decorations(
+        private let scene: ScreenScene
+        private var decorations = Decorations(
             look: PerformanceTests.look, showsGarland: true, weather: Weather(amount: 0.45, wind: 20),
             squallCount: 0, performance: nil)
         var windows: [DesktopWindow] = [] {
