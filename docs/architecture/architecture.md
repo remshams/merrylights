@@ -231,7 +231,7 @@ sequenceDiagram
 
 - `swift format`, SwiftLint and the folder dependencies.
 - `MerryCoreTests` test the rules without a screen. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
-- `MerrylightsTests` run in the app. They limit the CPU instructions of a frame and the number of frames, and check that surprises don't flicker the lights. They also fail when the sprite shader doesn't compile.
+- `MerrylightsTests` run in the app. They limit the CPU instructions a frame costs on the thread that draws it, and the number of frames, and check that surprises don't flicker the lights. They also fail when the sprite shader doesn't compile.
 - [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of macOS's window server.
 
