@@ -10,8 +10,7 @@ enum YetiShow: SurpriseShow {
         yeti.clip(to: Path(CGRect(x: 0, y: 0, width: 64, height: 64)))
         yeti.translateBy(x: 32, y: 74)
         yeti.scaleBy(x: 0.4, y: 0.4)
-        let pose = Pose()
-        figure(pose, in: yeti)
+        figure(Pose(), in: yeti)
     }
 
     private enum Mood { case shy, happy, joy }
