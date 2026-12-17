@@ -103,8 +103,7 @@ enum PenguinRaceShow: SurpriseShow {
         let size = lanes[0].scale
         flag.translateBy(x: set.size.width - 80, y: set.ground - lanes[0].rise - 8)
         flag.scaleBy(x: size, y: size)
-        flag.ink(.line([(0, 0), (0, -92)]), 5)
-        flag.ink(.line([(0, 0), (0, -92)]), 2.4, Paint.warm)
+        flag.tube(.line([(0, 0), (0, -92)]), 2.4, Paint.warm, edge: 5)
         flag.ball(0, -94, 4.5, Paint.gold, outline: 1.2)
         let cell: CGFloat = 11
         for column in 0..<4 {
