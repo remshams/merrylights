@@ -210,9 +210,12 @@ struct MidiFileTests {
     /// A note that ends on the tick it starts.
     private static let instant = midi([0x00, 0x90, 60, 100, 0x00, 0x80, 60, 0] + endOfTrack)
 
+    /// A key with the top bit set, which no keyboard has.
+    private static let keyPast127 = midi([0x00, 0x90, 200, 100, 0x10, 0x80, 200, 0] + endOfTrack)
+
     /// A damaged file is refused or read. It never crashes the app or gives a note that can't play.
     @Test func damagedFilesFailOrGivePlayableNotes() {
-        forAll(seed: 4, count: 300, edges: [Self.wellFormed, Self.instant]) { random in
+        forAll(seed: 4, count: 300, edges: [Self.wellFormed, Self.instant, Self.keyPast127]) { random in
             var file = Self.wellFormed
             for _ in 0..<random.int(1...4) {
                 file[random.int(4...file.count - 1)] = random.pick([
@@ -223,7 +226,10 @@ struct MidiFileTests {
         } holds: { file in
             guard let score = try? MidiFile.score(from: file) else { return true }
             return !score.notes.isEmpty
-                && score.notes.allSatisfy { $0.start >= 0 && $0.length > 0 && ($0.start + $0.length).isFinite }
+                && score.notes.allSatisfy {
+                    $0.start >= 0 && $0.length > 0 && ($0.start + $0.length).isFinite && (0...127).contains($0.pitch)
+                        && (0...1).contains($0.loudness)
+                }
         }
     }
 
