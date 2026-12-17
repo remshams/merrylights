@@ -35,23 +35,14 @@ enum ChristmasPickleShow: SurpriseShow {
     private static let lensRadius: CGFloat = 78
     private static let scale: CGFloat = 1.2
 
-    /// The garland the pickle sneaks along, and the place between two charms where it hangs, in stage coordinates.
-    private struct Spot {
-        let x: CGFloat
-        let garland: GarlandLayout
-
-        /// How far below the top edge the wire is at a horizontal position.
-        func wireY(at x: CGFloat) -> CGFloat { garland.topWireY(at: x) ?? 0 }
-    }
-
-    /// Stage coordinates run left to right. `set.x` turns them into screen coordinates when the show is mirrored.
-    private static func spot(_ set: StageSet) -> Spot? {
+    /// The place between two charms where the pickle hangs. Stage coordinates run left to right. `set.x` turns them into screen coordinates when the show is mirrored.
+    private static func spot(_ set: StageSet) -> CGFloat? {
         guard let garland = set.garland else { return nil }
         let top = garland.charms.filter(\.dangles).map(\.anchor.x).sorted()
         guard top.count > 1 else { return nil }
         let wanted = set.x(set.size.width * 0.42)
         let index = top.lastIndex { $0 <= wanted }.map { min($0, top.count - 2) } ?? 0
-        return Spot(x: set.x((top[index] + top[index + 1]) / 2), garland: garland)
+        return set.x((top[index] + top[index + 1]) / 2)
     }
 
     /// Where the pickle is after each hop: off the screen, three stops on the way in, and off the screen again.
@@ -76,13 +67,13 @@ enum ChristmasPickleShow: SurpriseShow {
         guard let spot = spot(set) else { return GarlandEffects() }
         let sign: Double = set.isMirrored ? 1 : -1
         var pushes: [GarlandEffects.Push] = []
-        let x = set.x(position(set, target: spot.x))
+        let x = set.x(position(set, target: spot))
         for hop in hops where set.time > hop.end - 0.05 && set.time < hop.end + 0.25 {
             pushes.append(.init(center: CGPoint(x: x, y: StageSet.garlandHeight), reach: 170, strength: 45 * sign))
         }
         let isSearching = (lensEnters...lensArrives).contains(set.time) || (lensLeaves...lensGone).contains(set.time)
         if isSearching {
-            let lens = set.x(lensX(set, target: spot.x))
+            let lens = set.x(lensX(set, target: spot))
             pushes.append(.init(center: CGPoint(x: lens, y: StageSet.garlandHeight), reach: 260, strength: 22 * sign))
         }
         return GarlandEffects(pushes: pushes)
@@ -93,15 +84,15 @@ enum ChristmasPickleShow: SurpriseShow {
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         guard let spot = spot(set) else { return }
         let stage = set.mirrored(context)
-        let x = position(set, target: spot.x)
-        let hanging = CGPoint(x: x, y: spot.wireY(at: set.x(x)))
+        let x = position(set, target: spot)
+        let hanging = CGPoint(x: x, y: set.garland?.topWireY(at: set.x(x)) ?? 0)
         var pickle = stage
         pickle.translateBy(x: hanging.x, y: hanging.y)
         pickle.rotate(by: .radians(swing(set)))
         pickle.scaleBy(x: scale, y: scale)
         drawPickle(face(set), in: pickle)
         guard set.time > lensEnters - 0.5, set.time < lensGone + 0.5 else { return }
-        drawLens(at: CGPoint(x: lensX(set, target: spot.x), y: 92 + sin(set.time * 3) * 10), in: stage)
+        drawLens(at: CGPoint(x: lensX(set, target: spot), y: 92 + sin(set.time * 3) * 10), in: stage)
     }
 
     /// How the pickle hangs from its hook. It leans back in a hop and rocks when it stops. Frozen, it doesn't move.
@@ -243,8 +234,7 @@ enum ChristmasPickleShow: SurpriseShow {
         context.paint(
             .circle(start.x + direction.x * 8, start.y + direction.y * 8, 9), Paint.gold, outline: 1.4)
         context.fill(.circle(center.x, center.y, lensRadius), with: .color(Paint.ice.opacity(0.3)))
-        context.ink(.circle(center.x, center.y, lensRadius), 15)
-        context.ink(.circle(center.x, center.y, lensRadius), 10, Paint.gold)
+        context.tube(.circle(center.x, center.y, lensRadius), 10, Paint.gold, edge: 15)
         context.ink(.circle(center.x, center.y, lensRadius - 6), 2, Paint.amber.darker(0.2))
         let arc = Path { path in
             path.addArc(
