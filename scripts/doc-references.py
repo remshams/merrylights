@@ -14,6 +14,7 @@ or a participant of a sequence diagram names something that is gone:
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -43,12 +44,15 @@ IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 class Repository:
     def __init__(self, root: Path):
         self.root = root
-        self.paths = [path for path in root.rglob("*") if not {".git", ".build"} & set(path.relative_to(root).parts)]
-        self.file_names = {path.name for path in self.paths}
-        self.names = {path.name for path in self.paths if path.is_dir()}
-        for path in self.paths:
-            if path.suffix == ".swift":
-                self.names.update(IDENTIFIER.findall(path.read_text()))
+        self.file_names: set[str] = set()
+        self.names: set[str] = set()
+        for folder, folders, files in os.walk(root):
+            folders[:] = [name for name in folders if name not in {".git", ".build"}]
+            self.names.update(folders)
+            self.file_names.update(folders + files)
+            for name in files:
+                if name.endswith(".swift"):
+                    self.names.update(IDENTIFIER.findall(Path(folder, name).read_text()))
 
     def has_path(self, text: str, doc: Path) -> bool:
         text = text.rstrip("/")
