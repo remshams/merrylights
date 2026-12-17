@@ -114,6 +114,13 @@ struct GarlandTests {
         }
     }
 
+    @Test func aPositionOutsideThePatternMeansItsNearestEnd() {
+        var garland = Garland(top: [.builtIn(.bell), .builtIn(.holly)])
+        garland.hang(.builtIn(.star), at: .side(.top), position: -1)
+        garland.hang(.builtIn(.cocoa), at: .side(.top), position: 99)
+        #expect(garland.pattern(on: .top) == [.star, .bell, .holly, .cocoa].map(Charm.builtIn))
+    }
+
     /// Positions count the gaps between the charms before the move.
     @Test(arguments: [
         (0, 3, [CharmKind.star, .holly, .bell]), (0, 2, [.star, .bell, .holly]), (0, 1, [.bell, .star, .holly]),
