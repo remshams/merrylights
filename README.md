@@ -1,6 +1,6 @@
 # Merrylights
 
-Christmas lights for the edge of your Mac's screen. It is a new take on Holiday Lights, the 1990s Mac app from Tiger Technologies that hung blinking bulbs around the desktop.
+Christmas lights for the edge of your Mac's screen, in the spirit of the blinking bulbs that hung around Mac desktops in the 1990s.
 
 ![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
 
