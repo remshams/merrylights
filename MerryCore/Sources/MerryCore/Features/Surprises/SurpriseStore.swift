@@ -10,6 +10,7 @@ public final class SurpriseStore {
     private static let firstWait = 45.0
 
     private let preferences: any PreferenceStorage
+    private let calendar: Calendar
     @ObservationIgnored private var random: SeededRandom
     @ObservationIgnored private var deck = SurpriseDeck()
     @ObservationIgnored private var next: Date?
@@ -23,8 +24,11 @@ public final class SurpriseStore {
         }
     }
 
-    public init(preferences: any PreferenceStorage, now: Date, seed: UInt64) {
+    public init(
+        preferences: any PreferenceStorage, now: Date, seed: UInt64, calendar: Calendar = .autoupdatingCurrent
+    ) {
         self.preferences = preferences
+        self.calendar = calendar
         random = SeededRandom(seed: seed)
         pace = preferences.load(Self.key, fallback: .sometimes)
         next = now.addingTimeInterval(Self.firstWait)
@@ -34,7 +38,8 @@ public final class SurpriseStore {
     public func play(_ surprise: Surprise? = nil, now: Date) {
         if let surprise { deck.discard(surprise) }
         let chosen = surprise ?? deck.deal(using: &random)
-        performance = Performance(surprise: chosen, start: now, seed: Int(random.next() % 1000))
+        performance = Performance(
+            surprise: chosen, start: now, seed: Int(random.next() % 1000), calendar: calendar)
         next = nil
     }
 

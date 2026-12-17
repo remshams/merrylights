@@ -71,7 +71,14 @@ struct SurpriseStoreTests {
     private let start = day(2026, 12, 16)
 
     private func store(_ preferences: InMemoryPreferences = InMemoryPreferences()) -> SurpriseStore {
-        SurpriseStore(preferences: preferences, now: start, seed: 4)
+        SurpriseStore(preferences: preferences, now: start, seed: 4, calendar: utc)
+    }
+
+    /// In the store's calendar it is still Saturday, the day before the second Sunday of Advent.
+    @Test func aShowCountsTheAdventSundaysInTheStoresCalendar() {
+        let store = store()
+        store.play(.adventWreath, now: day(2026, 12, 5, hour: 23))
+        #expect(store.performance?.adventSundays == 1)
     }
 
     @Test func theFirstSurpriseComesWithinAMinute() {
