@@ -37,6 +37,13 @@ extension Color {
 }
 
 /// Short names for paths. Pictures are drawn in a 64 by 64 box.
+extension CGPoint {
+    /// The point `amount` of the way from this one to `other`.
+    func mixed(with other: CGPoint, by amount: CGFloat) -> CGPoint {
+        CGPoint(x: x + (other.x - x) * amount, y: y + (other.y - y) * amount)
+    }
+}
+
 extension Path {
     static func circle(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> Path {
         Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
