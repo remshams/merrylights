@@ -10,5 +10,5 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0004](0004-synthesize-the-music.md) | Synthesize the music | Proposed |
 | [0005](0005-never-flash-faster-than-twice-a-second.md) | Never flash faster than twice a second | Proposed |
 | [0006](0006-draw-the-decorations-with-metal.md) | Draw the decorations with Metal | Proposed |
-| [0007](0007-test-the-tests-with-mutants.md) | Test the tests with mutants | Proposed |
+| [0007](0007-test-the-tests-with-mutants.md) | Test the tests with mutants | Partly replaced by 0008 |
 | [0008](0008-check-every-push-with-git-hooks.md) | Check every push with git hooks | Proposed |
