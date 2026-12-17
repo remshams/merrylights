@@ -46,8 +46,11 @@ enum PenguinRaceShow: SurpriseShow {
     /// How high the middle of an upright penguin is above the snow.
     private static let standHeight: CGFloat = 52
 
-    /// Back to front, so the front lane covers the ones behind. `rise` is the height above the bottom edge.
-    private static let lanes: [(rise: CGFloat, scale: CGFloat)] = [(116, 1.3), (82, 1.4), (48, 1.5)]
+    /// `rise` is the height above the bottom edge.
+    private typealias Lane = (rise: CGFloat, scale: CGFloat)
+
+    /// Back to front, so the front lane covers the ones behind.
+    private static let lanes: [Lane] = [(116, 1.3), (82, 1.4), (48, 1.5)]
 
     private static func bumpX(_ set: StageSet) -> CGFloat { set.size.width * 0.42 }
 
@@ -87,7 +90,7 @@ enum PenguinRaceShow: SurpriseShow {
         spray(lane: lane, set, stage, salt: 450) { time in
             time > trailerStart && time < trips ? trailerX(at: time, set) : nil
         }
-        trailer(lane: lane, set, stage)
+        trailer(set, stage)
     }
 
     // MARK: Finish line and bump
@@ -136,16 +139,13 @@ enum PenguinRaceShow: SurpriseShow {
 
     /// Snow flies up behind a sliding penguin. `position` says where it was and nil when it didn't slide.
     private static func spray(
-        lane: (rise: CGFloat, scale: CGFloat), _ set: StageSet, _ context: GraphicsContext, salt: Int,
+        lane: Lane, _ set: StageSet, _ context: GraphicsContext, salt: Int,
         position: (Double) -> CGFloat?
     ) {
         let rate = 14.0
         let life = 0.9
-        let newest = Int(set.time * rate)
-        for puff in max(0, newest - Int(life * rate))...newest {
-            let born = Double(puff) / rate
-            let age = set.time - born
-            guard age >= 0, age < life, let x = position(born) else { continue }
+        for (puff, born, age) in set.emissions(rate: rate, life: life) {
+            guard let x = position(born) else { continue }
             let fade = 1 - age / life
             let lift = (18 + scatter(puff, salt) * 22) * lane.scale
             let center = CGPoint(
@@ -161,7 +161,8 @@ enum PenguinRaceShow: SurpriseShow {
 
     // MARK: The last penguin
 
-    private static func trailer(lane: (rise: CGFloat, scale: CGFloat), _ set: StageSet, _ context: GraphicsContext) {
+    private static func trailer(_ set: StageSet, _ context: GraphicsContext) {
+        let lane = lanes[2]
         let time = set.time
         guard time < leaves + 0.6 else { return }
         let x = trailerX(at: time, set)
@@ -192,10 +193,9 @@ enum PenguinRaceShow: SurpriseShow {
             let fadeOut = 1 - StageSet.progress(leaves, leaves + 0.6, at: time)
             penguin.opacity *= fadeOut
             let shake = isShaking ? sin(time * 17) * 0.38 * exp(-(time - lands) / 1.2) : 0
-            var pose = Pose(flap: isShaking ? 6 : sin(walk) * 12, headTilt: shake)
-            pose.isDizzy = isShaking && time - lands < 1.2
-            pose.isSitting = isShaking
-            pose.step = isShaking ? 0 : sin(walk)
+            let pose = Pose(
+                flap: isShaking ? 6 : sin(walk) * 12, headTilt: shake, isDizzy: isShaking && time - lands < 1.2,
+                isSitting: isShaking, step: isShaking ? 0 : sin(walk))
             standing(scarf: trailerScarf, pose: pose, in: penguin)
             if pose.isDizzy {
                 dizzyStars(over: CGPoint(x: x, y: ground - (standHeight + 78) * lane.scale), set, context)
