@@ -320,7 +320,7 @@ struct CalmSnowTests {
 
     private func isInTheMiddle(_ flake: Snowflake) -> Bool { (200...600).contains(flake.position.x) }
 
-    @Test func fewFlakesFallStraightDownAtTheSides() {
+    @Test func fewFlakesFallStraightDownAtTheSides() throws {
         var snow = Snowfall(size: screen, seed: 1)
         run(&snow, seconds: 60, calm)
         var usual = Snowfall(size: screen, seed: 1)
@@ -339,7 +339,9 @@ struct CalmSnowTests {
         #expect(!falls.isEmpty)
         #expect(falls.allSatisfy { $0.position.x == $1.position.x })
         let speeds = falls.map { ($1.position.y - $0.position.y) / 0.01 }
-        #expect(speeds.max()! < speeds.min()! * 1.5)
+        // A crash would read to Muter as a mutant that doesn't build, so an empty list fails here instead.
+        let (slowest, fastest) = (try #require(speeds.min()), try #require(speeds.max()))
+        #expect(fastest < slowest * 1.5)
     }
 
     /// Flakes that start together and fall equally fast would come down as one band again and again.
