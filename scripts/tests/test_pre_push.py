@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import io
+import os
 import subprocess
 import tempfile
 import unittest
@@ -50,6 +51,23 @@ class CoreSourcesTests(unittest.TestCase):
         self.assertIsNone(push.changed_core_sources(NEW, None))
 
 
+class GitVariableTests(unittest.TestCase):
+    def test_the_checks_get_no_variables_that_point_at_this_repository(self):
+        environment = {"GIT_DIR": "/repo/.git/worktrees/cat", "GIT_INDEX_FILE": "index", "PATH": "/bin"}
+        self.assertEqual(push.without_git_variables(environment), {"PATH": "/bin"})
+
+    def test_the_repository_tests_leave_the_repository_of_a_hook_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run(["git", "init", "-q", folder], check=True)
+            tests = unittest.defaultTestLoader.loadTestsFromTestCase(RepositoryTests)
+            with mock.patch.dict(os.environ, {"GIT_DIR": f"{folder}/.git"}):
+                result = unittest.TestResult()
+                tests.run(result)
+            self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+            refs = subprocess.run(["git", "-C", folder, "for-each-ref"], capture_output=True, text=True, check=True)
+            self.assertEqual(refs.stdout, "")
+
+
 class NoCommitTests(unittest.TestCase):
     def test_zeros_name_no_commit_in_both_hash_formats(self):
         self.assertTrue(push.is_none(NONE))
@@ -61,6 +79,10 @@ class RepositoryTests(unittest.TestCase):
     """Runs the git questions against a small repository of its own."""
 
     def setUp(self):
+        # A hook in a worktree gets GIT_DIR, and git would then ignore the folder of this repository.
+        environment = mock.patch.dict(os.environ, push.without_git_variables(dict(os.environ)), clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
