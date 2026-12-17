@@ -42,7 +42,8 @@ A commit then checks the format, the lint rules and the folder dependencies. A p
 
 ```sh
 scripts/check.sh              # format, lint, folder dependencies, tests with coverage and a Debug build
-scripts/install-muter.py      # build the mutation testing tool, once per worktree
+scripts/lint.sh [files]       # format and lint rules only, of the given Swift files or of all
+scripts/install-muter.py      # build the mutation testing tool, which mutation-tests.py also does when it's missing
 scripts/mutation-tests.py     # break MerryCore in small ways and see whether the tests notice
 scripts/measure-usage.py      # CPU use of the running app and macOS's window server
 scripts/make-icon.sh          # draw the app icon again
