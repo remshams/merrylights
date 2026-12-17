@@ -94,7 +94,8 @@ enum NutcrackerShow: SurpriseShow {
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         let stage = set.mirrored(context)
         let x = soldierX(set)
-        let aim = CGPoint(x: set.x(target(set).x), y: target(set).y)
+        let goal = target(set)
+        let aim = CGPoint(x: set.x(goal.x), y: goal.y)
         let age = set.time - cracks
         let jolt = age > 0 && age < 0.4 ? CGFloat(sin(age * 60) * 3 * exp(-age * 14)) : 0
         let marching = set.time < stops ? 1.0 : set.ease(leaves, leaves + 0.2)
@@ -183,12 +184,12 @@ enum NutcrackerShow: SurpriseShow {
                 bit.paint(piece, colors[index % colors.count], outline: 1.2)
             }
         }
-        flyingPiece(age: age, from: heart, to: aim, set, context)
+        flyingPiece(from: heart, to: aim, set, context)
     }
 
     /// The one piece that is aimed at the garland. It arrives a moment after the rest.
     private static func flyingPiece(
-        age: Double, from heart: CGPoint, to aim: CGPoint, _ set: StageSet, _ context: GraphicsContext
+        from heart: CGPoint, to aim: CGPoint, _ set: StageSet, _ context: GraphicsContext
     ) {
         let flight = set.progress(cracks, hits)
         let fall = max(0, set.time - hits)
