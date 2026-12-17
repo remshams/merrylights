@@ -40,7 +40,7 @@ enum YetiShow: SurpriseShow {
     private static let firstPrint = 0.4
     private static let printGap = 0.45
     /// How far above the bottom edge the footprints walk, which keeps them off the charms of the garland.
-    private static let printHeight: CGFloat = 130
+    private static let printHeight: CGFloat = 105
     private static let peeks = 4.8
     private static let looks = 5.9
     private static let steps = 6.8
@@ -113,11 +113,11 @@ enum YetiShow: SurpriseShow {
             guard age >= 0 else { continue }
             let spot = CGPoint(
                 x: set.size.width * (0.06 + 0.8 * CGFloat(index) / CGFloat(printCount - 1)),
-                y: set.ground - printHeight + (index.isMultiple(of: 2) ? -16 : 16))
+                y: set.ground - printHeight + (index.isMultiple(of: 2) ? -12 : 12))
             var print = context
             print.translateBy(x: spot.x, y: spot.y)
             let pop = 0.7 + 0.3 * StageSet.ease(0, 0.15, at: age)
-            print.scaleBy(x: pop * 1.3, y: pop * 1.3)
+            print.scaleBy(x: pop * 0.8, y: pop * 0.8)
             let (sole, toes) = footprint(isLeft: index.isMultiple(of: 2))
             // The rim of each dent is in shade and the floor of it catches the light.
             for dent in [sole, toes] {
