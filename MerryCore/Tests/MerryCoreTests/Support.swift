@@ -13,6 +13,37 @@ func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
     utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .distantPast
 }
 
+/// Checks that a rule holds for every edge case and then for `count` inputs that `generate` makes. The seed is fixed,
+/// so every run checks the same inputs and the mutation tests give the same result twice. Change the seed by hand to
+/// look further, and keep an input that breaks the rule as an edge case. When a mutant survives, add the input that
+/// shows it as an edge case instead of trying seeds until one does.
+func forAll<Input>(
+    seed: UInt64, count: Int = 100, edges: [Input] = [], sourceLocation: SourceLocation = #_sourceLocation,
+    _ generate: (inout SeededRandom) -> Input, holds rule: (Input) -> Bool
+) {
+    for (index, input) in edges.enumerated() where !rule(input) {
+        Issue.record("Edge case \(index) breaks the rule: \(input)", sourceLocation: sourceLocation)
+        return
+    }
+    var random = SeededRandom(seed: seed)
+    for index in 0..<count {
+        let input = generate(&random)
+        guard rule(input) else {
+            Issue.record("Input \(index) of seed \(seed) breaks the rule: \(input)", sourceLocation: sourceLocation)
+            return
+        }
+    }
+}
+
+extension SeededRandom {
+    mutating func int(_ range: ClosedRange<Int>) -> Int { Int.random(in: range, using: &self) }
+    mutating func double(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &self) }
+    mutating func bool(_ chance: Double = 0.5) -> Bool { unit < chance }
+
+    /// One of the values, for numbers that matter more than the ones between them.
+    mutating func pick<Value>(_ values: [Value]) -> Value { values[int(0...values.count - 1)] }
+}
+
 final class FakePictures: CharmPictures {
     struct NotAPicture: Error {}
     var stored: Set<UUID> = []
