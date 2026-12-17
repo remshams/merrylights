@@ -212,6 +212,10 @@ enum ChristmasPickleShow: SurpriseShow {
 
     // MARK: Magnifying glass
 
+    private static func hover(_ time: Double, target: CGFloat) -> CGFloat {
+        target + 14 * cos((time - lensArrives) * 3.3)
+    }
+
     private static func lensX(_ set: StageSet, target: CGFloat) -> CGFloat {
         let away = lensRadius + 140
         switch set.time {
@@ -220,10 +224,12 @@ enum ChristmasPickleShow: SurpriseShow {
             return -away + (target + 14 + away) * way + sin(set.time * 5) * 14 * (1 - way)
         case ..<lensLeaves:
             // It hovers and scans a little, and finds nothing.
-            return target + 14 * cos((set.time - lensArrives) * 3.3)
+            return hover(set.time, target: target)
         default:
+            // It leaves from wherever the scan stopped.
             let way = set.ease(lensLeaves, lensGone)
-            return target + 14 + (set.size.width + away - target - 14) * way
+            let from = hover(lensLeaves, target: target)
+            return from + (set.size.width + away - from) * way
         }
     }
 
