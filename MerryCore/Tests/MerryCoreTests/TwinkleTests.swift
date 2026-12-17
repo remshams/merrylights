@@ -3,61 +3,110 @@ import Testing
 @testable import MerryCore
 
 struct TwinkleTests {
-    @Test(arguments: TwinklePattern.allCases)
-    func brightnessStaysInRange(pattern: TwinklePattern) {
-        let twinkle = Twinkle(pattern: pattern, tempo: 1)
-        for order in 0..<40 {
-            for frame in 0..<300 {
-                let level = twinkle.brightness(order: order, of: 40, variant: order, at: Double(frame) / 30)
-                #expect((0...1).contains(level))
-            }
+    /// A light that shows a pattern, from a time that may be long after the launch.
+    struct Lit: CustomStringConvertible {
+        let twinkle: Twinkle
+        let order: Int
+        let count: Int
+        let start: Double
+
+        var description: String {
+            "\(twinkle.pattern) at tempo \(twinkle.tempo), light \(order) of \(count) from \(start)s"
         }
     }
 
-    /// Photosensitive users can have seizures above three flashes a second.
-    @Test(arguments: TwinklePattern.allCases)
-    func noLightFlashesMoreThanTwiceASecond(pattern: TwinklePattern) {
-        let twinkle = Twinkle(pattern: pattern, tempo: 5)
-        for order in 0..<24 {
+    private static func lit(_ random: inout SeededRandom) -> Lit {
+        let count = random.int(1...60)
+        return Lit(
+            twinkle: Twinkle(pattern: random.pick(TwinklePattern.allCases), tempo: random.double(-0.5...1.5)),
+            order: random.int(0...count - 1), count: count, start: random.pick([0, random.double(0...100_000)]))
+    }
+
+    /// Photosensitive users can have seizures above three flashes a second. Looks at ten seconds, 120 times a second.
+    @Test func noLightFlashesMoreThanTwiceASecond() {
+        let fastest = TwinklePattern.allCases.flatMap { pattern in
+            [-1.0, 0, 1, 5].map { Lit(twinkle: Twinkle(pattern: pattern, tempo: $0), order: 1, count: 24, start: 0) }
+        }
+        forAll(seed: 1, count: 150, edges: fastest, Self.lit) { lit in
             var rises = 0
             var wasBright = true
             for frame in 0..<1200 {
-                let isBright = twinkle.brightness(order: order, of: 24, variant: order, at: Double(frame) / 120) > 0.5
-                if isBright && !wasBright { rises += 1 }
-                wasBright = isBright
+                let level = lit.twinkle.brightness(
+                    order: lit.order, of: lit.count, variant: lit.order, at: lit.start + Double(frame) / 120)
+                guard (0...1).contains(level) else { return false }
+                if level > 0.5 && !wasBright { rises += 1 }
+                wasBright = level > 0.5
             }
-            #expect(rises <= 21, "\(pattern) light \(order) flashed \(rises) times in 10 seconds")
+            return rises <= 21
         }
     }
 
-    /// Counts each time a light gets visibly brighter, by a tenth of the full brightness, within any one second.
-    @Test(arguments: Carol.ID.allCases)
-    func noCarolFlashesALightMoreThanTwiceASecond(id: Carol.ID) {
+    /// The times when a light gets visibly brighter, by a tenth of the full brightness, while a score plays. Looks 60
+    /// times a second.
+    private func flashes(of order: Int, playing score: Score) -> [Double] {
         let twinkle = Twinkle(pattern: .singAlong)
-        let score = Carol.named(id).score
-        for order in 0..<12 {
-            var flashes: [Double] = []
-            var low = 1.0
-            var high = 1.0
-            var isRising = true
-            for frame in 0..<Int(score.duration * 60) {
-                let time = Double(frame) / 60
-                let notes = score.sounding(at: time).map { SungNote(pitch: $0.pitch, age: time - $0.start) }
-                let level = twinkle.brightness(order: order, of: 12, variant: 0, at: time, notes: notes)
-                if isRising {
-                    high = max(high, level)
-                    if level < high - 0.1 { (isRising, low) = (false, level) }
-                } else {
-                    low = min(low, level)
-                    if level > low + 0.1 {
-                        (isRising, high) = (true, level)
-                        flashes.append(time)
-                    }
+        var flashes: [Double] = []
+        var low = 1.0
+        var high = 1.0
+        var isRising = true
+        for frame in 0..<Int(score.duration * 60) {
+            let time = Double(frame) / 60
+            let notes = score.sounding(at: time).map { SungNote(pitch: $0.pitch, age: time - $0.start) }
+            let level = twinkle.brightness(order: order, of: 12, variant: 0, at: time, notes: notes)
+            if isRising {
+                high = max(high, level)
+                if level < high - 0.1 { (isRising, low) = (false, level) }
+            } else {
+                low = min(low, level)
+                if level > low + 0.1 {
+                    (isRising, high) = (true, level)
+                    flashes.append(time)
                 }
             }
-            for (first, third) in zip(flashes, flashes.dropFirst(2)) {
-                #expect(third - first > 0.95, "\(id) light \(order) at \(first) seconds")
-            }
+        }
+        return flashes
+    }
+
+    /// The first time a light starts its third flash within a second, or nil.
+    private func tooFast(_ flashes: [Double]) -> Double? {
+        zip(flashes, flashes.dropFirst(2)).first { $1 - $0 <= 0.95 }?.1
+    }
+
+    @Test(arguments: Carol.ID.allCases)
+    func noCarolFlashesALightMoreThanTwiceASecond(id: Carol.ID) {
+        let score = Carol.named(id).score
+        for order in 0..<12 {
+            let time = tooFast(flashes(of: order, playing: score))
+            #expect(time == nil, "\(id) light \(order) at \(time ?? 0) seconds")
+        }
+    }
+
+    private static func note(_ pitch: Int, at start: Double) -> Score.Note {
+        Score.Note(pitch: pitch, start: start, length: 0.2, loudness: 1, isMelody: true)
+    }
+
+    /// A tune from a few tones, with octave jumps, chords and repeats closer than a carol has them.
+    private static func restlessTune(_ random: inout SeededRandom) -> [Score.Note] {
+        let tones = (0..<random.int(1...3)).map { _ in random.int(0...11) }
+        var start = 0.0
+        return (0..<random.int(2...30)).map { _ in
+            start += random.bool() ? random.pick([0, 0.05, 0.25, 0.49, 0.5, 0.51, 1]) : random.double(0...0.6)
+            return Score.Note(
+                pitch: 12 * random.int(4...6) + random.pick(tones), start: start, length: random.double(0.05...1),
+                loudness: 1, isMelody: random.bool(0.8))
+        }
+    }
+
+    /// Users add songs of their own, so the lights must stay slow whatever a song plays.
+    @Test func noSongFlashesALightMoreThanTwiceASecond() {
+        let edges = [
+            (0..<40).map { Self.note(60, at: Double($0) / 10) },
+            (0..<20).map { Self.note(60 + 12 * ($0 % 3), at: Double($0) / 5) },
+            (0..<10).flatMap { strike in (60..<72).map { Self.note($0, at: Double(strike) * 0.3) } },
+        ]
+        forAll(seed: 2, edges: edges, Self.restlessTune) { notes in
+            let score = Score(notes: notes)
+            return (0..<12).allSatisfy { tooFast(flashes(of: $0, playing: score)) == nil }
         }
     }
 
