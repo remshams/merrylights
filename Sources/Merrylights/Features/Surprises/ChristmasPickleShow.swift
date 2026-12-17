@@ -36,7 +36,7 @@ enum ChristmasPickleShow: SurpriseShow {
     private static let scale: CGFloat = 1.2
     private static let salt = 4200
 
-    /// The garland the pickle sneaks along, and the place between two charms where it hangs.
+    /// The garland the pickle sneaks along, and the place between two charms where it hangs, in stage coordinates.
     private struct Spot {
         let x: CGFloat
         let garland: GarlandLayout
@@ -77,13 +77,13 @@ enum ChristmasPickleShow: SurpriseShow {
         guard let spot = spot(set) else { return GarlandEffects() }
         let sign: Double = set.isMirrored ? 1 : -1
         var pushes: [GarlandEffects.Push] = []
-        let x = set.x(position(set, target: set.x(spot.x)))
+        let x = set.x(position(set, target: spot.x))
         for hop in hops where set.time > hop.end - 0.05 && set.time < hop.end + 0.25 {
             pushes.append(.init(center: CGPoint(x: x, y: StageSet.garlandHeight), reach: 170, strength: 45 * sign))
         }
         let isSearching = (lensEnters...lensArrives).contains(set.time) || (lensLeaves...lensGone).contains(set.time)
         if isSearching {
-            let lens = set.x(lensX(set, target: set.x(spot.x)))
+            let lens = set.x(lensX(set, target: spot.x))
             pushes.append(.init(center: CGPoint(x: lens, y: StageSet.garlandHeight), reach: 260, strength: 22 * sign))
         }
         return GarlandEffects(pushes: pushes)
@@ -93,7 +93,7 @@ enum ChristmasPickleShow: SurpriseShow {
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         guard let spot = spot(set) else { return }
-        let target = set.x(spot.x)
+        let target = spot.x
         var stage = context
         if set.isMirrored {
             stage.translateBy(x: set.size.width, y: 0)
