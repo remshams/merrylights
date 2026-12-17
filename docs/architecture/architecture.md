@@ -70,7 +70,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder: the song files and the player in `Carols`, the pictures in `Garland`, the login item in `MainWindow`. `Infrastructure` holds only what no single feature owns: the desktop, the settings and the app's folders in Application Support. The stores reach macOS only through the protocols of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder. `Infrastructure` holds only what no single feature owns: the desktop, the settings and the app's folders in Application Support. The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
