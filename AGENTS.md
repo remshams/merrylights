@@ -41,7 +41,7 @@ An exception to a SwiftLint rule goes on its line with a reason, an expiry date 
 
 ## Before you finish
 
-- Run `scripts/check.sh`. It must pass.
+- Run `scripts/check.sh`. It must pass. The pre-push hook runs it again with the mutation tests ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md)). Don't skip it with `--no-verify` or `LEFTHOOK=0`.
 - For a change to `MerryCore` or its tests, run `scripts/mutation-tests.py` with the changed source files, such as `Sources/MerryCore/Features/Twinkle/Twinkle.swift`. Without arguments it tests the whole package, which takes a while ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). Every mutant must be noticed. Add a test for one that isn't. If no input can show the difference, make the code simpler. Build Muter first with `scripts/install-muter.py`, once per worktree.
 - For a visible change, run `--snapshots` (see the README) and look at the pictures.
 - For a change to drawing or timing, install the app before and after and compare `scripts/measure-usage.py`. The tests can't see what the window server pays, or the cost of the windows.
