@@ -39,6 +39,16 @@ enum Desktop {
         return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any)
     }
 
+    /// Calls `change` with true for dark mode, now and each time macOS switches. It stops with the observation.
+    static func observeDarkMode(_ change: @escaping @MainActor (Bool) -> Void) -> NSKeyValueObservation {
+        NSApplication.shared.observe(\.effectiveAppearance, options: [.initial]) { app, _ in
+            // AppKit changes the appearance on the main thread.
+            MainActor.assumeIsolated {
+                change(app.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+            }
+        }
+    }
+
     /// True while an app keeps the display awake, as video players and calls do.
     static var isDisplayInUse: Bool {
         var status: Unmanaged<CFDictionary>?
