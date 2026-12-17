@@ -84,8 +84,7 @@ enum SmokerManShow: SurpriseShow {
         man.translateBy(x: mouth(set).x, y: set.ground + hideDepth * (1 - rise + sink))
         man.scaleBy(x: set.isMirrored ? -1 : 1, y: 1 + 0.05 * landing)
         draw(man: man, set)
-        let origin = mouth(set)
-        puffs(from: origin, set, context)
+        puffs(set, context)
         for ring in 0..<ringCount { smokeRing(ring, set, context) }
     }
 
@@ -133,7 +132,7 @@ enum SmokerManShow: SurpriseShow {
         body.paint(.box(-4, -86, 8, 9, round: 2), Paint.cocoa, outline: 1)
         for y: CGFloat in [-124, -108] { body.ball(0, y, 3.8, Paint.gold, outline: 1.1) }
         body.paint(.oval(0, -138, 66, 18), Paint.cranberry, outline: 1.3)
-        arms(set, pride: pride, in: body)
+        arms(in: body)
 
         var head = context
         head.translateBy(x: 0, y: -134 - 4 * pride)
@@ -144,7 +143,7 @@ enum SmokerManShow: SurpriseShow {
         if pride > 0.01 { glints(set, pride: pride, in: context) }
     }
 
-    private static func arms(_ set: StageSet, pride: Double, in context: GraphicsContext) {
+    private static func arms(in context: GraphicsContext) {
         context.tube(.curve([(-34, -126), (-50, -104), (-48, -84)]), 15, Paint.pine, edge: 18)
         context.ball(-48, -80, 7.5, Paint.skin, outline: 1.3)
         // The long pipe rests in his right hand, its bowl low and in front.
@@ -204,16 +203,14 @@ enum SmokerManShow: SurpriseShow {
     }
 
     /// The thin curls that rise from the incense all the time.
-    private static func puffs(from mouth: CGPoint, _ set: StageSet, _ context: GraphicsContext) {
+    private static func puffs(_ set: StageSet, _ context: GraphicsContext) {
         let life = 2.6
         let rate = 9.0
         let direction: CGFloat = set.isMirrored ? -1 : 1
-        let newest = Int(set.time * rate)
-        for puff in max(0, newest - Int(life * rate))...newest {
-            let born = Double(puff) / rate
-            let age = set.time - born
+        let mouth = mouth(set)
+        for (puff, born, age) in set.emissions(rate: rate, life: life) {
             let steam = StageSet.ease(arrives, arrives + 0.8, at: born) - StageSet.ease(proud, proud + 0.8, at: born)
-            guard age >= 0, age < life, steam > 0.01 else { continue }
+            guard steam > 0.01 else { continue }
             let fade = steam * min(1, age * 4) * (1 - age / life)
             let x = mouth.x + direction * (age * 46 + 12) + sin(age * 2.4 + Double(puff) * 1.7) * (4 + age * 9)
             let y = mouth.y - 8 - age * 58
