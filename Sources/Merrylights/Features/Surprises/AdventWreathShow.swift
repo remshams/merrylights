@@ -36,7 +36,9 @@ enum AdventWreathShow: SurpriseShow {
     private static let matchLength: CGFloat = 170
     private static let salt = 4100
 
-    private static func candleX(_ index: Int) -> CGFloat { (CGFloat(index) - 1.5) * candleGap }
+    private static func candleX(_ index: Int) -> CGFloat {
+        (CGFloat(index) - CGFloat(AdventSundays.candles - 1) / 2) * candleGap
+    }
 
     /// Candles stand on the back half of the ring.
     private static func baseY(_ index: Int) -> CGFloat {
@@ -47,7 +49,7 @@ enum AdventWreathShow: SurpriseShow {
     private static func litTime(_ index: Int) -> Double { firstLight + lightGap * Double(index) }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        let lit = min(max(set.adventSundays, 0), 4)
+        let lit = min(max(set.adventSundays, 0), AdventSundays.candles)
         var stage = context
         if set.isMirrored {
             stage.translateBy(x: set.size.width, y: 0)
@@ -58,7 +60,7 @@ enum AdventWreathShow: SurpriseShow {
         var wreath = stage
         wreath.translateBy(x: home.x, y: home.y + lift)
         drawRing(wreath)
-        for index in 0..<4 { candle(index, in: wreath) }
+        for index in 0..<AdventSundays.candles { candle(index, in: wreath) }
         decorations(wreath)
         for index in 0..<lit {
             let strength = set.ease(litTime(index), litTime(index) + 0.7)
