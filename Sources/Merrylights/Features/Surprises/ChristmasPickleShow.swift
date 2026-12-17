@@ -36,30 +36,23 @@ enum ChristmasPickleShow: SurpriseShow {
     private static let scale: CGFloat = 1.2
     private static let salt = 4200
 
-    /// The wire as the garland lays it out, with the two charms that the pickle hangs between.
+    /// The garland the pickle sneaks along, and the place between two charms where it hangs.
     private struct Spot {
         let x: CGFloat
-        let wire: [CGPoint]
+        let garland: GarlandLayout
 
         /// How far below the top edge the wire is at a horizontal position.
-        func wireY(at x: CGFloat) -> CGFloat {
-            guard let first = wire.first, let last = wire.last, wire.count > 1 else { return 6 }
-            let ratio = (min(max(x, first.x), last.x) - first.x) / max(wire[1].x - first.x, 1)
-            let index = min(Int(ratio), wire.count - 2)
-            let (from, to) = (wire[index], wire[index + 1])
-            let along = min(1, ratio - CGFloat(index))
-            return from.y + (to.y - from.y) * along
-        }
+        func wireY(at x: CGFloat) -> CGFloat { garland.topWireY(at: x) ?? 0 }
     }
 
     /// Stage coordinates run left to right. `set.x` turns them into screen coordinates when the show is mirrored.
     private static func spot(_ set: StageSet) -> Spot? {
-        guard let garland = set.garland, let wire = garland.wires.first else { return nil }
+        guard let garland = set.garland else { return nil }
         let top = garland.charms.filter(\.dangles).map(\.anchor.x).sorted()
         guard top.count > 1 else { return nil }
         let wanted = set.x(set.size.width * 0.42)
         let index = top.lastIndex { $0 <= wanted }.map { min($0, top.count - 2) } ?? 0
-        return Spot(x: set.x((top[index] + top[index + 1]) / 2), wire: wire)
+        return Spot(x: set.x((top[index] + top[index + 1]) / 2), garland: garland)
     }
 
     /// Where the pickle is after each hop: off the screen, three stops on the way in, and off the screen again.
@@ -86,12 +79,12 @@ enum ChristmasPickleShow: SurpriseShow {
         var pushes: [GarlandEffects.Push] = []
         let x = set.x(position(set, target: set.x(spot.x)))
         for hop in hops where set.time > hop.end - 0.05 && set.time < hop.end + 0.25 {
-            pushes.append(.init(center: CGPoint(x: x, y: 30), reach: 170, strength: 45 * sign))
+            pushes.append(.init(center: CGPoint(x: x, y: StageSet.garlandHeight), reach: 170, strength: 45 * sign))
         }
         let isSearching = (lensEnters...lensArrives).contains(set.time) || (lensLeaves...lensGone).contains(set.time)
         if isSearching {
             let lens = set.x(lensX(set, target: set.x(spot.x)))
-            pushes.append(.init(center: CGPoint(x: lens, y: 40), reach: 260, strength: 22 * sign))
+            pushes.append(.init(center: CGPoint(x: lens, y: StageSet.garlandHeight), reach: 260, strength: 22 * sign))
         }
         return GarlandEffects(pushes: pushes)
     }
