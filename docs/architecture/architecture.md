@@ -47,7 +47,7 @@ flowchart TD
 ```
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
-- `Desktop` observes the app's appearance, so a switch between dark and light mode reaches `GarlandStore` without polling. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
+- `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
