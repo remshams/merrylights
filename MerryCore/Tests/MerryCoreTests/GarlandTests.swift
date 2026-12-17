@@ -114,6 +114,16 @@ struct GarlandTests {
         }
     }
 
+    /// The 1995 Bulb Factory held 6 and 4, and the sides here hold a few more.
+    @Test func theSidesHoldEightAndFiveCharms() {
+        let full = Garland.Side.allCases.map { side in
+            var garland = Garland()
+            while garland.hang(.builtIn(.bell), at: .side(side)) {}
+            return garland.pattern(on: side).count
+        }
+        #expect(full == [8, 5, 8, 5])
+    }
+
     @Test func aPositionOutsideThePatternMeansItsNearestEnd() {
         var garland = Garland(top: [.builtIn(.bell), .builtIn(.holly)])
         garland.hang(.builtIn(.star), at: .side(.top), position: -1)
