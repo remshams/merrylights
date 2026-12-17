@@ -83,10 +83,12 @@ def main() -> int:
         check_checkout(commit)
         files = changed_core_sources(commit, base(commit, old, sys.argv[1]))
         run("scripts/check.sh")
-        if files == []:
-            print("pre-push: no MerryCore source changed, so no mutation tests.")
+        if files is None:
+            run(sys.executable, "scripts/mutation-tests.py")
+        elif files:
+            run(sys.executable, "scripts/mutation-tests.py", *files)
         else:
-            run(sys.executable, "scripts/mutation-tests.py", *(files or []))
+            print("pre-push: no MerryCore source changed, so no mutation tests.")
     except PushError as error:
         print(f"pre-push: {error} Nothing was pushed.", file=sys.stderr)
         return 1
