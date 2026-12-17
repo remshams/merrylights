@@ -40,6 +40,7 @@ enum Desktop {
     }
 
     /// Calls `change` with true for dark mode, now and each time macOS switches. It stops with the observation.
+    /// The app's appearance follows the system as long as the app sets none of its own.
     static func observeDarkMode(_ change: @escaping @MainActor (Bool) -> Void) -> NSKeyValueObservation {
         NSApplication.shared.observe(\.effectiveAppearance, options: [.initial]) { app, _ in
             // AppKit changes the appearance on the main thread.
