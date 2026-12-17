@@ -12,7 +12,7 @@ struct StageSet {
     /// The candles that burn on the Adventskranz, see `Performance.adventSundays`.
     var adventSundays = AdventSundays.candles
 
-    /// How far below the top edge a push meets the charms of the top garland.
+    /// How far below the top edge shows push the top garland. Pushes reach far, so one height fits every charm size.
     static let garlandHeight: CGFloat = 30
 
     /// The same stage at another moment of the show.
