@@ -79,7 +79,7 @@ enum ChimneyShow: SurpriseShow {
         drawSanta(x: x, set, stage)
         if set.time > pops { burst(x: x, set, stage) }
         if set.time > pocketPeeks { present(x: x, set, stage) }
-        if set.time > pops { boot(x: x, set, stage) }
+        if set.time >= pops { boot(x: x, set, stage) }
     }
 
     /// Where Santa is vertically: he drops in, sticks with a jolt, sags before the pop and then shoots up and out.
@@ -301,7 +301,10 @@ enum ChimneyShow: SurpriseShow {
     private static func boot(x: CGFloat, _ set: StageSet, _ context: GraphicsContext) {
         let then = set.at(pops)
         let joint = joints(side: -1, swing: pose(then).left)
-        let start = CGPoint(x: x + joint.ankle.x, y: lift(then) + joint.ankle.y + 22)
+        // It starts on the ankle at the angle of the attached boot, and the centre sits 22 points below the ankle.
+        let tilt = -joint.bend
+        let start = CGPoint(
+            x: x + joint.ankle.x - 22 * sin(tilt), y: lift(then) + joint.ankle.y + 22 * cos(tilt))
         let rest = set.ground - 26
         let launch = -380.0
         let landing = (-launch + sqrt(launch * launch + 2 * gravity * (rest - start.y))) / gravity
@@ -312,7 +315,7 @@ enum ChimneyShow: SurpriseShow {
         let bounce = age - landing
         if bounce > 0, bounce < 2 * hop / gravity { center.y -= hop * bounce - 0.5 * gravity * bounce * bounce }
         // It turns once while it falls and ends up lying down.
-        let spin = (-1.45 - 2 * .pi) * set.ease(pops, pops + landing)
+        let spin = tilt + (-1.45 - 2 * .pi - tilt) * set.ease(pops, pops + landing)
         var drawing = context
         drawing.translateBy(x: center.x, y: center.y)
         drawing.rotate(by: .radians(spin + (bounce > 0 ? 0.1 * min(1, bounce * 4) : 0)))
