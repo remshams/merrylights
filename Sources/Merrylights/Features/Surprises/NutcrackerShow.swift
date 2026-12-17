@@ -232,7 +232,7 @@ enum NutcrackerShow: SurpriseShow {
         body(in: upper)
         arms(pose, lifts: lifts, in: upper)
         head(pose, in: upper)
-        saluteArm(pose, in: upper)
+        saluteArm(pose, lift: lifts.right, in: upper)
     }
 
     private static func legs(_ pose: Pose, lifts: (left: CGFloat, right: CGFloat), in context: GraphicsContext) {
@@ -268,17 +268,22 @@ enum NutcrackerShow: SurpriseShow {
             context.ball(side * 21, -30 - lift, 4.6, Paint.snow, outline: 1.2)
         }
         arm(1, lift: lifts.left)
-        if pose.salute < 0.5 { arm(-1, lift: lifts.right) }
+        if pose.salute <= 0 { leftArm(pose, lift: lifts.right, in: context) }
     }
 
-    /// The left arm swings up to the brim of the hat.
-    private static func saluteArm(_ pose: Pose, in context: GraphicsContext) {
-        guard pose.salute >= 0.5 else { return }
+    /// The left arm swings from its place at the side up to the brim of the hat. The salute draws it over the head.
+    private static func saluteArm(_ pose: Pose, lift: CGFloat, in context: GraphicsContext) {
+        guard pose.salute > 0 else { return }
+        leftArm(pose, lift: lift, in: context)
+    }
+
+    private static func leftArm(_ pose: Pose, lift: CGFloat, in context: GraphicsContext) {
         let up = CGFloat(pose.salute)
-        let elbow = CGPoint(x: -20 - 11 * up, y: -44 - 24 * up)
-        let hand = CGPoint(x: -21 + 10 * up, y: -32 - 61 * up)
+        let rest = 1 - up
+        let elbow = CGPoint(x: -20 - 11 * up, y: -44 - lift * 0.5 * rest - 24 * up)
+        let hand = CGPoint(x: -21 + 10 * up, y: -32 - lift * rest - 61 * up)
         context.tube(.line([(-15, -58), (elbow.x, elbow.y), (hand.x, hand.y)]), 8, coat, edge: 11)
-        context.ball(hand.x, hand.y, 4.6, Paint.snow, outline: 1.2)
+        context.ball(hand.x, hand.y + 2 * rest, 4.6, Paint.snow, outline: 1.2)
     }
 
     private static func head(_ pose: Pose, in context: GraphicsContext) {
