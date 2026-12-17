@@ -22,4 +22,4 @@ More than three flashes a second can trigger seizures in people with photosensit
 ## Consequences
 
 - The fastest tempo is calmer than in the original.
-- Tests in `TwinkleTests` count the flashes of every pattern and of every carol. A new pattern is covered without extra work.
+- Tests in `TwinkleTests` count the flashes of every pattern and of every carol, and of random tempos and random songs ([0009](0009-check-rules-with-seeded-random-inputs.md)). A new pattern is covered without extra work.
