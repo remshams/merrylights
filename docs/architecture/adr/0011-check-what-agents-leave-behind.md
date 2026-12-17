@@ -23,7 +23,7 @@ Agents write most of the code. The history shows three mistakes that came back a
 `check.sh` and the commit hook run three more checks. All of them read the code by name, without a compiler, so they need no build and finish in well under a second.
 
 - `scripts/unused-code.py` fails when no production code uses a declaration's name. Tests don't count. A name that two declarations share counts as used, so the check misses some dead code but never reports live code. Names that only macOS calls are listed in the script.
-- `scripts/doc-references.py` fails when `AGENTS.md`, the README, `architecture.md` or the ADR index name code or files that don't exist. Accepted ADRs are left out, because they don't change.
+- `scripts/doc-references.py` fails when `AGENTS.md`, the README, `architecture.md` or the ADR index name code or files that don't exist. ADRs are left out, because they record what was true when they were written.
 - `scripts/feature-dependencies.py` fails when a type in the app's `Infrastructure` serves one feature: only that feature uses it, or it adopts a protocol of that feature in `MerryCore`. Creating it in `HolidayRuntime` doesn't count. The rule shares the script with [ADR 0002](0002-check-the-dependencies-between-features.md) because it needs the same reading of the code.
 
 SwiftLint's `unused_declaration` needs a build log, takes about a minute, and skips `public` declarations, so it would have missed `isBrisk`. Periphery is deprecated in Homebrew, because its repository is archived.
