@@ -34,7 +34,6 @@ enum ChristmasPickleShow: SurpriseShow {
     private static let hidden: CGFloat = 90
     private static let lensRadius: CGFloat = 78
     private static let scale: CGFloat = 1.2
-    private static let salt = 4200
 
     /// The garland the pickle sneaks along, and the place between two charms where it hangs, in stage coordinates.
     private struct Spot {
