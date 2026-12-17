@@ -168,3 +168,10 @@ struct TwinkleTests {
         #expect(TwinkleStore(preferences: preferences).twinkle.pattern == .chase)
     }
 }
+
+struct TwinkleWordingTests {
+    @Test(arguments: [TwinklePattern.allCases.map(\.name), TwinklePattern.allCases.map(\.blurb)])
+    func everyChoiceReadsDifferently(texts: [String]) {
+        expectDistinctWording(texts)
+    }
+}
