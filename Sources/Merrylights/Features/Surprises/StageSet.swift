@@ -12,6 +12,15 @@ struct StageSet {
     /// The candles that burn on the Adventskranz, see `Performance.adventSundays`.
     var adventSundays = AdventSundays.candles
 
+    /// How far below the top edge a push meets the charms of the top garland.
+    static let garlandHeight: CGFloat = 30
+
+    /// The same stage at another moment of the show.
+    func at(_ time: Double) -> StageSet {
+        StageSet(
+            size: size, time: time, surprise: surprise, seed: seed, garland: garland, adventSundays: adventSundays)
+    }
+
     /// Every second show runs the other way.
     var isMirrored: Bool { !seed.isMultiple(of: 2) }
     var ground: CGFloat { size.height }
