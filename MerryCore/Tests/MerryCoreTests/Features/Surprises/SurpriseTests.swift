@@ -3,6 +3,29 @@ import Testing
 
 @testable import MerryCore
 
+struct AdventSundaysTests {
+    @Test(arguments: [
+        (day(2026, 11, 28), 4), (day(2026, 11, 29), 1), (day(2026, 12, 5), 1), (day(2026, 12, 6), 2),
+        (day(2026, 12, 13), 3), (day(2026, 12, 19), 3), (day(2026, 12, 20), 4), (day(2026, 12, 31), 4),
+        (day(2027, 1, 6), 4),
+    ])
+    func aCandleBurnsForEveryAdventSunday(date: Date, candles: Int) {
+        #expect(AdventSundays.count(on: date, calendar: utc) == candles)
+    }
+
+    /// When Christmas Day is a Sunday, the fourth Sunday of Advent is a week before it.
+    @Test func adventStartsAWeekEarlierWhenChristmasIsASunday() {
+        #expect(AdventSundays.count(on: day(2022, 11, 26), calendar: utc) == 4)
+        #expect(AdventSundays.count(on: day(2022, 11, 27), calendar: utc) == 1)
+        #expect(AdventSundays.count(on: day(2022, 12, 18), calendar: utc) == 4)
+    }
+
+    @Test func aPerformanceCountsTheCandlesOnTheDayItStarts() {
+        let performance = Performance(surprise: .cat, start: day(2026, 12, 12, hour: 23), calendar: utc)
+        #expect(performance.adventSundays == 2)
+    }
+}
+
 struct SurpriseDeckTests {
     /// Deals, and surprises the user asks for in between, which the deck discards. Nil deals.
     private static func session(_ random: inout SeededRandom) -> (seed: UInt64, turns: [Surprise?]) {

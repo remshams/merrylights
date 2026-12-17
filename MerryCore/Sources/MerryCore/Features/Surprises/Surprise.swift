@@ -56,11 +56,14 @@ public struct Performance: Equatable, Sendable {
     public let surprise: Surprise
     public let start: Date
     public let seed: Int
+    /// The candles that burn on the Adventskranz, worked out once so that the show doesn't change at midnight.
+    public let adventSundays: Int
 
-    public init(surprise: Surprise, start: Date, seed: Int = 0) {
+    public init(surprise: Surprise, start: Date, seed: Int = 0, calendar: Calendar = .autoupdatingCurrent) {
         self.surprise = surprise
         self.start = start
         self.seed = seed
+        adventSundays = AdventSundays.count(on: start, calendar: calendar)
     }
 
     public func elapsed(at date: Date) -> Double { date.timeIntervalSince(start) }
