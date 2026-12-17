@@ -73,10 +73,16 @@ enum DroneShow: SurpriseShow {
             y = high + (low - high) * drop + sin(age * 7) * 12 * exp(-age)
             x = bumpX(set) + 45 * sin(age * 4) * exp(-age * 1.2)
         } else {
-            y =
-                low + (dropY - low) * StageSet.ease(recovers, drops - 0.2, at: time) + sin(
-                    time * 3.1) * 12
-            x = bumpX(set) + 25 * sin(time * 1.9)
+            // The hover starts where the wobble after the bump ends, then takes over.
+            let end = recovers - bumps
+            let settle = StageSet.ease(recovers, recovers + 0.8, at: time)
+            let endX = bumpX(set) + 45 * sin(end * 4) * exp(-end * 1.2)
+            let endY = low + sin(end * 7) * 12 * exp(-end)
+            let hoverY =
+                low + (dropY - low) * StageSet.ease(recovers, drops - 0.2, at: time) + sin(time * 3.1) * 12
+            let hoverX = bumpX(set) + 25 * sin(time * 1.9)
+            y = endY + (hoverY - endY) * settle
+            x = endX + (hoverX - endX) * settle
         }
         if time > relief {
             let away = StageSet.progress(relief, leaves, at: time)
@@ -178,8 +184,9 @@ enum DroneShow: SurpriseShow {
             squash = max(0, 1 - hop * 6) * 0.2
         }
         let opacity = 1 - set.progress(set.duration - 1.2, set.duration - 0.2)
-        var present = context
-        present.opacity *= opacity
+        var faded = context
+        faded.opacity *= opacity
+        var present = faded
         let x = start.x
         present.fill(.oval(x, set.ground - 34, 90, 14), with: .color(Paint.shade.opacity(0.9)))
         present.translateBy(x: x, y: y + size * squash / 2)
@@ -187,7 +194,7 @@ enum DroneShow: SurpriseShow {
         present.picture(
             at: .zero, size: size, angle: 0.35 * StageSet.ease(0, fall + 0.5, at: age) - 0.1
         ) { CharmArt.draw(.present, variant: 0, isLit: true, in: $0) }
-        if age > fall, age < fall + 0.9 { dust(at: CGPoint(x: x, y: set.ground - 38), age: age - fall, present) }
+        if age > fall, age < fall + 0.9 { dust(at: CGPoint(x: x, y: set.ground - 38), age: age - fall, faded) }
     }
 
     private static func dust(at point: CGPoint, age: Double, _ context: GraphicsContext) {
