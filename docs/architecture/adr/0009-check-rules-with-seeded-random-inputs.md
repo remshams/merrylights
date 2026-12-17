@@ -24,5 +24,5 @@ Most tests of `MerryCore` check a few inputs that someone picked. Several rules 
 ## Consequences
 
 - There is no shrinking. A failure names the whole input, so generators keep inputs small.
-- Each property runs `forAll`'s default number of inputs unless it asks for more, and Muter runs it once per mutant. A slow rule gets fewer inputs, not fewer edge cases.
+- Each property runs `forAll`'s default number of inputs unless it asks for another number, and Muter runs it once per mutant. A slow rule gets fewer inputs, not fewer edge cases.
 - A property needs a rule that holds without knowing the exact answer. Wording, presets and the carol book stay examples.
