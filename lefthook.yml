@@ -15,6 +15,9 @@ pre-commit:
         - "*.swift"
         - "feature-dependencies.toml"
       run: python3 scripts/feature-dependencies.py
+    - name: unused code
+      glob: "*.swift"
+      run: python3 scripts/unused-code.py
 
 pre-push:
   jobs:
