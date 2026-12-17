@@ -184,7 +184,7 @@ enum SmokerManShow: SurpriseShow {
         // The hole in his mouth is where the smoke comes out.
         let hole = breath.mouth
         context.fill(.oval(0, -mouthHeight, hole * 2, hole * 2.3), with: .color(Paint.ink))
-        context.fill(.oval(0, -140, hole * 1.1, hole * 1.3), with: .color(Paint.wine))
+        context.fill(.oval(0, -mouthHeight + 1, hole * 1.1, hole * 1.3), with: .color(Paint.wine))
         context.ink(.oval(0, -mouthHeight, hole * 2, hole * 2.3), 1.2, Paint.shade)
     }
 
