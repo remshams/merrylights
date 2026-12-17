@@ -79,8 +79,8 @@ public final class GarlandStore {
     public var followsDarkMode: Bool {
         get { settings.followsDarkMode }
         set {
+            if newValue, !settings.followsDarkMode, let isDark { isOn = isDark }
             settings.followsDarkMode = newValue
-            if newValue, let isDark { isOn = isDark }
         }
     }
     /// The edge length of a charm in points.
