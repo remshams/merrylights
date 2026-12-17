@@ -1,20 +1,23 @@
 import Darwin
 
-/// Instructions the CPU runs for this process while `work` runs.
+/// Instructions the CPU runs on this thread while `work` runs.
 ///
 /// Unlike seconds, the count stays within a few percent when the Mac is busy, so a test can hold it to a fixed limit.
+/// Only this thread counts. Metal's own threads poll while they wait for the GPU, and how much they poll depends on
+/// what else the Mac does: the count of the whole process moved by half in either direction with the load.
 func instructions(_ work: () -> Void) -> Double {
     let before = instructionsSoFar()
     work()
     return Double(instructionsSoFar() - before)
 }
 
+/// Fills the instructions and the cycles of the calling thread. Type 1 asks for both. Not in the SDK's headers.
+@_silgen_name("thread_selfcounts")
+private func threadSelfCounts(_ type: Int32, _ counts: UnsafeMutableRawPointer, _ size: Int) -> Int32
+
+/// Zero when the Mac doesn't count, which `PerformanceTests` notices.
 private func instructionsSoFar() -> UInt64 {
-    var usage = rusage_info_v4()
-    withUnsafeMutablePointer(to: &usage) { pointer in
-        pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-            _ = proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
-        }
-    }
-    return usage.ri_instructions
+    var counts: (instructions: UInt64, cycles: UInt64) = (0, 0)
+    let failed = withUnsafeMutableBytes(of: &counts) { threadSelfCounts(1, $0.baseAddress!, $0.count) } != 0
+    return failed ? 0 : counts.instructions
 }

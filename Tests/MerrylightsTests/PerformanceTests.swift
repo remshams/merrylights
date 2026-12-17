@@ -6,9 +6,9 @@ import Testing
 
 /// Keeps the decorations cheap enough to run all day (ADR 0006).
 ///
-/// The limits are for a Debug build, about a quarter above what a frame took when they were set. If a feature is worth
-/// more, raise its limit in the same commit. `scripts/measure-usage.py` shows the cost on a real screen, including the
-/// part that macOS's window server pays.
+/// The limits count the instructions of the thread that draws, in a Debug build, about a quarter above what a frame
+/// took when they were set. If a feature is worth more, raise its limit in the same commit. `scripts/measure-usage.py`
+/// shows the cost on a real screen, including the part that Metal's threads and macOS's window server pay.
 @Suite(.serialized) struct PerformanceTests {
     private static let size = CGSize(width: 1920, height: 1080)
     private static let start = Date(timeIntervalSinceReferenceDate: 829_000_000)
@@ -18,7 +18,7 @@ import Testing
 
     // MARK: The cost of a frame
 
-    @Test(arguments: [(nil, 6.1), (Surprise.northernLights, 7.8)])
+    @Test(arguments: [(nil, 5.3), (Surprise.northernLights, 7.0)])
     func overlayFrameIsCheap(surprise: Surprise?, limit: Double) throws {
         let scene = ScreenScene(sprites: runtime.sprites)
         let decorations = Decorations(
@@ -41,7 +41,7 @@ import Testing
             scene.advance(size: Self.size, to: time, look: Self.look, isSnowCalm: false)
             return scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
         }
-        #expect(cost.millionInstructions < 8)
+        #expect(cost.millionInstructions < 7)
         // One less means that a part was missing, for example the sleigh, and the cost is too low.
         #expect(cost.drawCalls == 6)
     }
