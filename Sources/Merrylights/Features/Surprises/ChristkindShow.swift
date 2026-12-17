@@ -45,12 +45,18 @@ enum ChristkindShow: SurpriseShow {
         let x: CGFloat
         switch time {
         case ..<arrives: x = -220 + (middle + 220) * (1 - pow(1 - StageSet.progress(0, arrives, at: time), 2))
-        case ..<leaves: x = middle + 16 * sin((time - arrives) * 0.8)
+        case ..<leaves: x = hovering(middle, at: time)
         default:
             let leaving = StageSet.progress(leaves, set.duration - 0.2, at: time)
-            x = middle + (set.size.width + 220 - middle) * leaving * leaving
+            let from = hovering(middle, at: leaves)
+            x = from + (set.size.width + 220 - from) * leaving * leaving
         }
         return CGPoint(x: x, y: set.size.height * 0.3 + sin(time * 1.6) * 22)
+    }
+
+    /// Where she is while she hovers over `middle`.
+    private static func hovering(_ middle: CGFloat, at time: Double) -> CGFloat {
+        middle + 16 * sin((time - arrives) * 0.8)
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
@@ -83,7 +89,7 @@ enum ChristkindShow: SurpriseShow {
     /// Calm gold sparkles that fade in and out where she has been, and drift down.
     private static func sparkles(_ set: StageSet, _ context: GraphicsContext) {
         for (index, born, seconds) in set.emissions(rate: sparklesPerSecond, life: sparkleLife) {
-            guard born < set.duration - 0.5 else { continue }
+            guard born < set.duration - sparkleLife else { continue }
             let age = seconds / sparkleLife
             let spot = position(set, at: born)
             let envelope = pow(sin(age * .pi), 1.5)
