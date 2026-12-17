@@ -178,7 +178,15 @@ enum PenguinRaceShow: SurpriseShow {
             let fall = StageSet.progress(trips, lands, at: time)
             let hop = sin(fall * .pi) * 150
             let height = standHeight - (1 - fall) * 30
-            penguin.translateBy(x: x, y: ground - height * lane.scale - hop)
+            // The roll starts with the beak where the slider's beak was, and the body settles into the roll.
+            let carried = 1 - set.ease(trips, trips + 0.25)
+            let sliderBeak = CGPoint(x: 70, y: -27)
+            let rolledBeak = CGPoint(x: 40, y: 24)
+            let offset = CGPoint(
+                x: sliderBeak.x - rolledBeak.x, y: sliderBeak.y - rolledBeak.y + height)
+            penguin.translateBy(
+                x: x + offset.x * lane.scale * carried,
+                y: ground - height * lane.scale - hop + offset.y * lane.scale * carried)
             penguin.rotate(by: .radians(.pi / 2 + fall * 3.5 * .pi))
             penguin.scaleBy(x: lane.scale, y: lane.scale)
             standing(scarf: trailerScarf, pose: Pose(flap: sin(time * 22) * 14), in: penguin)
