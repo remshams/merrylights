@@ -222,6 +222,19 @@ class RepositoryTests(unittest.TestCase):
         head = self.commit("Package.swift")
         self.assertEqual(push.changed_core_sources(head, push.base(head, self.main, "origin")), [])
 
+    def test_a_moved_test_mutates_the_sources_of_both_folders(self):
+        self.commit("Sources/MerryCore/Features/Snow/Snow.swift", "Sources/MerryCore/Features/Ice/Ice.swift")
+        self.commit("Tests/MerryCoreTests/Features/Snow/SnowTests.swift")
+        start = self.git("rev-parse", "HEAD")
+        (self.root / "MerryCore/Tests/MerryCoreTests/Features/Ice").mkdir(parents=True)
+        self.git("mv", "MerryCore/Tests/MerryCoreTests/Features/Snow/SnowTests.swift", "MerryCore/Tests/MerryCoreTests/Features/Ice/")
+        self.git("commit", "-q", "-m", "move")
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(
+            push.changed_core_sources(head, start),
+            ["Sources/MerryCore/Features/Ice/Ice.swift", "Sources/MerryCore/Features/Snow/Snow.swift"],
+        )
+
     def test_a_deleted_test_mutates_the_sources_it_covered(self):
         self.commit("Sources/MerryCore/Features/Snow/Snow.swift", "Tests/MerryCoreTests/Features/Snow/SnowTests.swift")
         start = self.git("rev-parse", "HEAD")
