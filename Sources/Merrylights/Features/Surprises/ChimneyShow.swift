@@ -44,6 +44,9 @@ enum ChimneyShow: SurpriseShow {
         return 0.12 + 0.88 * pow(set.progress(1.2, pops), 1.4)
     }
 
+    /// How sooty Santa is, from 0 to 1.
+    private static func soot(_ set: StageSet) -> Double { set.progress(1, pops) }
+
     /// The kicks speed up. This is the angle of the swing in radians.
     private static func rhythm(_ set: StageSet) -> Double { 4.5 * set.time + 0.4 * set.time * set.time }
 
@@ -71,8 +74,7 @@ enum ChimneyShow: SurpriseShow {
         var stage = set.mirrored(context)
         stage.opacity *= 1 - set.ease(set.duration - 0.8, set.duration)
         let x = spot(set)
-        let dirt = set.progress(1, pops)
-        smudge(x: x, strength: 0.25 + 0.4 * dirt, set, stage)
+        smudge(x: x, strength: 0.25 + 0.4 * soot(set), set, stage)
         puffs(x: x, set, stage)
         drawSanta(x: x, set, stage)
         if set.time > pops { burst(x: x, set, stage) }
@@ -126,7 +128,7 @@ enum ChimneyShow: SurpriseShow {
         // A button and a smudge of soot.
         coat.ball(-40, 26, 5, Paint.gold, outline: 1.5)
         belt(in: coat)
-        let soot = set.progress(1, pops)
+        let soot = soot(set)
         coat.fill(.oval(-42, 38, 40, 18), with: .color(Paint.ink.opacity(0.1 + 0.25 * soot)))
         legs(pose(set, hasBoot: set.time < pops), soot: 0.1 + 0.3 * soot, in: santa)
     }
@@ -177,7 +179,12 @@ enum ChimneyShow: SurpriseShow {
             foot.tube(.line([(0, -10), (side * 6, 34)]), 28, Paint.snow, edge: 32)
             foot.ink(.line([(-12, 20), (12, 20)]), 5, Paint.cranberry)
         }
-        foot.paint(
+        cuff(in: foot)
+    }
+
+    /// The white fur at the top of a boot or sock, with the ankle at the origin.
+    private static func cuff(in context: GraphicsContext) {
+        context.paint(
             .blob([
                 (-27, -22), (-14, -27), (0, -23), (14, -27), (27, -22), (28, -4), (14, 1), (0, -3), (-14, 1), (-28, -4),
             ]), Paint.snow, outline: 2)
@@ -213,11 +220,8 @@ enum ChimneyShow: SurpriseShow {
     private static func puffs(x: CGFloat, _ set: StageSet, _ context: GraphicsContext) {
         let rate = 5.0
         let life = 2.2
-        let newest = Int(set.time * rate)
-        for puff in max(0, newest - Int(life * rate))...newest {
-            let born = Double(puff) / rate
-            let age = set.time - born
-            guard born > sticks - 0.1, born < pops, age >= 0, age < life else { continue }
+        for (puff, born, age) in set.emissions(rate: rate, life: life) {
+            guard born > sticks - 0.1, born < pops else { continue }
             let side: CGFloat = puff.isMultiple(of: 2) ? -1 : 1
             let px = x + side * (62 + scatter(puff, salt) * 50 + age * 40)
             let py = 6 + age * 44 + scatter(puff, salt + 1) * 14
@@ -313,10 +317,7 @@ enum ChimneyShow: SurpriseShow {
         drawing.rotate(by: .radians(spin + (bounce > 0 ? 0.1 * min(1, bounce * 4) : 0)))
         drawing.translateBy(x: 0, y: -22)
         bootShape(side: -1, in: drawing)
-        drawing.paint(
-            .blob([
-                (-27, -22), (-14, -27), (0, -23), (14, -27), (27, -22), (28, -4), (14, 1), (0, -3), (-14, 1), (-28, -4),
-            ]), Paint.snow, outline: 2)
+        cuff(in: drawing)
         guard bounce > 0, bounce < 0.8 else { return }
         for index in 0..<6 {
             let side: CGFloat = index.isMultiple(of: 2) ? -1 : 1
