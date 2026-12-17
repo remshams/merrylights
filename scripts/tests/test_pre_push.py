@@ -130,6 +130,20 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(commands[0], ("scripts/check.sh",))
         self.assertEqual(commands[1][1:], ("scripts/mutation-tests.py", "Sources/MerryCore/Cat.swift"))
 
+    def test_a_push_without_changed_sources_only_runs_the_checks(self):
+        head = self.commit("Tests/MerryCoreTests/SnowTests.swift")
+        self.assertEqual(self.push(f"refs/heads/main {head} refs/heads/main {self.main}\n"), (0, [("scripts/check.sh",)]))
+
+    def test_an_unknown_start_mutates_the_whole_package(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        status, commands = self.push(f"refs/heads/main {self.main} refs/heads/main {OLD}\n")
+        self.assertEqual(status, 0)
+        self.assertEqual(commands[1][1:], ("scripts/mutation-tests.py",))
+
+    def test_an_old_commit_this_clone_lacks_starts_where_the_branch_left_main(self):
+        head = self.commit("Sources/MerryCore/Cat.swift")
+        self.assertEqual(push.base(head, OLD, "origin"), self.main)
+
     def test_a_failing_check_blocks_the_push(self):
         head = self.commit("Sources/MerryCore/Cat.swift")
         line = f"refs/heads/main {head} refs/heads/main {self.main}\n"
