@@ -8,7 +8,9 @@ import Darwin
 func instructions(_ work: () -> Void) -> Double {
     let before = instructionsSoFar()
     work()
-    return Double(instructionsSoFar() - before)
+    // A counter that stops between the two reads gives 0, which `PerformanceTests` notices, instead of a crash.
+    let after = instructionsSoFar()
+    return after > before ? Double(after - before) : 0
 }
 
 /// Fills the instructions and the cycles of the calling thread. Type 1 asks for both. Not in the SDK's headers.
