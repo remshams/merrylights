@@ -17,7 +17,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
 | Jukebox | The playlist, the instrument and the song that plays now. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
-| Surprise | A short animated scene. A performance is one run of it, with a start time and a seed. The app draws each one in a file named after it, such as `CatShow`. | `Features/Surprises` |
+| Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall, some surprises bring their own lights. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
