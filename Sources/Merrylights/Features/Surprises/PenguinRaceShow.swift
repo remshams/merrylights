@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// Penguin sled race: three penguins belly-slide along the bottom, two overtake each other, and the last one trips on
+/// Penguin sled race: penguins belly-slide along the bottom, overtake each other, and the last one trips on
 /// a bump, rolls head over heels, lands dizzy and waddles after the others.
 enum PenguinRaceShow: SurpriseShow {
     static let stills = [(name: "penguin-race", time: 3.0), (name: "penguin-race-2", time: 4.3)]
@@ -174,7 +174,7 @@ enum PenguinRaceShow: SurpriseShow {
             penguin.scaleBy(x: lane.scale, y: lane.scale)
             slider(scarf: trailerScarf, phase: time * 7 + 4, in: penguin)
         } else if time < lands {
-            // Rolls head over heels around the middle of the body, one and three quarter turns.
+            // Rolls head over heels around the middle of the body.
             let fall = StageSet.progress(trips, lands, at: time)
             let hop = sin(fall * .pi) * 150
             let height = standHeight - (1 - fall) * 30
