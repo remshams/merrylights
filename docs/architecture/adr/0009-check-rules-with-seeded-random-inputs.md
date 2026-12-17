@@ -23,6 +23,7 @@ Most tests of `MerryCore` check a few inputs that someone picked. Several rules 
 
 ## Consequences
 
+- The inputs repeat on one toolchain. A new Swift release may change what `random(in:using:)` makes from a seed, so after an update the tests check other inputs.
 - There is no shrinking. A failure names the whole input, so generators keep inputs small.
 - Each property runs `forAll`'s default number of inputs unless it asks for another number, and Muter runs it once per mutant. A slow rule gets fewer inputs, not fewer edge cases.
 - A property needs a rule that holds without knowing the exact answer. Wording, presets and the carol book stay examples.
