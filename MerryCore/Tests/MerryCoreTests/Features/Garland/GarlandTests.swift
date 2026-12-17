@@ -395,3 +395,13 @@ struct GarlandStoreTests {
         #expect(store.customCharms.isEmpty)
     }
 }
+
+struct GarlandWordingTests {
+    @Test(arguments: [
+        CharmKind.allCases.map(\.name), CharmKind.allCases.map(\.blurb), GarlandPreset.allCases.map(\.name),
+        GarlandLevel.allCases.map(\.name),
+    ])
+    func everyChoiceReadsDifferently(texts: [String]) {
+        expectDistinctWording(texts)
+    }
+}

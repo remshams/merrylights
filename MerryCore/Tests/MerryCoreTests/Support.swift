@@ -99,3 +99,11 @@ func midi(_ track: [UInt8], division: UInt16 = 480) -> Data {
 }
 
 let endOfTrack: [UInt8] = [0x00, 0xFF, 0x2F, 0x00]
+
+/// The compiler makes sure that every case of a choice has a text, but not that the text was changed after copying a
+/// line.
+func expectDistinctWording(_ texts: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(texts.count > 1, sourceLocation: sourceLocation)
+    #expect(!texts.contains(""), sourceLocation: sourceLocation)
+    #expect(Set(texts).count == texts.count, sourceLocation: sourceLocation)
+}

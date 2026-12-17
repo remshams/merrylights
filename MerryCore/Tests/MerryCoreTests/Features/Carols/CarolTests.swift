@@ -356,3 +356,16 @@ struct JukeboxStoreTests {
         #expect(store.soundingNotes?.map(\.pitch) == [74])
     }
 }
+
+struct CarolWordingTests {
+    @Test(arguments: [Instrument.allCases.map(\.name), Carol.ID.allCases.map { Song.carol($0).title }])
+    func everyChoiceReadsDifferently(texts: [String]) {
+        expectDistinctWording(texts)
+    }
+
+    @Test func aSongSaysWhereItComesFrom() {
+        #expect(Song.carol(.silentNight).origin.contains("1818"))
+        #expect(Song.file("My tune.mid").title == "My tune")
+        #expect(Song.file("My tune.mid").origin == "Your MIDI file")
+    }
+}
