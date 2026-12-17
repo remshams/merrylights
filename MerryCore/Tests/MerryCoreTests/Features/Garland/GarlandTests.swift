@@ -244,7 +244,7 @@ struct GarlandTests {
     @Test func theTopWireRunsThroughTheCharmsOnTop() throws {
         let layout = GarlandLayout(garland: Garland(top: [.builtIn(.bell)]), size: screen, charmSize: 46)
         let top = layout.charms.filter(\.dangles)
-        #expect(top.count > 4)
+        try #require(top.count > 4)
         for charm in top { #expect(try #require(layout.topWireY(at: charm.anchor.x)) == charm.anchor.y) }
         let between = (top[0].anchor.x + top[1].anchor.x) / 2
         #expect(try #require(layout.topWireY(at: between)) > top[0].anchor.y)
