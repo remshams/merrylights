@@ -13,6 +13,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Relative to MerryCore. Each folder of tests covers the folder of sources with the same path.
+TESTS = Path("Tests/MerryCoreTests")
+SOURCES = Path("Sources/MerryCore")
 
 
 class PushError(Exception):
@@ -34,10 +37,6 @@ def pushed_branch(lines) -> tuple[str, str] | None:
     if len(pushed) > 1:
         raise PushError("The checks test one checkout. Push one branch at a time.")
     return pushed[0] if pushed else None
-
-
-TESTS = Path("Tests/MerryCoreTests")
-SOURCES = Path("Sources/MerryCore")
 
 
 def core_sources_to_mutate(paths: list[str]) -> list[str] | None:
