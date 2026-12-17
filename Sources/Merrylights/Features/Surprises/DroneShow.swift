@@ -45,8 +45,8 @@ enum DroneShow: SurpriseShow {
         var swing: Double
     }
 
-    /// Where the drone is at a moment. It lives in its own function so the garland push and the present can ask for
-    /// the place at the bump and at the drop.
+    /// Where the drone is at a moment. It lives in its own function so the stars and the present can ask for the
+    /// place at the bump and at the drop.
     private static func place(_ set: StageSet, at time: Double) -> Flight {
         let width = set.size.width
         let height = set.size.height
@@ -58,7 +58,7 @@ enum DroneShow: SurpriseShow {
         let age = max(0, time - bumps)
 
         var x =
-            -330 + (hoverX + 330) * StageSet.smooth(StageSet.progress(0, climbs, at: time)) + 30
+            -330 + (hoverX + 330) * StageSet.ease(0, climbs, at: time) + 30
             * StageSet.progress(climbs, bumps, at: time)
         var y = middle
         if time < bumps {
@@ -70,7 +70,7 @@ enum DroneShow: SurpriseShow {
             x = bumpX(set) + 45 * sin(age * 4) * exp(-age * 1.2)
         } else {
             y =
-                low + (dropY - low) * StageSet.smooth(StageSet.progress(recovers, drops - 0.2, at: time)) + sin(
+                low + (dropY - low) * StageSet.ease(recovers, drops - 0.2, at: time) + sin(
                     time * 3.1) * 12
             x = bumpX(set) + 25 * sin(time * 1.9)
         }
@@ -80,13 +80,13 @@ enum DroneShow: SurpriseShow {
             x += (width + 320 - x) * away * away
         }
 
-        let calm = time < recovers ? 1 : 1 - 0.65 * StageSet.smooth(StageSet.progress(recovers, drops, at: time))
+        let calm = time < recovers ? 1 : 1 - 0.65 * StageSet.ease(recovers, drops, at: time)
         var tilt = (0.14 * sin(time * 4.7) + 0.06 * sin(time * 7.9)) * calm
-        tilt += 4 * .pi * StageSet.smooth(StageSet.progress(bumps + 0.02, bumps + 1.5, at: time))
-        tilt += 0.2 * StageSet.smooth(StageSet.progress(relief, relief + 0.8, at: time))
+        tilt += 4 * .pi * StageSet.ease(bumps + 0.02, bumps + 1.5, at: time)
+        tilt += 0.2 * StageSet.ease(relief, relief + 0.8, at: time)
         var swing = 0.16 * sin(time * 3.3 + 1) * calm + 0.2 * (1 - StageSet.progress(0, climbs, at: time))
-        swing += 0.9 * exp(-age * 0.8) * sin(age * 5) * (time > bumps ? 1 : 0)
-        swing += 0.4 * StageSet.smooth(StageSet.progress(relief, relief + 1, at: time))
+        swing += 0.9 * exp(-age * 0.8) * sin(age * 5)
+        swing += 0.4 * StageSet.ease(relief, relief + 1, at: time)
         return Flight(x: x, y: y, tilt: tilt, swing: swing)
     }
 
@@ -140,11 +140,8 @@ enum DroneShow: SurpriseShow {
         var hook = context
         hook.translateBy(x: 0, y: 28)
         hook.rotate(by: .radians(swing))
-        let length =
-            hasPresent
-            ? stringLength : stringLength - 34 * StageSet.smooth(StageSet.progress(drops, drops + 0.5, at: time))
-        hook.ink(.line([(0, 0), (0, length)]), 3.6)
-        hook.ink(.line([(0, 0), (0, length)]), 1.6, Paint.warm)
+        let length = stringLength - 34 * StageSet.ease(drops, drops + 0.5, at: time)
+        hook.tube(.line([(0, 0), (0, length)]), 1.6, Paint.warm, edge: 3.6)
         if hasPresent {
             hook.picture(at: CGPoint(x: 0, y: length + presentSize / 2 - 4), size: presentSize) {
                 CharmArt.draw(.present, variant: 0, isLit: true, in: $0)
@@ -176,7 +173,7 @@ enum DroneShow: SurpriseShow {
             y = rest - bounce * 4 * hop * (1 - hop)
             squash = max(0, 1 - hop * 6) * 0.2
         }
-        let opacity = 1 - StageSet.progress(set.duration - 1.2, set.duration - 0.2, at: set.time)
+        let opacity = 1 - set.progress(set.duration - 1.2, set.duration - 0.2)
         var present = context
         present.opacity *= opacity
         let x = start.x
@@ -184,7 +181,7 @@ enum DroneShow: SurpriseShow {
         present.translateBy(x: x, y: y + size * squash / 2)
         present.scaleBy(x: 1 + squash, y: 1 - squash)
         present.picture(
-            at: .zero, size: size, angle: 0.35 * StageSet.smooth(StageSet.progress(0, fall + 0.5, at: age)) - 0.1
+            at: .zero, size: size, angle: 0.35 * StageSet.ease(0, fall + 0.5, at: age) - 0.1
         ) { CharmArt.draw(.present, variant: 0, isLit: true, in: $0) }
         if age > fall, age < fall + 0.9 { dust(at: CGPoint(x: x, y: set.ground - 38), age: age - fall, present) }
     }
@@ -216,7 +213,7 @@ enum DroneShow: SurpriseShow {
 
     /// A few stars circle the dizzy drone.
     private static func orbit(_ set: StageSet, _ flight: Flight, _ context: GraphicsContext) {
-        let fade = sin(StageSet.progress(bumps + 0.3, bumps + 1.8, at: set.time) * .pi)
+        let fade = sin(set.progress(bumps + 0.3, bumps + 1.8) * .pi)
         for index in 0..<3 {
             let angle = set.time * 6 + Double(index) * 2 * .pi / 3
             let point = CGPoint(x: flight.x + cos(angle) * 170, y: flight.y - 90 * scale + sin(angle) * 30)
