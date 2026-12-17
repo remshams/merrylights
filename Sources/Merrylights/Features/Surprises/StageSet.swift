@@ -10,7 +10,7 @@ struct StageSet {
     let seed: Int
     let garland: GarlandLayout?
     /// The candles that burn on the Adventskranz, see `Performance.adventSundays`.
-    var adventSundays = 4
+    var adventSundays = AdventSundays.candles
 
     /// Every second show runs the other way.
     var isMirrored: Bool { !seed.isMultiple(of: 2) }
