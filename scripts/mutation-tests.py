@@ -93,7 +93,9 @@ def run(arguments: list[str], directory: Path, log) -> int:
 
 def mutate(files: list[str]) -> dict:
     if not MUTER.exists() or MUTER.stat().st_mtime < INSTALLER.stat().st_mtime:
-        raise MutationError("Muter is missing or older than its installer. Run scripts/install-muter.py.")
+        print("Muter is missing or older than its installer. Building it first.", flush=True)
+        if subprocess.run([sys.executable, str(INSTALLER)]).returncode:
+            raise MutationError("Building Muter failed.")
     for file in files:
         if not (PACKAGE / file).is_file():
             raise MutationError(f"No such file in MerryCore: {file}")
