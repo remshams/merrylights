@@ -104,8 +104,10 @@ class RepositoryTests(unittest.TestCase):
     """Runs the git questions against a small repository of its own."""
 
     def setUp(self):
-        # A hook in a worktree gets GIT_DIR, and git would then ignore the folder of this repository.
-        environment = mock.patch.dict(os.environ, push.without_repository_variables(dict(os.environ)), clear=True)
+        # A hook in a worktree gets GIT_DIR, and git would then ignore the folder of this repository. The user's own git
+        # settings, such as core.quotepath, would change what these tests see.
+        clean = {**push.without_repository_variables(dict(os.environ)), "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+        environment = mock.patch.dict(os.environ, clean, clear=True)
         environment.start()
         self.addCleanup(environment.stop)
         folder = tempfile.TemporaryDirectory()
