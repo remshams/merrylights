@@ -89,14 +89,9 @@
 
         // MARK: Decorations
 
-        private static let stills: [(String, Surprise?, Double)] = [
-            ("overlay", nil, 160), ("sleigh", .sleigh, 8.2), ("burned-out-bulb", .burnedOutBulb, 8.3),
-            ("cat-sits", .cat, 3.7), ("cat-jumps", .cat, 5.5), ("gingerbread", .gingerbreadChase, 3),
-            ("gingerbread-returns", .gingerbreadChase, 8.6), ("train", .train, 11.5),
-            ("snowballs", .snowballFight, 4.2),
-            ("snowball-hits-you", .snowballFight, 10.6), ("reindeer", .reindeer, 5.75),
-            ("northern-lights", .northernLights, 9), ("shooting-stars", .shootingStar, 6.4),
-        ]
+        private static let stills: [(String, Surprise?, Double)] =
+            [("overlay", nil, 160)]
+            + Surprise.allCases.flatMap { surprise in surprise.show.stills.map { ($0.name, surprise, $0.time) } }
 
         private static let windows = [
             DesktopWindow(id: 1, frame: CGRect(x: 860, y: 300, width: 520, height: 360)),
