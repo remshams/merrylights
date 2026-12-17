@@ -45,11 +45,7 @@ enum TrainShow: SurpriseShow {
     private static func smoke(engineX: CGFloat, travel: CGFloat, _ set: StageSet, _ context: GraphicsContext) {
         let perSecond = 4.0
         let life = 3.4
-        let newest = Int(set.time * perSecond)
-        for puff in max(0, newest - Int(life * perSecond))...newest {
-            let born = Double(puff) / perSecond
-            let age = set.time - born
-            guard age >= 0, age < life else { continue }
+        for (_, born, age) in set.emissions(rate: perSecond, life: life) {
             let x = set.x(born / set.duration * travel - 106 - age * 22)
             let y = set.ground - 112 - age * 44
             let radius = 9 + age * 15
