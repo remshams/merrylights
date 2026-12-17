@@ -68,12 +68,8 @@ enum ChimneyShow: SurpriseShow {
     // MARK: Show
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        var stage = context
+        var stage = set.mirrored(context)
         stage.opacity *= 1 - set.ease(set.duration - 0.8, set.duration)
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
         let x = spot(set)
         let dirt = set.progress(1, pops)
         smudge(x: x, strength: 0.25 + 0.4 * dirt, set, stage)
