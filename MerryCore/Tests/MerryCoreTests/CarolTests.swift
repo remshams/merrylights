@@ -215,15 +215,20 @@ struct MidiFileTests {
         forAll(seed: 4, count: 300, edges: [Self.wellFormed, Self.instant]) { random in
             var file = Self.wellFormed
             for _ in 0..<random.int(1...4) {
-                file[random.int(14...file.count - 1)] = random.pick([
+                file[random.int(4...file.count - 1)] = random.pick([
                     0x00, 0x7F, 0x80, 0xF0, 0xFF, UInt8(random.int(0...255)),
                 ])
             }
             return file
         } holds: { file in
             guard let score = try? MidiFile.score(from: file) else { return true }
-            return !score.notes.isEmpty && score.notes.allSatisfy { $0.start >= 0 && $0.length > 0 && $0.pitch >= 0 }
+            return !score.notes.isEmpty
+                && score.notes.allSatisfy { $0.start >= 0 && $0.length > 0 && ($0.start + $0.length).isFinite }
         }
+    }
+
+    @Test func aFileWithoutTicksPerBeatIsDamage() {
+        #expect(throws: MidiFile.Failure.damaged) { try MidiFile.score(from: midi(endOfTrack, division: 0)) }
     }
 
     @Test func aDataByteWithoutAStatusIsDamage() {
