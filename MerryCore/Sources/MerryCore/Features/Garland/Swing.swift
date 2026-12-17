@@ -4,7 +4,7 @@ import Foundation
 public struct Swing: Equatable, Sendable {
     private static let stiffness = 26.0
     private static let damping = 1.6
-    private static let limit = 1.1
+    static let limit = 1.1
 
     public private(set) var angle = 0.0
     private var velocity = 0.0

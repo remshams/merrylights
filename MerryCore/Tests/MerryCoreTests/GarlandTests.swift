@@ -7,32 +7,108 @@ import Testing
 struct GarlandTests {
     private let screen = CGSize(width: 1920, height: 1080)
 
-    @Test func aSideStopsAcceptingCharmsAtItsCapacity() {
-        var garland = Garland()
-        for _ in 0..<Garland.Side.left.capacity {
-            let hasHung = garland.hang(.builtIn(.bell), at: .side(.left))
-            #expect(hasHung)
+    /// One change the workshop makes to a garland.
+    enum Edit {
+        case hang(Charm, at: Garland.Spot, position: Int?)
+        case takeDown(Charm, at: Garland.Spot, index: Int)
+        case move(Charm, from: Garland.Spot, index: Int, to: Garland.Spot, position: Int)
+        case takeDownAll(Charm)
+    }
+
+    private static let charms = [
+        Charm.builtIn(.bell), .builtIn(.holly), .builtIn(.standardBulb),
+        .custom(UUID(uuid: (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16))),
+    ]
+    private static let spots =
+        Garland.Side.allCases.map(Garland.Spot.side) + Garland.Corner.allCases.map(Garland.Spot.corner)
+
+    /// Mostly hangs charms, so the sides fill up, and refers to charms and places that may not be there.
+    private static func edits(_ random: inout SeededRandom) -> [Edit] {
+        (0..<random.int(1...60)).map { _ in
+            let charm = random.pick(charms)
+            let spot = random.pick(spots)
+            switch random.int(0...9) {
+            case 0...4: return .hang(charm, at: spot, position: random.bool(0.2) ? nil : random.int(-1...9))
+            case 5...6: return .takeDown(charm, at: spot, index: random.int(-1...8))
+            case 7...8:
+                return .move(
+                    charm, from: spot, index: random.int(-1...8), to: random.pick(spots), position: random.int(-1...9))
+            default: return .takeDownAll(charm)
+            }
         }
-        let hasHungOneMore = garland.hang(.builtIn(.star), at: .side(.left))
-        #expect(!hasHungOneMore)
-        #expect(garland.pattern(on: .left).count == 5)
-        #expect(!garland.pattern(on: .left).contains(.builtIn(.star)))
     }
 
-    @Test func aCornerHoldsTheLastCharm() {
-        var garland = Garland()
-        garland.hang(.builtIn(.bell), at: .corner(.topLeft))
-        garland.hang(.builtIn(.star), at: .corner(.topLeft))
-        #expect(garland.charm(in: .topLeft) == .builtIn(.star))
-        garland.takeDown(.builtIn(.star), at: .corner(.topLeft), index: 0)
-        #expect(garland.charm(in: .topLeft) == nil)
+    /// Applies an edit, or returns nil when the edit breaks a rule of the workshop.
+    private static func applying(_ edit: Edit, to before: Garland) -> Garland? {
+        var after = before
+        switch edit {
+        case .hang(let charm, let spot, let position):
+            let end = before.charms(at: spot).count
+            guard after.hang(charm, at: spot, position: position) else {
+                return before.hasRoom(at: spot) || after != before ? nil : after
+            }
+            let charms = after.charms(at: spot)
+            guard case .side = spot else { return charms == [charm] ? after : nil }
+            return charms.count == end + 1 && charms[min(max(position ?? end, 0), end)] == charm ? after : nil
+        case .takeDown(let charm, let spot, let index):
+            let charms = before.charms(at: spot)
+            let isThere = charms.indices.contains(index) && charms[index] == charm
+            guard after.takeDown(charm, at: spot, index: index) == isThere else { return nil }
+            guard isThere else { return after == before ? after : nil }
+            return after.charms(at: spot).count == charms.count - 1 ? after : nil
+        case .move(let charm, let origin, let index, let spot, let position):
+            let charms = before.charms(at: origin)
+            let canMove =
+                charms.indices.contains(index) && charms[index] == charm
+                && (origin == spot || before.hasRoom(at: spot))
+            guard after.move(charm, from: origin, index: index, to: spot, position: position) == canMove else {
+                return nil
+            }
+            guard canMove else { return after == before ? after : nil }
+            if origin == spot {
+                return after.charms(at: spot).map(\.token).sorted() == charms.map(\.token).sorted() ? after : nil
+            }
+            return after.charms(at: spot).contains(charm) && after.charms(at: origin).count == charms.count - 1
+                ? after : nil
+        case .takeDownAll(let charm):
+            after.takeDownAll(charm)
+            return spots.allSatisfy { after.charms(at: $0) == before.charms(at: $0).filter { $0 != charm } }
+                ? after : nil
+        }
     }
 
-    @Test func takingDownACharmThatIsGoneDoesNothing() {
-        var garland = Garland(top: [.builtIn(.bell)])
-        garland.takeDown(.builtIn(.bell), at: .side(.top), index: 3)
-        garland.takeDown(.builtIn(.star), at: .side(.top), index: 0)
-        #expect(garland.pattern(on: .top) == [.builtIn(.bell)])
+    @Test func everyEditKeepsTheRulesOfTheWorkshop() {
+        let bell = Charm.builtIn(.bell)
+        let fullSide =
+            Array(repeating: Edit.hang(bell, at: .side(.left), position: 0), count: 6) + [
+                .move(bell, from: .side(.left), index: 0, to: .side(.left), position: 5),
+                .move(bell, from: .side(.top), index: 0, to: .side(.left), position: 0),
+            ]
+        let corner: [Edit] = [
+            .hang(bell, at: .corner(.topLeft), position: nil),
+            .hang(.builtIn(.holly), at: .corner(.topLeft), position: 0),
+            .takeDown(.builtIn(.holly), at: .corner(.topLeft), index: 0),
+        ]
+        forAll(seed: 5, edges: [fullSide, corner], Self.edits) { edits in
+            var garland = Garland()
+            for edit in edits {
+                guard let next = Self.applying(edit, to: garland),
+                    Garland.Side.allCases.allSatisfy({ next.pattern(on: $0).count <= $0.capacity })
+                else { return false }
+                garland = next
+            }
+            return (try? JSONDecoder().decode(Garland.self, from: JSONEncoder().encode(garland))) == garland
+        }
+    }
+
+    @Test func everyCharmSurvivesItsToken() {
+        forAll(seed: 6, edges: CharmKind.allCases.map(Charm.builtIn)) { random in
+            let bytes = (0..<16).map { _ in UInt8(random.int(0...255)) }
+            return random.bool(0.3)
+                ? .builtIn(random.pick(CharmKind.allCases)) : .custom(NSUUID(uuidBytes: bytes) as UUID)
+        } holds: {
+            Charm(token: $0.token) == $0
+        }
     }
 
     /// Positions count the gaps between the charms before the move.
@@ -49,24 +125,7 @@ struct GarlandTests {
         #expect(garland.pattern(on: .top) == expected.map(Charm.builtIn))
     }
 
-    @Test func aMoveWithoutRoomOrCharmChangesNothing() {
-        let full = Array(repeating: Charm.builtIn(.bell), count: Garland.Side.left.capacity)
-        var garland = Garland(top: [.builtIn(.star)], left: full)
-        let before = garland
-        let hasMoved = garland.move(
-            .builtIn(.star), from: .side(.top), index: 0, to: .side(.left), position: 0)
-        let hasMovedAGhost = garland.move(
-            .builtIn(.cocoa), from: .side(.top), index: 0, to: .side(.bottom), position: 0)
-        #expect(!hasMoved && !hasMovedAGhost)
-        #expect(garland == before)
-    }
-
-    @Test func aGarlandSurvivesStorage() throws {
-        let id = UUID()
-        var garland = GarlandPreset.classic.garland
-        garland.hang(.custom(id), at: .side(.top))
-        let restored = try JSONDecoder().decode(Garland.self, from: JSONEncoder().encode(garland))
-        #expect(restored == garland)
+    @Test func anUnknownTokenIsNoCharm() {
         #expect(Charm(token: "custom:nonsense") == nil)
         #expect(Charm(token: "menorah") == nil)
     }
@@ -183,12 +242,36 @@ struct GarlandTests {
         #expect((push > 0 ? swing.angle : -swing.angle) > 0.5)
     }
 
-    @Test func aHardPushStaysWithinTheLimit() {
-        var swing = Swing()
-        for _ in 0..<50 {
-            swing.push(100)
-            swing.advance(by: 5, wind: 0)
-            #expect(abs(swing.angle) <= 1.1)
+    /// Frames of a charm: sometimes a push, then wind for a while. A frame can come late.
+    private static func gusts(_ random: inout SeededRandom) -> [(push: Double, seconds: Double, wind: Double)] {
+        (0..<random.int(1...40)).map { _ in
+            (
+                random.bool(0.3) ? random.double(-100...100) : 0, random.pick([1.0 / 120, 1.0 / 60, 1.0 / 30, 0.5, 5]),
+                random.double(-60...60)
+            )
+        }
+    }
+
+    @Test func aCharmNeverSwingsPastItsLimit() {
+        forAll(seed: 7, edges: [Array(repeating: (100, 5, 0), count: 50)], Self.gusts) { frames in
+            var swing = Swing()
+            return frames.allSatisfy { frame in
+                swing.push(frame.push)
+                swing.advance(by: frame.seconds, wind: frame.wind)
+                return abs(swing.angle) <= Swing.limit
+            }
+        }
+    }
+
+    @Test func aCharmComesToRestWhenTheWindStops() {
+        forAll(seed: 8, Self.gusts) { frames in
+            var swing = Swing()
+            for frame in frames {
+                swing.push(frame.push)
+                swing.advance(by: frame.seconds, wind: frame.wind)
+            }
+            swing.advance(by: 30, wind: 0)
+            return abs(swing.angle) < 0.002
         }
     }
 }
