@@ -47,6 +47,11 @@ class UnusedCodeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("App.swift:1 rest", errors)
 
+    def test_rejects_a_class_method_nobody_calls(self):
+        code, errors = self.run_check("final class Sleigh {\n    class func make() {}\n}\nprint(Sleigh())")
+        self.assertEqual(code, 1)
+        self.assertIn("App.swift:2 make", errors)
+
     def test_accepts_a_name_inside_an_interpolation(self):
         self.assertEqual(self.run_check('let count = 3\nlet text = "\\(count) lights"\nprint(text)'), (0, ""))
 
