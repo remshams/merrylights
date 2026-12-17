@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Partly replaced by [0008](0008-check-every-push-with-git-hooks.md)
 
 ## Date
 
