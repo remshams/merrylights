@@ -35,6 +35,7 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 | A setting is never nil, because nil isn't saved. | An assertion in `PreferenceStorage.load` |
 | A view that shows something about today changes at midnight. | SwiftLint, `today_in_a_view` |
 | `View.cgImage` is the only way to turn a view into an image. | SwiftLint, `image_of_a_view` |
+| A test of `MerryCore` fails without crashing, because Muter counts a crash as a build error. Use `try #require`. | SwiftLint, `crash_in_a_test` |
 | The tests of `MerryCore` run enough of its lines. The minimum is in `scripts/core-coverage.py`. | `scripts/check.sh` |
 | Every push passes `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](docs/architecture/adr/0010-mutate-the-sources-whose-tests-changed.md)). | `lefthook.yml` and `scripts/pre-push.py`. `--no-verify` skips them, so don't use it. |
 | A test of `MerryCore` fails when the code it covers breaks ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). | `scripts/mutation-tests.py`, run by the pre-push hook on the changed sources and on the sources whose tests changed |
