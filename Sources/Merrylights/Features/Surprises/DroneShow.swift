@@ -35,6 +35,10 @@ enum DroneShow: SurpriseShow {
     private static let scale: CGFloat = 1.7
     private static let stringLength: CGFloat = 64
     private static let presentSize: CGFloat = 62
+    /// How far below the drone the winch sits.
+    private static let winchDrop: CGFloat = 28
+    /// How far the present hangs up into its string, so the string ends inside the present.
+    private static let hang: CGFloat = 4
     private static let bounce: CGFloat = 100
 
     private struct Flight {
@@ -138,12 +142,12 @@ enum DroneShow: SurpriseShow {
     /// The string and, until the drop, the present.
     private static func hanging(hasPresent: Bool, swing: Double, time: Double, in context: GraphicsContext) {
         var hook = context
-        hook.translateBy(x: 0, y: 28)
+        hook.translateBy(x: 0, y: winchDrop)
         hook.rotate(by: .radians(swing))
         let length = stringLength - 34 * StageSet.ease(drops, drops + 0.5, at: time)
         hook.tube(.line([(0, 0), (0, length)]), 1.6, Paint.warm, edge: 3.6)
         if hasPresent {
-            hook.picture(at: CGPoint(x: 0, y: length + presentSize / 2 - 4), size: presentSize) {
+            hook.picture(at: CGPoint(x: 0, y: length + presentSize / 2 - hang), size: presentSize) {
                 CharmArt.draw(.present, variant: 0, isLit: true, in: $0)
             }
         } else {
@@ -156,8 +160,8 @@ enum DroneShow: SurpriseShow {
         let release = place(set, at: drops)
         let size = presentSize * scale
         // The present hangs from the winch, which turns with the drone, on a string that points along the swing.
-        let reach = (stringLength + presentSize / 2 - 4) * scale
-        let winch = 28 * scale
+        let reach = (stringLength + presentSize / 2 - hang) * scale
+        let winch = winchDrop * scale
         let start = CGPoint(
             x: release.x - winch * sin(release.tilt) - reach * sin(release.swing),
             y: release.y + winch * cos(release.tilt) + reach * cos(release.swing))
