@@ -89,6 +89,17 @@ class SingleFeatureAdapterTests(unittest.TestCase):
         self.assertIn("SpeakerPlayer", problem)
         self.assertIn("serves only Features/Carols", problem)
 
+    def test_rejects_a_generic_adapter_and_one_that_adopts_the_protocol_in_an_extension(self):
+        app = {
+            "Infrastructure/Audio/SpeakerPlayer.swift": "final class SpeakerPlayer<Voice>: SongPlayer {}",
+            "Infrastructure/Audio/Radio.swift": "final class Radio {}\nextension Radio: SongPlayer {}",
+            "App/HolidayRuntime.swift": "let player = SpeakerPlayer<Int>()\nlet radio = Radio()",
+        }
+        problems = self.problems(app)
+        self.assertEqual(len(problems), 2)
+        self.assertIn("Radio", problems[0])
+        self.assertIn("SpeakerPlayer", problems[1])
+
     def test_accepts_an_adapter_that_two_folders_use(self):
         app = {
             "Infrastructure/Desktop/Desktop.swift": "enum Desktop { static let windows = 1 }",

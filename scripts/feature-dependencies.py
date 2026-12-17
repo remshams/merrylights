@@ -23,9 +23,13 @@ from pathlib import Path
 
 from swift_code import SWIFT_DECLARATION, SWIFT_PRIVATE, SWIFT_WORD, line_of, strip_swift
 
-# A type with the protocols it adopts, such as `final class SpeakerPlayer: SongPlayer {`.
+# What follows a type's name where code creates one, such as `SpeakerPlayer(` or `Box<Int>(`.
+CREATION = re.compile(r"(?:<[^>{}()]*>)?\(")
+# A type or an extension with the protocols it adopts, such as `final class SpeakerPlayer: SongPlayer {` or
+# `extension Box<T>: Sendable where T: Sendable {`.
 TYPE_HEADER = re.compile(
-    r"\b(?P<kind>class|struct|enum|actor|protocol)\s+(?P<name>[A-Za-z_]\w*)\s*(?::\s*(?P<adopted>[^{]+))?\{"
+    r"\b(?P<kind>class|struct|enum|actor|protocol|extension)\s+(?P<name>[A-Za-z_]\w*)\s*(?:<[^>{]*>)?\s*"
+    r"(?::\s*(?P<adopted>[^{]+))?\{"
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +63,7 @@ class Target:
     # The other nodes that use a top-level declaration for more than creating it, as App creates every adapter.
     users: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
     # The protocols each type adopts where it is declared, and the node of each protocol.
-    adopted: dict[str, list[str]] = field(default_factory=dict)
+    adopted: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
     protocols: dict[str, str] = field(default_factory=dict)
 
     def add(self, source: str, target: str, location: Location) -> None:
@@ -132,7 +136,7 @@ def extract_swift_target(name: str, root: Path) -> Target:
             if match.group("kind") == "protocol":
                 target.protocols[match.group("name")] = node
             elif match.group("adopted"):
-                target.adopted[match.group("name")] = SWIFT_WORD.findall(match.group("adopted"))
+                target.adopted[match.group("name")] += SWIFT_WORD.findall(match.group("adopted"))
     for declared_name, nodes in sorted(declared.items()):
         if len(nodes) > 1:
             places = ", ".join(f"{node} ({location})" for node, location in sorted(nodes.items()))
@@ -149,7 +153,7 @@ def extract_swift_target(name: str, root: Path) -> Target:
             if match.group()[0].islower() and code[max(match.start() - 1, 0)] == ".":
                 continue
             target.add(node, used, Location(path, line_of(text, match.start())))
-            if code[match.end() : match.end() + 1] != "(":
+            if not CREATION.match(code, match.end()):
                 target.users[match.group()].add(node)
     return target
 
