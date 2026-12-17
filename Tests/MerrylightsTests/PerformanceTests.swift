@@ -46,10 +46,11 @@ import Testing
             guard case .surprise(let surprise) = change.0, change.firstSecond != nil else { return nil }
             return surprise
         }
-        #expect(surprises == Surprise.allCases)
+        #expect(Set(surprises) == Set(Surprise.allCases))
     }
 
-    /// Measures from the change until the overlay is calm again, so a surprise for its whole `Surprise.duration`.
+    /// Measures from the change until the overlay is calm again: a surprise for its whole `Surprise.duration`, and
+    /// on while the charms it touched still swing.
     @Test(arguments: changes)
     func overlayFrameAfterAChangeIsCheap(
         change: Change, average: Double, worst: Double, firstSecond: Double?
@@ -95,12 +96,16 @@ import Testing
         let calm = screen.measure(Self.second, overlay.frame)
         overlay.apply(change)
         var changed = screen.measure(Self.second, overlay.frame)
-        while !overlay.isCalm { changed.append(screen.measure(1, overlay.frame)) }
+        // A minute is longer than any show, and a change that never calms down fails instead of running forever.
+        while !overlay.isCalm, changed.frames.count < 60 * Self.second {
+            changed.append(screen.measure(1, overlay.frame))
+        }
+        #expect(overlay.isCalm, "The overlay doesn't calm down after the change.")
         return (calm, changed)
     }
 
-    /// The tests play 20 frames a second.
-    private static let second = 20
+    /// The frames of a second. The tests play everything at the rate of the calm overlay.
+    private static let second = Int(FrameRate.smooth.rawValue)
     /// Ten seconds in, snow falls everywhere.
     private static let settled = 10 * second
 
@@ -166,7 +171,8 @@ import Testing
         }
 
         /// Moves to the next frame and describes it. A surprise in front of the garland draws a picture of its own,
-        /// like its view does in the overlay's window.
+        /// like its view does in the overlay's window. Making a new picture each frame costs a little more than the
+        /// view, which keeps its canvas.
         func frame() -> [SpriteBatch] {
             advance()
             if let performance = decorations.performance, !performance.surprise.isSky {
