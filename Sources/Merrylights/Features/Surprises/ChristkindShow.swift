@@ -54,11 +54,7 @@ enum ChristkindShow: SurpriseShow {
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        var stage = context
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
+        let stage = set.mirrored(context)
         let spot = position(set, at: set.time)
         sparkles(set, stage)
         for present in presents { floating(present, set, stage) }
