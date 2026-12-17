@@ -62,6 +62,11 @@ extension Path {
     /// A soft closed shape through the points.
     static func blob(_ points: [(CGFloat, CGFloat)]) -> Path { smooth(points, closed: true) }
 
+    /// A turned shape, like a part from a wood lathe: the profile of its right half, mirrored to the left.
+    static func lathe(_ profile: [(CGFloat, CGFloat)]) -> Path {
+        blob(profile + profile.reversed().map { (-$0.0, $0.1) })
+    }
+
     /// A soft line through the points.
     static func curve(_ points: [(CGFloat, CGFloat)]) -> Path { smooth(points, closed: false) }
 
