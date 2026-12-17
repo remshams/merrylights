@@ -60,12 +60,32 @@ struct AdventTests {
 }
 
 struct SurpriseDeckTests {
-    @Test(arguments: 0..<50)
-    func aNewDeckDoesNotStartWithTheLastCard(seed: UInt64) {
-        var random = SeededRandom(seed: seed)
-        var deck = SurpriseDeck()
-        let dealt = (0..<Surprise.allCases.count * 3).map { _ in deck.deal(using: &random) }
-        for (first, second) in zip(dealt, dealt.dropFirst()) { #expect(first != second) }
+    /// Deals, and surprises the user asks for in between, which the deck discards. Nil deals.
+    private static func session(_ random: inout SeededRandom) -> (seed: UInt64, turns: [Surprise?]) {
+        let turns = (0..<random.int(1...40)).map { _ in random.bool(0.8) ? nil : random.pick(Surprise.allCases) }
+        return (random.next(), turns)
+    }
+
+    /// Also across decks: a new deck must not start with the card that ended the old one.
+    @Test func noSurpriseComesRightAfterItself() {
+        let threeDecks = (seed: UInt64(0), turns: [Surprise?](repeating: nil, count: Surprise.allCases.count * 3))
+        forAll(seed: 11, edges: [threeDecks], Self.session) { session in
+            var random = SeededRandom(seed: session.seed)
+            var deck = SurpriseDeck()
+            var last: Surprise?
+            return session.turns.allSatisfy { asked in
+                let surprise: Surprise
+                if let asked {
+                    deck.discard(asked)
+                    surprise = asked
+                } else {
+                    surprise = deck.deal(using: &random)
+                    guard surprise != last else { return false }
+                }
+                last = surprise
+                return true
+            }
+        }
     }
 
     @Test func aSurpriseTheUserAskedForLeavesTheDeck() throws {
