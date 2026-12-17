@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// Räuchermännchen: an Erzgebirge incense smoker pops up at the bottom edge, puffs smoke and blows four smoke rings that
+/// Räuchermännchen: an Erzgebirge incense smoker pops up at the bottom edge, puffs smoke and blows smoke rings that
 /// drift up and nudge the lights.
 enum SmokerManShow: SurpriseShow {
     static let stills = [(name: "smoker-man", time: 7.0), (name: "smoker-man-2", time: 11.4)]
@@ -10,6 +10,8 @@ enum SmokerManShow: SurpriseShow {
     private static let firstRing = 3.2
     private static let ringGap = 1.6
     private static let ringCount = 4
+    /// How far above his feet the mouth is, for the smoke and for the hole in the picture.
+    private static let mouthHeight: CGFloat = 141
     private static let ringFlight = 2.6
     private static let proud = 10.9
     private static let leaves = 12.3
@@ -31,7 +33,7 @@ enum SmokerManShow: SurpriseShow {
 
     /// The mouth of the little man. His feet stand on the ground.
     private static func mouth(_ set: StageSet) -> CGPoint {
-        CGPoint(x: set.x(mouthX(set)), y: set.ground - 142)
+        CGPoint(x: set.x(mouthX(set)), y: set.ground - mouthHeight)
     }
 
     /// The middle of a smoke ring when it has flown `progress` of its way up.
@@ -181,9 +183,9 @@ enum SmokerManShow: SurpriseShow {
             ]), Paint.snow)
         // The hole in his mouth is where the smoke comes out.
         let hole = breath.mouth
-        context.fill(.oval(0, -141, hole * 2, hole * 2.3), with: .color(Paint.ink))
+        context.fill(.oval(0, -mouthHeight, hole * 2, hole * 2.3), with: .color(Paint.ink))
         context.fill(.oval(0, -140, hole * 1.1, hole * 1.3), with: .color(Paint.wine))
-        context.ink(.oval(0, -141, hole * 2, hole * 2.3), 1.2, Paint.shade)
+        context.ink(.oval(0, -mouthHeight, hole * 2, hole * 2.3), 1.2, Paint.shade)
     }
 
     private static func hat(in context: GraphicsContext) {
