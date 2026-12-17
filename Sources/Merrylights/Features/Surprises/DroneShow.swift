@@ -93,7 +93,7 @@ enum DroneShow: SurpriseShow {
     private static func bumpX(_ set: StageSet) -> CGFloat { set.size.width * 0.4 + 30 }
 
     static func effects(_ set: StageSet) -> GarlandEffects {
-        let spot = CGPoint(x: bumpX(set), y: 30)
+        let spot = CGPoint(x: bumpX(set), y: StageSet.garlandHeight)
         let direction: Double = set.isMirrored ? 1 : -1
         switch set.time {
         case (bumps - 0.05)..<(bumps + 0.4):
