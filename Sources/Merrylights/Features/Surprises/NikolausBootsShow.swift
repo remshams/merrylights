@@ -103,8 +103,8 @@ enum NikolausBootsShow: SurpriseShow {
         boot.scaleBy(x: bootScale, y: bootScale)
         boot.rotate(by: .radians(droop))
         let handStart = CGPoint(
-            x: (standX(set, index) + 50 * bishopScale - bootX(set, index)) / bootScale,
-            y: -122 * bishopScale / bootScale)
+            x: (standX(set, index) + over.x * bishopScale - bootX(set, index)) / bootScale,
+            y: over.y * bishopScale / bootScale)
         for piece in loads[index] { fallingPiece(piece, from: handStart, release(index), set, boot) }
         bootShape(bootColors[index], in: boot)
         if !isLast { sparkles(since: release(index) + 0.6, set, boot) }
