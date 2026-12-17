@@ -20,7 +20,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Accepted ADRs don't change, so they may name code that is gone since. The ADR index links to each of them.
+# ADRs record what was true when they were written, so they may name code that is gone since. The ADR index links
+# to each of them.
 DOCS = ["AGENTS.md", "README.md", "docs/architecture/architecture.md", "docs/architecture/adr/README.md"]
 # Where a path in the docs may start besides the document's folder, such as `Features/Carols`.
 PATH_STARTS = ["", "Sources/Merrylights", "MerryCore/Sources/MerryCore", "MerryCore"]
@@ -68,27 +69,28 @@ def problems_in(doc: Path, repository: Repository) -> list[str]:
     original = doc.read_text()
     text = FENCE.sub(lambda match: "\n" * match.group(0).count("\n"), original)
 
-    def where(source: str, match: re.Match[str]) -> str:
-        return f"{doc.relative_to(repository.root)}:{source.count(chr(10), 0, match.start()) + 1}"
+    def where(match: re.Match[str]) -> str:
+        """The fence keeps its lines, so a match in either text has the line of the document."""
+        return f"{doc.relative_to(repository.root)}:{match.string.count(chr(10), 0, match.start()) + 1}"
 
     found = []
     for match in PARTICIPANT.finditer(original):
         if not repository.has_name(match.group(1)):
-            found.append(f"{where(original, match)} shows {match.group(1)}, which the code doesn't have.")
+            found.append(f"{where(match)} shows {match.group(1)}, which the code doesn't have.")
     for match in LINK.finditer(text):
         target = match.group(1)
         if "://" not in target and not target.startswith("mailto:") and not repository.has_path(target, doc):
-            found.append(f"{where(text, match)} links to {target}, which doesn't exist.")
+            found.append(f"{where(match)} links to {target}, which doesn't exist.")
     for match in CODE_SPAN.finditer(text):
         name = match.group(1)
         if name in NOT_IN_THE_REPOSITORY:
             continue
         if PATH.match(name) and ("/" in name or Path(name).suffix in EXTENSIONS):
             if not repository.has_path(name, doc):
-                found.append(f"{where(text, match)} names {name}, which doesn't exist.")
+                found.append(f"{where(match)} names {name}, which doesn't exist.")
         elif swift := SWIFT_NAME.match(name):
             if not all(map(repository.has_name, swift.groups())):
-                found.append(f"{where(text, match)} names `{name}`, which the code doesn't have.")
+                found.append(f"{where(match)} names `{name}`, which the code doesn't have.")
     return found
 
 
