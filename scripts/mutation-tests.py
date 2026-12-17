@@ -25,6 +25,8 @@ MUTANT_TIMEOUT_SECONDS = 60
 OPTIMIZED = ["-Xswiftc", "-O", "-Xswiftc", "-assert-config", "-Xswiftc", "Debug"]
 # The tests notice a mutant by failing, crashing or hanging.
 NOTICED = {"failed", "runtimeError", "timeout"}
+# What Muter says when the files hold nothing it can change, such as a file of carols with no comparison in it.
+NOTHING_TO_CHANGE = "wasn't able to discover any code it could mutation test"
 
 
 class MutationError(Exception):
@@ -91,7 +93,13 @@ def run(arguments: list[str], directory: Path, log) -> int:
         raise
 
 
-def mutate(files: list[str]) -> dict:
+def found_nothing(files: list[str], log: str) -> bool:
+    """True when Muter had nothing to change in the given files. A run of the whole package must find something."""
+    return bool(files) and NOTHING_TO_CHANGE in log
+
+
+def mutate(files: list[str]) -> dict | None:
+    """Muter's report, or None when the given files hold nothing to change."""
     if not MUTER.exists() or MUTER.stat().st_mtime < INSTALLER.stat().st_mtime:
         print("Muter is missing or older than its installer. Building it first.", flush=True)
         if subprocess.run([sys.executable, str(INSTALLER)]).returncode:
@@ -117,6 +125,8 @@ def mutate(files: list[str]) -> dict:
         for file in files:
             command += ["--files-to-mutate", file]
         status = run(command, package, log)
+    if status and found_nothing(files, (OUTPUT / "run.log").read_text(errors="replace")):
+        return None
     if status or not report.exists():
         raise MutationError(f"Muter failed, or it found nothing to change in these files. See {OUTPUT / 'run.log'}")
     return json.loads(report.read_text())
@@ -130,6 +140,9 @@ def main() -> int:
     print(f"Testing mutants. This takes minutes. Follow it in {OUTPUT / 'run.log'}", flush=True)
     try:
         report = mutate(files)
+        if report is None:
+            print(f"Not tested, because Muter found nothing to change: {' '.join(files)}")
+            return 0
         missed = missed_mutants(report)
     except MutationError as error:
         print(error, file=sys.stderr)
