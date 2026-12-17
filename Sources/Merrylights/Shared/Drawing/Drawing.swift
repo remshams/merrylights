@@ -36,7 +36,6 @@ extension Color {
     func darker(_ amount: Double) -> Color { mix(with: .black, by: amount) }
 }
 
-/// Short names for paths. Pictures are drawn in a 64 by 64 box.
 extension CGPoint {
     /// The point `amount` of the way from this one to `other`.
     func mixed(with other: CGPoint, by amount: CGFloat) -> CGPoint {
@@ -44,6 +43,7 @@ extension CGPoint {
     }
 }
 
+/// Short names for paths. Pictures are drawn in a 64 by 64 box.
 extension Path {
     static func circle(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> Path {
         Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
