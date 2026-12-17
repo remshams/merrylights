@@ -94,11 +94,7 @@ enum ChristmasPickleShow: SurpriseShow {
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         guard let spot = spot(set) else { return }
         let target = spot.x
-        var stage = context
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
+        let stage = set.mirrored(context)
         let x = position(set, target: target)
         let hanging = CGPoint(x: x, y: spot.wireY(at: set.x(x)))
         var pickle = stage
