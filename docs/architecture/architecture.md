@@ -33,13 +33,13 @@ title: Merrylights and its surroundings
 flowchart TD
     user(["User<br>works on the Mac"]):::person
     merry["Merrylights<br>Decorates the screen for Christmas"]:::system
-    desktop["macOS desktop<br>windows, pointer, idle time"]:::external
+    desktop["macOS desktop<br>windows, pointer, idle time, dark mode"]:::external
     audio["macOS audio<br>AVAudioEngine"]:::external
     login["macOS login items<br>SMAppService"]:::external
     settings[("Settings<br>UserDefaults")]:::store
     files[("Pictures and songs<br>Application Support folder")]:::store
     user -->|"chooses lights, snow and songs"| merry
-    merry -->|"reads windows and input, shows overlays"| desktop
+    merry -->|"reads windows, input and dark mode, shows overlays"| desktop
     merry -->|"plays songs"| audio
     merry -->|"registers itself"| login
     merry -->|"loads and saves"| settings
@@ -47,6 +47,7 @@ flowchart TD
 ```
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
+- `Desktop` observes the app's appearance, so a switch between dark and light mode reaches `GarlandStore` without polling. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
