@@ -2,7 +2,9 @@
 """Run every check before a push. lefthook calls it with the remote's name, and git lists the pushed refs on stdin.
 
 It tests the checkout, so the pushed branch must be checked out without changes. Mutation tests run on the MerryCore
-sources that changed since the remote last had the branch, or since the branch left main.
+sources that changed since the remote last had the branch, or since the branch left main, and on the sources whose
+tests changed. A test covers the sources in the folder of the same path, such as Tests/MerryCoreTests/Features/Carols
+for Sources/MerryCore/Features/Carols. A test outside such a folder, such as Support.swift, may cover any source.
 """
 
 import os
@@ -34,9 +36,26 @@ def pushed_branch(lines) -> tuple[str, str] | None:
     return pushed[0] if pushed else None
 
 
-def core_sources(paths: list[str]) -> list[str]:
-    """The Swift sources among paths relative to MerryCore, as mutation-tests.py takes them."""
-    return [path for path in paths if path.startswith("Sources/") and path.endswith(".swift")]
+TESTS = Path("Tests/MerryCoreTests")
+SOURCES = Path("Sources/MerryCore")
+
+
+def core_sources_to_mutate(paths: list[str]) -> list[str] | None:
+    """The sources to mutate for the changed paths relative to MerryCore, as mutation-tests.py takes them. None means
+    all of them, because a changed test may cover any source."""
+    found = set()
+    for path in map(Path, paths):
+        if path.suffix != ".swift":
+            continue
+        if path.is_relative_to(SOURCES) and (ROOT / "MerryCore" / path).exists():
+            found.add(str(path))
+        elif path.is_relative_to(TESTS):
+            folder = SOURCES / path.parent.relative_to(TESTS)
+            covered = sorted((ROOT / "MerryCore" / folder).glob("*.swift"))
+            if folder == SOURCES or not covered:
+                return None
+            found.update(str(source.relative_to(ROOT / "MerryCore")) for source in covered)
+    return sorted(found)
 
 
 def git(*arguments: str) -> str:
@@ -72,12 +91,13 @@ def base(commit: str, old: str, remote: str) -> str | None:
 
 
 def changed_core_sources(commit: str, start: str | None) -> list[str] | None:
-    """The MerryCore sources to mutate. None means all of them, because the start is unknown."""
+    """The MerryCore sources to mutate. None means all of them, because the start is unknown or a test changed that
+    may cover any source."""
     if start is None:
         return None
-    # Names end with NUL, so git doesn't quote names such as Café.swift.
-    names = git("diff", "-z", "--name-only", "--relative=MerryCore", "--diff-filter=d", start, commit)
-    return core_sources([name for name in names.split("\0") if name])
+    # Names end with NUL, so git doesn't quote names such as Café.swift. A deleted test counts too.
+    names = git("diff", "-z", "--name-only", "--relative=MerryCore", start, commit)
+    return core_sources_to_mutate([name for name in names.split("\0") if name])
 
 
 def without_repository_variables(environment: dict[str, str]) -> dict[str, str]:
@@ -107,7 +127,7 @@ def main() -> int:
         elif files:
             run(sys.executable, "scripts/mutation-tests.py", *files)
         else:
-            print("pre-push: no MerryCore source changed, so no mutation tests.")
+            print("pre-push: no MerryCore source or test changed, so no mutation tests.")
     except subprocess.CalledProcessError as error:
         print(f"pre-push: git {' '.join(error.cmd[1:])} failed: {error.stderr.strip()} Nothing was pushed.", file=sys.stderr)
         return 1

@@ -38,14 +38,33 @@ class PushedBranchTests(unittest.TestCase):
 
 
 class CoreSourcesTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, push, "ROOT", push.ROOT)
+        push.ROOT = Path(folder.name)
+        for name in ["Twinkle/Twinkle.swift", "Twinkle/TwinkleStore.swift", "Carols/Score.swift"]:
+            path = push.ROOT / "MerryCore/Sources/MerryCore/Features" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("")
+
     def test_keeps_the_swift_sources_of_the_package(self):
-        paths = [
-            "Sources/MerryCore/Features/Twinkle/Twinkle.swift",
-            "Tests/MerryCoreTests/TwinkleTests.swift",
-            "Package.swift",
-            "Sources/MerryCore/README.md",
-        ]
-        self.assertEqual(push.core_sources(paths), ["Sources/MerryCore/Features/Twinkle/Twinkle.swift"])
+        paths = ["Sources/MerryCore/Features/Twinkle/Twinkle.swift", "Package.swift", "Sources/MerryCore/README.md"]
+        self.assertEqual(push.core_sources_to_mutate(paths), ["Sources/MerryCore/Features/Twinkle/Twinkle.swift"])
+
+    def test_a_deleted_source_has_nothing_to_mutate(self):
+        self.assertEqual(push.core_sources_to_mutate(["Sources/MerryCore/Features/Twinkle/Gone.swift"]), [])
+
+    def test_a_changed_test_mutates_the_sources_of_its_folder(self):
+        paths = ["Tests/MerryCoreTests/Features/Twinkle/TwinkleTests.swift"]
+        self.assertEqual(
+            push.core_sources_to_mutate(paths),
+            ["Sources/MerryCore/Features/Twinkle/Twinkle.swift", "Sources/MerryCore/Features/Twinkle/TwinkleStore.swift"],
+        )
+
+    def test_a_test_outside_a_source_folder_mutates_everything(self):
+        self.assertIsNone(push.core_sources_to_mutate(["Tests/MerryCoreTests/Support.swift"]))
+        self.assertIsNone(push.core_sources_to_mutate(["Tests/MerryCoreTests/Features/Sleigh/SleighTests.swift"]))
 
     def test_an_unknown_start_mutates_everything(self):
         self.assertIsNone(push.changed_core_sources(NEW, None))
@@ -134,7 +153,7 @@ class RepositoryTests(unittest.TestCase):
 
     def test_a_new_branch_starts_where_it_left_main(self):
         self.git("switch", "-q", "-c", "cat")
-        head = self.commit("Sources/MerryCore/Cat.swift", "Tests/MerryCoreTests/CatTests.swift")
+        head = self.commit("Sources/MerryCore/Cat.swift", "Package.swift")
         start = push.base(head, NONE, "origin")
         self.assertEqual(start, self.main)
         self.assertEqual(push.changed_core_sources(head, start), ["Sources/MerryCore/Cat.swift"])
@@ -179,8 +198,8 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(commands[0], ("scripts/check.sh",))
         self.assertEqual(commands[1][1:], ("scripts/mutation-tests.py", "Sources/MerryCore/Cat.swift"))
 
-    def test_a_push_without_changed_sources_only_runs_the_checks(self):
-        head = self.commit("Tests/MerryCoreTests/SnowTests.swift")
+    def test_a_push_without_changed_sources_or_tests_only_runs_the_checks(self):
+        head = self.commit("Package.swift")
         self.assertEqual(self.push(f"refs/heads/main {head} refs/heads/main {self.main}\n"), (0, [("scripts/check.sh",)]))
 
     def test_an_unknown_start_mutates_the_whole_package(self):
@@ -207,9 +226,17 @@ class RepositoryTests(unittest.TestCase):
         with mock.patch.object(push, "check_checkout", side_effect=subprocess.CalledProcessError(1, ["git", "x"], "", "bad")):
             self.assertEqual(self.push(f"refs/heads/main {self.main} refs/heads/main {NONE}\n")[0], 1)
 
-    def test_a_change_outside_the_sources_mutates_nothing(self):
-        head = self.commit("Tests/MerryCoreTests/SnowTests.swift")
+    def test_a_change_outside_the_sources_and_tests_mutates_nothing(self):
+        head = self.commit("Package.swift")
         self.assertEqual(push.changed_core_sources(head, push.base(head, self.main, "origin")), [])
+
+    def test_a_deleted_test_mutates_the_sources_it_covered(self):
+        self.commit("Sources/MerryCore/Features/Snow/Snow.swift", "Tests/MerryCoreTests/Features/Snow/SnowTests.swift")
+        start = self.git("rev-parse", "HEAD")
+        self.git("rm", "-q", "MerryCore/Tests/MerryCoreTests/Features/Snow/SnowTests.swift")
+        self.git("commit", "-q", "-m", "delete")
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(push.changed_core_sources(head, start), ["Sources/MerryCore/Features/Snow/Snow.swift"])
 
     def test_a_name_with_an_accent_stays_as_it_is(self):
         head = self.commit("Sources/MerryCore/Café.swift")
