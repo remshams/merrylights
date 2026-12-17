@@ -226,12 +226,12 @@ sequenceDiagram
 
 ## Tests and quality gates
 
-[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI.
+[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit, and `check.sh` with the mutation tests of the changed `MerryCore` sources at each push ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md)).
 
 - `swift format`, SwiftLint and the folder dependencies.
 - `MerryCoreTests` test the rules without a screen. [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
 - `MerrylightsTests` run in the app. They limit the CPU instructions of a frame and the number of frames, and check that surprises don't flicker the lights. They also fail when the sprite shader doesn't compile.
-- [mutation-tests.py](../../scripts/mutation-tests.py) runs by hand. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
+- [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of macOS's window server.
 
 [AGENTS.md](../../AGENTS.md) lists each rule with what enforces it.
