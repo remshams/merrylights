@@ -59,8 +59,9 @@ class GitVariableTests(unittest.TestCase):
         self.addCleanup(environment.stop)
 
     def test_the_checks_get_no_variables_that_point_at_this_repository(self):
-        environment = {"GIT_DIR": "/repo/.git/worktrees/cat", "GIT_INDEX_FILE": "i", "GIT_SSH_COMMAND": "ssh", "PATH": "/b"}
-        self.assertEqual(push.without_repository_variables(environment), {"GIT_SSH_COMMAND": "ssh", "PATH": "/b"})
+        kept = {"GIT_SSH_COMMAND": "ssh", "DIR": "x", "PATH": "/b"}
+        environment = {"GIT_DIR": "/repo/.git/worktrees/cat", "GIT_INDEX_FILE": "i", **kept}
+        self.assertEqual(push.without_repository_variables(environment), kept)
 
     def test_the_hook_runs_the_checks_without_them(self):
         real_run = subprocess.run
