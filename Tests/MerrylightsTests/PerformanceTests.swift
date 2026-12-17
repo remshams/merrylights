@@ -1,5 +1,6 @@
 import AppKit
 import MerryCore
+import SwiftUI
 import Testing
 
 @testable import Merrylights
@@ -7,7 +8,8 @@ import Testing
 /// Keeps the decorations cheap enough to run all day (ADR 0006).
 ///
 /// The limits count the instructions of the thread that draws, in a Debug build, about a quarter above what a frame
-/// took when they were set. If a feature is worth more, raise its limit in the same commit. `scripts/measure-usage.py`
+/// took when they were set. Each case has a limit for the average frame and one for the worst, so a short spike can't
+/// hide in the average. If a feature is worth more, raise its limit in the same commit. `scripts/measure-usage.py`
 /// shows the cost on a real screen, including the part that Metal's threads and macOS's window server pay.
 @Suite(.serialized) struct PerformanceTests {
     private static let size = CGSize(width: 1920, height: 1080)
@@ -18,56 +20,216 @@ import Testing
 
     // MARK: The cost of a frame
 
-    @Test(arguments: [(nil, 5.3), (Surprise.northernLights, 7.0)])
-    func overlayFrameIsCheap(surprise: Surprise?, limit: Double) throws {
-        let scene = ScreenScene(sprites: runtime.sprites)
-        let decorations = Decorations(
-            look: Self.look, showsGarland: true, weather: Weather(amount: 0.45, wind: 20), squallCount: 0,
-            performance: surprise.map { Performance(surprise: $0, start: Self.start) })
-        let cost = try costOfFrame { time in
-            let date = Self.start.addingTimeInterval(time)
-            scene.advance(decorations, size: Self.size, to: date)
-            return scene.sprites(decorations, size: Self.size, date: date)
-        }
-        #expect(cost.millionInstructions < limit)
+    @Test func calmOverlayFrameIsCheap() throws {
+        let overlay = OverlayPlayer(runtime: runtime)
+        let screen = try Screen()
+        overlay.play(until: Self.settled, on: screen)
+        let cost = screen.measure(2 * Self.second, overlay.frame)
+        #expect(cost.average < 5.3)
+        #expect(cost.worst < 5.4)
         #expect(cost.drawCalls == 1)
+    }
+
+    /// Measures from the change until the overlay is calm again, so a surprise for its whole `Surprise.duration`.
+    @Test(arguments: [
+        (Change.squall, 9.5, 11.0), (.windowMoves, 10.4, 19), (.garlandChanges, 8, 58),
+        (.surprise(.sleigh), 17.7, 20.6), (.surprise(.burnedOutBulb), 9, 12.2), (.surprise(.cat), 7.7, 9.1),
+        (.surprise(.gingerbreadChase), 8.3, 9), (.surprise(.train), 15.8, 16.8), (.surprise(.snowballFight), 8, 8.6),
+        (.surprise(.reindeer), 7.6, 8.6), (.surprise(.northernLights), 8.5, 8.9), (.surprise(.shootingStar), 7.2, 8.1),
+    ])
+    func overlayFrameAfterAChangeIsCheap(change: Change, average: Double, worst: Double) throws {
+        let (calm, cost) = try costOfFrames(after: change, untilCalm: true)
+        // Without the change in the picture, the test would have nothing to measure. Noise moves a frame by a few
+        // hundredths.
+        #expect(cost.worst > calm.worst * 1.1)
+        #expect(cost.average < average)
+        #expect(cost.worst < worst)
+        #expect(cost.drawCalls == 1)
+    }
+
+    /// The first second of a show has a limit of its own, so a slow start can't hide below the show's busiest frame.
+    /// The test above makes sure that the show is in the picture.
+    @Test(arguments: [
+        (Surprise.sleigh, 11.4), (.burnedOutBulb, 6.8), (.cat, 6.3), (.gingerbreadChase, 6.9), (.train, 13.8),
+        (.snowballFight, 6.3), (.reindeer, 6.2), (.northernLights, 6.8), (.shootingStar, 5.9),
+    ])
+    func surpriseStartsCheaply(surprise: Surprise, worst: Double) throws {
+        let cost = try costOfFrames(after: .surprise(surprise), untilCalm: false).changed
+        #expect(cost.worst < worst)
     }
 
     @Test func nightShowFrameIsCheap() throws {
         let scene = NightShowScene(sprites: runtime.sprites)
-        let cost = try costOfFrame { seconds in
+        let screen = try Screen()
+        var number = 0
+        func frame() -> [SpriteBatch] {
             // Late enough that the sleigh flies past the moon.
-            let time = seconds + 5
+            let time = Double(number) / Double(Self.second) + 5
+            number += 1
             scene.advance(size: Self.size, to: time, look: Self.look, isSnowCalm: false)
             return scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
         }
-        #expect(cost.millionInstructions < 7)
+        while number < Self.settled - Self.second { _ = frame() }
+        _ = screen.measure(Self.second, frame)
+        let cost = screen.measure(2 * Self.second, frame)
+        #expect(cost.average < 7)
+        #expect(cost.worst < 7.1)
         // One less means that a part was missing, for example the sleigh, and the cost is too low.
         #expect(cost.drawCalls == 6)
     }
 
-    /// Plays a scene for ten seconds, until every picture is ready and snow falls, and then measures two more.
-    private func costOfFrame(_ makeFrame: (Double) -> [SpriteBatch]) throws
-        -> (millionInstructions: Double, drawCalls: Int)
-    {
-        let renderer = try #require(SpriteRenderer.shared)
-        let layer = CAMetalLayer()
-        layer.device = renderer.device
-        layer.drawableSize = Self.size
-        var drawCalls = 0
-        func play(_ frames: Range<Int>) {
-            for number in frames {
-                autoreleasepool {
-                    let frame = makeFrame(Double(number) / 20)
-                    renderer.draw(frame, on: layer, size: Self.size)
-                    drawCalls = frame.count { !$0.sprites.isEmpty }
-                }
+    /// Plays the overlay until it settles and measures a second of it. Then makes the change and measures a second
+    /// after it, and with `untilCalm` on until the overlay is calm again.
+    private func costOfFrames(after change: Change, untilCalm: Bool) throws -> (calm: FrameCosts, changed: FrameCosts) {
+        let overlay = OverlayPlayer(runtime: runtime)
+        let screen = try Screen()
+        if change == .windowMoves { overlay.windows = Self.windows }
+        // Snow needs a couple of minutes to pile up on the windows.
+        overlay.play(until: change == .windowMoves ? 120 * Self.second : Self.settled, on: screen)
+        let calm = screen.measure(Self.second, overlay.frame)
+        overlay.apply(change)
+        var changed = screen.measure(Self.second, overlay.frame)
+        while untilCalm, !overlay.isCalm { changed.append(screen.measure(1, overlay.frame)) }
+        return (calm, changed)
+    }
+
+    /// The tests play 20 frames a second.
+    private static let second = 20
+    /// Ten seconds in, snow falls everywhere.
+    private static let settled = 10 * second
+
+    private static let windows = [
+        DesktopWindow(id: 1, frame: CGRect(x: 1000, y: 300, width: 600, height: 400)),
+        DesktopWindow(id: 2, frame: CGRect(x: 250, y: 200, width: 800, height: 500)),
+    ]
+
+    enum Change: Equatable, Sendable, CustomTestStringConvertible {
+        /// A blizzard, as after the user shakes the pointer.
+        case squall
+        /// Snow tumbles off the ledge of the window.
+        case windowMoves
+        /// The garland is laid out again.
+        case garlandChanges
+        case surprise(Surprise)
+
+        var testDescription: String {
+            switch self {
+            case .squall: "squall"
+            case .windowMoves: "window moves"
+            case .garlandChanges: "garland changes"
+            case .surprise(let surprise): surprise.rawValue
             }
         }
-        play(0..<200)
-        let cost = instructions { play(200..<240) } / 40
-        #expect(cost > 0, "The Mac doesn't count instructions.")
-        return (cost / 1_000_000, drawCalls)
+    }
+
+    /// Plays the overlay of one screen.
+    private final class OverlayPlayer {
+        let scene: ScreenScene
+        var decorations = Decorations(
+            look: PerformanceTests.look, showsGarland: true, weather: Weather(amount: 0.45, wind: 20),
+            squallCount: 0, performance: nil)
+        var windows: [DesktopWindow] = [] {
+            didSet { hasNewWindows = true }
+        }
+        private(set) var number = 0
+        private var hasNewWindows = false
+
+        init(runtime: HolidayRuntime) { scene = ScreenScene(sprites: runtime.sprites) }
+
+        private var date: Date {
+            PerformanceTests.start.addingTimeInterval(Double(number) / Double(PerformanceTests.second))
+        }
+
+        /// True when nothing moves fast and no surprise plays.
+        var isCalm: Bool { decorations.performance == nil && scene.frameRate(for: nil) == .smooth }
+
+        func apply(_ change: Change) {
+            switch change {
+            case .squall: decorations.squallCount += 1
+            case .windowMoves:
+                windows[0] = DesktopWindow(id: windows[0].id, frame: windows[0].frame.offsetBy(dx: -300, dy: 0))
+            case .garlandChanges: decorations.look.garland = GarlandPreset.northPole.garland
+            case .surprise(let surprise): decorations.performance = Performance(surprise: surprise, start: date)
+            }
+        }
+
+        /// Moves on to frame `end` and draws only the last second before it, which loads the pictures.
+        func play(until end: Int, on screen: Screen) {
+            while number < end - PerformanceTests.second { advance() }
+            _ = screen.measure(end - number, frame)
+        }
+
+        /// Moves to the next frame and describes it. A surprise in front of the garland draws a picture of its own,
+        /// like its view does in the overlay's window.
+        func frame() -> [SpriteBatch] {
+            advance()
+            if let performance = decorations.performance, !performance.surprise.isSky {
+                let (decorations, scene, date) = (decorations, scene, date)
+                _ = Canvas { context, size in scene.drawSurprise(decorations, in: context, size: size, date: date) }
+                    .cgImage(size: PerformanceTests.size, scale: 1)
+            }
+            return scene.sprites(decorations, size: PerformanceTests.size, date: date)
+        }
+
+        private func advance() {
+            number += 1
+            // The surprise's store ends the show.
+            if let performance = decorations.performance,
+                performance.elapsed(at: date) >= performance.surprise.duration
+            {
+                decorations.performance = nil
+            }
+            scene.advance(decorations, size: PerformanceTests.size, to: date)
+            if hasNewWindows {
+                scene.setLedges(SnowLedge.ledges(of: windows, in: PerformanceTests.size))
+                hasNewWindows = false
+            }
+        }
+    }
+
+    /// Draws frames on a layer the size of the screen and counts the instructions of each.
+    private struct Screen {
+        private let renderer: SpriteRenderer
+        private let layer = CAMetalLayer()
+
+        init() throws {
+            renderer = try #require(SpriteRenderer.shared)
+            layer.device = renderer.device
+            layer.drawableSize = PerformanceTests.size
+        }
+
+        /// Makes and draws `count` frames.
+        func measure(_ count: Int, _ makeFrame: () -> [SpriteBatch]) -> FrameCosts {
+            var costs = FrameCosts()
+            for _ in 0..<count {
+                var drawCalls = 0
+                let cost = instructions {
+                    autoreleasepool {
+                        let frame = makeFrame()
+                        renderer.draw(frame, on: layer, size: PerformanceTests.size)
+                        drawCalls = frame.count { !$0.sprites.isEmpty }
+                    }
+                }
+                #expect(cost > 0, "The Mac doesn't count instructions.")
+                costs.frames.append(cost / 1_000_000)
+                costs.drawCalls = drawCalls
+            }
+            return costs
+        }
+    }
+
+    /// The millions of instructions that each frame took, and the batches the last one drew.
+    private struct FrameCosts {
+        var frames: [Double] = []
+        var drawCalls = 0
+
+        var average: Double { frames.reduce(0, +) / Double(max(1, frames.count)) }
+        var worst: Double { frames.max() ?? 0 }
+
+        mutating func append(_ other: FrameCosts) {
+            frames += other.frames
+            drawCalls = other.drawCalls
+        }
     }
 
     // MARK: The number of frames
