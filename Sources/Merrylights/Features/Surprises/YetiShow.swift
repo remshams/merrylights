@@ -73,11 +73,7 @@ enum YetiShow: SurpriseShow {
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        var stage = context
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
+        let stage = set.mirrored(context)
         var ground = stage
         ground.opacity *= 1 - StageSet.progress(fadeStart, leaves, at: set.time)
         footprints(set, ground)
