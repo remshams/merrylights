@@ -22,6 +22,8 @@ enum Paint {
     static let carrot = Color(hex: 0xFF8C2B)
     static let iron = Color(hex: 0x3B4252)
     static let warm = Color(hex: 0xFFE3A3)
+    /// The orange of a lit electric candle.
+    static let candleGlow = Color(hex: 0xFFB347)
 }
 
 extension Color {
