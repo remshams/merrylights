@@ -72,14 +72,3 @@ struct StageSet {
         }
     }
 }
-
-/// Draws the running surprise and tells the garland what happens to it.
-enum SurpriseStage {
-    /// What a surprise shows behind the snow and the garland.
-    static func addSky(_ set: StageSet, to batch: inout SpriteBatch) { set.surprise.show.addSky(set, to: &batch) }
-
-    /// What a surprise shows in front of them.
-    static func draw(_ set: StageSet, in context: GraphicsContext) { set.surprise.show.draw(set, context) }
-
-    static func effects(_ set: StageSet) -> GarlandEffects { set.surprise.show.effects(set) }
-}
