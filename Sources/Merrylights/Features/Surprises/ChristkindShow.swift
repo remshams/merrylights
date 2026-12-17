@@ -82,12 +82,9 @@ enum ChristkindShow: SurpriseShow {
 
     /// Calm gold sparkles that fade in and out where she has been, and drift down.
     private static func sparkles(_ set: StageSet, _ context: GraphicsContext) {
-        let newest = Int(set.time * sparklesPerSecond)
-        let oldest = max(0, newest - Int(sparkleLife * sparklesPerSecond))
-        for index in oldest...newest {
-            let born = Double(index) / sparklesPerSecond
-            let age = (set.time - born) / sparkleLife
-            guard age >= 0, age < 1, born < set.duration - 0.5 else { continue }
+        for (index, born, seconds) in set.emissions(rate: sparklesPerSecond, life: sparkleLife) {
+            guard born < set.duration - 0.5 else { continue }
+            let age = seconds / sparkleLife
             let spot = position(set, at: born)
             let envelope = pow(sin(age * .pi), 1.5)
             let x = spot.x + (scatter(index, 6510) - 0.5) * 110
@@ -106,8 +103,7 @@ enum ChristkindShow: SurpriseShow {
             let age = ((set.time - start) / life + Double(index) / 3).truncatingRemainder(dividingBy: 1)
             let radius = 44 + age * 150
             let envelope = sin(age * .pi) * StageSet.ease(start, start + 0.4, at: set.time)
-            for side in [-1.0, 1] {
-                let center = side > 0 ? 0.0 : Double.pi
+            for center in [Double.pi, 0] {
                 var arc = Path()
                 arc.addArc(
                     center: bell, radius: radius, startAngle: .radians(center - 0.7), endAngle: .radians(center + 0.7),
@@ -190,16 +186,16 @@ enum ChristkindShow: SurpriseShow {
     }
 
     private static func wings(_ side: CGFloat, flap: Double, in context: GraphicsContext) {
-        var wing = context
-        wing.translateBy(x: side * 8, y: -8)
-        wing.rotate(by: .radians(flap * 0.1 * Double(side)))
-        wing.scaleBy(x: side, y: 1)
-        wing.paint(
-            .blob([(0, 0), (22, -32), (44, -46), (56, -36), (50, -14), (36, 6), (12, 14)]), Self.wing)
-        wing.paint(
+        var feathers = context
+        feathers.translateBy(x: side * 8, y: -8)
+        feathers.rotate(by: .radians(flap * 0.1 * Double(side)))
+        feathers.scaleBy(x: side, y: 1)
+        feathers.paint(
+            .blob([(0, 0), (22, -32), (44, -46), (56, -36), (50, -14), (36, 6), (12, 14)]), wing)
+        feathers.paint(
             .blob([(6, -2), (24, -22), (40, -32), (44, -20), (32, -2), (14, 6)]), Paint.warm, outline: 0)
         for tip in [(52.0, -34.0), (46, -18), (38, -2)] {
-            wing.ink(.curve([(10, -4), (tip.0 * 0.6, tip.1 * 0.6), (tip.0, tip.1)]), 1.1, Paint.amber)
+            feathers.ink(.curve([(10, -4), (tip.0 * 0.6, tip.1 * 0.6), (tip.0, tip.1)]), 1.1, Paint.amber)
         }
     }
 
