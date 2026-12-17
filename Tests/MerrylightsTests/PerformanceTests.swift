@@ -225,13 +225,13 @@ import Testing
                 }
                 #expect(cost > 0, "The Mac doesn't count instructions.")
                 costs.frames.append(cost / 1_000_000)
-                costs.drawCalls = drawCalls
+                costs.drawCalls = max(costs.drawCalls, drawCalls)
             }
             return costs
         }
     }
 
-    /// The millions of instructions that each frame took, and the batches the last one drew.
+    /// The millions of instructions that each frame took, and the most batches that a frame drew.
     private struct FrameCosts {
         var frames: [Double] = []
         var drawCalls = 0
@@ -243,7 +243,7 @@ import Testing
 
         mutating func append(_ other: FrameCosts) {
             frames += other.frames
-            drawCalls = other.drawCalls
+            drawCalls = max(drawCalls, other.drawCalls)
         }
     }
 
@@ -273,7 +273,8 @@ import Testing
             look: look, showsGarland: true, weather: Weather(amount: 0), squallCount: 0, performance: nil)
         var fastFrames = 0
         for number in 0..<4000 {
-            scene.advance(decorations, size: Self.size, to: Self.start.addingTimeInterval(Double(number) / 20))
+            scene.advance(
+                decorations, size: Self.size, to: Self.start.addingTimeInterval(Double(number) / Double(Self.second)))
             // New charms swing for a few seconds until they settle in the wind.
             if number > 200, scene.frameRate(for: nil) != .smooth { fastFrames += 1 }
         }
