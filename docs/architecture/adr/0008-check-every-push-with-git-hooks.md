@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Partly replaced by [0010](0010-mutate-the-sources-whose-tests-changed.md)
 
 ## Date
 

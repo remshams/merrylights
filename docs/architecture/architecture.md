@@ -70,7 +70,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder. `Infrastructure` holds only what no single feature owns: the desktop, the settings and the app's folders in Application Support. The stores reach macOS only through the protocols of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings and the app's folders in Application Support. The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
@@ -227,12 +227,13 @@ sequenceDiagram
 
 ## Tests and quality gates
 
-[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit, and `check.sh` with the mutation tests of the changed `MerryCore` sources at each push ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md)).
+[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit, and `check.sh` with the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed at each push ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](adr/0010-mutate-the-sources-whose-tests-changed.md)).
 
-- `swift format`, SwiftLint and the folder dependencies.
-- `MerryCoreTests` test the rules without a screen. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
+- `swift format`, SwiftLint and the folder dependencies. The folder check also refuses a type in `Infrastructure` that serves one feature.
+- [unused-code.py](../../scripts/unused-code.py) refuses a declaration that no production code uses. [doc-references.py](../../scripts/doc-references.py) refuses a name or link in this document, `AGENTS.md`, the README or the ADR index that points at code or a file that is gone.
+- `MerryCoreTests` test the rules without a screen. Each test sits in the folder of the sources it covers. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
 - `MerrylightsTests` run in the app. They limit the CPU instructions a frame costs on the thread that draws it, and the number of frames, and check that surprises don't flicker the lights. They also fail when the sprite shader doesn't compile.
-- [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
+- [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources and on the sources whose tests changed, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of Metal's threads and macOS's window server.
 
 [AGENTS.md](../../AGENTS.md) lists each rule with what enforces it.
