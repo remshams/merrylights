@@ -10,8 +10,7 @@ enum YetiShow: SurpriseShow {
         yeti.clip(to: Path(CGRect(x: 0, y: 0, width: 64, height: 64)))
         yeti.translateBy(x: 32, y: 74)
         yeti.scaleBy(x: 0.4, y: 0.4)
-        var pose = Pose()
-        pose.mood = .happy
+        let pose = Pose()
         figure(pose, in: yeti)
     }
 
@@ -180,31 +179,25 @@ enum YetiShow: SurpriseShow {
         shape.addPath(Self.fluff(0, 8, 76, 90, tufts: 12, depth: 0.04))
         shape.addPath(.circle(0, -108, 50))
         for side in [-1.0, 1.0] {
-            var arm = Path()
-            let start = CGPoint(x: side * shoulder.x, y: shoulder.y)
-            arm.move(to: start)
-            for step in 0...10 {
-                let angle = reach.arm * Double(step) / 10
-                arm.addLine(
-                    to: CGPoint(
-                        x: start.x + side * (armLength + 22) * sin(angle), y: start.y + (armLength + 22) * cos(angle)))
-            }
-            arm.closeSubpath()
-            shape.addPath(arm)
-            var leg = Path()
+            let armTop = CGPoint(x: side * shoulder.x, y: shoulder.y)
+            shape.addPath(fan(from: armTop, side: side, length: armLength + 22, sweep: reach.arm, steps: 10))
             let top = CGPoint(x: side * hip.x, y: hip.y)
-            leg.move(to: top)
-            for step in 0...6 {
-                let angle = reach.leg * Double(step) / 6
-                leg.addLine(
-                    to: CGPoint(
-                        x: top.x + side * (legLength + 30) * sin(angle), y: top.y + (legLength + 30) * cos(angle)))
-            }
-            leg.closeSubpath()
-            shape.addPath(leg)
+            shape.addPath(fan(from: top, side: side, length: legLength + 30, sweep: reach.leg, steps: 6))
         }
         print.ink(shape, 6 / scale, Paint.frost)
         print.fill(shape, with: .color(Paint.shade))
+    }
+
+    /// The wedge a limb sweeps from `origin`, swinging out to `side` by `sweep` radians.
+    private static func fan(from origin: CGPoint, side: Double, length: CGFloat, sweep: Double, steps: Int) -> Path {
+        var fan = Path()
+        fan.move(to: origin)
+        for step in 0...steps {
+            let angle = sweep * Double(step) / Double(steps)
+            fan.addLine(to: CGPoint(x: origin.x + side * length * sin(angle), y: origin.y + length * cos(angle)))
+        }
+        fan.closeSubpath()
+        return fan
     }
 
     /// A few puffs follow the hands and feet of the angel.
@@ -260,7 +253,6 @@ enum YetiShow: SurpriseShow {
             pose.leftArm = 0.1 + 1.6 * sin(fall * .pi)
             pose.rightArm = pose.leftArm
             pose.spread = 0.05 + 0.2 * sin(fall * .pi)
-            pose.look = 0
             pose.mood = .shy
             pose.blush = 0.6
         case ..<rests:
@@ -278,7 +270,6 @@ enum YetiShow: SurpriseShow {
             pose.angle = -.pi / 2 * (1 - rise)
             pose.leftArm = 0.1 + 0.8 * sin(rise * .pi)
             pose.rightArm = pose.leftArm
-            pose.mood = .happy
             pose.y -= sin(rise * .pi) * 10
         default:
             // It waves, then walks off, still waving.
@@ -288,7 +279,6 @@ enum YetiShow: SurpriseShow {
             pose.look = leave > 0 ? 0.8 : 0
             pose.step = leave > 0 ? sin(time * 8) : 0
             pose.y -= abs(pose.step) * 8
-            pose.mood = .happy
             pose.blush = 0.6
             if leave >= 1 { return nil }
         }
