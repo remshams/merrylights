@@ -25,9 +25,16 @@ enum CandlePyramidShow: SurpriseShow {
     /// How flat the discs look. Their height is this share of their width.
     private static let tilt: CGFloat = 0.22
     private static let baseTop = baseRadius * tilt + baseThickness
-    private static let tiers: [(radius: CGFloat, top: CGFloat, scale: CGFloat, figures: [Figure])] = [
-        (104, 136, 1.02, [.mary, .crib, .joseph, .sheep, .shepherd, .sheep]),
-        (72, 232, 0.85, [.angel, .angel, .angel, .angel]),
+    private struct Tier {
+        let radius: CGFloat
+        let top: CGFloat
+        let scale: CGFloat
+        let figures: [Figure]
+    }
+
+    private static let tiers = [
+        Tier(radius: 104, top: 136, scale: 1.02, figures: [.mary, .crib, .joseph, .sheep, .shepherd, .sheep]),
+        Tier(radius: 72, top: 232, scale: 0.85, figures: [.angel, .angel, .angel, .angel]),
     ]
     private static let tierThickness: CGFloat = 9
     private static let propellerHeight: CGFloat = 316
@@ -159,7 +166,7 @@ enum CandlePyramidShow: SurpriseShow {
             one.translateBy(x: place.x, y: place.y)
             one.paint(.oval(0, 0, 18, 7), Paint.gold, outline: 1.2)
             one.paint(.box(-4.5, -candleHeight, 9, candleHeight, round: 2), Paint.snow, outline: 1.2)
-            one.fill(.box(-4.5, -candleHeight * 0.55, 9, 5, round: 0), with: .color(Paint.cranberry))
+            one.fill(.box(-4.5, -candleHeight * 0.55, 9, 5), with: .color(Paint.cranberry))
             one.ink(.line([(0, -candleHeight), (0, -candleHeight - 3)]), 1.2)
             guard lit > 0.01 else { continue }
             // The flame sways a little and never goes out until the end.
@@ -180,15 +187,16 @@ enum CandlePyramidShow: SurpriseShow {
     }
 
     private static func glows(_ set: StageSet, in context: GraphicsContext) {
-        let warm = Color(hex: 0xFFB347)
         for candle in 0..<candleCount {
             let place = candlePosition(candle)
             let lit = flame(candle, set)
             context.glow(
-                at: CGPoint(x: place.x, y: place.y - candleHeight - 9), radius: 62, color: warm, strength: lit * 0.9)
+                at: CGPoint(x: place.x, y: place.y - candleHeight - 9), radius: 62, color: Paint.candleGlow,
+                strength: lit * 0.9)
         }
         context.glow(
-            at: CGPoint(x: 0, y: -baseTop - 90), radius: 230, color: warm, strength: averageFlame(set) * 0.32)
+            at: CGPoint(x: 0, y: -baseTop - 90), radius: 230, color: Paint.candleGlow,
+            strength: averageFlame(set) * 0.32)
     }
 
     /// The warm air that climbs from the candles to the propeller.
@@ -202,14 +210,14 @@ enum CandlePyramidShow: SurpriseShow {
             let height = baseTop + candleHeight + 20 + age * (propellerHeight - baseTop - candleHeight - 20)
             context.fill(
                 .circle(radius * cos(swirl), -height + radius * tilt * sin(swirl), 2.5 + age * 3),
-                with: .color(Color(hex: 0xFFE3A3).opacity(0.3 * heat * sin(age * .pi))))
+                with: .color(Paint.warm.opacity(0.3 * heat * sin(age * .pi))))
         }
     }
 
     // MARK: Figures
 
     private static func figures(
-        _ tier: (radius: CGFloat, top: CGFloat, scale: CGFloat, figures: [Figure]), turn: Double, isFront: Bool,
+        _ tier: Tier, turn: Double, isFront: Bool,
         in context: GraphicsContext
     ) {
         let ring = tier.radius * 0.78
