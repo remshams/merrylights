@@ -67,12 +67,6 @@ enum YetiShow: SurpriseShow {
     private static let face = Color(hex: 0x39466A)
     private static let faceLight = Color(hex: 0x56658C)
 
-    private static func along(_ time: Double, _ start: Double, _ end: Double) -> Double {
-        min(1, max(0, (time - start) / (end - start)))
-    }
-
-    private static func smooth(_ value: Double) -> Double { value * value * (3 - 2 * value) }
-
     /// Where the yeti lies down. The footprints lead there, a little to the right of the middle.
     private static func bed(_ set: StageSet) -> CGPoint {
         CGPoint(x: set.size.width * 0.74, y: set.ground - 250)
@@ -85,7 +79,7 @@ enum YetiShow: SurpriseShow {
             stage.scaleBy(x: -1, y: 1)
         }
         var ground = stage
-        ground.opacity *= 1 - along(set.time, fadeStart, leaves)
+        ground.opacity *= 1 - StageSet.progress(fadeStart, leaves, at: set.time)
         footprints(set, ground)
         if set.time > lies { snowAngel(set, ground) }
         guard let pose = pose(set) else { return }
@@ -126,7 +120,7 @@ enum YetiShow: SurpriseShow {
                 y: set.ground - 78 + (index.isMultiple(of: 2) ? -14 : 14))
             var print = context
             print.translateBy(x: spot.x, y: spot.y)
-            let pop = 0.7 + 0.3 * smooth(min(1, age / 0.15))
+            let pop = 0.7 + 0.3 * StageSet.smooth(min(1, age / 0.15))
             print.scaleBy(x: pop * 1.35, y: pop * 1.35)
             let shape = footprint(isLeft: index.isMultiple(of: 2))
             // The rim of the dent is in shade and the floor of it catches the light.
@@ -165,7 +159,7 @@ enum YetiShow: SurpriseShow {
 
     /// The angel swings its arms and legs to and fro and ends with them down.
     private static func swing(_ time: Double) -> (arm: Double, leg: Double) {
-        let phase = along(time, sweeps, rests) * 2 * .pi * strokes
+        let phase = StageSet.progress(sweeps, rests, at: time) * 2 * .pi * strokes
         let wave = 1 - cos(phase)
         let arm = armSwing.middle - armSwing.reach + wave * armSwing.reach
         let leg = legSwing.middle - legSwing.reach + wave * legSwing.reach
@@ -184,7 +178,7 @@ enum YetiShow: SurpriseShow {
         print.translateBy(x: spot.x, y: spot.y)
         print.rotate(by: .radians(-.pi / 2))
         print.scaleBy(x: scale, y: scale)
-        print.opacity *= smooth(along(set.time, lies, lies + 0.3))
+        print.opacity *= StageSet.smooth(StageSet.progress(lies, lies + 0.3, at: set.time))
         let reach = swept(set.time)
         var shape = Path()
         shape.addPath(Self.fluff(0, 8, 76, 90, tufts: 12, depth: 0.04))
@@ -244,9 +238,9 @@ enum YetiShow: SurpriseShow {
             return nil
         case ..<steps:
             // The body stays behind the edge and only the head and one hand come out.
-            let rise = smooth(along(time, peeks, peeks + 1))
+            let rise = StageSet.smooth(StageSet.progress(peeks, peeks + 1, at: time))
             pose.x = edge + 340 - 240 * rise
-            let glance = along(time, looks, steps)
+            let glance = StageSet.progress(looks, steps, at: time)
             pose.headLean = -105 - 42 * sin(glance * .pi)
             pose.headTilt = -0.15 + 0.12 * sin(glance * 2 * .pi)
             pose.look = time < looks ? -0.8 : sin(glance * 2 * .pi)
@@ -254,7 +248,7 @@ enum YetiShow: SurpriseShow {
             pose.mood = .shy
             pose.blush = 0.8
         case ..<falls:
-            let walk = smooth(along(time, steps, falls))
+            let walk = StageSet.smooth(StageSet.progress(steps, falls, at: time))
             pose.x = edge + 100 + (spot.x - edge - 100) * walk
             pose.headLean = -105 * (1 - walk)
             pose.headTilt = -0.15 * (1 - walk)
@@ -265,7 +259,7 @@ enum YetiShow: SurpriseShow {
             pose.y -= abs(pose.step) * 8
         case ..<lies:
             // It flops backwards with its arms in the air.
-            let fall = along(time, falls, lies - 0.1)
+            let fall = StageSet.progress(falls, lies - 0.1, at: time)
             pose.angle = -.pi / 2 * fall * fall
             pose.leftArm = 0.1 + 1.6 * sin(fall * .pi)
             pose.rightArm = pose.leftArm
@@ -281,10 +275,10 @@ enum YetiShow: SurpriseShow {
             pose.spread = stroke.leg
             pose.mood = .joy
             pose.blush = 0.8
-            let bounce = along(time, lies - 0.1, lies + 0.25)
+            let bounce = StageSet.progress(lies - 0.1, lies + 0.25, at: time)
             pose.y -= sin(bounce * .pi) * 14
         case ..<standsUp:
-            let rise = smooth(along(time, rests, standsUp))
+            let rise = StageSet.smooth(StageSet.progress(rests, standsUp, at: time))
             pose.angle = -.pi / 2 * (1 - rise)
             pose.leftArm = 0.1 + 0.8 * sin(rise * .pi)
             pose.rightArm = pose.leftArm
@@ -292,7 +286,7 @@ enum YetiShow: SurpriseShow {
             pose.y -= sin(rise * .pi) * 10
         default:
             // It waves, then walks off, still waving.
-            let leave = along(time, waves + 0.7, leaves)
+            let leave = StageSet.progress(waves + 0.7, leaves, at: time)
             pose.x = spot.x + (edge + 340 - spot.x) * leave
             pose.rightArm = time < waves + 1.5 ? 2.45 + 0.3 * sin(time * 9) : 0.15
             pose.look = leave > 0 ? 0.8 : 0

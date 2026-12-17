@@ -65,12 +65,6 @@ enum NikolausBootsShow: SurpriseShow {
 
     private static func standX(_ set: StageSet, _ index: Int) -> CGFloat { bootX(set, index) - gap }
 
-    /// 0 to 1 with a soft start and stop while `time` goes from `start` to `end`.
-    private static func smooth(_ start: Double, _ end: Double, _ time: Double) -> Double {
-        let value = min(1, max(0, (time - start) / (end - start)))
-        return value * value * (3 - 2 * value)
-    }
-
     private static func at(_ set: StageSet, _ time: Double) -> StageSet {
         StageSet(size: set.size, time: time, surprise: set.surprise, seed: set.seed, garland: set.garland)
     }
@@ -86,7 +80,7 @@ enum NikolausBootsShow: SurpriseShow {
         let index = min(last, Int((time - firstStop) / step))
         let wait = time - arrival(index) - (step - travel)
         guard index < last, wait > 0 else { return standX(set, index) }
-        return standX(set, index) + (standX(set, index + 1) - standX(set, index)) * smooth(0, travel, wait)
+        return standX(set, index) + (standX(set, index + 1) - standX(set, index)) * StageSet.ease(0, travel, at: wait)
     }
 
     // MARK: Drawing
@@ -222,16 +216,16 @@ enum NikolausBootsShow: SurpriseShow {
         let time = set.time - arrival(index)
         let isLast = index == bootCount - 1
         var reach = Reach()
-        let toSack = smooth(0, 0.3, time)
-        let toBoot = smooth(0.4, 0.8, time)
-        let back = smooth(1.0, 1.4, time)
+        let toSack = StageSet.ease(0, 0.3, at: time)
+        let toBoot = StageSet.ease(0.4, 0.8, at: time)
+        let back = StageSet.ease(1.0, 1.4, at: time)
         if time < 0.4 {
             reach.hand = lerp(rest, sack, toSack)
         } else if time < 1.0 {
             reach.hand = lerp(sack, over, toBoot)
         } else if isLast {
-            let lift = smooth(1.0, finger + 0.3, time)
-            let lower = smooth(finger + 1.3, finger + 1.6, time)
+            let lift = StageSet.ease(1.0, finger + 0.3, at: time)
+            let lower = StageSet.ease(finger + 1.3, finger + 1.6, at: time)
             reach.hand = lerp(lerp(over, raised, lift), rest, lower)
             reach.isWagging = lift > 0.99 && lower < 0.01
         } else {

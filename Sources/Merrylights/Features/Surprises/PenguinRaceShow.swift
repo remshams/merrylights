@@ -49,25 +49,21 @@ enum PenguinRaceShow: SurpriseShow {
     /// Back to front, so the front lane covers the ones behind. `rise` is the height above the bottom edge.
     private static let lanes: [(rise: CGFloat, scale: CGFloat)] = [(116, 1.3), (82, 1.4), (48, 1.5)]
 
-    private static func along(_ time: Double, _ start: Double, _ end: Double) -> Double {
-        min(1, max(0, (time - start) / (end - start)))
-    }
-
     private static func bumpX(_ set: StageSet) -> CGFloat { set.size.width * 0.42 }
 
     private static func leaderX(_ racer: Racer, at time: Double, _ set: StageSet) -> CGFloat {
-        let progress = along(time, racer.start, racer.finish)
+        let progress = StageSet.progress(racer.start, racer.finish, at: time)
         let travel = set.size.width + margin * 2
         return -margin + travel * (progress + racer.surge * sin(2 * .pi * progress))
     }
 
     private static func trailerX(at time: Double, _ set: StageSet) -> CGFloat {
-        if time < trips { return -margin + (bumpX(set) + margin) * along(time, trailerStart, trips) }
+        if time < trips { return -margin + (bumpX(set) + margin) * StageSet.progress(trailerStart, trips, at: time) }
         if time < lands {
-            let fall = along(time, trips, lands)
+            let fall = StageSet.progress(trips, lands, at: time)
             return bumpX(set) + fallDistance * (1 - pow(1 - fall, 2))
         }
-        let walk = along(time, waddles, leaves)
+        let walk = StageSet.progress(waddles, leaves, at: time)
         return bumpX(set) + fallDistance + (set.size.width + margin - bumpX(set) - fallDistance) * walk
     }
 
@@ -181,7 +177,7 @@ enum PenguinRaceShow: SurpriseShow {
             slider(scarf: trailerScarf, phase: time * 7 + 4, in: penguin)
         } else if time < lands {
             // Rolls head over heels around the middle of the body, one and three quarter turns.
-            let fall = along(time, trips, lands)
+            let fall = StageSet.progress(trips, lands, at: time)
             let hop = sin(fall * .pi) * 150
             let height = standHeight - (1 - fall) * 30
             penguin.translateBy(x: x, y: ground - height * lane.scale - hop)
@@ -197,7 +193,7 @@ enum PenguinRaceShow: SurpriseShow {
             penguin.scaleBy(x: lane.scale * (1 + squash), y: lane.scale * (1 - squash))
             penguin.rotate(by: .radians(isShaking ? 0 : sin(walk) * 0.1))
             penguin.translateBy(x: 0, y: -standHeight)
-            let fadeOut = 1 - along(time, leaves, leaves + 0.6)
+            let fadeOut = 1 - StageSet.progress(leaves, leaves + 0.6, at: time)
             penguin.opacity *= fadeOut
             let shake = isShaking ? sin(time * 17) * 0.38 * exp(-(time - lands) / 1.2) : 0
             var pose = Pose(flap: isShaking ? 6 : sin(walk) * 12, headTilt: shake)

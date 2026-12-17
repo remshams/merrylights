@@ -18,13 +18,23 @@ struct StageSet {
     var duration: Double { surprise.duration }
 
     /// 0 to 1 while `time` goes from `start` to `end`.
-    func progress(_ start: Double, _ end: Double) -> Double { min(1, max(0, (time - start) / (end - start))) }
+    func progress(_ start: Double, _ end: Double) -> Double { Self.progress(start, end, at: time) }
 
     /// The same with a soft start and stop.
-    func ease(_ start: Double, _ end: Double) -> Double {
-        let value = progress(start, end)
-        return value * value * (3 - 2 * value)
+    func ease(_ start: Double, _ end: Double) -> Double { Self.ease(start, end, at: time) }
+
+    /// `progress` at another moment than now, such as the moment something was let go.
+    static func progress(_ start: Double, _ end: Double, at time: Double) -> Double {
+        min(1, max(0, (time - start) / (end - start)))
     }
+
+    /// `ease` at another moment than now.
+    static func ease(_ start: Double, _ end: Double, at time: Double) -> Double {
+        smooth(progress(start, end, at: time))
+    }
+
+    /// A soft start and stop for a value from 0 to 1.
+    static func smooth(_ value: Double) -> Double { value * value * (3 - 2 * value) }
 
     /// 1 in the middle of the show, fading in and out over `edge` seconds.
     func fade(_ edge: Double) -> Double { min(progress(0, edge), 1 - progress(duration - edge, duration)) }

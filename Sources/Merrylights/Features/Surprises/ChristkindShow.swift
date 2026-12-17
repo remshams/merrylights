@@ -38,25 +38,16 @@ enum ChristkindShow: SurpriseShow {
     private static let drift = 4.4
     private static let lingers = 11.0
 
-    private static func progress(_ start: Double, _ end: Double, _ time: Double) -> Double {
-        min(1, max(0, (time - start) / (end - start)))
-    }
-
-    private static func smooth(_ start: Double, _ end: Double, _ time: Double) -> Double {
-        let value = progress(start, end, time)
-        return value * value * (3 - 2 * value)
-    }
-
     /// Where she is at a time: in from one side, hovering over the middle, out on the other. A pure function of the
     /// time, so the sparkles can ask where she was.
     private static func position(_ set: StageSet, at time: Double) -> CGPoint {
         let middle = set.size.width / 2
         let x: CGFloat
         switch time {
-        case ..<arrives: x = -220 + (middle + 220) * (1 - pow(1 - progress(0, arrives, time), 2))
+        case ..<arrives: x = -220 + (middle + 220) * (1 - pow(1 - StageSet.progress(0, arrives, at: time), 2))
         case ..<leaves: x = middle + 16 * sin((time - arrives) * 0.8)
         default:
-            let leaving = progress(leaves, set.duration - 0.2, time)
+            let leaving = StageSet.progress(leaves, set.duration - 0.2, at: time)
             x = middle + (set.size.width + 220 - middle) * leaving * leaving
         }
         return CGPoint(x: x, y: set.size.height * 0.3 + sin(time * 1.6) * 22)
@@ -73,7 +64,8 @@ enum ChristkindShow: SurpriseShow {
         for present in presents { floating(present, set, stage) }
 
         let ringing = set.time > rings && set.time < leaves
-        let swing = ringing ? sin((set.time - rings) * 15.7) * 0.45 * smooth(rings, rings + 0.3, set.time) : 0
+        let swing =
+            ringing ? sin((set.time - rings) * 15.7) * 0.45 * StageSet.ease(rings, rings + 0.3, at: set.time) : 0
         let glow = 0.5 + 0.08 * sin(set.time * 2.4)
         stage.glow(at: CGPoint(x: spot.x, y: spot.y - 10), radius: 210, color: Paint.gold, strength: glow)
 
@@ -117,7 +109,7 @@ enum ChristkindShow: SurpriseShow {
         for index in 0..<3 {
             let age = ((set.time - start) / life + Double(index) / 3).truncatingRemainder(dividingBy: 1)
             let radius = 44 + age * 150
-            let envelope = sin(age * .pi) * smooth(start, start + 0.4, set.time)
+            let envelope = sin(age * .pi) * StageSet.ease(start, start + 0.4, at: set.time)
             for side in [-1.0, 1] {
                 let center = side > 0 ? 0.0 : Double.pi
                 var arc = Path()
@@ -139,7 +131,7 @@ enum ChristkindShow: SurpriseShow {
             let angle = -Double.pi / 2 + (scatter(index + cycle * 5, 6520) - 0.5) * 2.4
             let distance = 40 + age * 120
             var note = context
-            note.opacity = sin(age * .pi) * smooth(start, start + 0.4, set.time)
+            note.opacity = sin(age * .pi) * StageSet.ease(start, start + 0.4, at: set.time)
             note.translateBy(
                 x: bell.x + CGFloat(cos(angle) * distance) + CGFloat(sin(age * 6 + Double(index)) * 8),
                 y: bell.y + CGFloat(sin(angle) * distance))
@@ -162,14 +154,14 @@ enum ChristkindShow: SurpriseShow {
         let start = CGPoint(x: from.x + hand.x * scale, y: from.y + (hand.y + 30) * scale)
         let landing = CGPoint(
             x: set.size.width / 2 + present.landing, y: set.ground - 34 - present.size / 2)
-        let fall = smooth(0, drift, age)
+        let fall = StageSet.ease(0, drift, at: age)
         // The sway dies down as the present settles on the ground.
         let sway = sin(age * 2.2 + Double(present.variant)) * (1 - fall)
-        let opacity = 1 - progress(lingers, lingers + 0.9, set.time)
+        let opacity = 1 - StageSet.progress(lingers, lingers + 0.9, at: set.time)
         guard opacity > 0 else { return }
         var picture = context
         picture.opacity = opacity
-        let size = present.size * CGFloat(smooth(0, 0.4, age))
+        let size = present.size * CGFloat(StageSet.ease(0, 0.4, at: age))
         picture.picture(
             at: CGPoint(
                 x: start.x + (landing.x - start.x) * fall + sway * 26,

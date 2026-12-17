@@ -192,25 +192,19 @@ enum AdventWreathShow: SurpriseShow {
 
     // MARK: Elf
 
-    /// 0 to 1 with a soft start and stop, for a time that isn't `set.time`.
-    private static func smooth(_ start: Double, _ end: Double, at time: Double) -> Double {
-        let value = min(1, max(0, (time - start) / (end - start)))
-        return value * value * (3 - 2 * value)
-    }
-
     /// The step of the elf from candle to candle: 0 at the first, 3 at the last, with a pause at each one.
     private static func place(lit: Int, at time: Double) -> Double {
         let steps = (time - firstLight - 0.3) / lightGap
         guard steps > 0 else { return 0 }
         let whole = steps.rounded(.down)
-        return min(Double(max(lit - 1, 0)), whole + smooth(0, 0.5, at: steps - whole))
+        return min(Double(max(lit - 1, 0)), whole + StageSet.ease(0, 0.5, at: steps - whole))
     }
 
     private static func elfX(_ set: StageSet, home: CGPoint, lit: Int, at time: Double) -> CGFloat {
         func stand(_ place: Double) -> CGFloat { home.x + candleX(0) - 78 + CGFloat(place) * candleGap }
-        if time < elfArrives { return -90 + (stand(0) + 90) * smooth(risen, elfArrives, at: time) }
+        if time < elfArrives { return -90 + (stand(0) + 90) * StageSet.ease(risen, elfArrives, at: time) }
         let here = stand(place(lit: lit, at: time))
-        return here + (set.size.width + 120 - here) * smooth(elfLeaves, elfGone, at: time)
+        return here + (set.size.width + 120 - here) * StageSet.ease(elfLeaves, elfGone, at: time)
     }
 
     private static func elf(_ set: StageSet, home: CGPoint, lit: Int, in context: GraphicsContext) {

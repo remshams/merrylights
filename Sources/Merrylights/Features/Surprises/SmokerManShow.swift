@@ -205,11 +205,6 @@ enum SmokerManShow: SurpriseShow {
         }
     }
 
-    private static func ease(_ start: Double, _ end: Double, at time: Double) -> Double {
-        let value = min(1, max(0, (time - start) / (end - start)))
-        return value * value * (3 - 2 * value)
-    }
-
     /// The thin curls that rise from the incense all the time.
     private static func puffs(from mouth: CGPoint, _ set: StageSet, _ context: GraphicsContext) {
         let life = 2.6
@@ -219,7 +214,7 @@ enum SmokerManShow: SurpriseShow {
         for puff in max(0, newest - Int(life * rate))...newest {
             let born = Double(puff) / rate
             let age = set.time - born
-            let steam = ease(arrives, arrives + 0.8, at: born) - ease(proud, proud + 0.8, at: born)
+            let steam = StageSet.ease(arrives, arrives + 0.8, at: born) - StageSet.ease(proud, proud + 0.8, at: born)
             guard age >= 0, age < life, steam > 0.01 else { continue }
             let fade = steam * min(1, age * 4) * (1 - age / life)
             let x = mouth.x + direction * (age * 46 + 12) + sin(age * 2.4 + Double(puff) * 1.7) * (4 + age * 9)
@@ -238,7 +233,7 @@ enum SmokerManShow: SurpriseShow {
         let radius = 10 + 88 * pow(progress, 0.8)
         let squash = 0.42 + 0.1 * sin(age * 2 + Double(ring))
         let thickness = radius * 0.26
-        let fade = min(1, age * 6) * (1 - ease(0.86, 1, at: progress))
+        let fade = min(1, age * 6) * (1 - StageSet.ease(0.86, 1, at: progress))
         let shape = Path.oval(center.x, center.y, radius * 2, radius * 2 * squash)
         context.ink(shape, thickness + 3, Paint.iron.opacity(0.5 * fade))
         context.ink(shape, thickness, smoke.opacity(0.95 * fade))
