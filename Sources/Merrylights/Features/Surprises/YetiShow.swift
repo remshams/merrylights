@@ -285,7 +285,10 @@ enum YetiShow: SurpriseShow {
             // It waves, then walks off, still waving.
             let leave = StageSet.progress(waves + 0.7, leaves, at: time)
             pose.x = spot.x + (edge + 340 - spot.x) * leave
-            pose.rightArm = time < waves + 1.5 ? 2.45 + 0.3 * sin(time * 9) : 0.15
+            // The arm rises from its place at the standing pose, waves, and drops back into the walk.
+            let wave = 2.45 + 0.3 * sin(time * 9)
+            let raised = 0.1 + (wave - 0.1) * StageSet.ease(standsUp, standsUp + 0.4, at: time)
+            pose.rightArm = raised + (0.15 - raised) * StageSet.ease(waves + 1.5, waves + 1.9, at: time)
             pose.look = leave > 0 ? 0.8 : 0
             pose.step = leave > 0 ? sin(time * 8) : 0
             pose.y -= abs(pose.step) * 8
