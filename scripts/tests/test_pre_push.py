@@ -52,9 +52,33 @@ class CoreSourcesTests(unittest.TestCase):
 
 
 class GitVariableTests(unittest.TestCase):
+    def setUp(self):
+        # Whatever runs these tests may point git at its repository. These tests set the variables themselves.
+        environment = mock.patch.dict(os.environ, push.without_repository_variables(dict(os.environ)), clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
+
     def test_the_checks_get_no_variables_that_point_at_this_repository(self):
-        environment = {"GIT_DIR": "/repo/.git/worktrees/cat", "GIT_INDEX_FILE": "index", "PATH": "/bin"}
-        self.assertEqual(push.without_git_variables(environment), {"PATH": "/bin"})
+        environment = {"GIT_DIR": "/repo/.git/worktrees/cat", "GIT_INDEX_FILE": "i", "GIT_SSH_COMMAND": "ssh", "PATH": "/b"}
+        self.assertEqual(push.without_repository_variables(environment), {"GIT_SSH_COMMAND": "ssh", "PATH": "/b"})
+
+    def test_the_hook_runs_the_checks_without_them(self):
+        real_run = subprocess.run
+        checks = []
+
+        def run(command, **options):
+            if command[0] == "git":
+                return real_run(command, **options)
+            checks.append(options["env"])
+            return subprocess.CompletedProcess(command, 0)
+
+        with (
+            mock.patch.dict(os.environ, {"GIT_DIR": "/repo/.git/worktrees/cat"}),
+            mock.patch.object(push.subprocess, "run", run),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            push.run("scripts/check.sh")
+        self.assertNotIn("GIT_DIR", checks[0])
 
     def test_the_repository_tests_leave_the_repository_of_a_hook_alone(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -80,7 +104,7 @@ class RepositoryTests(unittest.TestCase):
 
     def setUp(self):
         # A hook in a worktree gets GIT_DIR, and git would then ignore the folder of this repository.
-        environment = mock.patch.dict(os.environ, push.without_git_variables(dict(os.environ)), clear=True)
+        environment = mock.patch.dict(os.environ, push.without_repository_variables(dict(os.environ)), clear=True)
         environment.start()
         self.addCleanup(environment.stop)
         folder = tempfile.TemporaryDirectory()

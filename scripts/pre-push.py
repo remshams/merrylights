@@ -74,15 +74,16 @@ def changed_core_sources(commit: str, start: str | None) -> list[str] | None:
     return core_sources(git("diff", "--name-only", "--relative=MerryCore", "--diff-filter=d", start, commit).splitlines())
 
 
-def without_git_variables(environment: dict[str, str]) -> dict[str, str]:
+def without_repository_variables(environment: dict[str, str]) -> dict[str, str]:
     """Git points a hook at its repository with variables such as GIT_DIR. Tests that make repositories of their own
-    would write into this one with them."""
-    return {name: value for name, value in environment.items() if not name.startswith("GIT_")}
+    would write into this one with them. Git lists them itself, and keeps others such as GIT_SSH_COMMAND."""
+    names = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True).stdout
+    return {name: value for name, value in environment.items() if name not in names.split()}
 
 
 def run(*command: str) -> None:
     print(f"pre-push: {' '.join(command)}", flush=True)
-    if subprocess.run(command, cwd=ROOT, env=without_git_variables(dict(os.environ))).returncode:
+    if subprocess.run(command, cwd=ROOT, env=without_repository_variables(dict(os.environ))).returncode:
         raise PushError(f"{' '.join(command)} failed.")
 
 
