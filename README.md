@@ -38,7 +38,7 @@ brew install lefthook
 lefthook install
 ```
 
-A commit then checks the format, the lint rules and the folder dependencies. A push runs `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources, which takes minutes. Push from a clean checkout of the branch you push.
+A commit then checks the format, the lint rules and the folder dependencies. A push runs `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources, which takes minutes. Push one branch at a time, from a clean checkout of that branch.
 
 ```sh
 scripts/check.sh              # format, lint, folder dependencies, tests with coverage and a Debug build
