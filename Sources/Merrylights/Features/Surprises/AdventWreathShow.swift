@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// Adventskranz: a wreath with four candles, one lit for each Advent Sunday so far (`set.adventSundays`). An elf with a
+/// Adventskranz: a wreath with `AdventSundays.candles` candles, one lit for each Advent Sunday so far. An elf with a
 /// very long match lights them from left to right and walks off. The wreath burns alone for a while and then sinks.
 enum AdventWreathShow: SurpriseShow {
     static let stills = [(name: "advent-wreath", time: 5.6), (name: "advent-wreath-2", time: 10.6)]
