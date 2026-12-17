@@ -8,7 +8,7 @@ from support import load
 
 checker = load("doc-references.py")
 
-CODE = "enum FrameRate {\n    static let smooth = 20\n}\n"
+CODE = "enum FrameRate {\n    static let smooth = 20\n    enum Kind {}\n}\n"
 
 
 class DocReferenceTests(unittest.TestCase):
@@ -38,6 +38,12 @@ class DocReferenceTests(unittest.TestCase):
         code, errors = self.run_check("The overlay draws at `FrameRate.calm`.\n")
         self.assertEqual(code, 1)
         self.assertIn("architecture.md:1 names `FrameRate.calm`", errors)
+
+    def test_checks_a_nested_type_like_a_member(self):
+        self.assertEqual(self.run_check("Each rate has a `FrameRate.Kind`.\n"), (0, ""))
+        code, errors = self.run_check("Each rate has a `FrameRate.Speed`.\n")
+        self.assertEqual(code, 1)
+        self.assertIn("`FrameRate.Speed`", errors)
 
     def test_rejects_a_link_to_a_file_that_is_gone(self):
         code, errors = self.run_check("Run [the watcher](../../scripts/watch-lock.swift).\n")
