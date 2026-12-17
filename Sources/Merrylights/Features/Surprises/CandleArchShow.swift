@@ -23,7 +23,6 @@ enum CandleArchShow: SurpriseShow {
     private static let darkWood = Color(hex: 0x4B2C1A)
     private static let plankWood = Color(hex: 0x7A4A2B)
     private static let lampLight = Color(hex: 0xFFD36E)
-    private static let warm = Color(hex: 0xFFB347)
     private static let far = Color(hex: 0x2A1E34)
     private static let middle = Color(hex: 0x1A1120)
     private static let black = Color(hex: 0x0B0709)
@@ -55,7 +54,7 @@ enum CandleArchShow: SurpriseShow {
         }
         scene.fill(.box(27, 42, 9, 12), with: .color(black))
         scene.fill(.polygon([(26, 42), (31.5, 34), (37, 42)]), with: .color(black))
-        scene.fill(.box(30, 46, 3, 4, round: 0), with: .color(lampLight))
+        scene.fill(.box(30, 46, 3, 4), with: .color(lampLight))
         scene.fill(.box(38, 46, 7, 7), with: .color(black))
         scene.fill(.box(40, 48, 3, 3), with: .color(lampLight))
         for step in 0..<5 {
@@ -124,10 +123,10 @@ enum CandleArchShow: SurpriseShow {
             let lit = candleLight(candle, set)
             var one = context
             one.translateBy(x: foot.x, y: foot.y)
-            one.glow(at: CGPoint(x: 0, y: -candleHeight - 9), radius: 74, color: warm, strength: lit * 0.9)
+            one.glow(at: CGPoint(x: 0, y: -candleHeight - 9), radius: 74, color: Paint.candleGlow, strength: lit * 0.9)
             one.paint(.box(-12, -4, 24, 9, round: 3), Paint.gold.darker(0.1), outline: 1.3)
             one.paint(.box(-5, -candleHeight, 10, candleHeight - 3, round: 3), Paint.snow, outline: 1.3)
-            one.fill(.box(-5, -candleHeight * 0.6, 10, 4, round: 0), with: .color(Paint.cranberry))
+            one.fill(.box(-5, -candleHeight * 0.6, 10, 4), with: .color(Paint.cranberry))
             let bulb = Path.blob([
                 (0, -candleHeight - 20), (-5.5, -candleHeight - 9), (0, -candleHeight - 1), (5.5, -candleHeight - 9),
             ])
@@ -151,7 +150,8 @@ enum CandleArchShow: SurpriseShow {
         scene.fill(
             inside,
             with: .radialGradient(
-                Gradient(colors: [warm.opacity(0.6 * glowing), warm.opacity(0)]), center: CGPoint(x: 0, y: -plank - 30),
+                Gradient(colors: [Paint.candleGlow.opacity(0.6 * glowing), Paint.candleGlow.opacity(0)]),
+                center: CGPoint(x: 0, y: -plank - 30),
                 startRadius: 0, endRadius: 320))
         scene.translateBy(x: 0, y: -plank)
         sky(in: scene)
@@ -215,7 +215,7 @@ enum CandleArchShow: SurpriseShow {
         context.fill(frame, with: .color(lampLight.opacity(lit)))
         context.ink(.line([(x, y - height), (x, y)]), 1, black)
         context.ink(.line([(x - width / 2, y - height * 0.45), (x + width / 2, y - height * 0.45)]), 1, black)
-        context.glow(at: CGPoint(x: x, y: y - height / 2), radius: 26, color: warm, strength: lit * 0.55)
+        context.glow(at: CGPoint(x: x, y: y - height / 2), radius: 26, color: Paint.candleGlow, strength: lit * 0.55)
     }
 
     private static func house(
@@ -264,6 +264,6 @@ enum CandleArchShow: SurpriseShow {
         one.ink(.line([(5, -42), (13, -34)]), 3.6, black)
         let lit = light(at: fraction(of: x + 13 * facing), set)
         one.fill(.box(10, -35, 7, 9, round: 2), with: .color(black.mix(with: lampLight, by: lit)))
-        one.glow(at: CGPoint(x: 13.5, y: -30), radius: 34, color: warm, strength: lit * 0.8)
+        one.glow(at: CGPoint(x: 13.5, y: -30), radius: 34, color: Paint.candleGlow, strength: lit * 0.8)
     }
 }
