@@ -50,8 +50,11 @@
             for door in [1, 2, 3, 4, 7, 8, 12] { runtime.advent.open(door, on: sixteenth) }
             for page in MainPage.allCases {
                 runtime.mainWindow.page = page
+                // The surprises page is long, and its last cards matter as much as its first.
+                let height: CGFloat = page == .surprises ? 1480 : 760
                 await window(
-                    MainWindowView().holiday(runtime), CGSize(width: 980, height: 760), folder, "page-\(page.rawValue)")
+                    MainWindowView().holiday(runtime), CGSize(width: 980, height: height), folder,
+                    "page-\(page.rawValue)")
             }
             await window(
                 MenuBarPanel(open: { _ in }).holiday(runtime), CGSize(width: 320, height: 420), folder, "menu-panel")
