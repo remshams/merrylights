@@ -40,6 +40,12 @@ class MutationTests(unittest.TestCase):
             ["Cat.swift:2 SwapTernary passed", "Cat.swift:3 SwapTernary buildError"],
         )
 
+    def test_files_without_anything_to_change_are_not_a_failure(self):
+        log = "Muter wasn't able to discover any code it could mutation test."
+        self.assertTrue(mutations.found_nothing(["Sources/MerryCore/Features/Carols/CarolBook.swift"], log))
+        self.assertFalse(mutations.found_nothing([], log))
+        self.assertFalse(mutations.found_nothing(["Cat.swift"], "error: build failed"))
+
     def test_a_run_without_mutants_proves_nothing(self):
         with self.assertRaises(mutations.MutationError):
             self.missed()
