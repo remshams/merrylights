@@ -45,7 +45,7 @@ final class ScreenScene {
     func sprites(_ decorations: Decorations, size: CGSize, date: Date) -> [SpriteBatch] {
         var batch = SpriteBatch()
         let set = stageSet(decorations, size: size, date: date)
-        if let set { SurpriseStage.addSky(set, to: &batch) }
+        if let set { set.surprise.show.addSky(set, to: &batch) }
         if let snow { SnowArt.addFlakes(snow, to: &batch) }
         if decorations.showsGarland {
             garland?.add(to: &batch, time: date.timeIntervalSinceReferenceDate, look: look(decorations, in: set))
@@ -56,7 +56,7 @@ final class ScreenScene {
 
     func drawSurprise(_ decorations: Decorations, in context: GraphicsContext, size: CGSize, date: Date) {
         guard let set = stageSet(decorations, size: size, date: date) else { return }
-        SurpriseStage.draw(set, in: context)
+        set.surprise.show.draw(set, context)
     }
 
     /// What the motion needs at the moment.
@@ -75,7 +75,7 @@ final class ScreenScene {
 
     private func look(_ decorations: Decorations, in set: StageSet?) -> GarlandLook {
         var look = decorations.look
-        if let set { look.effects = SurpriseStage.effects(set) }
+        if let set { look.effects = set.surprise.show.effects(set) }
         return look
     }
 
