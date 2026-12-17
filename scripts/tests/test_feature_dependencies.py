@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "feature-dependencies.py"
+# The script imports swift_code.py from its own folder.
+sys.path.insert(0, str(SCRIPT.parent))
 spec = importlib.util.spec_from_file_location("feature_dependencies", SCRIPT)
 checker = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = checker
