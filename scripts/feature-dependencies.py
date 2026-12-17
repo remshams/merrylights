@@ -8,7 +8,7 @@ when the folders form a cycle. Folders named in `implicit` may be used by every 
 being listed, but their edges still count for the cycle check. See ADR 0002.
 
 It also fails when a type in the app's Infrastructure serves a single feature, because that type
-belongs in the feature's folder.
+belongs in the feature's folder. See ADR 0011.
 """
 
 from __future__ import annotations
@@ -133,14 +133,13 @@ def extract_swift_target(name: str, root: Path) -> Target:
                 target.protocols[match.group("name")] = node
             elif match.group("adopted"):
                 target.adopted[match.group("name")] = SWIFT_WORD.findall(match.group("adopted"))
-    owners = {}
     for declared_name, nodes in sorted(declared.items()):
         if len(nodes) > 1:
             places = ", ".join(f"{node} ({location})" for node, location in sorted(nodes.items()))
             target.problems.append(f"{name} declares {declared_name} in more than one folder: {places}. Rename one.")
         else:
-            owners[declared_name] = next(iter(nodes))
             target.declarations[declared_name] = next(iter(nodes.items()))
+    owners = {declared_name: node for declared_name, (node, _) in target.declarations.items()}
     for path, (node, text, code) in stripped.items():
         for match in SWIFT_WORD.finditer(code):
             used = owners.get(match.group())
