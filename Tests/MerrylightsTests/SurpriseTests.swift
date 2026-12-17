@@ -30,7 +30,8 @@ struct SurpriseTests {
         #expect(returns.allSatisfy { $0 <= 1 }, "Some lights came back \(returns.max() ?? 0) times")
     }
 
-    /// A show that runs the other way pushes the garland at the mirror image of the spot where the plain show does.
+    /// A show that runs the other way pushes the garland at the mirror image of the spot where the plain show does,
+    /// and the other way.
     @Test(arguments: Surprise.allCases)
     func aMirroredSurprisePushesTheGarlandAtTheMirroredSpot(surprise: Surprise) {
         let size = CGSize(width: 1920, height: 1080)
@@ -46,6 +47,7 @@ struct SurpriseTests {
             for (one, other) in zip(plain, mirrored) {
                 #expect(abs(one.center.x + other.center.x - size.width) < 0.001, "\(surprise) at \(time)")
                 #expect(one.reach == other.reach, "\(surprise) at \(time)")
+                #expect(abs(one.strength + other.strength) < 0.001, "\(surprise) at \(time)")
             }
         }
     }
