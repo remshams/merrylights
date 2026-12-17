@@ -45,7 +45,7 @@ enum SmokerManShow: SurpriseShow {
         var man = box
         man.translateBy(x: 24, y: 0)
         man.paint(.box(-15, 56, 30, 6, round: 3), darkWood, outline: 1.2)
-        man.paint(lathe([(6, 30), (9, 36), (12, 56)]), Paint.pine)
+        man.paint(.lathe([(6, 30), (9, 36), (12, 56)]), Paint.pine)
         man.paint(.box(-10, 44, 20, 4, round: 1.5), Paint.cocoa, outline: 1)
         man.ball(0, 25, 9, Paint.skin, outline: 1.3)
         man.paint(.blob([(-7, 27), (-9, 34), (0, 38), (9, 34), (7, 27), (0, 29)]), Paint.snow, outline: 1.1)
@@ -69,7 +69,9 @@ enum SmokerManShow: SurpriseShow {
         let pushes = (0..<ringCount).compactMap { ring -> GarlandEffects.Push? in
             let age = set.time - hit(ring)
             guard age > -0.15, age < 0.4 else { return nil }
-            return .init(center: CGPoint(x: ringCenter(ring, 1, set).x, y: 30), reach: 360, strength: strength)
+            return .init(
+                center: CGPoint(x: ringCenter(ring, 1, set).x, y: StageSet.garlandHeight), reach: 360,
+                strength: strength)
         }
         return GarlandEffects(pushes: pushes)
     }
@@ -109,10 +111,6 @@ enum SmokerManShow: SurpriseShow {
         return breath
     }
 
-    private static func lathe(_ profile: [(CGFloat, CGFloat)]) -> Path {
-        .blob(profile + profile.reversed().map { (-$0.0, $0.1) })
-    }
-
     private static func draw(man context: GraphicsContext, _ set: StageSet) {
         let breath = breath(set)
         let pride = set.ease(proud, proud + 0.5) * (1 - set.ease(leaves - 0.2, leaves + 0.3))
@@ -127,7 +125,7 @@ enum SmokerManShow: SurpriseShow {
         body.translateBy(x: 0, y: -44)
         body.scaleBy(x: chest, y: 1 + (chest - 1) * 0.5)
         body.translateBy(x: 0, y: 44)
-        body.paint(lathe([(22, -140), (32, -134), (37, -114), (40, -90), (45, -64), (50, -42)]), Paint.pine)
+        body.paint(.lathe([(22, -140), (32, -134), (37, -114), (40, -90), (45, -64), (50, -42)]), Paint.pine)
         body.gloss(.oval(-26, -92, 7, 56), 0.22)
         body.ink(.line([(0, -134), (0, -90)]), 1.2, Paint.forest)
         body.paint(.box(-43, -88, 86, 13, round: 4), Paint.cocoa, outline: 1.3)
