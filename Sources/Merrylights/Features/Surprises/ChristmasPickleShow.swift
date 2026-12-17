@@ -46,7 +46,7 @@ enum ChristmasPickleShow: SurpriseShow {
         return set.x((top[index] + top[index + 1]) / 2)
     }
 
-    /// Where the pickle is after each hop: off the screen, three stops on the way in, and off the screen again.
+    /// Where the pickle is after each hop: off the screen, a few stops on the way in, and off the screen again.
     private static func stops(_ set: StageSet, target: CGFloat) -> [CGFloat] {
         let near = -hidden
         let far = set.size.width + hidden
