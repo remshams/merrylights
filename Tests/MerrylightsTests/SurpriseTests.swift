@@ -16,8 +16,8 @@ struct SurpriseTests {
             var isRising = false
             var last = 10.0
             for frame in 0..<Int(surprise.duration * 30) {
-                let effects = SurpriseStage.effects(
-                    StageSet(size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout))
+                let set = StageSet(size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout)
+                let effects = surprise.show.effects(set)
                 // In tenths, because nobody sees smaller changes.
                 let power = (effects.power(of: charm) * 10).rounded()
                 if power > last, !isRising { rises += 1 }
