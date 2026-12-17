@@ -25,7 +25,7 @@ public struct Score: Equatable, Sendable {
     static let fade = 2.2
 
     /// A light flashes at most twice a second, so a tone the tune repeats faster lights up only every other time.
-    private static let shortestRepeat = 0.5
+    static let shortestRepeat = 0.5
 
     /// Sorted by start.
     public let notes: [Note]
