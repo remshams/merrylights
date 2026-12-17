@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// One bulb dies, the whole string goes dark, and an elf comes down on a rope to change it.
-enum BurnedOutBulbShow {
+enum BurnedOutBulbShow: SurpriseShow {
+    static let stills = [(name: "burned-out-bulb", time: 8.3)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.elf, variant: 0, isLit: true, in: box) }
+
     private static let dark = 2.4
     private static let arrival = 5.5
     private static let removal = 7.6

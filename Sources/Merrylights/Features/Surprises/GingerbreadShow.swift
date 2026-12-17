@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// A gingerbread man runs for his life, and Santa runs for his cookie.
-enum GingerbreadShow {
+enum GingerbreadShow: SurpriseShow {
+    static let stills = [(name: "gingerbread", time: 3), (name: "gingerbread-returns", time: 8.6)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.gingerbread, variant: 0, isLit: true, in: box) }
+
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         // They cross the screen twice. On the way back the cookie has turned the tables.
         let half = set.duration / 2

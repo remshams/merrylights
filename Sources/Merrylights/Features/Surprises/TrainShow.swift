@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// A toy steam train along the bottom of the screen.
-enum TrainShow {
+enum TrainShow: SurpriseShow {
+    static let stills = [(name: "train", time: 11.5)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.present, variant: 0, isLit: true, in: box) }
+
     private static let carLength: CGFloat = 128
 
     private enum Load { case presents, trees, snowman, candy }

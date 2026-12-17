@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// Santa, four reindeer and some loose cargo.
-enum SleighShow {
+enum SleighShow: SurpriseShow {
+    static let stills = [(name: "sleigh", time: 8.2)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.santa, variant: 0, isLit: true, in: box) }
+
     private static let scale: CGFloat = 1.5
     private static let drops = [4.0, 5.2, 6.4, 7.5, 8.5]
 

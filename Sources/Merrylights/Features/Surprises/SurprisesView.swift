@@ -25,7 +25,7 @@ struct SurprisesView: View {
                         ) {
                             surprises.play(surprise, now: .now)
                         } picture: {
-                            CharmView(charm: .builtIn(surprise.emblem), size: 36)
+                            Emblem(show: surprise.show)
                         }
                     }
                 }
@@ -35,18 +35,18 @@ struct SurprisesView: View {
     }
 }
 
-extension Surprise {
-    fileprivate var emblem: CharmKind {
-        switch self {
-        case .sleigh: .santa
-        case .burnedOutBulb: .elf
-        case .cat: .bauble
-        case .gingerbreadChase: .gingerbread
-        case .train: .present
-        case .snowballFight: .snowman
-        case .reindeer: .reindeer
-        case .northernLights: .snowflake
-        case .shootingStar: .star
+/// The picture on a surprise's card, as big as a charm on the other pages.
+private struct Emblem: View {
+    private static let size: CGFloat = 36
+    let show: any SurpriseShow.Type
+
+    var body: some View {
+        Canvas { context, canvas in
+            context.picture(at: CGPoint(x: canvas.width / 2, y: canvas.height / 2), size: Self.size) {
+                show.emblem($0)
+            }
         }
+        .frame(width: Self.size * CharmSprite.room, height: Self.size * CharmSprite.room)
+        .accessibilityHidden(true)
     }
 }

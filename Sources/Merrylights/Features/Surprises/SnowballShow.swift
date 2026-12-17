@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// Two snowmen throw snowballs until one of them hits you.
-enum SnowballShow {
+enum SnowballShow: SurpriseShow {
+    static let stills = [(name: "snowballs", time: 4.2), (name: "snowball-hits-you", time: 10.6)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.snowman, variant: 0, isLit: true, in: box) }
+
     private struct Throw {
         let time: Double
         let isFromLeft: Bool

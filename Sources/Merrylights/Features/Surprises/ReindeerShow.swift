@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// A reindeer looks in from the side, sniffs, and sneezes into the garland.
-enum ReindeerShow {
+enum ReindeerShow: SurpriseShow {
+    static let stills = [(name: "reindeer", time: 5.75)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.reindeer, variant: 0, isLit: true, in: box) }
+
     private static let sneeze = 5.6
     private static let headSize: CGFloat = 330
 

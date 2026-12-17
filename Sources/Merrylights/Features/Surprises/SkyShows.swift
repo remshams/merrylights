@@ -2,6 +2,18 @@ import MerryCore
 import SwiftUI
 
 /// Curtains of light along the top of the screen.
+enum NorthernLightsShow: SurpriseShow {
+    static let stills = [(name: "northern-lights", time: 9.0)]
+    static let isSky = true
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.snowflake, variant: 0, isLit: true, in: box) }
+
+    static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {
+        NorthernLights.add(to: &batch, size: set.size, time: set.time, strength: set.fade(4))
+    }
+}
+
+/// The curtains themselves, which the night show draws too.
 enum NorthernLights {
     private static let curtains: [(hue: SIMD4<Float>, top: UInt32, offset: Double, height: Double)] = [
         (Color(hex: 0x2BFF9B).components, 0x7A4DFF, 0, 0.46),
@@ -31,7 +43,11 @@ enum NorthernLights {
     }
 }
 
-enum ShootingStarShow {
+enum ShootingStarShow: SurpriseShow {
+    static let stills = [(name: "shooting-stars", time: 6.4)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.star, variant: 0, isLit: true, in: box) }
+
     private static let starts = [0.2, 1.3, 1.9, 3.1, 3.6, 4.4, 5.7]
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {

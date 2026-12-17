@@ -2,7 +2,11 @@ import MerryCore
 import SwiftUI
 
 /// A black cat strolls in, sits down, looks up, and jumps at the garland.
-enum CatShow {
+enum CatShow: SurpriseShow {
+    static let stills = [(name: "cat-sits", time: 3.7), (name: "cat-jumps", time: 5.5)]
+
+    static func emblem(_ box: GraphicsContext) { CharmArt.draw(.bauble, variant: 0, isLit: true, in: box) }
+
     private static let sits = 2.6
     private static let crouches = 4.2
     private static let jumps = 4.9
