@@ -32,6 +32,6 @@ custom_rules:
     message: "Use View.cgImage(size:scale:) from SpriteSheet.swift, which sets the size and the scale."
   crash_in_a_test:
     included: MerryCore/Tests
-    regex: '[\w)\]]!(?![=])'
+    regex: '[\w)\]}]!(?![=])'
     excluded_match_kinds: [string, comment, doccomment]
     message: "A crash makes Muter count the mutant as a build error, so the push fails. Use try #require(...)."
