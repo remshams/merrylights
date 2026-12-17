@@ -1,10 +1,9 @@
 #!/bin/sh
 # Runs every check: format, lint, folder dependencies, and the tests with a Debug build.
-# scripts/mutation-tests.py takes too long for this and runs by hand.
+# scripts/mutation-tests.py takes too long for this. The pre-push hook runs it on the changed sources.
 set -eu
 cd "$(dirname "$0")/.."
-swift format lint --strict -r --configuration .swift-format Sources MerryCore/Sources MerryCore/Tests Tests
-swiftlint --strict --quiet
+scripts/lint.sh
 python3 scripts/feature-dependencies.py
 python3 -m unittest discover -s scripts/tests
 scripts/core-coverage.py
