@@ -4,7 +4,8 @@
 A declaration counts as used when its name appears in the code of either target anywhere besides the declaration
 itself. Tests don't count, so a function that only a test calls is dead code. The check goes by name: when two
 declarations share a name, both count as used. So it misses some dead code but never reports live code, apart from
-names that only macOS calls, which `CALLED_BY_THE_SYSTEM` lists.
+names that only macOS calls, which `CALLED_BY_THE_SYSTEM` lists. Enum cases, initializers, subscripts and the second
+name in `let a = 1, b = 2` aren't checked.
 """
 
 from __future__ import annotations

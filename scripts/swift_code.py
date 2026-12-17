@@ -7,7 +7,7 @@ import re
 
 SWIFT_MODIFIERS = (
     "public|internal|open|final|indirect|nonisolated|distributed|package|static|lazy|dynamic|override"
-    "|required|convenience|mutating|nonmutating|weak|unowned"
+    "|required|convenience|mutating|nonmutating|weak|unowned|class"
 )
 SWIFT_DECLARATION = re.compile(
     r"^[ \t]*(?P<modifiers>(?:(?:@\w+(?:\([^)\n]*\))?|(?:private|fileprivate|" + SWIFT_MODIFIERS + r")(?:\(\w+\))?)\s+)*)"
