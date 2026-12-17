@@ -68,9 +68,8 @@ enum CandleArchShow: SurpriseShow {
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         let rise = set.ease(0.2, rises)
         let sink = set.ease(sinks, set.duration - 0.2)
-        var arch = context
+        var arch = set.mirrored(context)
         arch.translateBy(x: set.size.width / 2, y: set.ground + hideDepth * (1 - rise + sink))
-        if set.isMirrored { arch.scaleBy(x: -1, y: 1) }
         frame(in: arch)
         scene(set, in: arch)
         candles(set, in: arch)
