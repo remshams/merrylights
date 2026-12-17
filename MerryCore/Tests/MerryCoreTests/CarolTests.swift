@@ -65,6 +65,30 @@ struct CarolTests {
         #expect(score.sounding(at: -1).isEmpty)
         #expect(score.duration == 5)
     }
+
+    /// Notes on a grid of quarter seconds, so many start together or exactly a fade apart.
+    private static func gridTune(_ random: inout SeededRandom) -> [Score.Note] {
+        (0..<random.int(0...40)).map { _ in
+            Score.Note(
+                pitch: random.int(55...80), start: Double(random.int(0...40)) / 4, length: 0.25, loudness: 1,
+                isMelody: random.bool(0.8))
+        }
+    }
+
+    /// `sounding` searches the cues, because a MIDI file can hold thousands. It must find what a plain filter finds.
+    @Test func soundingNotesMatchAPlainSearch() {
+        forAll(
+            seed: 3, edges: [[], [Score.Note(pitch: 60, start: 0, length: 1, loudness: 1, isMelody: true)]],
+            Self.gridTune
+        ) {
+            let score = Score(notes: $0)
+            let edges = score.cues.flatMap { [$0.start - 0.01, $0.start, $0.start + Score.fade] }
+            return ([-1, score.duration + Score.fade] + edges).allSatisfy { time in
+                let glowing = score.cues.filter { $0.start <= time && time - $0.start <= Score.fade }
+                return score.sounding(at: time) == glowing.reversed()
+            }
+        }
+    }
 }
 
 struct MusicBoxTests {
@@ -173,6 +197,32 @@ struct MidiFileTests {
         let whole = midi(track + endOfTrack)
         for length in 0..<whole.count - 1 {
             #expect(throws: MidiFile.Failure.self) { try MidiFile.score(from: whole.prefix(length)) }
+        }
+    }
+
+    /// A file with tempo, running status, a message of the synthesizer's own and a drum.
+    private static let wellFormed = midi(
+        [
+            0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40, 0x00, 0xF0, 0x02, 0x01, 0xF7, 0x00, 0x90, 60, 100, 0x83, 0x60,
+            64, 90, 0x10, 0x99, 36, 100, 0x83, 0x60, 0x80, 60, 0, 0x00, 64, 0,
+        ] + endOfTrack)
+
+    /// A note that ends on the tick it starts.
+    private static let instant = midi([0x00, 0x90, 60, 100, 0x00, 0x80, 60, 0] + endOfTrack)
+
+    /// A damaged file is refused or read. It never crashes the app or gives a note that can't play.
+    @Test func damagedFilesFailOrGivePlayableNotes() {
+        forAll(seed: 4, count: 300, edges: [Self.wellFormed, Self.instant]) { random in
+            var file = Self.wellFormed
+            for _ in 0..<random.int(1...4) {
+                file[random.int(14...file.count - 1)] = random.pick([
+                    0x00, 0x7F, 0x80, 0xF0, 0xFF, UInt8(random.int(0...255)),
+                ])
+            }
+            return file
+        } holds: { file in
+            guard let score = try? MidiFile.score(from: file) else { return true }
+            return !score.notes.isEmpty && score.notes.allSatisfy { $0.start >= 0 && $0.length > 0 && $0.pitch >= 0 }
         }
     }
 
