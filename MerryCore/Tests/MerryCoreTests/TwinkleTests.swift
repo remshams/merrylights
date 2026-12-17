@@ -24,8 +24,10 @@ struct TwinkleTests {
 
     /// Photosensitive users can have seizures above three flashes a second. Looks at ten seconds, 120 times a second.
     @Test func noLightFlashesMoreThanTwiceASecond() {
+        // Every light of a string at the fastest tempo, and every pattern at the ends of the slider and beyond.
         let fastest = TwinklePattern.allCases.flatMap { pattern in
-            [-1.0, 0, 1, 5].map { Lit(twinkle: Twinkle(pattern: pattern, tempo: $0), order: 1, count: 24, start: 0) }
+            (0..<24).map { Lit(twinkle: Twinkle(pattern: pattern, tempo: 5), order: $0, count: 24, start: 0) }
+                + [-1.0, 0, 1].map { Lit(twinkle: Twinkle(pattern: pattern, tempo: $0), order: 1, count: 24, start: 0) }
         }
         forAll(seed: 1, count: 150, edges: fastest, Self.lit) { lit in
             var rises = 0
