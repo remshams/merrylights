@@ -26,9 +26,12 @@ enum SmokerManShow: SurpriseShow {
     private static func launch(_ ring: Int) -> Double { firstRing + Double(ring) * ringGap }
     private static func hit(_ ring: Int) -> Double { launch(ring) + ringFlight }
 
+    /// Where the mouth is for a show that runs left to right.
+    private static func mouthX(_ set: StageSet) -> CGFloat { set.size.width * 0.3 }
+
     /// The mouth of the little man. His feet stand on the ground.
     private static func mouth(_ set: StageSet) -> CGPoint {
-        CGPoint(x: set.x(set.size.width * 0.3), y: set.ground - 142)
+        CGPoint(x: set.x(mouthX(set)), y: set.ground - 142)
     }
 
     /// The middle of a smoke ring when it has flown `progress` of its way up.
@@ -80,9 +83,9 @@ enum SmokerManShow: SurpriseShow {
         let rise = set.ease(0.1, arrives)
         let sink = set.ease(leaves, leaves + 1.3)
         let landing = set.time > arrives ? exp(-(set.time - arrives) * 5) * sin((set.time - arrives) * 14) : 0
-        var man = context
-        man.translateBy(x: mouth(set).x, y: set.ground + hideDepth * (1 - rise + sink))
-        man.scaleBy(x: set.isMirrored ? -1 : 1, y: 1 + 0.05 * landing)
+        var man = set.mirrored(context)
+        man.translateBy(x: mouthX(set), y: set.ground + hideDepth * (1 - rise + sink))
+        man.scaleBy(x: 1, y: 1 + 0.05 * landing)
         draw(man: man, set)
         puffs(set, context)
         for ring in 0..<ringCount { smokeRing(ring, set, context) }
