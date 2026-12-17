@@ -94,8 +94,9 @@ def changed_core_sources(commit: str, start: str | None) -> list[str] | None:
     may cover any source."""
     if start is None:
         return None
-    # Names end with NUL, so git doesn't quote names such as Café.swift. A deleted test counts too.
-    names = git("diff", "-z", "--name-only", "--relative=MerryCore", start, commit)
+    # Names end with NUL, so git doesn't quote names such as Café.swift. A deleted test counts too, and so does the old
+    # place of a moved one, which git would leave out of a rename.
+    names = git("diff", "-z", "--name-only", "--no-renames", "--relative=MerryCore", start, commit)
     return core_sources_to_mutate([name for name in names.split("\0") if name])
 
 
