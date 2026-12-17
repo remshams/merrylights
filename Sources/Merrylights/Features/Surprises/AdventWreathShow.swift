@@ -246,7 +246,9 @@ enum AdventWreathShow: SurpriseShow {
         let rest = CGPoint(x: hand.x + 4, y: hand.y - 52)
         let reach = min(matchLength, hypot(wick.x - feet.x - hand.x, wick.y - feet.y - hand.y))
         let tip = CGPoint(x: hand.x + aim.x * reach, y: hand.y + aim.y * reach)
-        let end = tip.mixed(with: rest, by: cheer)
+        // While he walks in, the elf carries the match upright, so it enters behind him and not ahead.
+        let carried = max(cheer, 1 - set.ease(elfArrives - 0.6, elfArrives))
+        let end = tip.mixed(with: rest, by: carried)
         let direction = unit(end.x - hand.x, end.y - hand.y)
         // The other arm hangs and joins the cheer.
         let free = CGPoint(x: -22 - 4 * cheer, y: -52 - 56 * cheer + wave * cheer)
