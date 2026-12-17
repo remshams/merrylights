@@ -39,7 +39,7 @@ enum YetiShow: SurpriseShow {
     private static let printCount = 9
     private static let firstPrint = 0.4
     private static let printGap = 0.45
-    /// How far above the bottom edge the footprints walk, which keeps them off the charms of the garland.
+    /// How far above the bottom edge the footprints walk, which keeps them above most of the charms of the garland.
     private static let printHeight: CGFloat = 105
     private static let peeks = 4.8
     private static let looks = 5.9
