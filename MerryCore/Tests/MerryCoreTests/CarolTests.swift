@@ -66,7 +66,7 @@ struct CarolTests {
         #expect(score.duration == 5)
     }
 
-    /// Notes on a grid of quarter seconds, so many start together or exactly a fade apart.
+    /// Notes on a grid of quarter seconds, so many start together.
     private static func gridTune(_ random: inout SeededRandom) -> [Score.Note] {
         (0..<random.int(0...40)).map { _ in
             Score.Note(
@@ -80,10 +80,10 @@ struct CarolTests {
         forAll(
             seed: 3, edges: [[], [Score.Note(pitch: 60, start: 0, length: 1, loudness: 1, isMelody: true)]],
             Self.gridTune
-        ) {
-            let score = Score(notes: $0)
-            let edges = score.cues.flatMap { [$0.start - 0.01, $0.start, $0.start + Score.fade] }
-            return ([-1, score.duration + Score.fade] + edges).allSatisfy { time in
+        ) { tune in
+            let score = Score(notes: tune)
+            let probes = score.cues.flatMap { [$0.start - 0.01, $0.start, $0.start + Score.fade] }
+            return ([-1, score.duration + Score.fade] + probes).allSatisfy { time in
                 let glowing = score.cues.filter { $0.start <= time && time - $0.start <= Score.fade }
                 return score.sounding(at: time) == glowing.reversed()
             }
