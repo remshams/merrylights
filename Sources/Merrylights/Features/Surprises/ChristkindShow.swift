@@ -61,7 +61,7 @@ enum ChristkindShow: SurpriseShow {
 
         let ringing = set.time > rings && set.time < leaves
         let swing =
-            ringing ? sin((set.time - rings) * 15.7) * 0.45 * StageSet.ease(rings, rings + 0.3, at: set.time) : 0
+            ringing ? sin((set.time - rings) * 15.7) * 0.45 * set.ease(rings, rings + 0.3) : 0
         let glow = 0.5 + 0.08 * sin(set.time * 2.4)
         stage.glow(at: CGPoint(x: spot.x, y: spot.y - 10), radius: 210, color: Paint.gold, strength: glow)
 
@@ -102,7 +102,7 @@ enum ChristkindShow: SurpriseShow {
         for index in 0..<3 {
             let age = ((set.time - start) / life + Double(index) / 3).truncatingRemainder(dividingBy: 1)
             let radius = 44 + age * 150
-            let envelope = sin(age * .pi) * StageSet.ease(start, start + 0.4, at: set.time)
+            let envelope = sin(age * .pi) * set.ease(start, start + 0.4)
             for center in [Double.pi, 0] {
                 var arc = Path()
                 arc.addArc(
@@ -123,16 +123,14 @@ enum ChristkindShow: SurpriseShow {
             let angle = -Double.pi / 2 + (scatter(index + cycle * 5, 6520) - 0.5) * 2.4
             let distance = 40 + age * 120
             var note = context
-            note.opacity = sin(age * .pi) * StageSet.ease(start, start + 0.4, at: set.time)
+            note.opacity = sin(age * .pi) * set.ease(start, start + 0.4)
             note.translateBy(
                 x: bell.x + CGFloat(cos(angle) * distance) + CGFloat(sin(age * 6 + Double(index)) * 8),
                 y: bell.y + CGFloat(sin(angle) * distance))
             note.scaleBy(x: 2, y: 2)
             let color = index.isMultiple(of: 2) ? Paint.gold : Paint.snow
-            note.ink(.line([(4, 0), (4, -16)]), 2.6, Paint.ink)
-            note.ink(.line([(4, 0), (4, -16)]), 1.2, color)
-            note.ink(.curve([(4, -16), (9, -12), (10, -7)]), 2.6, Paint.ink)
-            note.ink(.curve([(4, -16), (9, -12), (10, -7)]), 1.2, color)
+            note.tube(.line([(4, 0), (4, -16)]), 1.2, color, edge: 2.6)
+            note.tube(.curve([(4, -16), (9, -12), (10, -7)]), 1.2, color, edge: 2.6)
             note.paint(.oval(0, 0, 9, 7), color, outline: 1)
         }
     }
@@ -149,7 +147,7 @@ enum ChristkindShow: SurpriseShow {
         let fall = StageSet.ease(0, drift, at: age)
         // The sway dies down as the present settles on the ground.
         let sway = sin(age * 2.2 + Double(present.variant)) * (1 - fall)
-        let opacity = 1 - StageSet.progress(lingers, lingers + 0.9, at: set.time)
+        let opacity = 1 - set.progress(lingers, lingers + 0.9)
         guard opacity > 0 else { return }
         var picture = context
         picture.opacity = opacity
