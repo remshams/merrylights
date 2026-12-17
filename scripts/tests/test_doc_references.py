@@ -1,14 +1,12 @@
 import contextlib
-import importlib.util
 import io
 import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "doc-references.py"
-spec = importlib.util.spec_from_file_location("doc_references", SCRIPT)
-checker = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(checker)
+from support import load
+
+checker = load("doc-references.py")
 
 CODE = "enum FrameRate {\n    static let smooth = 20\n}\n"
 
