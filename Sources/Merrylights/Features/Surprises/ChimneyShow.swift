@@ -50,7 +50,7 @@ enum ChimneyShow: SurpriseShow {
     // MARK: Garland
 
     static func effects(_ set: StageSet) -> GarlandEffects {
-        let center = CGPoint(x: set.x(spot(set)), y: 30)
+        let center = CGPoint(x: set.x(spot(set)), y: StageSet.garlandHeight)
         let sign: Double = set.isMirrored ? -1 : 1
         var pushes: [GarlandEffects.Push] = []
         if set.time > sticks, set.time < pops {
@@ -298,8 +298,7 @@ enum ChimneyShow: SurpriseShow {
 
     /// The left boot comes off in the kick, flies up a little and lands on its side on the bottom of the screen.
     private static func boot(x: CGFloat, _ set: StageSet, _ context: GraphicsContext) {
-        let then = StageSet(
-            size: set.size, time: pops, surprise: set.surprise, seed: set.seed, garland: set.garland)
+        let then = set.at(pops)
         let joint = joints(side: -1, swing: pose(then).left)
         let start = CGPoint(x: x + joint.ankle.x, y: lift(then) + joint.ankle.y + 22)
         let rest = set.ground - 26
