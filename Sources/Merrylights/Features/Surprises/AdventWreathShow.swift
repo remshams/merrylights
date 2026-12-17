@@ -75,8 +75,7 @@ enum AdventWreathShow: SurpriseShow {
 
     private static func drawRing(_ context: GraphicsContext) {
         let path = Path.oval(0, 0, ring.width * 2, ring.height * 2)
-        context.ink(path, band + 5)
-        context.ink(path, band, Paint.forest)
+        context.tube(path, band, Paint.forest, edge: band + 5)
         context.ink(path, band - 14, Paint.pine)
         let colors = [Paint.pine, Paint.forest.lighter(0.1), Paint.pine.lighter(0.12)]
         for index in 0..<56 {
@@ -243,12 +242,11 @@ enum AdventWreathShow: SurpriseShow {
         let aimHand = CGPoint(x: shoulder.x + aim.x * 36, y: shoulder.y + aim.y * 36)
         let wave = sin(set.time * 8) * 7
         let cheerHand = CGPoint(x: 30 + wave, y: -112)
-        let hand = CGPoint(
-            x: aimHand.x + (cheerHand.x - aimHand.x) * cheer, y: aimHand.y + (cheerHand.y - aimHand.y) * cheer)
+        let hand = aimHand.mixed(with: cheerHand, by: cheer)
         let rest = CGPoint(x: hand.x + 4, y: hand.y - 52)
         let reach = min(matchLength, hypot(wick.x - feet.x - hand.x, wick.y - feet.y - hand.y))
         let tip = CGPoint(x: hand.x + aim.x * reach, y: hand.y + aim.y * reach)
-        let end = CGPoint(x: tip.x + (rest.x - tip.x) * cheer, y: tip.y + (rest.y - tip.y) * cheer)
+        let end = tip.mixed(with: rest, by: cheer)
         let direction = unit(end.x - hand.x, end.y - hand.y)
         // The other arm hangs and joins the cheer.
         let free = CGPoint(x: -22 - 4 * cheer, y: -52 - 56 * cheer + wave * cheer)
@@ -283,7 +281,7 @@ enum AdventWreathShow: SurpriseShow {
             CGPoint(x: home.x + candleX(index), y: home.y + baseY(index) - candleSize.height)
         }
         let (from, to) = (wick(index), wick(next))
-        return CGPoint(x: from.x + (to.x - from.x) * mix, y: from.y + (to.y - from.y) * mix)
+        return from.mixed(with: to, by: mix)
     }
 
     /// The match burns from when the elf strikes it until the last candle is lit, and ends in a wisp of smoke.
