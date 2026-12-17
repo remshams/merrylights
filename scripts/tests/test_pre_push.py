@@ -1,8 +1,11 @@
+import contextlib
 import importlib.util
+import io
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 def load(name: str):
@@ -91,6 +94,55 @@ class RepositoryTests(unittest.TestCase):
         old = self.commit("Sources/MerryCore/Cat.swift")
         head = self.commit("Sources/MerryCore/Dog.swift")
         self.assertEqual(push.changed_core_sources(head, push.base(head, old, "origin")), ["Sources/MerryCore/Dog.swift"])
+
+    def test_a_rebased_branch_starts_where_it_left_main(self):
+        self.git("switch", "-q", "-c", "cat")
+        old = self.commit("Sources/MerryCore/Cat.swift")
+        self.git("switch", "-q", "main")
+        self.git("update-ref", "refs/remotes/origin/main", self.commit("Sources/MerryCore/Dog.swift"))
+        self.git("switch", "-q", "cat")
+        self.git("rebase", "-q", "main")
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(push.changed_core_sources(head, push.base(head, old, "origin")), ["Sources/MerryCore/Cat.swift"])
+
+    def push(self, line: str, failing: str | None = None) -> tuple[int, list[tuple[str, ...]]]:
+        """Runs the hook for one line of git's stdin. Commands that contain `failing` fail."""
+        commands = []
+
+        def run(*command: str) -> None:
+            commands.append(command)
+            if failing and failing in " ".join(command):
+                raise push.PushError("failed.")
+
+        with (
+            mock.patch.object(push, "run", run),
+            mock.patch("sys.stdin", io.StringIO(line)),
+            mock.patch("sys.argv", ["pre-push.py", "origin"]),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            return push.main(), commands
+
+    def test_a_push_runs_the_checks_and_mutates_the_changed_sources(self):
+        head = self.commit("Sources/MerryCore/Cat.swift")
+        status, commands = self.push(f"refs/heads/main {head} refs/heads/main {self.main}\n")
+        self.assertEqual(status, 0)
+        self.assertEqual(commands[0], ("scripts/check.sh",))
+        self.assertEqual(commands[1][1:], ("scripts/mutation-tests.py", "Sources/MerryCore/Cat.swift"))
+
+    def test_a_failing_check_blocks_the_push(self):
+        head = self.commit("Sources/MerryCore/Cat.swift")
+        line = f"refs/heads/main {head} refs/heads/main {self.main}\n"
+        self.assertEqual(self.push(line, failing="check.sh")[0], 1)
+        self.assertEqual(self.push(line, failing="mutation-tests.py")[0], 1)
+
+    def test_a_push_without_branches_checks_nothing(self):
+        self.assertEqual(self.push(""), (0, []))
+        self.assertEqual(self.push(f"(delete) {NONE} refs/heads/cat {OLD}\n"), (0, []))
+
+    def test_a_git_error_blocks_the_push_with_a_message(self):
+        with mock.patch.object(push, "check_checkout", side_effect=subprocess.CalledProcessError(1, ["git", "x"], "", "bad")):
+            self.assertEqual(self.push(f"refs/heads/main {self.main} refs/heads/main {NONE}\n")[0], 1)
 
     def test_a_change_outside_the_sources_mutates_nothing(self):
         head = self.commit("Tests/MerryCoreTests/SnowTests.swift")

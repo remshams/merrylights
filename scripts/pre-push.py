@@ -46,16 +46,21 @@ def known(commit: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0
 
 
+def is_ancestor(old: str, commit: str) -> bool:
+    return subprocess.run(["git", "merge-base", "--is-ancestor", old, commit], cwd=ROOT).returncode == 0
+
+
 def check_checkout(commit: str) -> None:
     if git("rev-parse", "HEAD") != commit:
         raise PushError("The checks test the checkout. Check out the branch you push, or push HEAD.")
     if git("status", "--porcelain"):
-        raise PushError("The checkout has changes that the push doesn't carry. Commit or stash them first.")
+        raise PushError("The checkout has changes or untracked files that the push doesn't carry. Commit, stash or remove them first.")
 
 
 def base(commit: str, old: str, remote: str) -> str | None:
-    """Where the new commits start: the remote's commit, or for a new branch where it left main. None means unknown."""
-    if not is_none(old) and known(old):
+    """Where the new commits start: the remote's commit, or where the branch left main for a new or rebased branch.
+    None means unknown."""
+    if not is_none(old) and known(old) and is_ancestor(old, commit):
         return old
     main = f"refs/remotes/{remote}/main"
     return git("merge-base", commit, main) if known(main) else None
@@ -89,6 +94,9 @@ def main() -> int:
             run(sys.executable, "scripts/mutation-tests.py", *files)
         else:
             print("pre-push: no MerryCore source changed, so no mutation tests.")
+    except subprocess.CalledProcessError as error:
+        print(f"pre-push: git {' '.join(error.cmd[1:])} failed: {error.stderr.strip()} Nothing was pushed.", file=sys.stderr)
+        return 1
     except PushError as error:
         print(f"pre-push: {error} Nothing was pushed.", file=sys.stderr)
         return 1
