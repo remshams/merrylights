@@ -18,6 +18,11 @@ pre-commit:
     - name: unused code
       glob: "*.swift"
       run: python3 scripts/unused-code.py
+    - name: names in the docs
+      glob:
+        - "*.swift"
+        - "*.md"
+      run: python3 scripts/doc-references.py
 
 pre-push:
   jobs:

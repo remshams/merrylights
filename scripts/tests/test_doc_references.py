@@ -1,0 +1,64 @@
+import contextlib
+import importlib.util
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "doc-references.py"
+spec = importlib.util.spec_from_file_location("doc_references", SCRIPT)
+checker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checker)
+
+CODE = "enum FrameRate {\n    static let smooth = 20\n}\n"
+
+
+class DocReferenceTests(unittest.TestCase):
+    def run_check(self, architecture: str) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path, text in {
+                "Sources/Merrylights/Shared/FrameRate.swift": CODE,
+                "scripts/check.sh": "",
+                "docs/architecture/architecture.md": architecture,
+            }.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text)
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()):
+                code = checker.main(root)
+            return code, errors.getvalue()
+
+    def test_accepts_names_and_paths_that_exist(self):
+        doc = (
+            "The overlay draws at `FrameRate.smooth` in `Shared`, see `Shared/FrameRate.swift`, `check.sh`\n"
+            "and [the script](../../scripts/check.sh).\n"
+        )
+        self.assertEqual(self.run_check(doc), (0, ""))
+
+    def test_rejects_a_member_that_is_gone(self):
+        code, errors = self.run_check("The overlay draws at `FrameRate.calm`.\n")
+        self.assertEqual(code, 1)
+        self.assertIn("architecture.md:1 names `FrameRate.calm`", errors)
+
+    def test_rejects_a_link_to_a_file_that_is_gone(self):
+        code, errors = self.run_check("Run [the watcher](../../scripts/watch-lock.swift).\n")
+        self.assertEqual(code, 1)
+        self.assertIn("links to ../../scripts/watch-lock.swift", errors)
+
+    def test_rejects_a_path_that_is_gone(self):
+        code, errors = self.run_check("It lives in `Infrastructure/Audio/SpeakerPlayer.swift`.\n")
+        self.assertEqual(code, 1)
+        self.assertIn("names Infrastructure/Audio/SpeakerPlayer.swift", errors)
+
+    def test_rejects_a_participant_that_is_gone(self):
+        code, errors = self.run_check("```mermaid\nsequenceDiagram\n    participant Watch as ScreenWatch\n```\n")
+        self.assertEqual(code, 1)
+        self.assertIn("architecture.md:3 shows ScreenWatch", errors)
+
+    def test_ignores_other_code_in_a_fence(self):
+        self.assertEqual(self.run_check("```swift\nlet text = `ScreenWatch`\n```\n"), (0, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()
