@@ -127,10 +127,6 @@ enum CandlePyramidShow: SurpriseShow {
 
     // MARK: Wood
 
-    private static func lathe(_ profile: [(CGFloat, CGFloat)]) -> Path {
-        .blob(profile + profile.reversed().map { (-$0.0, $0.1) })
-    }
-
     private static func disc(radius: CGFloat, top: CGFloat, thickness: CGFloat, in context: GraphicsContext) {
         let height = radius * tilt
         context.paint(.oval(0, -top + thickness, radius * 2, height * 2), darkWood)
@@ -233,19 +229,19 @@ enum CandlePyramidShow: SurpriseShow {
         switch figure {
         case .mary:
             context.paint(.blob([(-11, -44), (-12, -56), (0, -62), (12, -56), (11, -44), (0, -40)]), Paint.snow)
-            context.paint(lathe([(7, -38), (11, -28), (17, -8), (18, 0)]), blue)
+            context.paint(.lathe([(7, -38), (11, -28), (17, -8), (18, 0)]), blue)
             face(0, -47, radius: 7.5, in: context)
             context.ink(.curve([(-9, -52), (-5, -58), (0, -60), (5, -58), (9, -52)]), 1.2, Paint.shade)
         case .joseph:
             context.tube(.line([(17, 0), (17, -58)]), 3, darkWood, edge: 5.5)
-            context.paint(lathe([(8, -38), (12, -28), (17, -8), (18, 0)]), Paint.cocoa)
+            context.paint(.lathe([(8, -38), (12, -28), (17, -8), (18, 0)]), Paint.cocoa)
             face(0, -47, radius: 7.5, in: context)
             context.paint(
                 .blob([(-7, -46), (-8, -38), (0, -32), (8, -38), (7, -46), (0, -42)]), Paint.shade, outline: 1)
             context.paint(.oval(0, -53, 17, 4), Paint.crust, outline: 1)
         case .shepherd:
             context.tube(.curve([(17, 0), (17, -58), (13, -64), (9, -60)]), 3, darkWood, edge: 5.5)
-            context.paint(lathe([(8, -38), (12, -28), (17, -8), (18, 0)]), Paint.wine)
+            context.paint(.lathe([(8, -38), (12, -28), (17, -8), (18, 0)]), Paint.wine)
             face(0, -47, radius: 7.5, in: context)
             context.paint(
                 .blob([(-9, -50), (-8, -60), (0, -63), (8, -60), (9, -50), (0, -53)]), Paint.cocoa, outline: 1.1)
@@ -267,7 +263,7 @@ enum CandlePyramidShow: SurpriseShow {
                     .blob([(side * 4, -34), (side * 20, -48), (side * 22, -34), (side * 12, -26)]), Paint.gold,
                     outline: 1.2)
             }
-            context.paint(lathe([(7, -36), (11, -26), (16, -8), (17, 0)]), Paint.snow)
+            context.paint(.lathe([(7, -36), (11, -26), (16, -8), (17, 0)]), Paint.snow)
             context.ink(.curve([(-15, -6), (0, -3), (15, -6)]), 2.2, Paint.gold)
             face(0, -44, radius: 7, in: context)
             context.paint(
