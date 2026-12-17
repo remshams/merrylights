@@ -68,7 +68,8 @@ final class ScreenScene {
         decorations.performance.map { performance in
             StageSet(
                 size: size, time: max(0, performance.elapsed(at: date)), surprise: performance.surprise,
-                seed: performance.seed, garland: decorations.showsGarland ? garland?.layout : nil)
+                seed: performance.seed, garland: decorations.showsGarland ? garland?.layout : nil,
+                adventSundays: performance.adventSundays)
         }
     }
 
