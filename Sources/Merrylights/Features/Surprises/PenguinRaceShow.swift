@@ -68,11 +68,7 @@ enum PenguinRaceShow: SurpriseShow {
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        var stage = context
-        if set.isMirrored {
-            stage.translateBy(x: set.size.width, y: 0)
-            stage.scaleBy(x: -1, y: 1)
-        }
+        let stage = set.mirrored(context)
         flag(set, stage)
         bump(set, stage)
         for racer in leaders {
