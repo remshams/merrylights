@@ -145,7 +145,7 @@ enum ChristmasPickleShow: SurpriseShow {
         var time: Double
     }
 
-    /// The pickle hangs from the origin, where its hook goes around the wire. It is about 95 points long.
+    /// The pickle hangs from the origin, where its hook goes around the wire.
     private static func drawPickle(_ face: Face, in context: GraphicsContext) {
         let glass = Color(hex: 0x58BE45)
         context.ink(.curve([(-5.5, 9), (-6.5, 0), (0, -5.5), (6.5, 0), (5.5, 9)]), 2.4, Paint.amber.darker(0.2))
