@@ -6,11 +6,15 @@ production sources, collects the edges that actually exist, and fails when the c
 folder the config doesn't list, when the config lists a folder the code no longer uses, and
 when the folders form a cycle. Folders named in `implicit` may be used by every node without
 being listed, but their edges still count for the cycle check. See ADR 0002.
+
+It also fails when a type in the app's Infrastructure serves a single feature, because that type
+belongs in the feature's folder.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import tomllib
 from collections import defaultdict
@@ -18,6 +22,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from swift_code import SWIFT_DECLARATION, SWIFT_PRIVATE, SWIFT_WORD, strip_swift
+
+# A type with the protocols it adopts, such as `final class SpeakerPlayer: SongPlayer {`.
+TYPE_HEADER = re.compile(
+    r"\b(?P<kind>class|struct|enum|actor|protocol)\s+(?P<name>[A-Za-z_]\w*)\s*(?::\s*(?P<adopted>[^{]+))?\{"
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = 3
@@ -45,6 +54,13 @@ class Target:
     nodes: set[str] = field(default_factory=set)
     edges: dict[tuple[str, str], list[Location]] = field(default_factory=lambda: defaultdict(list))
     problems: list[str] = field(default_factory=list)
+    # The node and the line of each top-level declaration.
+    declarations: dict[str, tuple[str, Location]] = field(default_factory=dict)
+    # The other nodes that use a top-level declaration for more than creating it, as App creates every adapter.
+    users: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    # The protocols each type adopts where it is declared, and the node of each protocol.
+    adopted: dict[str, list[str]] = field(default_factory=dict)
+    protocols: dict[str, str] = field(default_factory=dict)
 
     def add(self, source: str, target: str, location: Location) -> None:
         if source != target:
@@ -112,6 +128,11 @@ def extract_swift_target(name: str, root: Path) -> Target:
         stripped[path] = (node, text, code)
         for declared_name, offset in swift_top_level_names(code):
             declared[declared_name].setdefault(node, Location(path, line_of(text, offset)))
+        for match in TYPE_HEADER.finditer(code):
+            if match.group("kind") == "protocol":
+                target.protocols[match.group("name")] = node
+            elif match.group("adopted"):
+                target.adopted[match.group("name")] = SWIFT_WORD.findall(match.group("adopted"))
     owners = {}
     for declared_name, nodes in sorted(declared.items()):
         if len(nodes) > 1:
@@ -119,6 +140,7 @@ def extract_swift_target(name: str, root: Path) -> Target:
             target.problems.append(f"{name} declares {declared_name} in more than one folder: {places}. Rename one.")
         else:
             owners[declared_name] = next(iter(nodes))
+            target.declarations[declared_name] = next(iter(nodes.items()))
     for path, (node, text, code) in stripped.items():
         for match in SWIFT_WORD.finditer(code):
             used = owners.get(match.group())
@@ -128,6 +150,8 @@ def extract_swift_target(name: str, root: Path) -> Target:
             if match.group()[0].islower() and code[max(match.start() - 1, 0)] == ".":
                 continue
             target.add(node, used, Location(path, line_of(text, match.start())))
+            if code[match.end() : match.end() + 1] != "(":
+                target.users[match.group()].add(node)
     return target
 
 
@@ -264,8 +288,30 @@ def check(target: Target, config: Config, config_path: Path) -> list[str]:
     return problems
 
 
-def check_all(targets: list[Target], configs: dict[str, Config], config_path: Path) -> list[str]:
+def single_feature_adapters(targets: list[Target]) -> list[str]:
+    """Types in the app's Infrastructure that serve one feature only. A type serves the app's features that use it and
+    the features of MerryCore whose protocols it adopts. A feature has the same folder name in both targets."""
+    by_name = {target.name: target for target in targets}
+    app, core = by_name.get("Merrylights"), by_name.get("MerryCore")
+    if app is None:
+        return []
     problems = []
+    for type_name, (node, location) in sorted(app.declarations.items()):
+        if not node.startswith("Infrastructure/"):
+            continue
+        users = {user for user in app.users[type_name] if not user.startswith("Infrastructure/")}
+        if core is not None:
+            users |= {core.protocols[adopted] for adopted in app.adopted.get(type_name, []) if adopted in core.protocols}
+        if len(users) == 1 and (feature := next(iter(users))).startswith("Features/"):
+            problems.append(
+                f"{type_name} ({location}) serves only {feature}. Move it to Sources/Merrylights/{feature}."
+                " Infrastructure holds only what no single feature owns."
+            )
+    return problems
+
+
+def check_all(targets: list[Target], configs: dict[str, Config], config_path: Path) -> list[str]:
+    problems = single_feature_adapters(targets)
     name = display(config_path)
     names = {target.name for target in targets}
     for missing in sorted(configs.keys() - names):
