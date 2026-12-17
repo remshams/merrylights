@@ -5,12 +5,9 @@
 pre-commit:
   parallel: true
   jobs:
-    - name: format
+    - name: format and lint
       glob: "*.swift"
-      run: swift format lint --strict --configuration .swift-format {staged_files}
-    - name: lint
-      glob: "*.swift"
-      run: swiftlint lint --strict --quiet --force-exclude {staged_files}
+      run: scripts/lint.sh {staged_files}
     - name: feature dependencies
       glob:
         - "*.swift"
