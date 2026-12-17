@@ -51,6 +51,8 @@ enum PenguinRaceShow: SurpriseShow {
 
     /// Back to front, so the front lane covers the ones behind.
     private static let lanes: [Lane] = [(116, 1.3), (82, 1.4), (48, 1.5)]
+    /// The lane of the last penguin, which trips over the bump.
+    private static let frontLane = lanes[2]
 
     private static func bumpX(_ set: StageSet) -> CGFloat { set.size.width * 0.42 }
 
@@ -86,7 +88,7 @@ enum PenguinRaceShow: SurpriseShow {
             penguin.rotate(by: .radians(sin(phase * 0.5) * 0.025))
             slider(scarf: racer.scarf, phase: set.time * 7 + Double(racer.lane) * 2, in: penguin)
         }
-        let lane = lanes[2]
+        let lane = frontLane
         spray(lane: lane, set, stage, salt: 450) { time in
             time > trailerStart && time < trips ? trailerX(at: time, set) : nil
         }
@@ -120,8 +122,8 @@ enum PenguinRaceShow: SurpriseShow {
     private static func bump(_ set: StageSet, _ context: GraphicsContext) {
         var bump = context
         bump.opacity *= set.fade(0.5)
-        let size = lanes[2].scale
-        bump.translateBy(x: bumpX(set), y: set.ground - lanes[2].rise)
+        let size = frontLane.scale
+        bump.translateBy(x: bumpX(set), y: set.ground - frontLane.rise)
         bump.scaleBy(x: size, y: size)
         bump.paint(.blob([(-52, 4), (-30, -24), (4, -32), (36, -22), (56, 4)]), Paint.ice)
         bump.ink(.curve([(-20, -14), (-8, -22), (10, -20)]), 2, Paint.frost)
@@ -162,7 +164,7 @@ enum PenguinRaceShow: SurpriseShow {
     // MARK: The last penguin
 
     private static func trailer(_ set: StageSet, _ context: GraphicsContext) {
-        let lane = lanes[2]
+        let lane = frontLane
         let time = set.time
         guard time < leaves + 0.6 else { return }
         let x = trailerX(at: time, set)
