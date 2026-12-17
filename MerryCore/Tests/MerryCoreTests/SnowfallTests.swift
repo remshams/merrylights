@@ -213,13 +213,90 @@ struct SnowfallTests {
         #expect(SnowLedge.ledges(of: [here, there], in: screen).map(\.id.window) == [1])
     }
 
-    @Test func aWindowFurtherDownOrUpCoversNoEdge() {
+    /// Windows anywhere on and around the screen, front to back, and where the screen starts among them.
+    struct Desktop: CustomStringConvertible {
+        let windows: [DesktopWindow]
+        let origin: CGPoint
+
+        var description: String { "\(windows.map(\.frame)) seen from \(origin)" }
+    }
+
+    private static func desktop(_ random: inout SeededRandom) -> Desktop {
+        let origin = random.pick([CGPoint.zero, CGPoint(x: 1000, y: -400)])
+        let windows = (0..<random.int(1...6)).map { id in
+            let frame = CGRect(
+                x: random.int(-200...900), y: random.pick([30, 60, 61, random.int(-100...700)]),
+                width: random.int(20...700), height: random.int(20...500))
+            return DesktopWindow(id: id, frame: frame.offsetBy(dx: origin.x, dy: origin.y))
+        }
+        return Desktop(windows: windows, origin: origin)
+    }
+
+    /// Snow lies only on the visible part of a window's top edge, below the menu bar and above the ground.
+    @Test func snowLiesOnlyWhereAWindowsEdgeShows() {
+        // Ids count from the front, as in the generated desktops.
         let back = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 600, height: 300))
-        let below = DesktopWindow(id: 2, frame: CGRect(x: 300, y: 250, width: 200, height: 300))
-        let above = DesktopWindow(id: 3, frame: CGRect(x: 300, y: 100, width: 200, height: 50))
-        let ledges = SnowLedge.ledges(of: [below, above, back], in: screen)
-        #expect(ledges.last?.left == 100)
-        #expect(ledges.last?.right == 700)
+        let touching = DesktopWindow(id: 0, frame: CGRect(x: 300, y: 100, width: 200, height: 100))
+        let underTheMenuBar = DesktopWindow(id: 0, frame: CGRect(x: 0, y: 30, width: 800, height: 500))
+        let edges = [
+            Desktop(windows: [touching, back], origin: .zero), Desktop(windows: [underTheMenuBar], origin: .zero),
+        ]
+        forAll(seed: 9, edges: edges, Self.desktop) { desktop in
+            let windows = desktop.windows.map { $0.frame.offsetBy(dx: -desktop.origin.x, dy: -desktop.origin.y) }
+            let ledges = SnowLedge.ledges(of: desktop.windows, in: screen, at: desktop.origin)
+            let isPlaced = ledges.allSatisfy { ledge in
+                let window = windows[ledge.id.window]
+                let fronts = windows[..<ledge.id.window].filter { $0.minY <= ledge.y && $0.maxY > ledge.y }
+                return ledge.y == window.minY && ledge.y > SnowLedge.topClearance
+                    && ledge.y < screen.height - SnowLedge.shortest && ledge.right - ledge.left >= SnowLedge.shortest
+                    && ledge.left >= max(0, window.minX) && ledge.right <= min(screen.width, window.maxX)
+                    && !fronts.contains { $0.minX < ledge.right && $0.maxX > ledge.left }
+            }
+            // A window that nothing covers gets its whole edge.
+            let isComplete = windows.indices.allSatisfy { index in
+                let window = windows[index]
+                let width = min(screen.width, window.maxX) - max(0, window.minX)
+                let covered = windows[..<index].contains { $0.minY <= window.minY && $0.maxY > window.minY }
+                guard !covered, width >= SnowLedge.shortest, window.minY > SnowLedge.topClearance,
+                    window.minY < screen.height - SnowLedge.shortest
+                else { return true }
+                return ledges.contains { $0.id.window == index && $0.right - $0.left == width }
+            }
+            return isPlaced && isComplete && Set(ledges.map(\.id)).count == ledges.count
+        }
+    }
+
+    /// A ledge as narrow as a column or wider than the screen, and snow that falls on and beside it.
+    private static func snowing(_ random: inout SeededRandom) -> (
+        ledge: SnowLedge, flakes: [(amount: CGFloat, x: CGFloat)]
+    ) {
+        let left = CGFloat(random.int(0...300))
+        let ledge = SnowLedge(
+            id: SnowLedge.ID(window: 1, part: 0), left: left, right: left + CGFloat(random.int(0...900)), y: 300,
+            deepest: random.pick([13, 30]))
+        let flakes = (0..<random.int(1...400)).map { _ in
+            (
+                amount: CGFloat(random.pick([0, random.double(0...3)])),
+                x: ledge.left + CGFloat(random.double(-50...950))
+            )
+        }
+        return (ledge, flakes)
+    }
+
+    /// Settling adds at most the flake's snow, the slide only moves it, and no column is deeper than the ledge allows.
+    @Test func aDriftKeepsItsSnowWithinTheLedge() {
+        let ledge = SnowLedge(id: SnowLedge.ID(window: 1, part: 0), left: 100, right: 400, y: 300, deepest: 13)
+        let heap = (ledge: ledge, flakes: Array(repeating: (amount: CGFloat(3), x: CGFloat(250)), count: 400))
+        forAll(seed: 10, edges: [heap], Self.snowing) { snowing in
+            var drift = SnowDrift(ledge: snowing.ledge)
+            return snowing.flakes.allSatisfy { flake in
+                let before = drift.heights.reduce(0, +)
+                drift.settle(flake.amount, at: flake.x)
+                let added = drift.heights.reduce(0, +) - before
+                return added >= -0.000_001 && added <= flake.amount + 0.000_001
+                    && drift.heights.allSatisfy { (0...snowing.ledge.deepest).contains($0) }
+            }
+        }
     }
 
     @Test func aDriftIsAsWideAsItsLedge() {
@@ -227,11 +304,6 @@ struct SnowfallTests {
         #expect(drift.height(at: -1) == nil)
         #expect(drift.height(at: 400) == 0)
         #expect(drift.height(at: 801) == nil)
-    }
-
-    @Test func aWindowUnderTheMenuBarStaysClear() {
-        let window = DesktopWindow(id: 1, frame: CGRect(x: 0, y: 30, width: 800, height: 500))
-        #expect(SnowLedge.ledges(of: [window], in: screen).isEmpty)
     }
 }
 

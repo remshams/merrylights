@@ -18,9 +18,9 @@ public struct SnowLedge: Equatable, Sendable {
         let part: Int
     }
 
-    private static let shortest: CGFloat = 40
+    static let shortest: CGFloat = 40
     /// Snow on a window this close to the top would cover the menu bar and the garland.
-    private static let topClearance: CGFloat = 60
+    static let topClearance: CGFloat = 60
 
     public let id: ID
     public let left: CGFloat
