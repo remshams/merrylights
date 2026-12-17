@@ -38,10 +38,10 @@ brew install lefthook
 lefthook install
 ```
 
-A commit then checks the format, the lint rules and the folder dependencies. A push runs `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources, which takes minutes. Push one branch at a time, from a clean checkout of that branch.
+A commit then checks the format, the lint rules, the folder dependencies, unused code and the names in the docs. A push runs `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed, which takes minutes. Push one branch at a time, from a clean checkout of that branch.
 
 ```sh
-scripts/check.sh              # format, lint, folder dependencies, tests with coverage and a Debug build
+scripts/check.sh              # format, lint, folder dependencies, unused code, names in the docs, tests with coverage and a Debug build
 scripts/lint.sh [files]       # format and lint rules only, of the given Swift files or of all
 scripts/install-muter.py      # build the mutation testing tool, which mutation-tests.py also does when it's missing
 scripts/mutation-tests.py     # break MerryCore in small ways and see whether the tests notice
