@@ -127,8 +127,8 @@ def restore_settings() -> None:
     imported = ["defaults", "import", APP_DOMAIN, str(SAVED_SETTINGS)]
     if subprocess.run(imported, capture_output=True, check=False).returncode != 0:
         raise screen.ScreenError(
-            f"The settings of the installed Merrylights couldn't be put back. Run `{' '.join(imported)}`, then delete "
-            f"{SAVED_SETTINGS}.")
+            f"The settings of the installed Merrylights couldn't be put back, so it stays closed. Run "
+            f"`{' '.join(imported)}`, then delete {SAVED_SETTINGS}.")
     SAVED_SETTINGS.unlink()
 
 
@@ -149,20 +149,24 @@ def stop_tested_copies() -> None:
 
 
 def put_everything_back() -> None:
-    """Each step runs even when one before it fails."""
+    """Each step runs even when one before it fails. A signal waits until the end, so it can't come between deleting
+    the settings and importing them again."""
+    signals = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
+    signal.pthread_sigmask(signal.SIG_BLOCK, signals)
     try:
         stop_tested_copies()
     finally:
         try:
             restore_settings()
         finally:
-            clean_up()
+            try:
+                clean_up()
+            finally:
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, signals)
 
 
 def stop(signal_number: int, _frame) -> None:
-    """Ends the script through its clean-up when the hook is stopped. A second signal would cut the clean-up short."""
-    signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    """Ends the script through its clean-up when the hook is stopped."""
     sys.exit(128 + signal_number)
 
 
@@ -182,7 +186,9 @@ def main() -> int:
                 finally:
                     put_everything_back()
             finally:
-                if was_running:
+                # Settings that couldn't be put back keep the app closed, or it would save over them. An app that
+                # didn't quit would only open its window.
+                if was_running and not SAVED_SETTINGS.exists() and not installed_copies():
                     subprocess.run(["open", str(screen.INSTALLED_APP)], check=False)
     except screen.ScreenError as error:
         print(f"The end-to-end tests stopped. {error}", file=sys.stderr)
