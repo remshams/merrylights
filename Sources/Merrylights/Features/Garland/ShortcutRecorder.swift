@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 import MerryCore
 import SwiftUI
 
-/// A button that shows a shortcut and records the next keys the user presses with ⌃, ⌥ or ⌘. Escape cancels.
+/// A button that shows a shortcut and records the next keys the user presses with ⌃ or ⌘. Escape cancels.
 struct ShortcutRecorder: View {
     @Binding var shortcut: Shortcut
     /// True while the button waits for keys.
@@ -16,9 +16,11 @@ struct ShortcutRecorder: View {
         }
         .monospaced(!isRecording)
         .accessibilityHint(
-            isRecording ? "Press keys with Control, Option or Command. Escape cancels." : "Records new keys."
+            isRecording ? "Press keys with Control or Command. Escape cancels." : "Records new keys."
         )
         .onDisappear(perform: stop)
+        // The monitor only sees keys while the app is in front, so recording would never end in another app.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in stop() }
     }
 
     private func record() {
