@@ -13,10 +13,10 @@ final class HolidayRuntime {
     let advent: AdventStore
     let nightShow: NightShowStore
     let mainWindow = MainWindowState()
-    let fadeHotKey = FadeHotKey()
     let sprites: CharmSprites
     let season: Season
 
+    private let fadeHotKey = FadeHotKey()
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
     private var timer: Timer?
@@ -89,7 +89,8 @@ final class HolidayRuntime {
     private var look: GarlandLook {
         GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
-            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) }, isFaded: fadeHotKey.isHeld)
+            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) }, isFadeHeld: garland.isFadeHeld
+        )
     }
 
     private func tick() {
