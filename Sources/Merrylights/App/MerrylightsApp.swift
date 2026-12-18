@@ -28,12 +28,10 @@ private struct MenuBarIcon: View {
     let runtime: HolidayRuntime
 
     var body: some View {
-        Image(
-            systemName: runtime.garland.fadeSwitch.isLocked
-                ? "eye.slash.fill" : runtime.garland.isOn ? "lightbulb.led.fill" : "lightbulb.led"
-        )
-        .accessibilityLabel(runtime.garland.fadeSwitch.isLocked ? "Merrylights, garland faded" : "Merrylights")
-        .onAppear { runtime.install(openWindow) }
+        let isLocked = runtime.garland.fadeSwitch.isLocked
+        Image(systemName: isLocked ? "eye.slash.fill" : runtime.garland.isOn ? "lightbulb.led.fill" : "lightbulb.led")
+            .accessibilityLabel(isLocked ? "Merrylights, garland faded" : "Merrylights")
+            .onAppear { runtime.install(openWindow) }
     }
 }
 
