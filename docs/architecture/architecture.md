@@ -62,7 +62,7 @@ title: The app and the MerryCore package
 flowchart TD
     app["App<br>start, HolidayRuntime, snapshots"]:::group
     features["App features<br>10 folders: views, drawing, their own macOS adapters"]:::group
-    infra["Infrastructure<br>3 folders: macOS access that features share"]:::group
+    infra["Infrastructure<br>4 folders: macOS access that features share"]:::group
     shared["App shared code<br>drawing, components, design tokens"]:::group
     core["MerryCore<br>package: rules, state, protocols"]:::group
     app --> features & infra & shared & core
@@ -70,7 +70,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings and the app's folders in Application Support. The stores reach macOS only through the protocols of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
@@ -87,7 +87,7 @@ flowchart TD
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
     garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files"]:::module
-    infra["Infrastructure<br>desktop, settings, app folders"]:::group
+    infra["Infrastructure<br>desktop, settings, app folders, isolation"]:::group
     menu --> main & night & garland
     main --> advent & carols & workshop & night & surprises & snow & garland
     overlay --> surprises & snow & garland & infra
@@ -227,14 +227,16 @@ sequenceDiagram
 
 ## Tests and quality gates
 
-[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit, and `check.sh` with the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed at each push ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](adr/0010-mutate-the-sources-whose-tests-changed.md)).
+[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit. Each push runs `check.sh`, then the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed, then the end-to-end tests ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](adr/0010-mutate-the-sources-whose-tests-changed.md), [ADR 0012](adr/0012-test-the-running-app-on-the-screen.md)).
 
 - `swift format`, SwiftLint and the folder dependencies. The folder check also refuses a type in `Infrastructure` that serves one feature.
 - [unused-code.py](../../scripts/unused-code.py) refuses a declaration that no production code uses. [doc-references.py](../../scripts/doc-references.py) refuses a name or link in this document, `AGENTS.md`, the README or the ADR index that points at code or a file that is gone ([ADR 0011](adr/0011-check-what-agents-leave-behind.md)).
 - `MerryCoreTests` test the rules without a screen. Each test sits in the folder of the sources it covers. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
-- `MerrylightsTests` run in the app. They limit the CPU instructions that the average and the worst frame cost on the thread that draws them, for the calm overlay, every surprise, a squall, a moved window, a changed garland and the night show. A surprise's first second has a limit of its own. The tests also limit the number of frames, check that surprises don't flicker the lights and fail when the sprite shader doesn't compile.
+- `MerrylightsTests` run in the app. They limit the CPU instructions that the average and the worst frame cost on the thread that draws them, for the calm overlay, every surprise, a squall, a moved window, a changed garland and the night show. A surprise's first second has a limit of its own. The tests also limit the number of frames, check that surprises don't flicker the lights and fail when the sprite shader doesn't compile. Others check how the app puts the parts together: that each setting reaches what the overlay draws, how a point turns into the overlay's coordinates, and what a drag in the Workshop carries and where it lands.
 - [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources and on the sources whose tests changed, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
+- `MerrylightsUITests` launch the Debug build and click through it on the real screen with XCUITest. They check that starting the app leaves the focus where it was, that the panel and every page have their controls, that the garland shows on the screen and a click on a charm reaches the window behind it, and that the app keeps its settings and shows its window only at the first launch. They don't check what the settings do, which `MerryCoreTests` cover. [e2e-tests.py](../../scripts/e2e-tests.py) runs them with the settings and files of `--isolated` launches and deletes those afterwards.
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of Metal's threads and macOS's window server.
+- Several checkouts share the Mac's screen. `e2e-tests.py`, [install-macos-app.py](../../scripts/install-macos-app.py) and `measure-usage.py` take turns through the lock in [screen.py](../../scripts/screen.py). Before its tests, `e2e-tests.py` waits until no other copy of the app is on the screen and quits the installed one, which it starts again afterwards.
 
 [AGENTS.md](../../AGENTS.md) lists each rule with what enforces it.
 

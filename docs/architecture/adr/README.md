@@ -15,3 +15,4 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0009](0009-check-rules-with-seeded-random-inputs.md) | Check rules with seeded random inputs | Proposed |
 | [0010](0010-mutate-the-sources-whose-tests-changed.md) | Mutate the sources whose tests changed | Proposed |
 | [0011](0011-check-what-agents-leave-behind.md) | Check what agents leave behind | Proposed |
+| [0012](0012-test-the-running-app-on-the-screen.md) | Test the running app on the screen | Proposed |
