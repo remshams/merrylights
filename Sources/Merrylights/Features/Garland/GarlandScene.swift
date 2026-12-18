@@ -11,7 +11,7 @@ struct GarlandLook: Equatable {
     /// Charms near this point turn see-through, and the side it is over fades. See `SideFade`.
     var pointer: CGPoint?
     /// True while the user holds the fade shortcut, which turns every charm see-through.
-    var isFaded = false
+    var isFadeHeld = false
     var wind = 0.0
     var effects = GarlandEffects()
 }
@@ -48,8 +48,6 @@ private struct CharmParts {
 /// The garland of one screen with the motion of every charm on it.
 final class GarlandScene {
     private static let pointerReach = 2.2
-    /// How see-through a charm gets, right under the pointer or while the fade shortcut is held.
-    static let faintest = 0.16
     /// The strongest breeze stays below this angle. Beyond it, something pushed the charm.
     private static let calmAngle = 0.1
 
@@ -72,7 +70,7 @@ final class GarlandScene {
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         let layout = updatedLayout(look, size: size)
-        fade.advance(by: seconds, isHeld: look.isFaded)
+        fade.advance(by: seconds, isHeld: look.isFadeHeld)
         let pointerSpeed = lastPointer.flatMap { last in
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
@@ -207,9 +205,9 @@ final class GarlandScene {
     /// The most see-through of three fades: the one of the charms near the pointer, the one of the side it is over,
     /// and the one of the fade shortcut.
     func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
-        let faded = min(sideFade.opacity(of: charm.spot), 1 - fade.amount * (1 - Self.faintest))
+        let faded = min(sideFade.opacity(of: charm.spot), fade.opacity)
         guard let pointer = look.pointer else { return faded }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
-        return min(faded, max(Self.faintest, (distance - 0.5) / (Self.pointerReach - 0.5)))
+        return min(faded, max(GarlandFade.faintest, (distance - 0.5) / (Self.pointerReach - 0.5)))
     }
 }
