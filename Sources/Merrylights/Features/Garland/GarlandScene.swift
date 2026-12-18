@@ -46,6 +46,8 @@ private struct CharmParts {
 /// The garland of one screen with the motion of every charm on it.
 final class GarlandScene {
     private static let pointerReach = 2.2
+    /// The opacity of the charms right at the pointer.
+    static let seeThrough = 0.16
     /// The strongest breeze stays below this angle. Beyond it, something pushed the charm.
     private static let calmAngle = 0.1
 
@@ -154,7 +156,7 @@ final class GarlandScene {
     ) {
         let center = charm.center(size: look.size, swing: swing)
         let angle = charm.isUpright ? swing : charm.hangAngle + swing
-        let opacity = min(opacity(at: center, look: look), sideFade.opacity(of: charm.spot))
+        let opacity = opacity(of: charm, at: center, look: look)
         let frame = CGRect.square(around: center, side: look.size * CharmSprite.room)
 
         func image(_ slice: Int?, _ strength: Double = 1) {
@@ -198,9 +200,11 @@ final class GarlandScene {
         return (time / period + scatter(charm.order, 4)).truncatingRemainder(dividingBy: 1) < 0.35
     }
 
-    private func opacity(at center: CGPoint, look: GarlandLook) -> Double {
-        guard let pointer = look.pointer else { return 1 }
+    /// The more see-through of two fades: the one of the charms near the pointer and the one of the side it is over.
+    func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
+        let side = sideFade.opacity(of: charm.spot)
+        guard let pointer = look.pointer else { return side }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
-        return min(1, max(0.16, (distance - 0.5) / (Self.pointerReach - 0.5)))
+        return min(side, max(Self.seeThrough, (distance - 0.5) / (Self.pointerReach - 0.5)))
     }
 }
