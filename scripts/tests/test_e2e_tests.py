@@ -168,14 +168,22 @@ class MainTests(unittest.TestCase):
     """Whatever stops the tests, the installed app comes back with its settings."""
 
     def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.saved = Path(folder.name) / "settings.plist"
         self.calls = []
-        for name in ("quit_installed_app", "save_settings", "stop_tested_copies", "restore_settings", "clean_up"):
+        for name in ("quit_installed_app", "stop_tested_copies", "clean_up"):
             self.patch(mock.patch.object(e2e_tests, name, side_effect=self.recorder(name)))
+        self.patch(mock.patch.object(e2e_tests, "save_settings", side_effect=self.save))
+        self.patch(mock.patch.object(e2e_tests, "restore_settings", side_effect=self.restore))
+        self.patch(mock.patch.object(e2e_tests, "SAVED_SETTINGS", self.saved))
         self.patch(mock.patch.object(e2e_tests.subprocess, "run", side_effect=self.recorder("open")))
         self.patch(mock.patch.object(e2e_tests.screen, "lock", return_value=contextlib.nullcontext()))
         self.patch(mock.patch.object(e2e_tests, "wait_for_a_free_screen"))
-        self.patch(mock.patch.object(e2e_tests, "installed_copies", return_value=[101]))
+        # The installed app runs before the tests and is gone after them.
+        self.patch(mock.patch.object(e2e_tests, "installed_copies", side_effect=[[101], []]))
         self.patch(mock.patch.object(e2e_tests.signal, "signal"))
+        self.patch(mock.patch.object(e2e_tests.signal, "pthread_sigmask", side_effect=self.mask))
         self.patch(mock.patch("builtins.print"))
 
     def patch(self, patcher):
@@ -185,11 +193,23 @@ class MainTests(unittest.TestCase):
     def recorder(self, name: str):
         return lambda *_, **__: self.calls.append(name)
 
+    def save(self):
+        self.calls.append("save_settings")
+        self.saved.touch()
+
+    def restore(self):
+        self.calls.append("restore_settings")
+        self.saved.unlink()
+
+    def mask(self, how, _signals):
+        self.calls.append("block" if how == e2e_tests.signal.SIG_BLOCK else "unblock")
+
     def test_a_passing_run_puts_everything_back(self):
         with mock.patch.object(e2e_tests, "run_tests", return_value=True):
             self.assertEqual(e2e_tests.main(), 0)
         self.assertEqual(self.calls, [
-            "quit_installed_app", "save_settings", "stop_tested_copies", "restore_settings", "clean_up", "open"])
+            "quit_installed_app", "save_settings", "block", "stop_tested_copies", "restore_settings", "clean_up",
+            "unblock", "open"])
 
     def test_an_interrupted_run_puts_everything_back(self):
         with (
@@ -197,16 +217,15 @@ class MainTests(unittest.TestCase):
             self.assertRaises(KeyboardInterrupt),
         ):
             e2e_tests.main()
-        self.assertEqual(self.calls[-4:], ["stop_tested_copies", "restore_settings", "clean_up", "open"])
+        self.assertEqual(self.calls[-6:], [
+            "block", "stop_tested_copies", "restore_settings", "clean_up", "unblock", "open"])
 
     def test_without_saved_settings_the_tests_dont_run_and_nothing_is_restored(self):
         e2e_tests.save_settings.side_effect = e2e_tests.screen.ScreenError("no settings")
         with mock.patch.object(e2e_tests, "run_tests") as run_tests:
             self.assertEqual(e2e_tests.main(), 1)
         run_tests.assert_not_called()
-        self.assertNotIn("restore_settings", self.calls)
-        self.assertNotIn("clean_up", self.calls)
-        self.assertEqual(self.calls[-1], "open")
+        self.assertEqual(self.calls, ["quit_installed_app", "open"])
 
     def test_every_step_runs_when_one_before_it_fails(self):
         def fail(name):
@@ -217,18 +236,37 @@ class MainTests(unittest.TestCase):
             return step
 
         e2e_tests.stop_tested_copies.side_effect = fail("stop_tested_copies")
-        e2e_tests.restore_settings.side_effect = fail("restore_settings")
         with mock.patch.object(e2e_tests, "run_tests", return_value=True):
             self.assertEqual(e2e_tests.main(), 1)
-        self.assertEqual(self.calls[-4:], ["stop_tested_copies", "restore_settings", "clean_up", "open"])
+        self.assertEqual(self.calls[-5:], ["stop_tested_copies", "restore_settings", "clean_up", "unblock", "open"])
 
-    def test_the_app_comes_back_when_it_doesnt_quit(self):
-        e2e_tests.quit_installed_app.side_effect = e2e_tests.screen.ScreenError("did not quit")
-        with mock.patch.object(e2e_tests, "run_tests") as run_tests:
+    def test_settings_that_couldnt_be_put_back_keep_the_app_closed(self):
+        def fail():
+            self.calls.append("restore_settings")
+            raise e2e_tests.screen.ScreenError("no import")
+
+        e2e_tests.restore_settings.side_effect = fail
+        with mock.patch.object(e2e_tests, "run_tests", return_value=True):
             self.assertEqual(e2e_tests.main(), 1)
-        run_tests.assert_not_called()
-        self.assertEqual(self.calls, ["open"])
+        self.assertIn("clean_up", self.calls)
+        self.assertNotIn("open", self.calls)
 
+    def test_the_app_comes_back_when_it_was_quit_before_the_failure(self):
+        e2e_tests.quit_installed_app.side_effect = e2e_tests.screen.ScreenError("did not quit")
+        for left, opened in (([], True), ([101], False)):
+            self.calls.clear()
+            with (
+                mock.patch.object(e2e_tests, "installed_copies", side_effect=[[101], left]),
+                mock.patch.object(e2e_tests, "run_tests") as run_tests,
+            ):
+                self.assertEqual(e2e_tests.main(), 1)
+            run_tests.assert_not_called()
+            self.assertEqual("open" in self.calls, opened)
+
+    def test_a_signal_ends_the_script_through_its_clean_up(self):
+        with self.assertRaises(SystemExit) as stopped:
+            e2e_tests.stop(e2e_tests.signal.SIGTERM, None)
+        self.assertEqual(stopped.exception.code, 128 + e2e_tests.signal.SIGTERM)
 
 if __name__ == "__main__":
     unittest.main()
