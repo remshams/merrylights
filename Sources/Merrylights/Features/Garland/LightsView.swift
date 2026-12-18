@@ -58,7 +58,7 @@ struct LightsView: View {
                 Toggle(isOn: $garland.stepsAside) {
                     Text("Step aside")
                     Text(
-                        "Charms near the pointer turn see-through, and so do the ones at the top and left while you type. Over the toolbar of the window in front, charms shrink to the size of a fairy light. Clicks always go to what is behind them."
+                        "Charms near the pointer turn see-through, and so do the ones at the top and left while you type. Over the toolbar and the left edge of the window in front, charms shrink to the size of a fairy light. Clicks always go to what is behind them."
                     )
                 }
                 Toggle(isOn: $garland.isRetro) {
