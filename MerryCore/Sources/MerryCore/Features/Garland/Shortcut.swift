@@ -25,10 +25,12 @@ public struct Shortcut: Codable, Equatable, Sendable {
     public let key: String
     public let modifiers: Modifiers
 
-    /// Nil without ⌃ or ⌘. ⇧ and ⌥ alone type capitals and special characters, so taking those keys would break
-    /// typing, and macOS refuses them as hot keys.
+    /// Nil without two of ⌃, ⌥ and ⌘. A hot key reaches no other app, and keys with one of them are in use
+    /// everywhere: ⌥ types special characters, ⌃ sends control keys in the terminal, and ⌘ runs menu commands such
+    /// as copy.
     public init?(keyCode: Int, key: String, modifiers: Modifiers) {
-        guard !modifiers.isDisjoint(with: [.control, .command]) else { return nil }
+        let held = [Modifiers.control, .option, .command].filter { modifiers.contains($0) }
+        guard held.count >= 2 else { return nil }
         self.init(checkedKeyCode: keyCode, key: key, modifiers: modifiers)
     }
 
