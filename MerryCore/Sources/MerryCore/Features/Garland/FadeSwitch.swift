@@ -4,7 +4,7 @@ import Foundation
 /// locks the fade, like Caps Lock, and the next press unlocks it.
 public struct FadeSwitch: Equatable, Sendable {
     /// The longest gap in seconds between a release and the next press that still counts as a double tap.
-    public static let doubleTap = 0.3
+    public static let doubleTap = 0.4
 
     /// True between a press and its release.
     public private(set) var isHeld = false
@@ -44,10 +44,4 @@ public struct FadeSwitch: Equatable, Sendable {
 
     /// Ends a lock without a press, for example when the lights go off.
     public mutating func unlock() { isLocked = false }
-
-    /// Carbon can miss a release, for example when the screen locks while the keys are down. Once the shortcut's
-    /// modifier keys are up, a hold is over. A lock stays, and the lost release can't start a double tap.
-    public mutating func noticeModifiers(areDown: Bool) {
-        if !areDown { isHeld = false }
-    }
 }

@@ -7,14 +7,12 @@ struct FadeSwitchTests {
     private enum Event {
         case press(Double)
         case release(Double)
-        case modifiers(areDown: Bool)
     }
 
     private static func apply(_ event: Event, to fade: inout FadeSwitch) {
         switch event {
         case .press(let time): fade.press(at: time)
         case .release(let time): fade.release(at: time)
-        case .modifiers(let areDown): fade.noticeModifiers(areDown: areDown)
         }
     }
 
@@ -24,16 +22,12 @@ struct FadeSwitchTests {
         return fade
     }
 
-    /// Presses and releases at rising times, mostly around the double tap, with some lost releases and repeats.
+    /// Presses and releases at rising times, many of them a double tap apart, with repeated presses and releases.
     private static func events(_ random: inout SeededRandom) -> [Event] {
         var time = 0.0
         return (0..<random.int(1...30)).map { _ in
             time += random.pick([0, FadeSwitch.doubleTap, random.double(0...1)])
-            switch random.int(0...9) {
-            case 0...4: return .press(time)
-            case 5...8: return .release(time)
-            default: return .modifiers(areDown: random.bool())
-            }
+            return random.bool() ? .press(time) : .release(time)
         }
     }
 
@@ -82,25 +76,20 @@ struct FadeSwitchTests {
         #expect(Self.play([.release(0)]) == FadeSwitch())
     }
 
-    @Test func modifiersUpEndAHoldWhoseReleaseGotLostButKeepALock() {
-        let locked = Self.play([.press(0), .release(0.1), .press(0.2), .modifiers(areDown: false)])
-        #expect(locked.isLocked && !locked.isHeld)
-        let stillHeld = Self.play([.press(0), .modifiers(areDown: true)])
-        #expect(stillHeld.isHeld)
-        // The lost release can't start a double tap, so the next quick press only holds.
-        let lost = Self.play([.press(0), .modifiers(areDown: false), .press(0.1), .release(0.2)])
-        #expect(!lost.isFaded)
-    }
-
     @Test func unlockingEndsOnlyTheLock() {
         var fade = Self.play([.press(0), .release(0.1), .press(0.2)])
         fade.unlock()
         #expect(!fade.isLocked && fade.isHeld)
     }
 
-    @Test func modifiersUpBetweenTwoTapsOfTheWholeShortcutStillLock() {
-        let fade = Self.play([.press(0), .release(0.1), .modifiers(areDown: false), .press(0.2), .release(0.3)])
-        #expect(fade.isLocked)
+    @Test func aReleaseBeforeALockOrUnlockStartsNoDoubleTap() {
+        // Each press comes 0.1 after the last release, and the release at 0.1 is within a double tap of the last
+        // press. Only the second press may lock, and the last press only unlocks.
+        let fade = Self.play([
+            .press(0), .release(0.1), .press(0.2), .release(0.25), .press(0.3), .release(0.35), .press(0.4),
+            .release(0.45),
+        ])
+        #expect(!fade.isFaded)
     }
 
     @Test func aPressFadesAndLettingGoLeavesOnlyALock() {
@@ -110,8 +99,7 @@ struct FadeSwitchTests {
                 Self.apply(event, to: &fade)
                 switch event {
                 case .press: return fade.isFaded && fade.isHeld
-                case .release, .modifiers(areDown: false): return !fade.isHeld && fade.isFaded == fade.isLocked
-                case .modifiers: return fade.isFaded == (fade.isHeld || fade.isLocked)
+                case .release: return !fade.isHeld && fade.isFaded == fade.isLocked
                 }
             }
         }
