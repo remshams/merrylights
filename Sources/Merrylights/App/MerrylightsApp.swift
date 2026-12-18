@@ -29,13 +29,13 @@ private struct MenuBarIcon: View {
 
     var body: some View {
         Image(
-            systemName: isFadeLocked ? "lightbulb.min" : runtime.garland.isOn ? "lightbulb.led.fill" : "lightbulb.led"
+            systemName: isFadeLocked ? "eye.slash.fill" : runtime.garland.isOn ? "lightbulb.led.fill" : "lightbulb.led"
         )
         .accessibilityLabel(isFadeLocked ? "Merrylights, garland faded" : "Merrylights")
         .onAppear { runtime.install(openWindow) }
     }
 
-    /// A double tap of the fade shortcut keeps the garland faded. A smaller bulb shows why it stays faint.
+    /// A double tap of the fade shortcut keeps the garland faded. A crossed-out eye shows why it stays faint.
     private var isFadeLocked: Bool { runtime.garland.isOn && runtime.garland.fadeSwitch.isLocked }
 }
 
