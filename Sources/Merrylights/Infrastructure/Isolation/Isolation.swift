@@ -1,10 +1,10 @@
 import Foundation
 
-/// Keeps the settings and files of a test run apart from the user's.
+/// Starts a launch with the settings and files of a new user.
 ///
 /// `Merrylights --isolated <name>` keeps its settings in the defaults domain `<bundle id>.isolated.<name>` and its files
-/// in `Application Support/Merrylights Isolated/<name>`. The end-to-end tests launch the app this way, because the build
-/// they test has the bundle identifier of the installed app.
+/// in `Application Support/Merrylights Isolated/<name>`. The end-to-end tests give each launch a new name, so no test
+/// sees what another one changed, and none sees the files of the user's own copy.
 enum Isolation {
     private static let name: String? = {
         let arguments = CommandLine.arguments
