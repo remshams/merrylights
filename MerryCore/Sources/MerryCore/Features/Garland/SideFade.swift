@@ -5,8 +5,8 @@ import CoreGraphics
 /// The opacity changes gradually, and a side stays faded for a moment after the pointer leaves, so it never comes and
 /// goes twice a second (ADR 0005).
 public struct SideFade: Equatable, Sendable {
-    /// How far from the edge of the screen a side reaches, in charm sizes. The charms of the top end a little above
-    /// it, after the sag of the wire.
+    /// How far from the edge of the screen a side reaches, in charm sizes. It holds every charm `GarlandLayout` hangs
+    /// on the side. The charms of the top end a little above it, after the sag of the wire.
     static let depth: CGFloat = 1.5
     /// The opacity of every charm of a faded side.
     static let faded = 0.5
