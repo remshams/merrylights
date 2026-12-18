@@ -27,8 +27,11 @@ enum Desktop {
     }
 
     /// The pointer in points from the top left of `area`, or nil when it is on another screen.
-    static func pointer(in area: CGRect) -> CGPoint? {
-        let location = NSEvent.mouseLocation
+    static func pointer(in area: CGRect) -> CGPoint? { point(NSEvent.mouseLocation, in: area) }
+
+    /// `location` in points from the top left of `area`, or nil when it is outside. Both count from the bottom left,
+    /// as AppKit does.
+    static func point(_ location: CGPoint, in area: CGRect) -> CGPoint? {
         guard area.insetBy(dx: -1, dy: -1).contains(location) else { return nil }
         return CGPoint(x: location.x - area.minX, y: area.maxY - location.y)
     }
