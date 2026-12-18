@@ -10,7 +10,7 @@ public struct SideFade: Equatable, Sendable {
     static let depth: CGFloat = 1.5
     /// The opacity of every charm of a faded side.
     public static let faded = 0.25
-    /// How long a side stays faded after the pointer leaves it, in seconds. Longer than one flash at
+    /// How long a side or corner stays faded after the pointer leaves it, in seconds. Longer than one flash at
     /// `Twinkle.fastestFlashesPerSecond`, so a pointer that moves back and forth across the edge of a side can't make
     /// it dip faster.
     static let linger = 0.6

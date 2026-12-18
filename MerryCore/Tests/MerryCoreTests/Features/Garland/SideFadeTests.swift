@@ -143,9 +143,10 @@ struct SideFadeTests {
         #expect(fade.opacity(of: .side(.top)) == SideFade.faded)
     }
 
-    /// The pointer wanders around the screen, and often across the edge of the top side. Each dip of the opacity is a
-    /// flash, so two must be at least `1 / Twinkle.fastestFlashesPerSecond` apart.
-    @Test func aSideNeverComesAndGoesTwiceASecond() {
+    /// The pointer wanders around the screen, and often across the edges of the top and the left side. Each dip of the
+    /// opacity of the top or the corner between them is a flash, so two must be at least
+    /// `1 / Twinkle.fastestFlashesPerSecond` apart.
+    @Test func aSideOrCornerNeverComesAndGoesTwiceASecond() {
         let inside = CGPoint(x: 960, y: Self.reach - 1)
         let outside = CGPoint(x: 960, y: Self.reach + 1)
         let left = CGPoint(x: Self.reach - 1, y: 540)
