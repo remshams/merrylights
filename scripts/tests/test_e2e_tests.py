@@ -115,18 +115,16 @@ class SettingsTests(unittest.TestCase):
             e2e_tests.save_settings()
         self.assertFalse(self.saved.exists())
 
-    def test_a_copy_left_by_a_failed_restore_is_never_saved_over(self):
+    def test_a_copy_left_by_a_failed_restore_stops_the_next_run(self):
         self.saved.write_text("the user's settings")
-        with self.defaults(failing="") as run, self.assertRaisesRegex(e2e_tests.screen.ScreenError, "earlier run"):
-            e2e_tests.save_settings()
-        run.assert_not_called()
-        self.assertEqual(self.saved.read_text(), "the user's settings")
+        with self.assertRaisesRegex(e2e_tests.screen.ScreenError, "earlier run"):
+            e2e_tests.check_no_settings_are_left()
 
-    def test_a_restored_copy_is_deleted_so_the_next_run_can_save(self):
+    def test_a_restored_copy_is_deleted_so_the_next_run_can_go_on(self):
         with self.defaults(failing=""):
             e2e_tests.save_settings()
             e2e_tests.restore_settings()
-            e2e_tests.save_settings()
+        e2e_tests.check_no_settings_are_left()
 
     def test_a_failed_restore_says_how_to_put_the_settings_back(self):
         self.saved.touch()
@@ -201,7 +199,8 @@ class MainTests(unittest.TestCase):
         self.calls.append("restore_settings")
         self.saved.unlink()
 
-    def mask(self, how, _signals):
+    def mask(self, how, signals):
+        self.assertEqual(signals, {e2e_tests.signal.SIGINT, e2e_tests.signal.SIGTERM, e2e_tests.signal.SIGHUP})
         self.calls.append("block" if how == e2e_tests.signal.SIG_BLOCK else "unblock")
 
     def test_a_passing_run_puts_everything_back(self):
@@ -262,6 +261,14 @@ class MainTests(unittest.TestCase):
                 self.assertEqual(e2e_tests.main(), 1)
             run_tests.assert_not_called()
             self.assertEqual("open" in self.calls, opened)
+
+    def test_a_copy_left_by_a_failed_restore_leaves_the_running_app_alone(self):
+        self.saved.write_text("the user's settings")
+        with mock.patch.object(e2e_tests, "run_tests") as run_tests:
+            self.assertEqual(e2e_tests.main(), 1)
+        run_tests.assert_not_called()
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.saved.read_text(), "the user's settings")
 
     def test_a_signal_ends_the_script_through_its_clean_up(self):
         with self.assertRaises(SystemExit) as stopped:
