@@ -1,0 +1,172 @@
+import AppKit
+import XCTest
+
+/// Launches the app with settings and files of its own, and reads what it shows.
+///
+/// `scripts/e2e-tests.py` quits the installed Merrylights first, because the tested build has the same bundle
+/// identifier, and deletes the settings and files of the isolated launches afterwards.
+class EndToEndTestCase: XCTestCase {
+    /// How long the app gets for anything to show up.
+    static let patience: TimeInterval = 10
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// Launches the app. A new name starts with the settings a new user has. `isFirstLaunch` leaves out that it ran
+    /// before, so it shows its window.
+    @MainActor func launch(_ name: String = UUID().uuidString, isFirstLaunch: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--isolated", name] + (isFirstLaunch ? [] : ["-hasLaunched", "YES"])
+        app.launch()
+        XCTAssertTrue(app.statusItems.firstMatch.waitForExistence(timeout: Self.patience), "No status item")
+        return app
+    }
+
+    /// The see-through window that covers the screen, apart from the menu bar and the Dock.
+    @MainActor func overlay(of app: XCUIApplication) -> XCUIElement? {
+        var overlay: XCUIElement?
+        _ = eventually {
+            overlay = app.dialogs.allElementsBoundByIndex.first { $0.frame.width > Self.widestPanel }
+            return overlay != nil
+        }
+        return overlay
+    }
+
+    /// Opens the panel behind the menu bar icon.
+    @MainActor func openPanel(of app: XCUIApplication) -> XCUIElement {
+        app.statusItems.firstMatch.click()
+        var panel: XCUIElement?
+        _ = eventually {
+            panel = app.dialogs.allElementsBoundByIndex.first { $0.frame.width <= Self.widestPanel }
+            return panel != nil
+        }
+        XCTAssertNotNil(panel, "The panel didn't open")
+        return panel ?? app.dialogs.firstMatch
+    }
+
+    /// Wider than the panel and narrower than any screen.
+    private static let widestPanel: CGFloat = 600
+
+    /// Opens the main window through the panel.
+    @MainActor func openWindow(of app: XCUIApplication) -> XCUIElement {
+        openPanel(of: app).buttons["Workshop…"].click()
+        let window = app.windows["Merrylights"]
+        XCTAssertTrue(window.waitForExistence(timeout: Self.patience), "The window didn't open")
+        return window
+    }
+
+    /// Shows a page of the main window.
+    @MainActor func show(_ page: String, in window: XCUIElement) {
+        window.outlines.staticTexts[page].click()
+        XCTAssertTrue(eventually { self.isShowing(page, in: window) }, "\(page) didn't open")
+    }
+
+    /// True while the page's row in the sidebar is selected.
+    @MainActor func isShowing(_ page: String, in window: XCUIElement) -> Bool {
+        window.outlines.cells.containing(.staticText, identifier: page).firstMatch.isSelected
+    }
+
+    /// The element whose label, title or text starts with `name`, whatever kind it is. A button's label goes on with
+    /// its description, and a switch in a form has its name in a text beside it.
+    @MainActor func control(_ name: String, in element: XCUIElement) -> XCUIElement {
+        element.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR title BEGINSWITH %@ OR value BEGINSWITH %@", name, name, name)
+        ).firstMatch
+    }
+
+    /// The switch in the row of a form whose name is `name`.
+    @MainActor func formSwitch(_ name: String, in window: XCUIElement) -> XCUIElement? {
+        let row = control(name, in: window).frame
+        return window.switches.allElementsBoundByIndex.first { abs($0.frame.minY - row.minY) < 4 }
+    }
+
+    /// True for a switch or checkbox that is on.
+    @MainActor func isOn(_ element: XCUIElement) -> Bool {
+        switch element.value {
+        case let number as NSNumber: number.boolValue
+        case let text as String: text == "1" || text == "On"
+        default: false
+        }
+    }
+
+    /// Waits until `condition` holds, for up to `patience` seconds.
+    func eventually(_ condition: () -> Bool, timeout: TimeInterval = patience) -> Bool {
+        let end = Date.now.addingTimeInterval(timeout)
+        while Date.now < end {
+            if condition() { return true }
+            RunLoop.current.run(until: Date.now.addingTimeInterval(0.2))
+        }
+        return condition()
+    }
+
+    var frontmostApp: String? { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
+
+    /// Makes Finder the active app.
+    @MainActor func activateFinder() {
+        XCUIApplication(bundleIdentifier: Self.finder).activate()
+        XCTAssertTrue(eventually { self.frontmostApp == Self.finder }, "Finder didn't become active")
+    }
+
+    static let finder = "com.apple.finder"
+
+    /// A picture of the screen, kept with the test's results.
+    @MainActor func screenshot(_ name: String) -> Screenshot {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return Screenshot(shot.image)
+    }
+}
+
+/// The pixels of a picture of the screen, addressed in points from the top left as the accessibility frames are.
+struct Screenshot {
+    private let pixels: [UInt8]
+    private let width: Int
+    private let height: Int
+    private let scale: Double
+
+    init(_ image: NSImage) {
+        let image = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        width = image?.width ?? 0
+        height = image?.height ?? 0
+        scale = Double(width) / Double(NSScreen.main?.frame.width ?? CGFloat(width))
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        if let image,
+            let context = CGContext(
+                data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        {
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        self.pixels = pixels
+    }
+
+    /// Red, green and blue from 0 to 1.
+    func color(at point: CGPoint) -> (red: Double, green: Double, blue: Double) {
+        let x = min(max(Int(point.x * scale), 0), width - 1)
+        let y = min(max(Int(point.y * scale), 0), height - 1)
+        let index = (y * width + x) * 4
+        return (Double(pixels[index]) / 255, Double(pixels[index + 1]) / 255, Double(pixels[index + 2]) / 255)
+    }
+
+    /// The points in `area` where this picture shows something colorful that `other` doesn't. Snow is white, so it
+    /// doesn't count. Checks every other point, which is enough for a charm.
+    func colorfulChanges(from other: Screenshot, in area: CGRect) -> [CGPoint] {
+        var found: [CGPoint] = []
+        for y in stride(from: area.minY, to: area.maxY, by: 2) {
+            for x in stride(from: area.minX, to: area.maxX, by: 2) {
+                let point = CGPoint(x: x, y: y)
+                let here = color(at: point)
+                let there = other.color(at: point)
+                let saturation = max(here.red, here.green, here.blue) - min(here.red, here.green, here.blue)
+                let change = abs(here.red - there.red) + abs(here.green - there.green) + abs(here.blue - there.blue)
+                if saturation > 0.35, change > 0.5 { found.append(point) }
+            }
+        }
+        return found
+    }
+}
