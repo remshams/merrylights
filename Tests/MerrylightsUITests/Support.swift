@@ -68,12 +68,14 @@ class EndToEndTestCase: XCTestCase {
         window.outlines.cells.containing(.staticText, identifier: page).firstMatch.isSelected
     }
 
-    /// The element whose label, title or text starts with `name`, whatever kind it is. A button's label goes on with
-    /// its description, and a switch in a form has its name in a text beside it.
+    /// The element whose label, title or text is `name`, whatever kind it is. A switch in a form has its name in a text
+    /// beside it. A button's label can go on with a comma and its description, so "Play" is not "Play during the night
+    /// show" and "Door 1" is not "Door 18".
     @MainActor func control(_ name: String, in element: XCUIElement) -> XCUIElement {
         element.descendants(matching: .any).matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ OR title BEGINSWITH %@ OR value BEGINSWITH %@", name, name, name)
+                format: "label == %@ OR title == %@ OR value == %@ OR label BEGINSWITH %@", name, name, name,
+                "\(name), ")
         ).firstMatch
     }
 
@@ -134,7 +136,7 @@ struct Screenshot {
     init(_ image: CGImage) throws {
         width = image.width
         height = image.height
-        scale = Double(width) / Double(NSScreen.main?.frame.width ?? CGFloat(width))
+        scale = Double(width) / Double(NSScreen.screens.first?.frame.width ?? CGFloat(width))
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         try pixels.withUnsafeMutableBytes { buffer in
             let context = try XCTUnwrap(
