@@ -4,7 +4,7 @@ import XCTest
 /// opens and has its controls, not what they do.
 final class MainWindowTests: EndToEndTestCase {
     /// The controls of each page, by label. Add a control here when a page gets one, and take it out when it goes.
-    private static let pages: [(title: String, controls: [String])] = [
+    static let pages: [(title: String, controls: [String])] = [
         ("Workshop", ["Hang the Classic '95 garland", "The top, 4 charms", "The bottom, 4 charms", "Standard bulbs"]),
         (
             "Lights",
