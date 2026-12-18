@@ -14,7 +14,7 @@ struct GarlandFadeDrawingTests {
         -> Double
     {
         var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, twinkle: Twinkle(pattern: .steady))
-        look.isFadeHeld = isHeld
+        look.isFadedByShortcut = isHeld
         look.pointer = pointer
         let step = 1 / Double(FrameRate.smooth.rawValue)
         for _ in 0..<frames { scene.advance(by: step, time: 0, look: look, size: size) }
