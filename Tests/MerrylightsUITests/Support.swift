@@ -36,6 +36,15 @@ class EndToEndTestCase: XCTestCase {
         return panel ?? app.dialogs.firstMatch
     }
 
+    /// Closes the panel that `openPanel` opened. The element it returned can't tell, because XCUITest finds a dialog
+    /// by its place among the app's dialogs, and the overlay takes that place.
+    @MainActor func closePanel(of app: XCUIApplication) {
+        app.statusItems.firstMatch.click()
+        XCTAssertTrue(
+            eventually { !app.dialogs.allElementsBoundByIndex.contains { $0.frame.width <= Self.widestPanel } },
+            "The panel stayed open")
+    }
+
     /// Wider than the panel and narrower than any screen.
     private static let widestPanel: CGFloat = 600
 
