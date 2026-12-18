@@ -147,7 +147,7 @@ private struct PresetBar: View {
     }
 }
 
-private struct SpotBox: View {
+struct SpotBox: View {
     @Environment(GarlandStore.self) private var garland
     let spot: Garland.Spot
     @Binding var selection: Garland.Spot
@@ -220,13 +220,20 @@ private struct SpotBox: View {
         }
     }
 
-    /// The gap between two charms that is nearest to a point in the box. It can lie past either end.
     private func position(at location: CGPoint) -> Int {
-        let count = garland.garland.charms(at: spot).count
+        Self.gap(
+            at: location, in: size, isHorizontal: isHorizontal, count: garland.garland.charms(at: spot).count)
+    }
+
+    /// The gap between two of `count` charms in a box of `size` that is nearest to `location`. The charms sit in the
+    /// middle of the box, so the gap can lie past either end.
+    static func gap(at location: CGPoint, in size: CGSize, isHorizontal: Bool, count: Int) -> Int {
         let along = isHorizontal ? location.x - size.width / 2 : location.y - size.height / 2
-        let pitch = HungCharmButton.size * CharmSprite.room + Spacing.xSmall
         return Int((along / pitch + CGFloat(count) / 2).rounded())
     }
+
+    /// The distance from one hung charm to the next.
+    static let pitch = HungCharmButton.size * CharmSprite.room + Spacing.xSmall
 }
 
 private struct HungCharmButton: View {
