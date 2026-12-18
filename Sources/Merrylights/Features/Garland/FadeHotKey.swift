@@ -28,16 +28,12 @@ final class FadeHotKey {
         }
     }
 
-    /// True while the user holds the shortcut or has locked it with a double tap. Carbon can miss the release, for
-    /// example when the screen locks while the keys are down. So once the modifier keys are up, a hold is over.
-    func isFaded() -> Bool {
-        guard let garland else { return false }
-        if garland.fadeSwitch.isHeld, let registered,
-            !Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers)
-        {
-            garland.fadeSwitch.forgetHold()
-        }
-        return garland.fadeSwitch.isFaded
+    /// Tells the fade switch whether the shortcut's modifier keys are down, so it can end a hold whose release
+    /// Carbon missed. Call it before reading the switch.
+    func noticeModifiers() {
+        guard let garland, garland.fadeSwitch.isHeld, let registered else { return }
+        garland.fadeSwitch.noticeModifiers(
+            areDown: Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers))
     }
 
     /// The handler holds this object without retaining it, so both go before it does.
