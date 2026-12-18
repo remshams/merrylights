@@ -45,6 +45,37 @@ struct SideFadeTests {
         #expect(SideFade.reaches(side, pointer: pointer, size: Self.screen, charmSize: Self.size) == reaches)
     }
 
+    /// The strip of a side holds the whole body of every charm on it, so the pointer over any charm fades its side.
+    @MainActor
+    @Test(arguments: GarlandPreset.allCases)
+    func everyCharmLiesInsideTheStripOfItsSides(preset: GarlandPreset) {
+        for charmSize in [GarlandStore.sizes.lowerBound, GarlandStore.sizes.upperBound] {
+            let layout = GarlandLayout(garland: preset.garland, size: Self.screen, charmSize: charmSize)
+            #expect(!layout.charms.isEmpty)
+            for charm in layout.charms {
+                // The point of the body nearest the middle of the screen, just inside it.
+                let center = charm.center(size: charmSize)
+                let half = charmSize / 2 - 0.5
+                let inner = CGPoint(
+                    x: center.x + (center.x < Self.screen.width / 2 ? half : -half),
+                    y: center.y + (center.y < Self.screen.height / 2 ? half : -half))
+                let sides: [Garland.Side] =
+                    switch charm.spot {
+                    case .side(let side): [side]
+                    case .corner(.topLeft): [.top, .left]
+                    case .corner(.topRight): [.top, .right]
+                    case .corner(.bottomRight): [.bottom, .right]
+                    case .corner(.bottomLeft): [.bottom, .left]
+                    }
+                for side in sides {
+                    #expect(
+                        SideFade.reaches(side, pointer: inner, size: Self.screen, charmSize: charmSize),
+                        "\(charm.charm) on \(charm.spot) at size \(charmSize)")
+                }
+            }
+        }
+    }
+
     // MARK: How the sides fade
 
     @Test func nothingFadesBeforeThePointerComes() {
