@@ -9,6 +9,12 @@ class EndToEndTestCase: XCTestCase {
     /// How long the app gets for anything to show up.
     static let patience: TimeInterval = 10
 
+    /// How far the garland reaches into the screen in points, from the top and bottom, where the charms hang from the
+    /// wire, and from the left and right. They hold the charms at the default size of `GarlandStore`, which the tests
+    /// can't import.
+    static let rowDepth: CGFloat = 90
+    static let sideDepth: CGFloat = 70
+
     override func setUp() {
         continueAfterFailure = false
     }
