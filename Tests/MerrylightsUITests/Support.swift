@@ -3,8 +3,8 @@ import XCTest
 
 /// Launches the app with settings and files of its own, and reads what it shows.
 ///
-/// `scripts/e2e-tests.py` quits the installed Merrylights first, because the tested build has the same bundle
-/// identifier, and deletes the settings and files of the isolated launches afterwards.
+/// `scripts/e2e-tests.py` quits the installed Merrylights first, because its decorations would get in the way of the
+/// clicks and pictures, and deletes the tested build's settings and files afterwards.
 class EndToEndTestCase: XCTestCase {
     /// How long the app gets for anything to show up.
     static let patience: TimeInterval = 10
