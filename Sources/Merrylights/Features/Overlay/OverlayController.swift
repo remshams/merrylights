@@ -17,6 +17,8 @@ final class OverlayController {
     private let sprites: CharmSprites
     private let look: () -> GarlandLook
     private var lastLookForWindows = Date.distantPast
+    /// The front window in points from the top left of the first screen, while the garland makes room for it.
+    private var frontWindow: CGRect?
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
 
     init(
@@ -45,8 +47,13 @@ final class OverlayController {
             overlay.panel.close()
             overlays[id] = nil
         }
-        // All screens share one list. Behind the windows, snow on top of them would float in the air.
-        lazy var windows = snow.settles && garland.level == .aboveWindows ? Desktop.windows() : []
+        // All screens share one list. Behind the windows, snow on top of them would float in the air, and the
+        // garland is out of the way already.
+        let isInFront = garland.level == .aboveWindows
+        lazy var windows = Desktop.windows()
+        if looksForWindows {
+            frontWindow = isInFront && garland.stepsAside && season.shownGarland != nil ? windows.front : nil
+        }
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
             overlays[id] = overlay
@@ -56,7 +63,8 @@ final class OverlayController {
             if isShown, snow.isOn, looksForWindows {
                 let area = screen.visibleFrame
                 overlay.scene.setLedges(
-                    SnowLedge.ledges(of: windows, in: area.size, at: Desktop.topLeft(of: area)))
+                    SnowLedge.ledges(
+                        of: snow.settles && isInFront ? windows.all : [], in: area.size, at: Desktop.topLeft(of: area)))
             }
         }
     }
@@ -113,7 +121,12 @@ final class OverlayController {
         let shownGarland = season.shownGarland
         var look = look()
         if let shownGarland { look.garland = shownGarland }
-        look.pointer = garland.stepsAside ? pointer : nil
+        if garland.stepsAside {
+            let corner = Desktop.topLeft(of: area)
+            look.pointer = pointer
+            look.frontWindow = frontWindow?.offsetBy(dx: -corner.x, dy: -corner.y)
+            look.secondsSinceKeyPress = Desktop.secondsSinceKeyPress
+        }
         look.wind = snow.breeze
         let weather = snow.weather(at: Date.now.timeIntervalSinceReferenceDate, pointer: pointer)
         return Decorations(
