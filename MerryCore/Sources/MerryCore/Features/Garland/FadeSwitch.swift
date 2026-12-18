@@ -42,6 +42,9 @@ public struct FadeSwitch: Equatable, Sendable {
         if pressMayStartDoubleTap { lastRelease = time }
     }
 
+    /// Ends a lock without a press, for example when the lights go off.
+    public mutating func unlock() { isLocked = false }
+
     /// Carbon can miss a release, for example when the screen locks while the keys are down. Once the shortcut's
     /// modifier keys are up, a hold is over. A lock stays, and the lost release can't start a double tap.
     public mutating func noticeModifiers(areDown: Bool) {

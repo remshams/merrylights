@@ -72,9 +72,13 @@ public final class GarlandStore {
         get { settings.garland }
         set { settings.garland = newValue }
     }
+    /// Turning the lights off also ends a locked fade, so they never come back faint without a sign of why.
     public var isOn: Bool {
         get { settings.isOn }
-        set { settings.isOn = newValue }
+        set {
+            settings.isOn = newValue
+            if !newValue { fadeSwitch.unlock() }
+        }
     }
     /// Dark mode turns the lights on and light mode turns them off. A switch by hand holds until the mode changes or the app starts again.
     public var followsDarkMode: Bool {
@@ -111,8 +115,6 @@ public final class GarlandStore {
     }
     /// Whether the fade shortcut is held or locked. It isn't saved.
     public var fadeSwitch = FadeSwitch()
-    /// True while a double tap keeps the shown garland faded.
-    public var isFadeLocked: Bool { isOn && fadeSwitch.isLocked }
     /// True when another app took the fade shortcut first, so holding it does nothing.
     public var isFadeShortcutTaken = false
     /// True while the user records new keys for the fade shortcut. The old keys stop fading the garland meanwhile.
