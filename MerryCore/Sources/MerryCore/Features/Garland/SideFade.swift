@@ -30,7 +30,7 @@ public struct SideFade: Equatable, Sendable {
             let away = isOver ? 0 : secondsAway[side, default: .infinity] + seconds
             secondsAway[side] = away
             let target = away < Self.linger ? Self.faded : 1
-            let opacity = opacities[side, default: 1]
+            let opacity = opacity(of: side)
             opacities[side] = opacity < target ? min(opacity + step, target) : max(opacity - step, target)
         }
     }
@@ -38,11 +38,12 @@ public struct SideFade: Equatable, Sendable {
     /// The opacity of the charms at a spot. A corner is as faded as the more faded of its two sides.
     public func opacity(of spot: Garland.Spot) -> Double {
         switch spot {
-        case .side(let side): opacities[side, default: 1]
-        case .corner(let corner):
-            min(opacities[corner.sides.horizontal, default: 1], opacities[corner.sides.vertical, default: 1])
+        case .side(let side): opacity(of: side)
+        case .corner(let corner): min(opacity(of: corner.sides.horizontal), opacity(of: corner.sides.vertical))
         }
     }
+
+    private func opacity(of side: Garland.Side) -> Double { opacities[side, default: 1] }
 
     /// True when the pointer is within `depth` of the edge that holds the side.
     static func reaches(_ side: Garland.Side, pointer: CGPoint, size: CGSize, charmSize: CGFloat) -> Bool {
