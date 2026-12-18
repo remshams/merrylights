@@ -5,6 +5,7 @@ import Testing
 @testable import Merrylights
 
 /// How the garland steps aside for the pointer: the side it is over fades, and the charms right at it fade further.
+/// The fade shortcut fades every charm on top of that.
 @MainActor
 struct GarlandSceneTests {
     private static let size = CGSize(width: 1920, height: 1080)
@@ -50,5 +51,15 @@ struct GarlandSceneTests {
         _ = try opacities(after: 1, pointer: CGPoint(x: 960, y: 10))
         let opacities = try opacities(after: 2, pointer: nil)
         #expect(opacities.allSatisfy { $0.1 == 1 })
+    }
+
+    /// The faintest fade wins: the shortcut takes the top below `SideFade.faded`, and the pointer over the top doesn't
+    /// keep the other sides from fading.
+    @Test mutating func theShortcutFadesEveryCharmWhileThePointerIsOverASide() throws {
+        look.isFadedByShortcut = true
+        let opacities = try opacities(after: 1, pointer: CGPoint(x: Self.size.width / 2, y: 10))
+        for (spot, opacity) in opacities {
+            #expect(abs(opacity - ShortcutFade.faintest) < 1e-9, "\(spot)")
+        }
     }
 }
