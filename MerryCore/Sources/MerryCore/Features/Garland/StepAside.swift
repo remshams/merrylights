@@ -23,12 +23,18 @@ public struct StepAside: Equatable, Sendable {
     public init() {}
 
     /// The window the charms make room for, from the windows of the app in front, front to back: the frontmost one
-    /// that no window behind it holds. Popups, such as a browser's suggestions, and sheets lie inside the window they
-    /// belong to, whose toolbar the user still works in.
+    /// that doesn't hang from the toolbar of a window behind it. Popups, such as a browser's suggestions, and sheets
+    /// hang there, and the user still works in the toolbar above them.
     public static func frontWindow(of appWindows: [CGRect]) -> CGRect? {
         appWindows.indices.first { index in
-            !appWindows[(index + 1)...].contains { $0.contains(appWindows[index]) }
+            !appWindows[(index + 1)...].contains { hangs(appWindows[index], fromToolbarOf: $0) }
         }.map { appWindows[$0] }
+    }
+
+    /// True when `window` starts in the toolbar of `owner` and the two overlap horizontally.
+    static func hangs(_ window: CGRect, fromToolbarOf owner: CGRect) -> Bool {
+        (owner.minY...owner.minY + toolbarDepth).contains(window.minY)
+            && window.minX < owner.maxX && owner.minX < window.maxX
     }
 
     /// Moves the size and the opacity toward what the moment asks of the charm. `frontWindow` uses the points of the

@@ -55,38 +55,73 @@ struct StepAsideTests {
     private static let main = CGRect(x: 0, y: 40, width: 1920, height: 950)
     /// A browser's suggestions under its address bar: a window of its own, in front of the main one.
     private static let popup = CGRect(x: 480, y: 90, width: 950, height: 450)
+    private static let sheet = CGRect(x: 660, y: 68, width: 600, height: 400)
+    /// A second document window, lower down in front of the main one.
+    private static let document = CGRect(x: 400, y: 200, width: 900, height: 600)
     private static let palette = CGRect(x: 1700, y: 600, width: 400, height: 300)
 
-    @Test func aPopupInsideTheWindowBehindItDoesNotCount() {
+    @Test func aPopupOrSheetCountsAsTheWindowItHangsFrom() {
         #expect(StepAside.frontWindow(of: [Self.popup, Self.main]) == Self.main)
+        #expect(StepAside.frontWindow(of: [Self.sheet, Self.popup, Self.main]) == Self.main)
+        // The suggestions of a narrow window stick out of it.
+        let narrow = CGRect(x: 0, y: 40, width: 600, height: 300)
+        #expect(StepAside.frontWindow(of: [Self.popup, narrow]) == narrow)
     }
 
-    @Test func aWindowThatStandsOutOfTheOnesBehindItCounts() {
+    @Test func aWindowThatHangsFromNoToolbarBehindItCounts() {
+        #expect(StepAside.frontWindow(of: [Self.document, Self.main]) == Self.document)
         #expect(StepAside.frontWindow(of: [Self.palette, Self.main]) == Self.palette)
         #expect(StepAside.frontWindow(of: [Self.main, Self.popup]) == Self.main)
         #expect(StepAside.frontWindow(of: [Self.main]) == Self.main)
+        let left = CGRect(x: 0, y: 40, width: 960, height: 950)
+        let right = CGRect(x: 960, y: 40, width: 960, height: 950)
+        #expect(StepAside.frontWindow(of: [left, right]) == left)
+        #expect(StepAside.frontWindow(of: [right, left]) == right)
     }
 
     @Test func anAppWithoutWindowsHasNoFrontWindow() {
         #expect(StepAside.frontWindow(of: []) == nil)
     }
 
-    @Test func theFrontWindowIsTheFirstThatNoWindowBehindItHolds() {
-        forAll(seed: 3, edges: [[Self.popup, Self.popup, Self.main], [Self.popup, Self.palette, Self.main]]) {
-            random in
-            (0..<random.int(0...5)).map { _ in
-                random.bool(0.3)
-                    ? random.pick([Self.main, Self.popup, Self.palette])
-                    : CGRect(
-                        x: random.double(0...1500), y: random.double(0...900), width: random.double(100...1900),
-                        height: random.double(60...1000))
+    private static let hangingCases: [(CGRect, Bool)] = [
+        (CGRect(x: 100, y: 40, width: 300, height: 200), true),
+        (CGRect(x: 100, y: 40 + StepAside.toolbarDepth, width: 300, height: 200), true),
+        (CGRect(x: 100, y: 40 + StepAside.toolbarDepth + 1, width: 300, height: 200), false),
+        (CGRect(x: 100, y: 39, width: 300, height: 200), false),
+        (CGRect(x: -300, y: 60, width: 301, height: 200), true),
+        (CGRect(x: -300, y: 60, width: 300, height: 200), false),
+        (CGRect(x: 999, y: 60, width: 300, height: 200), true),
+        (CGRect(x: 1000, y: 60, width: 300, height: 200), false),
+    ]
+
+    @Test(arguments: hangingCases)
+    func aWindowHangsFromTheToolbarWhenItStartsInItAndOverlapsTheOwner(window: CGRect, hangs: Bool) {
+        let owner = CGRect(x: 0, y: 40, width: 1000, height: 800)
+        #expect(StepAside.hangs(window, fromToolbarOf: owner) == hangs)
+    }
+
+    @Test func popupsInFrontOfAWindowNeverTakeItsPlace() {
+        forAll(seed: 3) { random in
+            let main = CGRect(
+                x: random.double(0...800), y: random.double(0...300), width: random.double(300...1900),
+                height: random.double(300...1000))
+            let popups = (0..<random.int(0...4)).map { _ in
+                CGRect(
+                    x: random.double(main.minX - 200...main.maxX - 1),
+                    y: main.minY + random.double(0...StepAside.toolbarDepth), width: random.double(201...900),
+                    height: random.double(60...500))
             }
-        } holds: { windows in
-            func isHeld(_ index: Int) -> Bool {
-                windows[(index + 1)...].contains { $0.contains(windows[index]) }
-            }
-            let front = windows.indices.first { !isHeld($0) }
-            return StepAside.frontWindow(of: windows) == front.map { windows[$0] }
+            // A window of its own, starting below the toolbars of the main window and of every popup.
+            let document =
+                random.bool()
+                ? CGRect(
+                    x: random.double(0...1500), y: main.minY + 2 * StepAside.toolbarDepth + random.double(1...300),
+                    width: random.double(100...900), height: random.double(60...600))
+                : nil
+            return (main, popups, document)
+        } holds: { main, popups, document in
+            let windows = (document.map { [$0] } ?? []) + popups + [main]
+            return StepAside.frontWindow(of: windows) == (document ?? main)
         }
     }
 
