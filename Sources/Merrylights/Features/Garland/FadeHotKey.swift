@@ -28,10 +28,12 @@ final class FadeHotKey {
     }
 
     /// True while the user holds the shortcut. Carbon can miss the release, for example when the screen locks while
-    /// the keys are down, so the shortcut counts only while its modifier keys are down too.
-    var isHeld: Bool {
-        guard garland?.isFadeHeld == true, let registered else { return false }
-        return Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers)
+    /// the keys are down. So once the modifier keys are up, the shortcut counts as released.
+    func isHeld() -> Bool {
+        guard let garland, garland.isFadeHeld, let registered else { return false }
+        if Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers) { return true }
+        garland.isFadeHeld = false
+        return false
     }
 
     /// The handler holds this object without retaining it, so both go before it does.
@@ -63,6 +65,7 @@ final class FadeHotKey {
         hotKey = nil
         registered = shortcut
         garland?.isFadeHeld = false
+        garland?.isFadeShortcutTaken = false
         guard let shortcut else { return }
         let id = EventHotKeyID(signature: Self.signature, id: 1)
         let status = RegisterEventHotKey(
