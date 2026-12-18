@@ -60,7 +60,7 @@ final class GarlandScene {
     private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
     private var swings: [Swing] = []
-    private var stepsAside: [StepAside] = []
+    private var makingRoom: [StepAside] = []
     private var lastPointer: CGPoint?
 
     init(sprites: CharmSprites) { self.sprites = sprites }
@@ -76,7 +76,7 @@ final class GarlandScene {
         }
         lastPointer = look.pointer
         for (index, charm) in layout.charms.enumerated() {
-            stepsAside[index].advance(
+            makingRoom[index].advance(
                 by: seconds, charm: charm, size: look.size, frontWindow: look.frontWindow,
                 secondsSinceKeyPress: look.secondsSinceKeyPress)
             guard charm.dangles else { continue }
@@ -114,7 +114,7 @@ final class GarlandScene {
         loadSprites(for: layout, look: look)
         if swings.count != layout.charms.count {
             swings = Array(repeating: Swing(), count: layout.charms.count)
-            stepsAside = Array(repeating: StepAside(), count: layout.charms.count)
+            makingRoom = Array(repeating: StepAside(), count: layout.charms.count)
         }
         return layout
     }
@@ -152,7 +152,7 @@ final class GarlandScene {
                 order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
             let power = look.effects.power(of: charm)
             add(
-                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, stepAside: stepsAside[index],
+                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, stepAside: makingRoom[index],
                 level: level * power, time: time, look: look, to: &batch)
         }
     }
