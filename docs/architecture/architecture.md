@@ -49,7 +49,7 @@ flowchart TD
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
-- `FadeHotKey` registers the fade shortcut as a Carbon hot key, which reports the press and the release in any app without a privacy permission. If another app took the keys first, the "Lights" page says so.
+- `FadeHotKey` registers the fade shortcut as a Carbon hot key, which reports the press and the release in any app without a privacy permission ([ADR 0012](adr/0012-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
