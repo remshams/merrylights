@@ -10,9 +10,9 @@ struct GarlandFadeDrawingTests {
     private let charms = Snapshots.makeRuntime().sprites
 
     /// How much of the garland covers the screen after `frames` frames at `FrameRate.smooth`, as the sum of its alpha.
-    private func cover(of scene: GarlandScene, after frames: Int, isFaded: Bool) throws -> Double {
+    private func cover(of scene: GarlandScene, after frames: Int, isHeld: Bool) throws -> Double {
         var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, twinkle: Twinkle(pattern: .steady))
-        look.isFaded = isFaded
+        look.isFadeHeld = isHeld
         let step = 1 / Double(FrameRate.smooth.rawValue)
         for _ in 0..<frames { scene.advance(by: step, time: 0, look: look, size: size) }
         var batch = SpriteBatch()
@@ -36,13 +36,13 @@ struct GarlandFadeDrawingTests {
 
     @Test func holdingTheShortcutFadesEveryCharmAndLettingGoBringsThemBack() throws {
         let scene = GarlandScene(sprites: charms)
-        let shown = try cover(of: scene, after: 1, isFaded: false)
+        let shown = try cover(of: scene, after: 1, isHeld: false)
         let frames = Int((GarlandFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
-        let faded = try cover(of: scene, after: frames, isFaded: true)
+        let faded = try cover(of: scene, after: frames, isHeld: true)
         // The cable stays, so the cover can't drop to the faintest charm.
         #expect(faded < shown * 0.5)
         #expect(faded > 0)
-        let back = try cover(of: scene, after: frames, isFaded: false)
+        let back = try cover(of: scene, after: frames, isHeld: false)
         #expect(abs(back - shown) < shown * 0.01)
     }
 }
