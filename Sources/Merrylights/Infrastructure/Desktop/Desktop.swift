@@ -5,14 +5,14 @@ import MerryCore
 /// Reads the state of the desktop. None of it needs a privacy permission.
 enum Desktop {
     /// The open windows of all apps on all screens, front to back, in points from the top left of the first screen.
-    /// `front` is the frontmost window of the app in front, or nil when that app shows none.
-    static func windows() -> (all: [DesktopWindow], front: CGRect?) {
+    /// `frontApp` holds the windows of the app in front, in the same order.
+    static func windows() -> (all: [DesktopWindow], frontApp: [CGRect]) {
         guard
             let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[CFString: Any]]
-        else { return ([], nil) }
+        else { return ([], []) }
         let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        var front: CGRect?
+        var frontApp: [CGRect] = []
         let all = list.compactMap { window -> DesktopWindow? in
             // Ordinary windows are on layer 0. Menus, the Dock and our own overlay are on others.
             guard window[kCGWindowLayer] as? Int == 0, let id = window[kCGWindowNumber] as? Int,
@@ -20,10 +20,10 @@ enum Desktop {
                 let bounds = window[kCGWindowBounds] as? NSDictionary,
                 let frame = CGRect(dictionaryRepresentation: bounds), frame.width > 100, frame.height > 60
             else { return nil }
-            if front == nil, let app, window[kCGWindowOwnerPID] as? pid_t == app { front = frame }
+            if let app, window[kCGWindowOwnerPID] as? pid_t == app { frontApp.append(frame) }
             return DesktopWindow(id: id, frame: frame)
         }
-        return (all, front)
+        return (all, frontApp)
     }
 
     /// The top left of `area` in the coordinates of `windows`. AppKit counts from the bottom left of the first screen.
