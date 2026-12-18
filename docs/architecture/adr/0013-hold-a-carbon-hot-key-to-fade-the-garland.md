@@ -22,6 +22,7 @@ macOS offers three ways to see keys outside the app:
 
 - `FadeHotKey` registers the fade shortcut with `RegisterEventHotKey` and installs one Carbon event handler for the press and the release.
 - The shortcut needs two of ⌃, ⌥ and ⌘, which `Shortcut` checks. With one of them it would take a key that other apps use: ⌥ types special characters, ⌃ sends control keys in the terminal, and ⌘ runs menu commands such as copy. macOS also refuses hot keys with only ⌥ or ⌥⇧.
+- `FadeHotKey` passes each press and release with Carbon's event time to `FadeSwitch`, which also locks the fade after a double tap. A release can get lost, for example when the screen locks while the keys are down, or arrive after a frame already saw the keys up. So once the shortcut's modifier keys are up, `FadeHotKey` counts the press as released.
 - The user records the keys on the "Lights" page. A local `NSEvent` monitor reads them while the app's window has the focus, which needs no permission either.
 
 ## Consequences
