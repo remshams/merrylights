@@ -35,13 +35,13 @@ final class MenuBarTests: EndToEndTestCase {
         XCTAssertEqual(lights.value as? String, "On")
         // The charms need a moment to come on, and the last flakes to fall.
         RunLoop.current.run(until: Date.now.addingTimeInterval(4))
-        let lit = screenshot("Lights on")
+        let lit = try screenshot("Lights on")
         lights.click()
         XCTAssertTrue(eventually { lights.value as? String == "Off" }, "The switch stayed on")
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
-        let dark = screenshot("Lights off")
+        let dark = try screenshot("Lights off")
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
-        let stillDark = screenshot("Lights still off")
+        let stillDark = try screenshot("Lights still off")
         // The edges of the screen, without the panel, which shows charms of its own.
         let area = try XCTUnwrap(overlay(of: app), "No decorations on the screen").frame
         let panelFrame = panel.frame
