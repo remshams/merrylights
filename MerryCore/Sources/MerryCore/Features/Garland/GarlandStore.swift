@@ -97,7 +97,8 @@ public final class GarlandStore {
         get { settings.level }
         set { settings.level = newValue }
     }
-    /// Charms near the pointer turn see-through, so they never hide what the user wants to click.
+    /// The side under the pointer fades and the charms near it turn see-through, so they never hide what the user
+    /// wants to click. See `SideFade`.
     public var stepsAside: Bool {
         get { settings.stepsAside }
         set { settings.stepsAside = newValue }
