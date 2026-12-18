@@ -97,7 +97,8 @@ public final class GarlandStore {
         get { settings.level }
         set { settings.level = newValue }
     }
-    /// Charms near the pointer turn see-through, so they never hide what the user wants to click.
+    /// Charms make room for the user's work: they turn see-through near the pointer and while the user types, and
+    /// shrink over the toolbar of the front window. See `StepAside`.
     public var stepsAside: Bool {
         get { settings.stepsAside }
         set { settings.stepsAside = newValue }
