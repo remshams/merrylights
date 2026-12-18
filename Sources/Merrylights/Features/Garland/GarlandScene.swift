@@ -60,7 +60,7 @@ final class GarlandScene {
     private var swings: [Swing] = []
     private var sideFade = SideFade()
     private var lastPointer: CGPoint?
-    private var fade = GarlandFade()
+    private var shortcutFade = ShortcutFade()
 
     init(sprites: CharmSprites) { self.sprites = sprites }
 
@@ -70,7 +70,7 @@ final class GarlandScene {
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         let layout = updatedLayout(look, size: size)
-        fade.advance(by: seconds, isFaded: look.isFadedByShortcut)
+        shortcutFade.advance(by: seconds, isFaded: look.isFadedByShortcut)
         let pointerSpeed = lastPointer.flatMap { last in
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
@@ -205,9 +205,9 @@ final class GarlandScene {
     /// The most see-through of three fades: the one of the charms near the pointer, the one of the side it is over,
     /// and the one of the fade shortcut.
     func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
-        let faded = min(sideFade.opacity(of: charm.spot), fade.opacity)
+        let faded = min(sideFade.opacity(of: charm.spot), shortcutFade.opacity)
         guard let pointer = look.pointer else { return faded }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
-        return min(faded, max(GarlandFade.faintest, (distance - 0.5) / (Self.pointerReach - 0.5)))
+        return min(faded, max(ShortcutFade.faintest, (distance - 0.5) / (Self.pointerReach - 0.5)))
     }
 }

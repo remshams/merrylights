@@ -3,7 +3,7 @@ import Testing
 
 @testable import MerryCore
 
-struct GarlandFadeTests {
+struct ShortcutFadeTests {
     private struct Frame {
         var seconds: Double
         var isFaded: Bool
@@ -16,24 +16,24 @@ struct GarlandFadeTests {
     }
 
     @Test func fadesOverItsDurationAndBack() {
-        var fade = GarlandFade()
+        var fade = ShortcutFade()
         #expect(fade.amount == 0)
         #expect(fade.opacity == 1)
-        fade.advance(by: GarlandFade.duration / 2, isFaded: true)
+        fade.advance(by: ShortcutFade.duration / 2, isFaded: true)
         #expect(abs(fade.amount - 0.5) < 1e-9)
-        #expect(abs(fade.opacity - (1 + GarlandFade.faintest) / 2) < 1e-9)
-        fade.advance(by: GarlandFade.duration, isFaded: true)
+        #expect(abs(fade.opacity - (1 + ShortcutFade.faintest) / 2) < 1e-9)
+        fade.advance(by: ShortcutFade.duration, isFaded: true)
         #expect(fade.amount == 1)
-        #expect(abs(fade.opacity - GarlandFade.faintest) < 1e-9)
-        fade.advance(by: GarlandFade.duration / 4, isFaded: false)
+        #expect(abs(fade.opacity - ShortcutFade.faintest) < 1e-9)
+        fade.advance(by: ShortcutFade.duration / 4, isFaded: false)
         #expect(abs(fade.amount - 0.75) < 1e-9)
-        fade.advance(by: GarlandFade.duration, isFaded: false)
+        fade.advance(by: ShortcutFade.duration, isFaded: false)
         #expect(fade.amount == 0)
     }
 
     @Test func aFrameBackInTimeChangesNothing() {
-        var fade = GarlandFade()
-        fade.advance(by: GarlandFade.duration / 2, isFaded: true)
+        var fade = ShortcutFade()
+        fade.advance(by: ShortcutFade.duration / 2, isFaded: true)
         let before = fade
         fade.advance(by: -1, isFaded: true)
         #expect(fade == before)
@@ -43,7 +43,7 @@ struct GarlandFadeTests {
 
     @Test func movesOnlyTowardWhatTheKeysSayAndStaysInRange() {
         forAll(seed: 11, Self.frames) { frames in
-            var fade = GarlandFade()
+            var fade = ShortcutFade()
             return frames.allSatisfy { frame in
                 let before = fade.amount
                 fade.advance(by: frame.seconds, isFaded: frame.isFaded)

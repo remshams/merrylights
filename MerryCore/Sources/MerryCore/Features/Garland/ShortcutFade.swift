@@ -2,7 +2,7 @@ import Foundation
 
 /// How far the garland has faded while the user holds the fade shortcut. It takes `duration` to go all the way, so
 /// the charms don't blink out and back.
-public struct GarlandFade: Equatable, Sendable {
+public struct ShortcutFade: Equatable, Sendable {
     public static let duration = 0.2
     /// How see-through a charm gets, all the way faded or right under the pointer.
     public static let faintest = 0.16

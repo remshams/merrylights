@@ -5,7 +5,7 @@ import Testing
 @testable import Merrylights
 
 @MainActor
-struct GarlandFadeDrawingTests {
+struct ShortcutFadeDrawingTests {
     private let size = CGSize(width: 800, height: 500)
     private let charms = Snapshots.makeRuntime().sprites
 
@@ -40,7 +40,7 @@ struct GarlandFadeDrawingTests {
     @Test func holdingTheShortcutFadesEveryCharmAndLettingGoBringsThemBack() throws {
         let scene = GarlandScene(sprites: charms)
         let shown = try cover(of: scene, after: 1, isFaded: false)
-        let frames = Int((GarlandFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
+        let frames = Int((ShortcutFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
         let faded = try cover(of: scene, after: frames, isFaded: true)
         // The cable stays, so the cover can't drop to the faintest charm.
         #expect(faded < shown * 0.5)
@@ -53,7 +53,7 @@ struct GarlandFadeDrawingTests {
     @Test func thePointerFarAwayDoesNotUndoTheFade() throws {
         let middle = CGPoint(x: size.width / 2, y: size.height / 2)
         let shown = try cover(of: GarlandScene(sprites: charms), after: 1, isFaded: false, pointer: middle)
-        let frames = Int((GarlandFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
+        let frames = Int((ShortcutFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
         let faded = try cover(of: GarlandScene(sprites: charms), after: frames, isFaded: true, pointer: middle)
         #expect(faded < shown * 0.5)
     }
