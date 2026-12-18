@@ -29,13 +29,12 @@ private struct MenuBarIcon: View {
 
     var body: some View {
         Image(
-            systemName: runtime.garland.isFadeLocked
+            systemName: runtime.garland.fadeSwitch.isLocked
                 ? "eye.slash.fill" : runtime.garland.isOn ? "lightbulb.led.fill" : "lightbulb.led"
         )
-        .accessibilityLabel(runtime.garland.isFadeLocked ? "Merrylights, garland faded" : "Merrylights")
+        .accessibilityLabel(runtime.garland.fadeSwitch.isLocked ? "Merrylights, garland faded" : "Merrylights")
         .onAppear { runtime.install(openWindow) }
     }
-
 }
 
 extension View {
