@@ -114,6 +114,8 @@ public final class GarlandStore {
     public var isFadeHeld = false
     /// True when another app took the fade shortcut first, so holding it does nothing.
     public var isFadeShortcutTaken = false
+    /// True while the user records new keys for the fade shortcut. The old keys stop fading the garland meanwhile.
+    public var isRecordingFadeShortcut = false
 
     public var customCharms: [CustomCharm] { settings.customCharms }
 
