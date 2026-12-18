@@ -41,6 +41,18 @@ struct OverlayControllerTests {
         #expect(!overlay.decorations(pointer: nil, at: date).showsGarland)
     }
 
+    /// The season decides what hangs. A surprise that plays with the lights brings a garland when they are off.
+    @Test func theGarlandOfASurpriseIsShownWithTheLightsOff() {
+        let runtime = Snapshots.makeRuntime()
+        runtime.garland.apply(.bakery)
+        runtime.garland.isOn = false
+        runtime.surprises.play(.cat, now: date)
+        let decorations = runtime.makeOverlay().decorations(pointer: nil, at: date)
+        #expect(decorations.showsGarland)
+        #expect(decorations.look.garland == runtime.season.shownGarland)
+        #expect(decorations.look.garland != GarlandPreset.bakery.garland)
+    }
+
     @Test func theSnowSettingsReachTheDecorations() {
         let runtime = Snapshots.makeRuntime()
         runtime.snow.amount = 0.9
