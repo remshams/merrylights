@@ -148,6 +148,7 @@ struct SideFadeTests {
     @Test func aSideNeverComesAndGoesTwiceASecond() {
         let inside = CGPoint(x: 960, y: Self.reach - 1)
         let outside = CGPoint(x: 960, y: Self.reach + 1)
+        let left = CGPoint(x: Self.reach - 1, y: 540)
         let justOverTheMoment = SideFade.linger + 0.02
         forAll(
             seed: 5,
@@ -157,6 +158,10 @@ struct SideFadeTests {
                     ($1, $0.isMultiple(of: 2) ? inside : outside)
                 },
                 [(0, inside), (0.05, outside), (0.1, inside)],
+                // From the top to the left side and away, which the corner between them sees as one long dip.
+                Array(stride(from: 0, to: 20, by: 0.26)).enumerated().map {
+                    ($1, [inside, left, Self.middle][$0 % 3])
+                },
             ]
         ) { random in
             var time = 0.0
@@ -164,29 +169,35 @@ struct SideFadeTests {
                 time += random.pick([0.02, 0.1, 0.26, 0.5, 1, SideFade.linger, justOverTheMoment, 3])
                 let point =
                     random.bool()
-                    ? random.pick([inside, outside, Self.middle])
+                    ? random.pick([inside, outside, left, Self.middle])
                     : CGPoint(x: random.double(0...Self.screen.width), y: random.double(-1...Self.screen.height))
                 return (time, point)
             }
         } holds: { moves in
+            // A corner follows the fainter of its two sides, so it gets a check of its own.
+            let spots: [Garland.Spot] = [.side(.top), .corner(.topLeft)]
             var fade = SideFade()
-            var last = 1.0
-            var isFalling = false
-            var dips: [Double] = []
+            var last = spots.map { _ in 1.0 }
+            var isFalling = spots.map { _ in false }
+            var dips: [[Double]] = spots.map { _ in [] }
             for frame in 0..<(60 * 40) {
                 let time = Double(frame) / 60
                 let pointer = moves.last { $0.0 <= time }?.1
                 Self.advance(&fade, by: 1.0 / 60, pointer: pointer)
-                let opacity = fade.opacity(of: .side(.top))
-                if opacity < last {
-                    isFalling = true
-                } else if opacity > last, isFalling {
-                    dips.append(time)
-                    isFalling = false
+                for (index, spot) in spots.enumerated() {
+                    let opacity = fade.opacity(of: spot)
+                    if opacity < last[index] {
+                        isFalling[index] = true
+                    } else if opacity > last[index], isFalling[index] {
+                        dips[index].append(time)
+                        isFalling[index] = false
+                    }
+                    last[index] = opacity
                 }
-                last = opacity
             }
-            return zip(dips, dips.dropFirst()).allSatisfy { $1 - $0 >= 1 / Twinkle.fastestFlashesPerSecond }
+            return dips.allSatisfy { times in
+                zip(times, times.dropFirst()).allSatisfy { $1 - $0 >= 1 / Twinkle.fastestFlashesPerSecond }
+            }
         }
     }
 }
