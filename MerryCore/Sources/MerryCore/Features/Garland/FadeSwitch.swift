@@ -42,8 +42,10 @@ public struct FadeSwitch: Equatable, Sendable {
         if pressMayStartDoubleTap { lastRelease = time }
     }
 
-    /// Ends a hold whose release never arrived. A lock stays, and nothing counts toward a double tap.
-    public mutating func forgetHold() {
+    /// Carbon can miss a release, for example when the screen locks while the keys are down. Once the shortcut's
+    /// modifier keys are up, a hold is over. A lock stays, and the lost release can't start a double tap.
+    public mutating func noticeModifiers(areDown: Bool) {
+        guard isHeld, !areDown else { return }
         isHeld = false
         lastRelease = nil
     }

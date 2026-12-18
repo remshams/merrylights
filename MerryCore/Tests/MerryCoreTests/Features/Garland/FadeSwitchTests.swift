@@ -7,14 +7,14 @@ struct FadeSwitchTests {
     private enum Event {
         case press(Double)
         case release(Double)
-        case forgetHold
+        case modifiers(areDown: Bool)
     }
 
     private static func apply(_ event: Event, to fade: inout FadeSwitch) {
         switch event {
         case .press(let time): fade.press(at: time)
         case .release(let time): fade.release(at: time)
-        case .forgetHold: fade.forgetHold()
+        case .modifiers(let areDown): fade.noticeModifiers(areDown: areDown)
         }
     }
 
@@ -32,7 +32,7 @@ struct FadeSwitchTests {
             switch random.int(0...9) {
             case 0...4: return .press(time)
             case 5...8: return .release(time)
-            default: return .forgetHold
+            default: return .modifiers(areDown: random.bool())
             }
         }
     }
@@ -82,11 +82,19 @@ struct FadeSwitchTests {
         #expect(Self.play([.release(0)]) == FadeSwitch())
     }
 
-    @Test func forgettingAHoldKeepsTheLockAndStartsNoDoubleTap() {
-        let locked = Self.play([.press(0), .release(0.1), .press(0.2), .forgetHold])
+    @Test func modifiersUpEndAHoldWhoseReleaseGotLostButKeepALock() {
+        let locked = Self.play([.press(0), .release(0.1), .press(0.2), .modifiers(areDown: false)])
         #expect(locked.isLocked && !locked.isHeld)
-        let held = Self.play([.press(0), .release(0.1), .forgetHold, .press(0.2), .release(0.3)])
-        #expect(!held.isFaded)
+        let stillHeld = Self.play([.press(0), .modifiers(areDown: true)])
+        #expect(stillHeld.isHeld)
+        // The lost release can't start a double tap, so the next quick press only holds.
+        let lost = Self.play([.press(0), .modifiers(areDown: false), .press(0.1), .release(0.2)])
+        #expect(!lost.isFaded)
+    }
+
+    @Test func modifiersUpBetweenTwoTapsOfTheWholeShortcutStillLock() {
+        let fade = Self.play([.press(0), .release(0.1), .modifiers(areDown: false), .press(0.2), .release(0.3)])
+        #expect(fade.isLocked)
     }
 
     @Test func aPressFadesAndLettingGoLeavesOnlyALock() {
@@ -94,8 +102,11 @@ struct FadeSwitchTests {
             var fade = FadeSwitch()
             return events.allSatisfy { event in
                 Self.apply(event, to: &fade)
-                if case .press = event { return fade.isFaded && fade.isHeld }
-                return !fade.isHeld && fade.isFaded == fade.isLocked
+                switch event {
+                case .press: return fade.isFaded && fade.isHeld
+                case .release, .modifiers(areDown: false): return !fade.isHeld && fade.isFaded == fade.isLocked
+                case .modifiers: return fade.isFaded == (fade.isHeld || fade.isLocked)
+                }
             }
         }
     }
