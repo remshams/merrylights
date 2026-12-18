@@ -94,10 +94,11 @@ final class HolidayRuntime {
     private var lookNow: () -> GarlandLook { { [unowned self] in self.look } }
 
     private var look: GarlandLook {
-        GarlandLook(
+        fadeHotKey.noticeModifiers()
+        return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
             notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) },
-            isFadedByShortcut: fadeHotKey.isFaded()
+            isFadedByShortcut: garland.fadeSwitch.isFaded
         )
     }
 
