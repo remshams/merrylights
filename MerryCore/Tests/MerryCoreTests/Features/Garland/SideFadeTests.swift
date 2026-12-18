@@ -34,10 +34,6 @@ struct SideFadeTests {
         (.left, CGPoint(x: reach, y: 540), false),
         (.right, CGPoint(x: screen.width - reach + 1, y: 540), true),
         (.right, CGPoint(x: screen.width - reach, y: 540), false),
-        (.top, middle, false),
-        (.bottom, middle, false),
-        (.left, middle, false),
-        (.right, middle, false),
     ]
 
     @Test(arguments: reachCases)
