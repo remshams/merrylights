@@ -6,7 +6,10 @@ way, so the script waits until the others are gone, quits the installed app and 
 Mac where Xcode may control the screen, as macOS asks the first time.
 """
 
+import contextlib
 import os
+import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -20,10 +23,17 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG = ROOT / ".build/e2e-tests.log"
 RESULTS = ROOT / ".build/e2e-tests.xcresult"
 PICTURES = ROOT / ".build/e2e-tests"
+# The tested build shares the installed app's settings domain. macOS keeps the window frames there even for an isolated
+# launch, so the script puts the domain back as it was after the tests.
+APP_DOMAIN = "dev.remshams.merrylights"
+SAVED_SETTINGS = ROOT / ".build/e2e-tests-settings.plist"
 # Where `Merrylights --isolated <name>` keeps its settings and files.
-ISOLATED_DOMAINS = "dev.remshams.merrylights.isolated."
+ISOLATED_DOMAINS = f"{APP_DOMAIN}.isolated."
 ISOLATED_FOLDER = Path.home() / "Library/Application Support/Merrylights Isolated"
+PREFERENCES = Path.home() / "Library/Preferences"
 QUIT_SECONDS = 10
+# A Mac where Xcode may not control the screen can wait for an answer forever.
+TEST_SECONDS = 15 * 60
 
 
 def other_copies() -> list[tuple[int, str]]:
@@ -31,8 +41,7 @@ def other_copies() -> list[tuple[int, str]]:
     return [copy for copy in screen.running_copies() if not screen.is_installed(copy[1])]
 
 
-def wait_for_a_free_screen() -> None:
-    deadline = time.monotonic() + screen.WAIT_SECONDS
+def wait_for_a_free_screen(deadline: float) -> None:
     while others := other_copies():
         if time.monotonic() >= deadline:
             listed = "\n".join(f"    {pid} {command}" for pid, command in others)
@@ -40,17 +49,19 @@ def wait_for_a_free_screen() -> None:
         time.sleep(screen.POLL_SECONDS)
 
 
-def quit_installed_app() -> bool:
-    """Quits the installed app. Returns true when it ran."""
-    installed = [pid for pid, command in screen.running_copies() if screen.is_installed(command)]
-    for pid in installed:
-        os.kill(pid, signal.SIGTERM)
+def installed_copies() -> list[int]:
+    return [pid for pid, command in screen.running_copies() if screen.is_installed(command)]
+
+
+def quit_installed_app() -> None:
+    for pid in installed_copies():
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGTERM)
     deadline = time.monotonic() + QUIT_SECONDS
-    while any(screen.is_installed(command) for _, command in screen.running_copies()):
+    while installed_copies():
         if time.monotonic() >= deadline:
             raise screen.ScreenError("The installed Merrylights did not quit")
         time.sleep(0.5)
-    return bool(installed)
 
 
 def run_tests() -> bool:
@@ -58,17 +69,24 @@ def run_tests() -> bool:
     LOG.parent.mkdir(parents=True, exist_ok=True)
     command = [
         "xcodebuild", "-project", "Merrylights.xcodeproj", "-scheme", "MerrylightsUITests", "-configuration", "Debug",
-        "-destination", "platform=macOS,arch=arm64", "-derivedDataPath", ".build/xcode", "-resultBundlePath",
+        "-destination", f"platform=macOS,arch={platform.machine()}", "-derivedDataPath", ".build/xcode", "-resultBundlePath",
         str(RESULTS), "test",
     ]
     with open(LOG, "w") as log:
-        passed = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode == 0
+        try:
+            succeeded = subprocess.run(
+                command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=TEST_SECONDS).returncode == 0
+        except subprocess.TimeoutExpired:
+            print(f"The tests took longer than {TEST_SECONDS // 60} minutes and were stopped.")
+            succeeded = False
     lines = LOG.read_text().splitlines()
     for line in lines:
         if "error: -[" in line or line.startswith("Test Case") and "failed" in line:
             print(line)
-    print(next((line.strip() for line in reversed(lines) if "Executed" in line), "The tests didn't run."))
-    return passed
+    summary = next((line.strip() for line in reversed(lines) if "Executed" in line), "The tests didn't run.")
+    print(summary)
+    executed = re.search(r"Executed (\d+) test", summary)
+    return succeeded and executed is not None and int(executed.group(1)) > 0
 
 
 def save_pictures() -> None:
@@ -81,21 +99,48 @@ def save_pictures() -> None:
 
 
 def clean_up() -> None:
-    defaults = subprocess.run(["defaults", "domains"], capture_output=True, text=True, check=False).stdout
-    for domain in (name.strip() for name in defaults.split(",")):
-        if domain.startswith(ISOLATED_DOMAINS):
-            subprocess.run(["defaults", "delete", domain], capture_output=True, check=False)
+    # Deleting a domain empties it but leaves its file.
+    for settings in PREFERENCES.glob(f"{ISOLATED_DOMAINS}*.plist"):
+        subprocess.run(["defaults", "delete", settings.stem], capture_output=True, check=False)
+        settings.unlink(missing_ok=True)
     shutil.rmtree(ISOLATED_FOLDER, ignore_errors=True)
 
 
+def save_settings() -> bool:
+    """Keeps a copy of the installed app's settings. Returns false when it has none."""
+    SAVED_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    export = ["defaults", "export", APP_DOMAIN, str(SAVED_SETTINGS)]
+    return subprocess.run(export, capture_output=True, check=False).returncode == 0
+
+
+def restore_settings(saved: bool) -> None:
+    """Puts the installed app's settings back. An import alone would keep what the tests added."""
+    subprocess.run(["defaults", "delete", APP_DOMAIN], capture_output=True, check=False)
+    if saved:
+        subprocess.run(["defaults", "import", APP_DOMAIN, str(SAVED_SETTINGS)], capture_output=True, check=False)
+
+
+def stop(signal_number: int, _frame) -> None:
+    """Ends the script through its clean-up when the hook is stopped."""
+    sys.exit(128 + signal_number)
+
+
 def main() -> int:
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGHUP, stop)
+    deadline = time.monotonic() + screen.WAIT_SECONDS
     try:
         with screen.lock("end-to-end tests"):
-            wait_for_a_free_screen()
-            was_running = quit_installed_app()
+            wait_for_a_free_screen(deadline)
+            was_running = bool(installed_copies())
+            saved = None
             try:
+                quit_installed_app()
+                saved = save_settings()
                 passed = run_tests()
             finally:
+                if saved is not None:
+                    restore_settings(saved)
                 clean_up()
                 if was_running:
                     subprocess.run(["open", str(screen.INSTALLED_APP)], check=False)
