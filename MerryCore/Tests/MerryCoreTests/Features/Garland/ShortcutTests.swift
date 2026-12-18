@@ -23,6 +23,6 @@ struct ShortcutTests {
         let every: Shortcut.Modifiers = [.command, .shift, .option, .control]
         #expect(try #require(Shortcut(keyCode: 5, key: "G", modifiers: every)).name == "⌃⌥⇧⌘G")
         #expect(try #require(Shortcut(keyCode: 49, key: "Space", modifiers: [.shift, .command])).name == "⇧⌘Space")
-        #expect(Shortcut.fadeGarland.name == "⌃⌥⌘G")
+        #expect(Shortcut.defaultFade.name == "⌃⌥⌘G")
     }
 }

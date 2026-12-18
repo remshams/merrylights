@@ -47,7 +47,7 @@ public final class GarlandStore {
         var isRetro = false
         var level = GarlandLevel.aboveWindows
         var stepsAside = true
-        var fadeShortcut = Shortcut.fadeGarland
+        var fadeShortcut = Shortcut.defaultFade
         var customCharms: [CustomCharm] = []
     }
 
@@ -110,6 +110,10 @@ public final class GarlandStore {
         get { settings.fadeShortcut }
         set { settings.fadeShortcut = newValue }
     }
+    /// True while the user holds the fade shortcut. It isn't saved.
+    public var isFadeHeld = false
+    /// True when another app took the fade shortcut first, so holding it does nothing.
+    public var isFadeShortcutTaken = false
 
     public var customCharms: [CustomCharm] { settings.customCharms }
 

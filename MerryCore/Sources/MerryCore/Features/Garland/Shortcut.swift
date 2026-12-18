@@ -14,13 +14,14 @@ public struct Shortcut: Codable, Equatable, Sendable {
         public static let command = Modifiers(rawValue: 1 << 3)
     }
 
-    /// Holding ⌃⌥⌘G fades the garland until the user records keys of their own.
-    public static let fadeGarland = Shortcut(checkedKeyCode: 5, key: "G", modifiers: [.control, .option, .command])
+    /// The fade shortcut until the user records keys of their own.
+    public static let defaultFade = Shortcut(checkedKeyCode: 5, key: "G", modifiers: [.control, .option, .command])
 
     /// The macOS virtual key code: the number of the key's place on the keyboard. Which letter it types depends on
     /// the layout.
     public let keyCode: Int
-    /// What the key shows, such as "G" or "Space".
+    /// What the key showed when the user recorded it, such as "G" or "Space". After a switch to another keyboard
+    /// layout, the same key can type something else.
     public let key: String
     public let modifiers: Modifiers
 

@@ -18,10 +18,13 @@ struct GarlandFadeTests {
     @Test func fadesOverItsDurationAndBack() {
         var fade = GarlandFade()
         #expect(fade.amount == 0)
+        #expect(fade.opacity == 1)
         fade.advance(by: GarlandFade.duration / 2, isHeld: true)
         #expect(abs(fade.amount - 0.5) < 1e-9)
+        #expect(abs(fade.opacity - (1 + GarlandFade.faintest) / 2) < 1e-9)
         fade.advance(by: GarlandFade.duration, isHeld: true)
         #expect(fade.amount == 1)
+        #expect(abs(fade.opacity - GarlandFade.faintest) < 1e-9)
         fade.advance(by: GarlandFade.duration / 4, isHeld: false)
         #expect(abs(fade.amount - 0.75) < 1e-9)
         fade.advance(by: GarlandFade.duration, isHeld: false)
