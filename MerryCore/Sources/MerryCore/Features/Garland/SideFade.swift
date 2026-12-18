@@ -9,7 +9,7 @@ public struct SideFade: Equatable, Sendable {
     /// on the side. The charms of the top end a little above it, after the sag of the wire.
     static let depth: CGFloat = 1.5
     /// The opacity of every charm of a faded side.
-    public static let faded = 0.5
+    public static let faded = 0.25
     /// How long a side stays faded after the pointer leaves it, in seconds. More than half a second, so a pointer that
     /// moves back and forth across the edge of a side can't make it dip twice a second.
     static let linger = 0.6
