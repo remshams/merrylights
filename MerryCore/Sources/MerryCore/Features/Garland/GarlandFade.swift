@@ -4,9 +4,14 @@ import Foundation
 /// the charms don't blink out and back.
 public struct GarlandFade: Equatable, Sendable {
     public static let duration = 0.2
+    /// How see-through a charm gets, all the way faded or right under the pointer.
+    public static let faintest = 0.16
 
-    /// 0 shows the charms as usual, 1 is as faint as they get under the pointer.
+    /// 0 shows the charms as usual, 1 makes them `faintest`.
     public private(set) var amount = 0.0
+
+    /// What the fade leaves of a charm's opacity.
+    public var opacity: Double { 1 - amount * (1 - Self.faintest) }
 
     public init() {}
 
