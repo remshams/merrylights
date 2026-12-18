@@ -19,6 +19,13 @@ struct DesktopTests {
         #expect(Desktop.point(CGPoint(x: 2000, y: 900), in: second) == CGPoint(x: 80, y: 100))
     }
 
+    /// The pointer can rest on the top or right edge, which a rectangle leaves out. It still counts.
+    @Test func aPointOnTheEdgeCounts() {
+        #expect(Desktop.point(CGPoint(x: 100, y: 1050), in: area) == CGPoint(x: 100, y: 0))
+        #expect(Desktop.point(CGPoint(x: 1920, y: 500), in: area) == CGPoint(x: 1920, y: 550))
+        #expect(Desktop.point(CGPoint(x: 100, y: 1052), in: area) == nil)
+    }
+
     @Test func aPointOutsideTheAreaIsNone() {
         #expect(Desktop.point(CGPoint(x: 100, y: 1100), in: area) == nil)
         #expect(Desktop.point(CGPoint(x: -50, y: 500), in: area) == nil)
