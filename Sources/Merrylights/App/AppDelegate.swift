@@ -19,8 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         runtime.start()
         // The app has no Dock icon, so a new user gets the window once to see that something started.
-        if !UserDefaults.standard.bool(forKey: Self.hasLaunchedKey) {
-            UserDefaults.standard.set(true, forKey: Self.hasLaunchedKey)
+        if !Isolation.defaults.bool(forKey: Self.hasLaunchedKey) {
+            Isolation.defaults.set(true, forKey: Self.hasLaunchedKey)
             runtime.showWindow()
         }
     }
