@@ -347,7 +347,7 @@
 			};
 			name = Release;
 		};
-		A10000000000000000000040 /* EndToEnd */ = {
+		A10000000000000000000040 /* DebugEndToEnd */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -362,9 +362,9 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
-			name = EndToEnd;
+			name = DebugEndToEnd;
 		};
-		A10000000000000000000041 /* EndToEnd */ = {
+		A10000000000000000000041 /* DebugEndToEnd */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
@@ -381,9 +381,9 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_VERSION = 6.0;
 			};
-			name = EndToEnd;
+			name = DebugEndToEnd;
 		};
-		A10000000000000000000042 /* EndToEnd */ = {
+		A10000000000000000000042 /* DebugEndToEnd */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -397,9 +397,9 @@
 				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Merrylights.app/Contents/MacOS/Merrylights";
 			};
-			name = EndToEnd;
+			name = DebugEndToEnd;
 		};
-		A10000000000000000000043 /* EndToEnd */ = {
+		A10000000000000000000043 /* DebugEndToEnd */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
@@ -411,7 +411,7 @@
 				SWIFT_VERSION = 6.0;
 				TEST_TARGET_NAME = Merrylights;
 			};
-			name = EndToEnd;
+			name = DebugEndToEnd;
 		};
 /* End XCBuildConfiguration section */
 
@@ -420,7 +420,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000012 /* Debug */,
-				A10000000000000000000041 /* EndToEnd */,
+				A10000000000000000000041 /* DebugEndToEnd */,
 				A10000000000000000000013 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -430,7 +430,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000010 /* Debug */,
-				A10000000000000000000040 /* EndToEnd */,
+				A10000000000000000000040 /* DebugEndToEnd */,
 				A10000000000000000000011 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -440,7 +440,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000027 /* Debug */,
-				A10000000000000000000042 /* EndToEnd */,
+				A10000000000000000000042 /* DebugEndToEnd */,
 				A10000000000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -450,7 +450,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000031 /* Debug */,
-				A10000000000000000000043 /* EndToEnd */,
+				A10000000000000000000043 /* DebugEndToEnd */,
 				A10000000000000000000032 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
