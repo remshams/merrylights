@@ -107,10 +107,17 @@ def clean_up() -> None:
 
 
 def save_settings() -> None:
-    """Keeps a copy of the installed app's settings. An app without any gets an empty copy."""
+    """Keeps a copy of the installed app's settings. An app without any gets an empty copy. A copy that is still there
+    is all that is left of the settings after a run that couldn't put them back, so it is never saved over."""
+    imported = f"defaults import {APP_DOMAIN} {SAVED_SETTINGS}"
+    if SAVED_SETTINGS.exists():
+        raise screen.ScreenError(
+            f"An earlier run couldn't put back the settings of the installed Merrylights. Run `{imported}`, check the "
+            f"settings, then delete {SAVED_SETTINGS}.")
     SAVED_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     export = ["defaults", "export", APP_DOMAIN, str(SAVED_SETTINGS)]
     if subprocess.run(export, capture_output=True, check=False).returncode != 0:
+        SAVED_SETTINGS.unlink(missing_ok=True)
         raise screen.ScreenError("The settings of the installed Merrylights couldn't be saved")
 
 
@@ -120,20 +127,42 @@ def restore_settings() -> None:
     imported = ["defaults", "import", APP_DOMAIN, str(SAVED_SETTINGS)]
     if subprocess.run(imported, capture_output=True, check=False).returncode != 0:
         raise screen.ScreenError(
-            f"The settings of the installed Merrylights couldn't be put back. Run `{' '.join(imported)}` before the "
-            "next run of the tests saves over them.")
+            f"The settings of the installed Merrylights couldn't be put back. Run `{' '.join(imported)}`, then delete "
+            f"{SAVED_SETTINGS}.")
+    SAVED_SETTINGS.unlink()
+
+
+def tested_copies() -> list[int]:
+    """What a stopped test run left on the screen. The other copies went before the tests started."""
+    return [pid for pid, command in other_copies() if " --isolated " in command]
 
 
 def stop_tested_copies() -> None:
-    """Quits what a stopped test run left on the screen. The others went before the tests started."""
-    for pid, command in other_copies():
-        if " --isolated " in command:
+    """Quits the tested copies and waits until they are gone, so they write no settings after the restore."""
+    deadline = time.monotonic() + QUIT_SECONDS
+    while pids := tested_copies():
+        late = time.monotonic() >= deadline
+        for pid in pids:
             with contextlib.suppress(ProcessLookupError):
-                os.kill(pid, signal.SIGTERM)
+                os.kill(pid, signal.SIGKILL if late else signal.SIGTERM)
+        time.sleep(0.5)
+
+
+def put_everything_back() -> None:
+    """Each step runs even when one before it fails."""
+    try:
+        stop_tested_copies()
+    finally:
+        try:
+            restore_settings()
+        finally:
+            clean_up()
 
 
 def stop(signal_number: int, _frame) -> None:
-    """Ends the script through its clean-up when the hook is stopped."""
+    """Ends the script through its clean-up when the hook is stopped. A second signal would cut the clean-up short."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
     sys.exit(128 + signal_number)
 
 
@@ -151,11 +180,7 @@ def main() -> int:
                 try:
                     passed = run_tests()
                 finally:
-                    stop_tested_copies()
-                    try:
-                        restore_settings()
-                    finally:
-                        clean_up()
+                    put_everything_back()
             finally:
                 if was_running:
                     subprocess.run(["open", str(screen.INSTALLED_APP)], check=False)

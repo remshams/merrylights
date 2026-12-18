@@ -94,8 +94,18 @@ class RunTestsTests(unittest.TestCase):
 
 
 class SettingsTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.saved = Path(folder.name) / "settings.plist"
+        patcher = mock.patch.object(e2e_tests, "SAVED_SETTINGS", self.saved)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def defaults(self, failing: str):
         def run(command, **_):
+            if command[1] == "export" and failing != "export":
+                self.saved.touch()
             return subprocess.CompletedProcess(command, 1 if command[1] == failing else 0)
 
         return mock.patch.object(e2e_tests.subprocess, "run", side_effect=run)
@@ -103,8 +113,23 @@ class SettingsTests(unittest.TestCase):
     def test_a_failed_copy_stops_the_run(self):
         with self.defaults(failing="export"), self.assertRaises(e2e_tests.screen.ScreenError):
             e2e_tests.save_settings()
+        self.assertFalse(self.saved.exists())
+
+    def test_a_copy_left_by_a_failed_restore_is_never_saved_over(self):
+        self.saved.write_text("the user's settings")
+        with self.defaults(failing="") as run, self.assertRaisesRegex(e2e_tests.screen.ScreenError, "earlier run"):
+            e2e_tests.save_settings()
+        run.assert_not_called()
+        self.assertEqual(self.saved.read_text(), "the user's settings")
+
+    def test_a_restored_copy_is_deleted_so_the_next_run_can_save(self):
+        with self.defaults(failing=""):
+            e2e_tests.save_settings()
+            e2e_tests.restore_settings()
+            e2e_tests.save_settings()
 
     def test_a_failed_restore_says_how_to_put_the_settings_back(self):
+        self.saved.touch()
         with (
             self.defaults(failing="import"),
             self.assertRaisesRegex(e2e_tests.screen.ScreenError, str(e2e_tests.SAVED_SETTINGS)),
@@ -112,9 +137,31 @@ class SettingsTests(unittest.TestCase):
             e2e_tests.restore_settings()
 
     def test_the_restore_deletes_before_it_imports(self):
+        self.saved.touch()
         with self.defaults(failing="") as run:
             e2e_tests.restore_settings()
         self.assertEqual([call.args[0][1] for call in run.call_args_list], ["delete", "import"])
+
+
+class TestedCopiesTests(unittest.TestCase):
+    def test_only_the_isolated_copies_are_tested_ones(self):
+        copies = [
+            (101, "/work/Debug/Merrylights.app/Contents/MacOS/Merrylights --isolated cat -hasLaunched YES"),
+            (202, "/work/Debug/Merrylights.app/Contents/MacOS/Merrylights"),
+        ]
+        with mock.patch.object(e2e_tests, "other_copies", return_value=copies):
+            self.assertEqual(e2e_tests.tested_copies(), [101])
+
+    def test_a_copy_that_ignores_the_request_to_quit_is_killed(self):
+        left = [[101], [101], []]
+        with (
+            mock.patch.object(e2e_tests, "tested_copies", side_effect=left),
+            mock.patch.object(e2e_tests, "QUIT_SECONDS", 0),
+            mock.patch.object(e2e_tests.time, "sleep"),
+            mock.patch.object(e2e_tests.os, "kill") as kill,
+        ):
+            e2e_tests.stop_tested_copies()
+        self.assertEqual(kill.call_args_list[-1].args, (101, e2e_tests.signal.SIGKILL))
 
 
 class MainTests(unittest.TestCase):
@@ -158,7 +205,22 @@ class MainTests(unittest.TestCase):
             self.assertEqual(e2e_tests.main(), 1)
         run_tests.assert_not_called()
         self.assertNotIn("restore_settings", self.calls)
+        self.assertNotIn("clean_up", self.calls)
         self.assertEqual(self.calls[-1], "open")
+
+    def test_every_step_runs_when_one_before_it_fails(self):
+        def fail(name):
+            def step(*_, **__):
+                self.calls.append(name)
+                raise e2e_tests.screen.ScreenError(name)
+
+            return step
+
+        e2e_tests.stop_tested_copies.side_effect = fail("stop_tested_copies")
+        e2e_tests.restore_settings.side_effect = fail("restore_settings")
+        with mock.patch.object(e2e_tests, "run_tests", return_value=True):
+            self.assertEqual(e2e_tests.main(), 1)
+        self.assertEqual(self.calls[-4:], ["stop_tested_copies", "restore_settings", "clean_up", "open"])
 
     def test_the_app_comes_back_when_it_doesnt_quit(self):
         e2e_tests.quit_installed_app.side_effect = e2e_tests.screen.ScreenError("did not quit")
