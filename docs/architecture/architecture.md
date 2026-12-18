@@ -9,7 +9,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Charm | One thing that hangs on the cable: a bulb, a snowman, a picture the user added. | `Features/Garland/Charm.swift` |
 | Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. | `Features/Garland/Garland.swift` |
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
-| Step aside | How charms make room for the user's work. Near the pointer they turn see-through, over the toolbar and left edge of the front window they shrink, and at the top and left they fade while the user types. | `Features/Garland/StepAside.swift` |
+| Step aside | How charms make room for the user's work. Near the pointer they turn see-through, over the toolbar and left edge of the front window, and of the windows a popup or sheet hangs from, they shrink, and at the top and left they fade while the user types. | `Features/Garland/StepAside.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
@@ -47,7 +47,7 @@ flowchart TD
     merry -->|"copies and reads files"| files
 ```
 
-- `Desktop` reads the frames of other apps' windows through `CGWindowList`, and which of them belong to the app in front. `StepAside` picks the one the garland makes room for. That needs no permission. It never reads their titles or contents.
+- `Desktop` reads the frames of other apps' windows through `CGWindowList`, and which of them belong to the app in front. `StepAside` picks the ones the garland makes room for. That needs no permission. It never reads their titles or contents.
 - `Desktop` reads how long ago a key was pressed, but not which key. That needs no permission either. While the garland hangs in front of windows, the overlay reads it at every frame, so charms fade as soon as the user types.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
@@ -151,7 +151,7 @@ sequenceDiagram
         Season-->>Runtime: seconds until the next tick
         Runtime->>Overlay: update
         Overlay->>Scene: setLedges(windows)
-        Note over Overlay: keeps the front window for the frames
+        Note over Overlay: keeps the front windows for the frames
         Overlay->>View: frame rate, or nil to stop
     end
     loop every frame
@@ -164,7 +164,7 @@ sequenceDiagram
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
 2. `Season` answers each tick with the time of the next one. It is soon while the user is active or a surprise plays, and late when the user is away. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows once for all screens, and often only while the user drags something.
-3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value, with the pointer and, while the garland hangs in front of windows, the time since the last key press and the front window from the last list of windows, so the garland can step aside. The night show draws the same way with `NightShowScene`.
+3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value, with the pointer and, while the garland hangs in front of windows, the time since the last key press and the front windows from the last list of windows, so the garland can step aside. The night show draws the same way with `NightShowScene`.
 4. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
