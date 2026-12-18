@@ -93,8 +93,8 @@ class EndToEndTestCase: XCTestCase {
     }
 
     /// Waits until `condition` holds, for up to `patience` seconds.
-    func eventually(_ condition: () -> Bool, timeout: TimeInterval = patience) -> Bool {
-        let end = Date.now.addingTimeInterval(timeout)
+    func eventually(_ condition: () -> Bool) -> Bool {
+        let end = Date.now.addingTimeInterval(Self.patience)
         while Date.now < end {
             if condition() { return true }
             RunLoop.current.run(until: Date.now.addingTimeInterval(0.2))
@@ -113,13 +113,14 @@ class EndToEndTestCase: XCTestCase {
     static let finder = "com.apple.finder"
 
     /// A picture of the screen, kept with the test's results.
-    @MainActor func screenshot(_ name: String) -> Screenshot {
+    @MainActor func screenshot(_ name: String) throws -> Screenshot {
         let shot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        return Screenshot(shot.image)
+        return Screenshot(
+            try XCTUnwrap(shot.image.cgImage(forProposedRect: nil, context: nil, hints: nil), "No pixels in \(name)"))
     }
 }
 
@@ -130,16 +131,14 @@ struct Screenshot {
     private let height: Int
     private let scale: Double
 
-    init(_ image: NSImage) {
-        let image = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        width = image?.width ?? 0
-        height = image?.height ?? 0
+    init(_ image: CGImage) {
+        width = image.width
+        height = image.height
         scale = Double(width) / Double(NSScreen.main?.frame.width ?? CGFloat(width))
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        if let image,
-            let context = CGContext(
-                data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        if let context = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
