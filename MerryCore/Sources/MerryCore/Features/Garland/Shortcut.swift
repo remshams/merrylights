@@ -25,9 +25,10 @@ public struct Shortcut: Codable, Equatable, Sendable {
     public let key: String
     public let modifiers: Modifiers
 
-    /// Nil without ⌃, ⌥ or ⌘. Shift alone only types capitals, so taking those keys would break typing.
+    /// Nil without ⌃ or ⌘. ⇧ and ⌥ alone type capitals and special characters, so taking those keys would break
+    /// typing, and macOS refuses them as hot keys.
     public init?(keyCode: Int, key: String, modifiers: Modifiers) {
-        guard !modifiers.isDisjoint(with: [.control, .option, .command]) else { return nil }
+        guard !modifiers.isDisjoint(with: [.control, .command]) else { return nil }
         self.init(checkedKeyCode: keyCode, key: key, modifiers: modifiers)
     }
 
