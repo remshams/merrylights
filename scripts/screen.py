@@ -53,7 +53,7 @@ def lock(purpose: str, wait: float = WAIT_SECONDS, path: Path = LOCK):
 
 
 def copies(listing: str) -> list[tuple[int, str]]:
-    """The process ID and command line of each copy of Merrylights on the screen, from `ps -axo pid=,args=`."""
+    """The process ID and command line of each copy of Merrylights on the screen, from `ps -xo pid=,args=`."""
     found = []
     for line in listing.splitlines():
         pid, _, command = line.strip().partition(" ")
@@ -66,7 +66,7 @@ def copies(listing: str) -> list[tuple[int, str]]:
 
 
 def running_copies() -> list[tuple[int, str]]:
-    listing = subprocess.run(["ps", "-axo", "pid=,args="], capture_output=True, text=True, check=True).stdout
+    listing = subprocess.run(["ps", "-xo", "pid=,args="], capture_output=True, text=True, check=True).stdout
     return copies(listing)
 
 
