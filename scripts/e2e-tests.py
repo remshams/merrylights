@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Run the end-to-end tests: launch the Debug build of the app and click through it on the real screen.
+"""Run the end-to-end tests: launch a build of the app and click through it on the real screen.
+
+The build has a bundle identifier of its own, so it never reads or writes the installed app's settings.
 
 They take over the pointer and the keyboard for a minute or two. Another copy of Merrylights on the screen gets in their
 way, so the script waits until the others are gone, quits the installed app and starts it again afterwards. It needs a
@@ -23,12 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG = ROOT / ".build/e2e-tests.log"
 RESULTS = ROOT / ".build/e2e-tests.xcresult"
 PICTURES = ROOT / ".build/e2e-tests"
-# The tested build shares the installed app's settings domain. macOS keeps the window frames there even for an isolated
-# launch, so the script puts the domain back as it was after the tests.
-APP_DOMAIN = "dev.remshams.merrylights"
-SAVED_SETTINGS = ROOT / ".build/e2e-tests-settings.plist"
+# The bundle identifier of the EndToEnd build. macOS keeps its window frames in this domain.
+TESTED_DOMAIN = "dev.remshams.merrylights.e2e"
 # Where `Merrylights --isolated <name>` keeps its settings and files.
-ISOLATED_DOMAINS = f"{APP_DOMAIN}.isolated."
+ISOLATED_DOMAINS = f"{TESTED_DOMAIN}.isolated."
 ISOLATED_FOLDER = Path.home() / "Library/Application Support/Merrylights Isolated"
 PREFERENCES = Path.home() / "Library/Preferences"
 QUIT_SECONDS = 10
@@ -68,7 +68,7 @@ def run_tests() -> bool:
     shutil.rmtree(RESULTS, ignore_errors=True)
     LOG.parent.mkdir(parents=True, exist_ok=True)
     command = [
-        "xcodebuild", "-project", "Merrylights.xcodeproj", "-scheme", "MerrylightsUITests", "-configuration", "Debug",
+        "xcodebuild", "-project", "Merrylights.xcodeproj", "-scheme", "MerrylightsUITests", "-configuration", "EndToEnd",
         "-destination", f"platform=macOS,arch={platform.machine()}", "-derivedDataPath", ".build/xcode", "-resultBundlePath",
         str(RESULTS), "test",
     ]
@@ -99,40 +99,11 @@ def save_pictures() -> None:
 
 
 def clean_up() -> None:
-    # Deleting a domain empties it but leaves its file.
-    for settings in PREFERENCES.glob(f"{ISOLATED_DOMAINS}*.plist"):
+    """Deletes the settings and files of the tested build. Deleting a domain empties it but leaves its file."""
+    for settings in [PREFERENCES / f"{TESTED_DOMAIN}.plist", *PREFERENCES.glob(f"{ISOLATED_DOMAINS}*.plist")]:
         subprocess.run(["defaults", "delete", settings.stem], capture_output=True, check=False)
         settings.unlink(missing_ok=True)
     shutil.rmtree(ISOLATED_FOLDER, ignore_errors=True)
-
-
-def check_no_settings_are_left() -> None:
-    """A copy of the settings that is still there is all that is left of them after a run that couldn't put them back,
-    so it is never saved over."""
-    if SAVED_SETTINGS.exists():
-        raise screen.ScreenError(
-            "An earlier run couldn't put back the settings of the installed Merrylights. Quit it, run "
-            f"`defaults import {APP_DOMAIN} {SAVED_SETTINGS}`, check the settings, then delete {SAVED_SETTINGS}.")
-
-
-def save_settings() -> None:
-    """Keeps a copy of the installed app's settings. An app without any gets an empty copy."""
-    SAVED_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-    export = ["defaults", "export", APP_DOMAIN, str(SAVED_SETTINGS)]
-    if subprocess.run(export, capture_output=True, check=False).returncode != 0:
-        SAVED_SETTINGS.unlink(missing_ok=True)
-        raise screen.ScreenError("The settings of the installed Merrylights couldn't be saved")
-
-
-def restore_settings() -> None:
-    """Puts the installed app's settings back. An import alone would keep what the tests added."""
-    subprocess.run(["defaults", "delete", APP_DOMAIN], capture_output=True, check=False)
-    imported = ["defaults", "import", APP_DOMAIN, str(SAVED_SETTINGS)]
-    if subprocess.run(imported, capture_output=True, check=False).returncode != 0:
-        raise screen.ScreenError(
-            f"The settings of the installed Merrylights couldn't be put back, so it stays closed. Run "
-            f"`{' '.join(imported)}`, then delete {SAVED_SETTINGS}.")
-    SAVED_SETTINGS.unlink()
 
 
 def tested_copies() -> list[int]:
@@ -141,7 +112,7 @@ def tested_copies() -> list[int]:
 
 
 def stop_tested_copies() -> None:
-    """Quits the tested copies and waits until they are gone, so they write no settings after the restore."""
+    """Quits the tested copies and waits until they are gone, so they write no settings after the clean-up."""
     deadline = time.monotonic() + QUIT_SECONDS
     while pids := tested_copies():
         late = time.monotonic() >= deadline
@@ -149,23 +120,6 @@ def stop_tested_copies() -> None:
             with contextlib.suppress(ProcessLookupError):
                 os.kill(pid, signal.SIGKILL if late else signal.SIGTERM)
         time.sleep(0.5)
-
-
-def put_everything_back() -> None:
-    """Each step runs even when one before it fails. A signal waits until the end, so it can't come between deleting
-    the settings and importing them again."""
-    signals = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
-    signal.pthread_sigmask(signal.SIG_BLOCK, signals)
-    try:
-        stop_tested_copies()
-    finally:
-        try:
-            restore_settings()
-        finally:
-            try:
-                clean_up()
-            finally:
-                signal.pthread_sigmask(signal.SIG_UNBLOCK, signals)
 
 
 def stop(signal_number: int, _frame) -> None:
@@ -180,19 +134,19 @@ def main() -> int:
     try:
         with screen.lock("end-to-end tests"):
             wait_for_a_free_screen(deadline)
-            check_no_settings_are_left()
             was_running = bool(installed_copies())
             try:
                 quit_installed_app()
-                save_settings()
                 try:
                     passed = run_tests()
                 finally:
-                    put_everything_back()
+                    try:
+                        stop_tested_copies()
+                    finally:
+                        clean_up()
             finally:
-                # Settings that couldn't be put back keep the app closed, or it would save over them. An app that
-                # didn't quit would only open its window.
-                if was_running and not SAVED_SETTINGS.exists() and not installed_copies():
+                # An app that didn't quit would only open its window.
+                if was_running and not installed_copies():
                     subprocess.run(["open", str(screen.INSTALLED_APP)], check=False)
     except screen.ScreenError as error:
         print(f"The end-to-end tests stopped. {error}", file=sys.stderr)
