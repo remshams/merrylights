@@ -114,8 +114,9 @@ public final class GarlandStore {
         get { settings.fadeShortcut }
         set { settings.fadeShortcut = newValue }
     }
-    /// Whether the fade shortcut is held or locked. It isn't saved.
-    public var fadeSwitch = FadeSwitch()
+    /// Whether the fade shortcut is held or locked. It isn't saved. It changes only through the methods below, so the
+    /// rule about the lights holds for every press.
+    public private(set) var fadeSwitch = FadeSwitch()
 
     /// Passes a press of the fade shortcut to `fadeSwitch`. While the lights are off, a double tap can't lock the
     /// fade, so they never come back faint without a sign of why.
@@ -123,6 +124,10 @@ public final class GarlandStore {
         fadeSwitch.press(at: time)
         if !isOn { fadeSwitch.unlock() }
     }
+    /// Passes a release of the fade shortcut to `fadeSwitch`.
+    public func releaseFadeShortcut(at time: Double) { fadeSwitch.release(at: time) }
+    /// Forgets the presses so far and ends a lock, for example when the user records new keys.
+    public func resetFadeSwitch() { fadeSwitch = FadeSwitch() }
     /// True when another app took the fade shortcut first, so holding it does nothing.
     public var isFadeShortcutTaken = false
     /// True while the user records new keys for the fade shortcut. The old keys stop fading the garland meanwhile.

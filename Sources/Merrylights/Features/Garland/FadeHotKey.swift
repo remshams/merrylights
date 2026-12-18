@@ -37,7 +37,7 @@ final class FadeHotKey {
             !Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers)
         else { return }
         // The same clock as the time of Carbon's events.
-        garland.fadeSwitch.release(at: GetCurrentEventTime())
+        garland.releaseFadeShortcut(at: GetCurrentEventTime())
     }
 
     /// The handler holds this object without retaining it, so both go before it does.
@@ -71,7 +71,7 @@ final class FadeHotKey {
                     if isPressed {
                         garland.pressFadeShortcut(at: time)
                     } else {
-                        garland.fadeSwitch.release(at: time)
+                        garland.releaseFadeShortcut(at: time)
                     }
                 }
                 return noErr
@@ -83,7 +83,7 @@ final class FadeHotKey {
         hotKey = nil
         registered = shortcut
         // Recording new keys ends a lock, even when the user cancels and keeps the old ones.
-        garland?.fadeSwitch = FadeSwitch()
+        garland?.resetFadeSwitch()
         garland?.isFadeShortcutTaken = false
         guard let shortcut else { return }
         let status = RegisterEventHotKey(
