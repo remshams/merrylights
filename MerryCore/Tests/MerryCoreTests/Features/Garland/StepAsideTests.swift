@@ -187,7 +187,7 @@ struct StepAsideTests {
         #expect(stepAside.opacity == 1)
     }
 
-    @Test func theSizeAndOpacityStayBetweenWhereTheyStartedAndTheirTarget() {
+    @Test func theSizeAndOpacityNeverLeaveTheRangeBetweenSteppedAsideAndFull() {
         let layout = GarlandLayout(
             garland: GarlandPreset.classic.garland, size: CGSize(width: 1440, height: 900), charmSize: Self.size)
         forAll(seed: 11) { random in
