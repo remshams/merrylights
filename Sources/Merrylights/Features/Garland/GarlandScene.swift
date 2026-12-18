@@ -10,8 +10,8 @@ struct GarlandLook: Equatable {
     var notes: [SungNote]?
     /// Charms near this point turn see-through.
     var pointer: CGPoint?
-    /// True while the user holds the fade shortcut, which turns every charm see-through.
-    var isFadeHeld = false
+    /// True while the fade shortcut is held or locked, which turns every charm see-through.
+    var isFadedByShortcut = false
     var wind = 0.0
     var effects = GarlandEffects()
 }
@@ -69,7 +69,7 @@ final class GarlandScene {
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         let layout = updatedLayout(look, size: size)
-        fade.advance(by: seconds, isHeld: look.isFadeHeld)
+        fade.advance(by: seconds, isHeld: look.isFadedByShortcut)
         let pointerSpeed = lastPointer.flatMap { last in
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
