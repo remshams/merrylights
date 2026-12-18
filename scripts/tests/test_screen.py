@@ -1,10 +1,11 @@
+import re
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import load
+from support import SCRIPTS, load
 
 screen = load("screen.py")
 INSTALLED = f"{screen.INSTALLED_APP}/Contents/MacOS/Merrylights"
@@ -24,6 +25,10 @@ class CopiesTests(unittest.TestCase):
             for pid, flag in enumerate(screen.OFF_SCREEN, start=1)
         )
         self.assertEqual(screen.copies(listing), [])
+
+    def test_every_flag_that_draws_off_the_screen_is_known(self):
+        snapshots = (SCRIPTS.parent / "Sources/Merrylights/App/Snapshots.swift").read_text()
+        self.assertEqual(set(re.findall(r'firstIndex\(of: "(--[a-z]+)"\)', snapshots)), set(screen.OFF_SCREEN))
 
     def test_tells_the_installed_app_from_a_build(self):
         self.assertTrue(screen.is_installed(INSTALLED))
