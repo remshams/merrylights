@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// The sides of the garland that make room for the pointer. While the pointer is over a side, every charm of it turns
-/// half see-through, so the tabs and buttons under the whole row show. A corner charm belongs to both of its sides.
+/// The sides of the garland that make room for the pointer. While the pointer is over a side, every charm of it fades
+/// to `faded`, so the tabs and buttons under the whole row show. A corner charm belongs to both of its sides.
 /// The opacity changes gradually, and a side stays faded for a moment after the pointer leaves, so it never comes and
 /// goes twice a second (ADR 0005).
 public struct SideFade: Equatable, Sendable {
