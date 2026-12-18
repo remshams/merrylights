@@ -34,23 +34,25 @@ import Testing
     /// the show's busiest frame.
     nonisolated private static let changes: [(Change, average: Double, worst: Double, firstSecond: Double?)] = [
         (.squall, 9.5, 11, nil), (.windowMoves, 10.4, 19, nil), (.garlandChanges, 8, 58, nil),
-        (.surprise(.sleigh), 17.7, 20.6, 11.4), (.surprise(.burnedOutBulb), 9, 12.2, 6.8),
-        (.surprise(.cat), 7.7, 9.1, 6.3), (.surprise(.gingerbreadChase), 8.3, 9, 6.9),
-        (.surprise(.train), 15.8, 16.8, 13.8), (.surprise(.snowballFight), 8, 8.6, 6.3),
-        (.surprise(.reindeer), 7.6, 8.6, 6.2), (.surprise(.northernLights), 8.5, 8.9, 6.8),
-        (.surprise(.shootingStar), 7.2, 8.1, 5.9),
+        (.surprise(.sleigh, busiest: 8), 16.8, 20.6, 11.4), (.surprise(.burnedOutBulb, busiest: 11), 9, 11.1, 6.8),
+        (.surprise(.cat, busiest: 5), 7.7, 9.1, 6.3), (.surprise(.gingerbreadChase, busiest: 6), 8.3, 9, 6.9),
+        (.surprise(.train, busiest: 5), 15.8, 16.8, 13.8), (.surprise(.snowballFight, busiest: 10), 7.7, 8.6, 6.3),
+        (.surprise(.reindeer, busiest: 5), 7.6, 8.6, 6.2), (.surprise(.northernLights, busiest: 4), 8, 8.9, 6.8),
+        (.surprise(.shootingStar, busiest: 3), 7.2, 8.1, 5.9),
     ]
 
     @Test func everySurpriseHasLimits() {
         let surprises = Self.changes.compactMap { change -> Surprise? in
-            guard case .surprise(let surprise) = change.0, change.firstSecond != nil else { return nil }
+            guard case .surprise(let surprise, let busiest) = change.0, change.firstSecond != nil else { return nil }
+            #expect(Double(busiest) + Self.busyStretch <= surprise.duration, "\(surprise) ends too soon.")
             return surprise
         }
         #expect(Set(surprises) == Set(Surprise.allCases))
     }
 
-    /// Measures from the change until the overlay is calm again: a surprise for its whole `Surprise.duration`, and
-    /// on while the charms it touched still swing.
+    /// Measures from the change until the overlay is calm again, and on while the charms it touched still swing. Of a
+    /// surprise, it measures only the first second and the busiest stretch, which keeps the suite short. The show
+    /// still plays to the end of its `Surprise.duration`.
     @Test(arguments: changes)
     func overlayFrameAfterAChangeIsCheap(
         change: Change, average: Double, worst: Double, firstSecond: Double?
@@ -96,9 +98,19 @@ import Testing
         let calm = screen.measure(Self.second, overlay.frame)
         overlay.apply(change)
         var changed = screen.measure(Self.second, overlay.frame)
+        var played = Self.second
+        if case .surprise(_, let busiest) = change {
+            while played < busiest * Self.second {
+                overlay.advance()
+                played += 1
+            }
+            changed.append(screen.measure(Int(Self.busyStretch) * Self.second, overlay.frame))
+            played += Int(Self.busyStretch) * Self.second
+        }
         // A minute is longer than any show, and a change that never calms down fails instead of running forever.
-        while !overlay.isCalm, changed.frames.count < 60 * Self.second {
-            changed.append(screen.measure(1, overlay.frame))
+        while !overlay.isCalm, played < 60 * Self.second {
+            if case .surprise = change { overlay.advance() } else { changed.append(screen.measure(1, overlay.frame)) }
+            played += 1
         }
         #expect(overlay.isCalm, "The overlay doesn't calm down after the change.")
         return (calm, changed)
@@ -108,6 +120,8 @@ import Testing
     private static let second = Int(FrameRate.smooth.rawValue)
     /// Ten seconds in, snow falls everywhere.
     private static let settled = 10 * second
+    /// The seconds of a surprise's busiest stretch that the tests measure.
+    nonisolated private static let busyStretch = 2.0
 
     private static let windows = [
         DesktopWindow(id: 1, frame: CGRect(x: 1000, y: 300, width: 600, height: 400)),
@@ -121,14 +135,15 @@ import Testing
         case windowMoves
         /// The garland is laid out again.
         case garlandChanges
-        case surprise(Surprise)
+        /// A surprise starts. `busiest` is the second of the show where its busiest stretch starts.
+        case surprise(Surprise, busiest: Int)
 
         var testDescription: String {
             switch self {
             case .squall: "squall"
             case .windowMoves: "window moves"
             case .garlandChanges: "garland changes"
-            case .surprise(let surprise): surprise.rawValue
+            case .surprise(let surprise, _): surprise.rawValue
             }
         }
     }
@@ -160,7 +175,7 @@ import Testing
             case .windowMoves:
                 windows[0] = DesktopWindow(id: windows[0].id, frame: windows[0].frame.offsetBy(dx: -300, dy: 0))
             case .garlandChanges: decorations.look.garland = GarlandPreset.northPole.garland
-            case .surprise(let surprise): decorations.performance = Performance(surprise: surprise, start: date)
+            case .surprise(let surprise, _): decorations.performance = Performance(surprise: surprise, start: date)
             }
         }
 
@@ -184,7 +199,8 @@ import Testing
             return scene.sprites(decorations, size: PerformanceTests.size, date: date)
         }
 
-        private func advance() {
+        /// Moves to the next frame without describing it.
+        func advance() {
             number += 1
             // The surprise's store ends the show.
             if let performance = decorations.performance,
