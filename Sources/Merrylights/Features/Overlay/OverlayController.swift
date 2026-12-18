@@ -53,7 +53,7 @@ final class OverlayController {
         lazy var windows = Desktop.windows()
         if looksForWindows {
             let isNeeded = !isHidden && isInFront && garland.stepsAside && season.shownGarland != nil
-            frontWindow = isNeeded ? windows.front : nil
+            frontWindow = isNeeded ? StepAside.frontWindow(of: windows.frontApp) : nil
         }
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
@@ -122,9 +122,10 @@ final class OverlayController {
         let shownGarland = season.shownGarland
         var look = look()
         if let shownGarland { look.garland = shownGarland }
-        if garland.stepsAside {
+        look.pointer = garland.stepsAside ? pointer : nil
+        // Behind the windows, the garland is out of the way of the toolbars and the text already.
+        if garland.stepsAside, garland.level == .aboveWindows {
             let corner = Desktop.topLeft(of: area)
-            look.pointer = pointer
             look.frontWindow = frontWindow?.offsetBy(dx: -corner.x, dy: -corner.y)
             look.secondsSinceKeyPress = Desktop.secondsSinceKeyPress
         }
