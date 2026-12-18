@@ -15,8 +15,8 @@ public struct GarlandFade: Equatable, Sendable {
 
     public init() {}
 
-    public mutating func advance(by seconds: Double, isHeld: Bool) {
+    public mutating func advance(by seconds: Double, isFaded: Bool) {
         let step = max(seconds, 0) / Self.duration
-        amount = isHeld ? min(1, amount + step) : max(0, amount - step)
+        amount = isFaded ? min(1, amount + step) : max(0, amount - step)
     }
 }

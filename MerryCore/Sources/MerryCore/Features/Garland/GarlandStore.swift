@@ -112,6 +112,8 @@ public final class GarlandStore {
     }
     /// Whether the fade shortcut is held or locked. It isn't saved.
     public var fadeSwitch = FadeSwitch()
+    /// True while a double tap keeps the shown garland faded.
+    public var isFadeLocked: Bool { isOn && fadeSwitch.isLocked }
     /// True when another app took the fade shortcut first, so holding it does nothing.
     public var isFadeShortcutTaken = false
     /// True while the user records new keys for the fade shortcut. The old keys stop fading the garland meanwhile.

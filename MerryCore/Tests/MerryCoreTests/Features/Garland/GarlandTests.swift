@@ -381,6 +381,17 @@ struct GarlandStoreTests {
         #expect(store().fadeShortcut == shortcut)
     }
 
+    @Test func aLockedFadeCountsOnlyWhileTheGarlandIsOn() {
+        let store = store()
+        #expect(!store.isFadeLocked)
+        store.fadeSwitch.press(at: 0)
+        store.fadeSwitch.release(at: 0.1)
+        store.fadeSwitch.press(at: 0.2)
+        #expect(store.isFadeLocked)
+        store.isOn = false
+        #expect(!store.isFadeLocked)
+    }
+
     @Test func unreadableSettingsFallBackToTheDefaults() {
         preferences.set(Data("{}".utf8), for: "garland")
         #expect(store().preset == .classic)
