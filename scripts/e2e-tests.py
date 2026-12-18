@@ -106,18 +106,30 @@ def clean_up() -> None:
     shutil.rmtree(ISOLATED_FOLDER, ignore_errors=True)
 
 
-def save_settings() -> bool:
-    """Keeps a copy of the installed app's settings. Returns false when it has none."""
+def save_settings() -> None:
+    """Keeps a copy of the installed app's settings. An app without any gets an empty copy."""
     SAVED_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     export = ["defaults", "export", APP_DOMAIN, str(SAVED_SETTINGS)]
-    return subprocess.run(export, capture_output=True, check=False).returncode == 0
+    if subprocess.run(export, capture_output=True, check=False).returncode != 0:
+        raise screen.ScreenError("The settings of the installed Merrylights couldn't be saved")
 
 
-def restore_settings(saved: bool) -> None:
+def restore_settings() -> None:
     """Puts the installed app's settings back. An import alone would keep what the tests added."""
     subprocess.run(["defaults", "delete", APP_DOMAIN], capture_output=True, check=False)
-    if saved:
-        subprocess.run(["defaults", "import", APP_DOMAIN, str(SAVED_SETTINGS)], capture_output=True, check=False)
+    imported = ["defaults", "import", APP_DOMAIN, str(SAVED_SETTINGS)]
+    if subprocess.run(imported, capture_output=True, check=False).returncode != 0:
+        raise screen.ScreenError(
+            f"The settings of the installed Merrylights couldn't be put back. Run `{' '.join(imported)}` before the "
+            "next run of the tests saves over them.")
+
+
+def stop_tested_copies() -> None:
+    """Quits what a stopped test run left on the screen. The others went before the tests started."""
+    for pid, command in other_copies():
+        if " --isolated " in command:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGTERM)
 
 
 def stop(signal_number: int, _frame) -> None:
@@ -133,19 +145,22 @@ def main() -> int:
         with screen.lock("end-to-end tests"):
             wait_for_a_free_screen(deadline)
             was_running = bool(installed_copies())
-            saved = None
             try:
                 quit_installed_app()
-                saved = save_settings()
-                passed = run_tests()
+                save_settings()
+                try:
+                    passed = run_tests()
+                finally:
+                    stop_tested_copies()
+                    try:
+                        restore_settings()
+                    finally:
+                        clean_up()
             finally:
-                if saved is not None:
-                    restore_settings(saved)
-                clean_up()
                 if was_running:
                     subprocess.run(["open", str(screen.INSTALLED_APP)], check=False)
     except screen.ScreenError as error:
-        print(f"The end-to-end tests didn't run. {error}", file=sys.stderr)
+        print(f"The end-to-end tests stopped. {error}", file=sys.stderr)
         return 1
     if passed:
         return 0
