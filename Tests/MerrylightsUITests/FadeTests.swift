@@ -37,7 +37,7 @@ final class FadeTests: EndToEndTestCase {
         // The hot key reaches the app from any other app.
         activateFinder()
         XCUIApplication(bundleIdentifier: Self.finder).typeKey("g", modifierFlags: [.control, .option, .command])
-        XCTAssertTrue(eventually { icon.title != Self.lockedIcon }, "The menu bar icon still says the fade is locked")
+        XCTAssertTrue(eventually { icon.title == "Merrylights" }, "The menu bar icon still says the fade is locked")
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let back = try screenshot("Garland back after the next press")
 
