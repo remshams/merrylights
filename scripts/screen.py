@@ -57,7 +57,10 @@ def copies(listing: str) -> list[tuple[int, str]]:
     found = []
     for line in listing.splitlines():
         pid, _, command = line.strip().partition(" ")
-        if EXECUTABLE in command and not any(f" {flag}" in command for flag in OFF_SCREEN) and pid.isdigit():
+        # The app's own path comes first. A command that only names it, such as `tail` or `lldb`, isn't a copy.
+        path, executable, _ = command.strip().partition(EXECUTABLE)
+        is_app = executable and path.startswith("/") and " /" not in path
+        if is_app and not any(f" {flag}" in command for flag in OFF_SCREEN) and pid.isdigit():
             found.append((int(pid), command.strip()))
     return found
 

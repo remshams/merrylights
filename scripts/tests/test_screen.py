@@ -19,6 +19,13 @@ class CopiesTests(unittest.TestCase):
 """
         self.assertEqual([pid for pid, _ in screen.copies(listing)], [101, 202])
 
+    def test_a_command_that_only_names_the_app_isnt_a_copy(self):
+        listing = f"""  101 tail -f {INSTALLED}
+  202 /usr/bin/lldb {INSTALLED}
+  303 /Users/someone/My Builds/Merrylights.app/Contents/MacOS/Merrylights
+"""
+        self.assertEqual([pid for pid, _ in screen.copies(listing)], [303])
+
     def test_a_copy_that_draws_off_the_screen_doesnt_count(self):
         listing = "\n".join(
             f"  {pid} /work/Debug/Merrylights.app/Contents/MacOS/Merrylights {flag} /tmp/out"
