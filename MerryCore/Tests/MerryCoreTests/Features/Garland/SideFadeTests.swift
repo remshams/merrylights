@@ -147,7 +147,7 @@ struct SideFadeTests {
     }
 
     /// The pointer wanders around the screen, and often across the edge of the top side. Each dip of the opacity is a
-    /// flash, so two must be at least half a second apart.
+    /// flash, so two must be at least `1 / Twinkle.fastestFlashesPerSecond` apart.
     @Test func aSideNeverComesAndGoesTwiceASecond() {
         let inside = CGPoint(x: 960, y: Self.reach - 1)
         let outside = CGPoint(x: 960, y: Self.reach + 1)
@@ -189,7 +189,7 @@ struct SideFadeTests {
                 }
                 last = opacity
             }
-            return zip(dips, dips.dropFirst()).allSatisfy { $1 - $0 >= 0.5 }
+            return zip(dips, dips.dropFirst()).allSatisfy { $1 - $0 >= 1 / Twinkle.fastestFlashesPerSecond }
         }
     }
 }
