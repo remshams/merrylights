@@ -51,8 +51,8 @@ public struct GarlandLayout: Equatable, Sendable {
 
         func corner(_ corner: Garland.Corner) {
             guard let charm = garland.charm(in: corner) else { return }
-            let isLeft = corner == .topLeft || corner == .bottomLeft
-            let isTop = corner == .topLeft || corner == .topRight
+            let isLeft = corner.sides.vertical == .left
+            let isTop = corner.sides.horizontal == .top
             let x = isLeft ? margin + charmSize / 2 : size.width - margin - charmSize / 2
             let anchor = CGPoint(x: x, y: isTop ? margin : size.height)
             placed.append((charm, .corner(corner), anchor, isTop ? 0 : .pi, 0))
