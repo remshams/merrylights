@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "Merrylights.xcodeproj"
 DERIVED_DATA = ROOT / ".build/native-release"
 BUILT_APP = DERIVED_DATA / "Build/Products/Release/Merrylights.app"
-INSTALLED_APP = Path.home() / "Applications/Merrylights.app"
 QUIT_TIMEOUT = 10
 BUILD_ERROR_LINES = 20
 
@@ -99,14 +98,14 @@ def main() -> int:
         # Quitting every copy would end the end-to-end tests of another checkout.
         with screen.lock("install"):
             quit_app(bundle_identifier(BUILT_APP))
-            install(BUILT_APP, INSTALLED_APP)
+            install(BUILT_APP, screen.INSTALLED_APP)
             if not arguments.no_launch:
-                output(["open", str(INSTALLED_APP)])
+                output(["open", str(screen.INSTALLED_APP)])
     except (OSError, ValueError, subprocess.CalledProcessError, screen.ScreenError) as error:
         detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) else ""
         print(f"Install failed: {error}" + (f"\n{detail}" if detail else ""), file=sys.stderr)
         return 1
-    print(f"Installed {build_revision} at {INSTALLED_APP}" + ("" if arguments.no_launch else " and launched it"))
+    print(f"Installed {build_revision} at {screen.INSTALLED_APP}" + ("" if arguments.no_launch else " and launched it"))
     return 0
 
 
