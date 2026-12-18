@@ -8,8 +8,8 @@ struct SideFadeTests {
     private static let size: CGFloat = 40
     private static let reach = size * SideFade.depth
     private static let middle = CGPoint(x: 960, y: 540)
-    private static let sides = Garland.Side.allCases.map(Garland.Spot.side)
-    private static let corners = Garland.Corner.allCases.map(Garland.Spot.corner)
+    private static let spots =
+        Garland.Side.allCases.map(Garland.Spot.side) + Garland.Corner.allCases.map(Garland.Spot.corner)
 
     private static func advance(_ fade: inout SideFade, by seconds: Double, pointer: CGPoint?) {
         fade.advance(by: seconds, pointer: pointer, size: screen, charmSize: size)
@@ -80,54 +80,43 @@ struct SideFadeTests {
 
     @Test func nothingFadesBeforeThePointerComes() {
         let fade = SideFade()
-        for spot in Self.sides + Self.corners { #expect(fade.opacity(of: spot) == 1) }
+        for spot in Self.spots { #expect(fade.opacity(of: spot) == 1) }
     }
 
     @Test func thePointerInTheMiddleFadesNothing() {
         let fade = Self.settled(at: Self.middle)
-        for spot in Self.sides + Self.corners { #expect(fade.opacity(of: spot) == 1) }
+        for spot in Self.spots { #expect(fade.opacity(of: spot) == 1) }
     }
 
-    @Test func thePointerOverTheTopFadesTheTopAndItsCorners() {
-        let fade = Self.settled(at: CGPoint(x: 960, y: 10))
-        #expect(fade.opacity(of: .side(.top)) == SideFade.faded)
-        #expect(fade.opacity(of: .corner(.topLeft)) == SideFade.faded)
-        #expect(fade.opacity(of: .corner(.topRight)) == SideFade.faded)
-        for spot in [
-            Garland.Spot.side(.left), .side(.right), .side(.bottom), .corner(.bottomLeft), .corner(.bottomRight),
-        ] {
-            #expect(fade.opacity(of: spot) == 1)
-        }
-    }
-
-    private static let cornerCases: [(CGPoint, Garland.Spot, [Garland.Spot])] = [
-        (CGPoint(x: 10, y: 10), .corner(.topLeft), [.side(.top), .side(.left)]),
-        (CGPoint(x: screen.width - 10, y: 10), .corner(.topRight), [.side(.top), .side(.right)]),
-        (CGPoint(x: screen.width - 10, y: screen.height - 10), .corner(.bottomRight), [.side(.bottom), .side(.right)]),
-        (CGPoint(x: 10, y: screen.height - 10), .corner(.bottomLeft), [.side(.bottom), .side(.left)]),
+    /// Where the pointer rests, and every spot that fades for it.
+    private static let fadeCases: [(CGPoint, [Garland.Spot])] = [
+        (CGPoint(x: 960, y: 10), [.side(.top), .corner(.topLeft), .corner(.topRight)]),
+        (CGPoint(x: screen.width - 10, y: 540), [.side(.right), .corner(.topRight), .corner(.bottomRight)]),
+        (CGPoint(x: 960, y: screen.height - 10), [.side(.bottom), .corner(.bottomLeft), .corner(.bottomRight)]),
+        (CGPoint(x: 10, y: 540), [.side(.left), .corner(.topLeft), .corner(.bottomLeft)]),
+        (
+            CGPoint(x: 10, y: 10),
+            [.side(.top), .side(.left), .corner(.topLeft), .corner(.topRight), .corner(.bottomLeft)]
+        ),
+        (
+            CGPoint(x: screen.width - 10, y: 10),
+            [.side(.top), .side(.right), .corner(.topLeft), .corner(.topRight), .corner(.bottomRight)]
+        ),
+        (
+            CGPoint(x: screen.width - 10, y: screen.height - 10),
+            [.side(.bottom), .side(.right), .corner(.topRight), .corner(.bottomRight), .corner(.bottomLeft)]
+        ),
+        (
+            CGPoint(x: 10, y: screen.height - 10),
+            [.side(.bottom), .side(.left), .corner(.topLeft), .corner(.bottomRight), .corner(.bottomLeft)]
+        ),
     ]
 
-    @Test(arguments: cornerCases)
-    func thePointerInACornerFadesBothOfItsSides(pointer: CGPoint, corner: Garland.Spot, faded: [Garland.Spot]) {
+    @Test(arguments: fadeCases)
+    func aSideFadesWithItsCornersAndAPointerInACornerFadesBothSides(pointer: CGPoint, faded: [Garland.Spot]) {
         let fade = Self.settled(at: pointer)
-        #expect(fade.opacity(of: corner) == SideFade.faded)
-        for spot in Self.sides {
-            #expect(fade.opacity(of: spot) == (faded.contains(spot) ? SideFade.faded : 1))
-        }
-    }
-
-    private static let sideCases: [(CGPoint, Garland.Spot, [Garland.Spot])] = [
-        (CGPoint(x: 10, y: 540), .side(.left), [.corner(.topLeft), .corner(.bottomLeft)]),
-        (CGPoint(x: screen.width - 10, y: 540), .side(.right), [.corner(.topRight), .corner(.bottomRight)]),
-        (CGPoint(x: 960, y: screen.height - 10), .side(.bottom), [.corner(.bottomLeft), .corner(.bottomRight)]),
-    ]
-
-    @Test(arguments: sideCases)
-    func eachSideFadesWithItsCorners(pointer: CGPoint, side: Garland.Spot, corners: [Garland.Spot]) {
-        let fade = Self.settled(at: pointer)
-        #expect(fade.opacity(of: side) == SideFade.faded)
-        for corner in Self.corners {
-            #expect(fade.opacity(of: corner) == (corners.contains(corner) ? SideFade.faded : 1))
+        for spot in Self.spots {
+            #expect(fade.opacity(of: spot) == (faded.contains(spot) ? SideFade.faded : 1), "\(spot)")
         }
     }
 
