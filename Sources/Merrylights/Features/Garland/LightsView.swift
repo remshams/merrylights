@@ -65,11 +65,7 @@ struct LightsView: View {
                     ShortcutRecorder(shortcut: $garland.fadeShortcut, isRecording: $garland.isRecordingFadeShortcut)
                 } label: {
                     Text("Hold to fade the garland")
-                    Text(
-                        garland.isFadeShortcutTaken
-                            ? "Another app already uses these keys. Click to record others."
-                            : "While you hold these keys, every charm on every screen turns see-through. Click to record others."
-                    )
+                    Text(fadeShortcutDetail)
                 }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")
@@ -78,5 +74,15 @@ struct LightsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var fadeShortcutDetail: String {
+        if garland.isRecordingFadeShortcut {
+            // The recorder ignores keys with fewer, because other apps use those.
+            return "Hold two of ⌃, ⌥ and ⌘ and press a key. Escape cancels."
+        }
+        return garland.isFadeShortcutTaken
+            ? "Another app already uses these keys. Click to record others."
+            : "While you hold these keys, every charm on every screen turns see-through. Click to record others."
     }
 }
