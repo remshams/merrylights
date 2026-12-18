@@ -10,6 +10,10 @@ struct GarlandLook: Equatable {
     var notes: [SungNote]?
     /// Charms near this point turn see-through.
     var pointer: CGPoint?
+    /// Charms over this window's toolbar or left edge shrink.
+    var frontWindow: CGRect?
+    /// Charms at the top and left fade while the user types.
+    var secondsSinceKeyPress = Double.infinity
     var wind = 0.0
     var effects = GarlandEffects()
 }
@@ -56,6 +60,7 @@ final class GarlandScene {
     private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
     private var swings: [Swing] = []
+    private var stepsAside: [StepAside] = []
     private var lastPointer: CGPoint?
 
     init(sprites: CharmSprites) { self.sprites = sprites }
@@ -71,6 +76,9 @@ final class GarlandScene {
         }
         lastPointer = look.pointer
         for (index, charm) in layout.charms.enumerated() {
+            stepsAside[index].advance(
+                by: seconds, charm: charm, size: look.size, frontWindow: look.frontWindow,
+                secondsSinceKeyPress: look.secondsSinceKeyPress)
             guard charm.dangles else { continue }
             let center = charm.center(size: look.size)
             if let pointer = look.pointer, let pointerSpeed, abs(pointerSpeed) > 20,
@@ -104,7 +112,10 @@ final class GarlandScene {
             }
         }
         loadSprites(for: layout, look: look)
-        if swings.count != layout.charms.count { swings = Array(repeating: Swing(), count: layout.charms.count) }
+        if swings.count != layout.charms.count {
+            swings = Array(repeating: Swing(), count: layout.charms.count)
+            stepsAside = Array(repeating: StepAside(), count: layout.charms.count)
+        }
         return layout
     }
 
@@ -141,19 +152,21 @@ final class GarlandScene {
                 order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
             let power = look.effects.power(of: charm)
             add(
-                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time,
-                look: look, to: &batch)
+                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, stepAside: stepsAside[index],
+                level: level * power, time: time, look: look, to: &batch)
         }
     }
 
     private func add(
-        _ charm: HungCharm, _ parts: CharmParts, swing: Double, level: Double, time: Double, look: GarlandLook,
-        to batch: inout SpriteBatch
+        _ charm: HungCharm, _ parts: CharmParts, swing: Double, stepAside: StepAside, level: Double, time: Double,
+        look: GarlandLook, to batch: inout SpriteBatch
     ) {
-        let center = charm.center(size: look.size, swing: swing)
+        // A shrunk charm stays on its hook, so it shrinks toward the anchor.
+        let scale = stepAside.scale
+        let center = charm.center(size: look.size * scale, swing: swing)
         let angle = charm.isUpright ? swing : charm.hangAngle + swing
-        let opacity = opacity(at: center, look: look)
-        let frame = CGRect.square(around: center, side: look.size * CharmSprite.room)
+        let opacity = min(opacity(at: center, look: look), stepAside.opacity)
+        let frame = CGRect.square(around: center, side: look.size * CharmSprite.room * scale)
 
         func image(_ slice: Int?, _ strength: Double = 1) {
             guard let slice, opacity * strength > 0.01 else { return }
@@ -162,9 +175,9 @@ final class GarlandScene {
         }
         func glow(_ strength: Double) {
             guard let color = parts.glow, strength > 0.01 else { return }
-            let point = CGPoint(x: center.x + parts.glowOffset.x, y: center.y + parts.glowOffset.y)
+            let point = CGPoint(x: center.x + parts.glowOffset.x * scale, y: center.y + parts.glowOffset.y * scale)
             batch.sprites.append(
-                .glow(at: point, radius: parts.glowReach, color: color, strength: strength * 0.85 * opacity)
+                .glow(at: point, radius: parts.glowReach * scale, color: color, strength: strength * 0.85 * opacity)
                     .turned(by: angle, around: center))
         }
 
@@ -199,6 +212,6 @@ final class GarlandScene {
     private func opacity(at center: CGPoint, look: GarlandLook) -> Double {
         guard let pointer = look.pointer else { return 1 }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
-        return min(1, max(0.16, (distance - 0.5) / (Self.pointerReach - 0.5)))
+        return min(1, max(StepAside.seeThrough, (distance - 0.5) / (Self.pointerReach - 0.5)))
     }
 }

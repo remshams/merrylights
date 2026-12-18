@@ -56,8 +56,10 @@ struct LightsView: View {
                     ForEach(GarlandLevel.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Toggle(isOn: $garland.stepsAside) {
-                    Text("Step aside for the pointer")
-                    Text("Charms near the pointer turn see-through. Clicks always go to what is behind them.")
+                    Text("Step aside")
+                    Text(
+                        "Charms near the pointer turn see-through, and so do the ones at the top and left while you type. Over the toolbar of the window in front, charms shrink to the size of a fairy light. Clicks always go to what is behind them."
+                    )
                 }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")
