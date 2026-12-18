@@ -12,7 +12,7 @@ python3 scripts/doc-references.py
 python3 -m unittest discover -s scripts/tests
 scripts/core-coverage.py
 # The end-to-end tests run before a push, but a change that breaks their build shows up here.
-xcodebuild -project Merrylights.xcodeproj -scheme MerrylightsUITests -configuration EndToEnd \
+xcodebuild -project Merrylights.xcodeproj -scheme MerrylightsUITests -configuration DebugEndToEnd \
     -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode -quiet build-for-testing
 app_tests() {
     xcodebuild -project Merrylights.xcodeproj -scheme Merrylights -configuration Debug \
