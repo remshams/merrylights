@@ -24,8 +24,8 @@ build() {
 build -project Merrylights.xcodeproj -scheme MerrylightsUITests
 build -project Merrylights.xcodeproj -scheme Merrylights
 for log in "$derived"/Logs/Build/*.xcactivitylog; do
-    xcode-build-server parse --append --xcactivitylog "$log" 2>/dev/null || {
-        echo "xcode-build-server couldn't read $log" >&2
+    output=$(xcode-build-server parse --append --xcactivitylog "$log" 2>&1) || {
+        printf 'xcode-build-server could not parse %s:\n%s\n' "$log" "$output" >&2
         exit 1
     }
 done

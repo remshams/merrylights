@@ -6,4 +6,4 @@ __pycache__/
 /snapshots/
 *.profraw
 /buildServer.json
-/.compile
+/.compile*
