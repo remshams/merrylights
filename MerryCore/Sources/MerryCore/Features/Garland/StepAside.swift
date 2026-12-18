@@ -1,7 +1,8 @@
 import CoreGraphics
 
-/// How a charm makes room for the user's work: it shrinks over the toolbar of the front window and fades at the top
-/// and left while the user types. Both change gradually, so nothing jumps when a window moves or a key is pressed.
+/// How a charm makes room for the user's work: it shrinks over the toolbars and left edges of the front windows and
+/// fades at the top and left while the user types. Both change gradually, so nothing jumps when a window moves or a
+/// key is pressed.
 public struct StepAside: Equatable, Sendable {
     /// The opacity of a charm that stepped aside. Charms near the pointer fade to it too.
     public static let seeThrough = 0.16
@@ -22,10 +23,10 @@ public struct StepAside: Equatable, Sendable {
 
     public init() {}
 
-    /// The windows the charms make room for, from the windows of the app in front, front to back: the frontmost one
-    /// and each window behind it that it hangs from. A browser's suggestions and a sheet hang from the toolbar of
-    /// their window. Windows that macOS cascades hang from each other too, so every toolbar in the cascade makes room.
-    /// That costs a little garland, but the toolbar the user works in is always clear.
+    /// The windows the charms make room for, from the windows of the app in front, front to back: the frontmost one,
+    /// the window it hangs from, the window that one hangs from, and so on. A browser's suggestions and a sheet hang
+    /// from the toolbar of their window. Windows that macOS cascades hang from each other too, so every toolbar in the
+    /// cascade makes room. That costs a little garland, but the toolbar the user works in is always clear.
     public static func frontWindows(of appWindows: [CGRect]) -> [CGRect] {
         guard var current = appWindows.first else { return [] }
         var windows = [current]
