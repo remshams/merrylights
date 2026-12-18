@@ -8,6 +8,8 @@ import argparse
 import subprocess
 import time
 
+import screen
+
 
 PROCESSES = ["Merrylights", "WindowServer"]
 
@@ -24,10 +26,7 @@ def cpu_seconds(process: str) -> float:
     return seconds
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seconds", type=float, default=20)
-    seconds = parser.parse_args().seconds
+def measure(seconds: float) -> None:
     # Without -a, pgrep leaves out the processes that started this script.
     ids = {name: output(["pgrep", "-a", "-o", "-x", name]) for name in PROCESSES}
     if missing := [name for name, process in ids.items() if not process]:
@@ -38,6 +37,17 @@ def main() -> None:
     elapsed = time.monotonic() - began
     for name, process in ids.items():
         print(f"{name:14}{100 * (cpu_seconds(process) - before[name]) / elapsed:5.1f}%")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seconds", type=float, default=20)
+    # The end-to-end tests of another checkout quit the app and add work of their own.
+    try:
+        with screen.lock("usage measurement"):
+            measure(parser.parse_args().seconds)
+    except screen.ScreenError as error:
+        raise SystemExit(str(error))
 
 
 if __name__ == "__main__":
