@@ -37,9 +37,12 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 | `View.cgImage` is the only way to turn a view into an image. | SwiftLint, `image_of_a_view` |
 | A test of `MerryCore` fails without crashing, because Muter counts a crash in a test as a build error. Use `try #require` instead of `!`. | SwiftLint, `crash_in_a_test`, for force unwraps. Review for other crashes, such as an index out of range. |
 | The tests of `MerryCore` run enough of its lines. The minimum is in `scripts/core-coverage.py`. | `scripts/check.sh` |
-| Every push passes `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](docs/architecture/adr/0010-mutate-the-sources-whose-tests-changed.md)). | `lefthook.yml` and `scripts/pre-push.py`. `--no-verify` skips them, so don't use it. |
+| Every push passes `scripts/check.sh`, the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed, and `scripts/e2e-tests.py` ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](docs/architecture/adr/0010-mutate-the-sources-whose-tests-changed.md), [ADR 0012](docs/architecture/adr/0012-test-the-running-app-on-the-screen.md)). | `lefthook.yml` and `scripts/pre-push.py`. `--no-verify` skips them, so don't use it. |
 | A test of `MerryCore` fails when the code it covers breaks ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). | `scripts/mutation-tests.py`, run by the pre-push hook on the changed sources and on the sources whose tests changed |
 | A test fails when it has nothing to measure. | Review. Break the code once and watch the new test fail. |
+| The end-to-end tests in `Tests/MerrylightsUITests` check what only the running app shows: focus, windows, clicks, controls and what survives a relaunch. What a setting does belongs in the tests of `MerryCore` ([ADR 0012](docs/architecture/adr/0012-test-the-running-app-on-the-screen.md)). | Review |
+| A page's controls are listed in `MainWindowTests`. Add a control there when a page gets one, and take it out when it goes. | `MainWindowTests` fails for a control that is gone. Review for a new one. |
+| A script that shows the app on the screen or measures it takes the lock in `scripts/screen.py`, because several checkouts share the screen. | Review |
 | A rule that must hold for every input runs on seeded random inputs with `forAll`, after its edge cases. Fix a surviving mutant with an edge case, never with another seed ([ADR 0009](docs/architecture/adr/0009-check-rules-with-seeded-random-inputs.md)). | Review |
 | A number has one owner in the code. Docs, comments and tests name the owner, such as `FrameRate.smooth`, and don't repeat the number. If the owner is `private`, make it internal so the test can name it. Measurements in an ADR are fine. | Review. A literal check can't tell a copied number from a test's own input. `scripts/doc-references.py` catches an owner that is gone. |
 | Songs the app ships are in the public domain. | Review. Give each carol its composer and year in `CarolBook.swift`. |
@@ -54,4 +57,5 @@ An exception to a SwiftLint rule goes on its line with a reason, an expiry date 
 - For a visible change, run `--snapshots` (see the README) and look at the pictures.
 - For a change to drawing or timing, install the app before and after and compare `scripts/measure-usage.py`. The tests can't see what the window server pays, or the cost of the windows.
 - Always apply the `unslop` skill to text, including comments and commit messages.
+- For a change to a window, the panel or what the app does at launch, run `scripts/e2e-tests.py`. It takes over the pointer for about two minutes and waits while another copy of the app is on the screen.
 - To install the current version on this machine, run `python3 scripts/install-macos-app.py`.
