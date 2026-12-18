@@ -128,6 +128,7 @@ def main() -> int:
             run(sys.executable, "scripts/mutation-tests.py", *files)
         else:
             print("pre-push: no MerryCore source or test changed, so no mutation tests.")
+        run(sys.executable, "scripts/e2e-tests.py")
     except subprocess.CalledProcessError as error:
         print(f"pre-push: git {' '.join(error.cmd[1:])} failed: {error.stderr.strip()} Nothing was pushed.", file=sys.stderr)
         return 1

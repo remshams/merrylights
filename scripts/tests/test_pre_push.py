@@ -183,16 +183,19 @@ class RepositoryTests(unittest.TestCase):
         ):
             return push.main(), commands
 
-    def test_a_push_runs_the_checks_and_mutates_the_changed_sources(self):
+    def test_a_push_runs_the_checks_mutates_the_changed_sources_and_runs_the_end_to_end_tests(self):
         head = self.commit("Sources/MerryCore/Cat.swift")
         status, commands = self.push(f"refs/heads/main {head} refs/heads/main {self.main}\n")
         self.assertEqual(status, 0)
         self.assertEqual(commands[0], ("scripts/check.sh",))
         self.assertEqual(commands[1][1:], ("scripts/mutation-tests.py", "Sources/MerryCore/Cat.swift"))
+        self.assertEqual(commands[2][1:], ("scripts/e2e-tests.py",))
 
-    def test_a_push_without_changed_sources_or_tests_only_runs_the_checks(self):
+    def test_a_push_without_changed_sources_or_tests_mutates_nothing(self):
         head = self.commit("Package.swift")
-        self.assertEqual(self.push(f"refs/heads/main {head} refs/heads/main {self.main}\n"), (0, [("scripts/check.sh",)]))
+        status, commands = self.push(f"refs/heads/main {head} refs/heads/main {self.main}\n")
+        self.assertEqual(status, 0)
+        self.assertEqual([command[-1] for command in commands], ["scripts/check.sh", "scripts/e2e-tests.py"])
 
     def test_an_unknown_start_mutates_the_whole_package(self):
         self.git("update-ref", "-d", "refs/remotes/origin/main")
@@ -209,6 +212,7 @@ class RepositoryTests(unittest.TestCase):
         line = f"refs/heads/main {head} refs/heads/main {self.main}\n"
         self.assertEqual(self.push(line, failing="check.sh")[0], 1)
         self.assertEqual(self.push(line, failing="mutation-tests.py")[0], 1)
+        self.assertEqual(self.push(line, failing="e2e-tests.py")[0], 1)
 
     def test_a_push_without_branches_checks_nothing(self):
         self.assertEqual(self.push(""), (0, []))
