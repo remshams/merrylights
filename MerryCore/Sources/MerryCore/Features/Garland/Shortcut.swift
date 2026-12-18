@@ -3,7 +3,7 @@ import Foundation
 /// A key with modifier keys that the user holds anywhere in macOS, such as ⌃⌥⌘G.
 public struct Shortcut: Codable, Equatable, Sendable {
     /// The modifier keys. The app turns them into the bits macOS wants.
-    public struct Modifiers: OptionSet, Codable, Hashable, Sendable {
+    public struct Modifiers: OptionSet, Codable, Sendable {
         public let rawValue: Int
 
         public init(rawValue: Int) { self.rawValue = rawValue }
