@@ -18,17 +18,26 @@
 			remoteGlobalIDString = A10000000000000000000009;
 			remoteInfo = Merrylights;
 		};
+		A1000000000000000000002A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000000D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000009;
+			remoteInfo = Merrylights;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000003 /* Merrylights.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Merrylights.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000020 /* MerrylightsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MerrylightsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000002B /* MerrylightsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MerrylightsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A10000000000000000000005 /* Merrylights */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Merrylights; path = Sources/Merrylights; sourceTree = "<group>"; };
 		A10000000000000000000021 /* MerrylightsTests */ = {isa = PBXFileSystemSynchronizedRootGroup; name = MerrylightsTests; path = Tests/MerrylightsTests; sourceTree = "<group>"; };
+		A1000000000000000000002C /* MerrylightsUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; name = MerrylightsUITests; path = Tests/MerrylightsUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,6 +57,7 @@
 			children = (
 				A10000000000000000000005 /* Merrylights */,
 				A10000000000000000000021 /* MerrylightsTests */,
+				A1000000000000000000002C /* MerrylightsUITests */,
 				A10000000000000000000004 /* Info.plist */,
 				A10000000000000000000008 /* Products */,
 			);
@@ -58,6 +68,7 @@
 			children = (
 				A10000000000000000000003 /* Merrylights.app */,
 				A10000000000000000000020 /* MerrylightsTests.xctest */,
+				A1000000000000000000002B /* MerrylightsUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -107,6 +118,25 @@
 			productReference = A10000000000000000000020 /* MerrylightsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A1000000000000000000002D /* MerrylightsUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000002E /* Build configuration list for PBXNativeTarget "MerrylightsUITests" */;
+			buildPhases = (
+				A1000000000000000000002F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000030 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000002C /* MerrylightsUITests */,
+			);
+			name = MerrylightsUITests;
+			productName = MerrylightsUITests;
+			productReference = A1000000000000000000002B /* MerrylightsUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -135,6 +165,7 @@
 			targets = (
 				A10000000000000000000009 /* Merrylights */,
 				A10000000000000000000022 /* MerrylightsTests */,
+				A1000000000000000000002D /* MerrylightsUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -164,6 +195,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000002F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -171,6 +209,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000009 /* Merrylights */;
 			targetProxy = A10000000000000000000026 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000030 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000009 /* Merrylights */;
+			targetProxy = A1000000000000000000002A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -276,6 +319,34 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.remshams.merrylights.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Merrylights;
+			};
+			name = Debug;
+		};
+		A10000000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.remshams.merrylights.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Merrylights;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -302,6 +373,15 @@
 			buildConfigurations = (
 				A10000000000000000000027 /* Debug */,
 				A10000000000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000002E /* Build configuration list for PBXNativeTarget "MerrylightsUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000031 /* Debug */,
+				A10000000000000000000032 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
