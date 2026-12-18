@@ -50,6 +50,5 @@ public struct FadeSwitch: Equatable, Sendable {
     public mutating func noticeModifiers(areDown: Bool) {
         guard isHeld, !areDown else { return }
         isHeld = false
-        lastRelease = nil
     }
 }
