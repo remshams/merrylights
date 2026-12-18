@@ -4,7 +4,7 @@ import MerryCore
 import Observation
 
 /// Tells `GarlandStore` when the user presses and releases the fade shortcut, in any app. A Carbon hot key reports
-/// both and needs no privacy permission, unlike watching every key.
+/// both, with their times, and needs no privacy permission, unlike watching every key.
 final class FadeHotKey {
     private weak var garland: GarlandStore?
     private var hotKey: EventHotKeyRef?
@@ -28,13 +28,16 @@ final class FadeHotKey {
         }
     }
 
-    /// True while the user holds the shortcut. Carbon can miss the release, for example when the screen locks while
-    /// the keys are down. So once the modifier keys are up, the shortcut counts as released.
-    func isHeld() -> Bool {
-        guard let garland, garland.isFadeHeld, let registered else { return false }
-        if Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers) { return true }
-        garland.isFadeHeld = false
-        return false
+    /// True while the user holds the shortcut or has locked it with a double tap. Carbon can miss the release, for
+    /// example when the screen locks while the keys are down. So once the modifier keys are up, a hold is over.
+    func isFaded() -> Bool {
+        guard let garland else { return false }
+        if garland.fadeSwitch.isHeld, let registered,
+            !Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers)
+        {
+            garland.fadeSwitch.forgetHold()
+        }
+        return garland.fadeSwitch.isFaded
     }
 
     /// The handler holds this object without retaining it, so both go before it does.
@@ -60,8 +63,16 @@ final class FadeHotKey {
                     id.signature == FadeHotKey.hotKeyID.signature, id.id == FadeHotKey.hotKeyID.id
                 else { return OSStatus(eventNotHandledErr) }
                 let isPressed = GetEventKind(event) == UInt32(kEventHotKeyPressed)
+                // Seconds since the Mac started, which only move forward.
+                let time = GetEventTime(event)
                 MainActor.assumeIsolated {
-                    Unmanaged<FadeHotKey>.fromOpaque(context).takeUnretainedValue().garland?.isFadeHeld = isPressed
+                    guard let garland = Unmanaged<FadeHotKey>.fromOpaque(context).takeUnretainedValue().garland
+                    else { return }
+                    if isPressed {
+                        garland.fadeSwitch.press(at: time)
+                    } else {
+                        garland.fadeSwitch.release(at: time)
+                    }
                 }
                 return noErr
             }, events.count, events, Unmanaged.passUnretained(self).toOpaque(), &handler)
@@ -71,7 +82,8 @@ final class FadeHotKey {
         if let hotKey { UnregisterEventHotKey(hotKey) }
         hotKey = nil
         registered = shortcut
-        garland?.isFadeHeld = false
+        // New keys start over, so a lock from the old ones doesn't outlive them.
+        garland?.fadeSwitch = FadeSwitch()
         garland?.isFadeShortcutTaken = false
         guard let shortcut else { return }
         let status = RegisterEventHotKey(
