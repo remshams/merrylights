@@ -9,6 +9,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Charm | One thing that hangs on the cable: a bulb, a snowman, a picture the user added. | `Features/Garland/Charm.swift` |
 | Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. | `Features/Garland/Garland.swift` |
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
+| Step aside | How charms make room for the user's work. Near the pointer they turn see-through, over the toolbar and left edge of the front window they shrink, and at the top and left they fade while the user types. | `Features/Garland/StepAside.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
@@ -33,7 +34,7 @@ title: Merrylights and its surroundings
 flowchart TD
     user(["User<br>works on the Mac"]):::person
     merry["Merrylights<br>Decorates the screen for Christmas"]:::system
-    desktop["macOS desktop<br>windows, pointer, idle time, dark mode"]:::external
+    desktop["macOS desktop<br>windows, pointer, key presses, idle time, dark mode"]:::external
     audio["macOS audio<br>AVAudioEngine"]:::external
     login["macOS login items<br>SMAppService"]:::external
     settings[("Settings<br>UserDefaults")]:::store
@@ -46,7 +47,8 @@ flowchart TD
     merry -->|"copies and reads files"| files
 ```
 
-- `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
+- `Desktop` reads the frames of other apps' windows through `CGWindowList`, and which of them is the front window of the app in front. That needs no permission. It never reads their titles or contents.
+- `Desktop` reads how long ago a key was pressed, but not which key. That needs no permission either. The overlay reads it at every frame, so charms fade as soon as the user types.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
