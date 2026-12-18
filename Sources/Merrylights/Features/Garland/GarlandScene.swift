@@ -10,8 +10,8 @@ struct GarlandLook: Equatable {
     var notes: [SungNote]?
     /// Charms near this point turn see-through.
     var pointer: CGPoint?
-    /// Charms over this window's toolbar or left edge shrink.
-    var frontWindow: CGRect?
+    /// Charms over the toolbar or left edge of these windows shrink.
+    var frontWindows: [CGRect] = []
     /// Charms at the top and left fade while the user types.
     var secondsSinceKeyPress = Double.infinity
     var wind = 0.0
@@ -77,7 +77,7 @@ final class GarlandScene {
         lastPointer = look.pointer
         for (index, charm) in layout.charms.enumerated() {
             makingRoom[index].advance(
-                by: seconds, charm: charm, size: look.size, frontWindow: look.frontWindow,
+                by: seconds, charm: charm, size: look.size, frontWindows: look.frontWindows,
                 secondsSinceKeyPress: look.secondsSinceKeyPress)
             guard charm.dangles else { continue }
             let center = charm.center(size: look.size)
