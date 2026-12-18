@@ -25,28 +25,29 @@ class EndToEndTestCase: XCTestCase {
 
     /// The see-through window that covers the screen, apart from the menu bar and the Dock.
     @MainActor func overlay(of app: XCUIApplication) -> XCUIElement? {
-        var overlay: XCUIElement?
-        _ = eventually {
-            overlay = app.dialogs.allElementsBoundByIndex.first { $0.frame.width > Self.widestPanel }
-            return overlay != nil
-        }
-        return overlay
+        dialog(of: app) { $0 > Self.widestPanel }
     }
 
     /// Opens the panel behind the menu bar icon.
     @MainActor func openPanel(of app: XCUIApplication) -> XCUIElement {
         app.statusItems.firstMatch.click()
-        var panel: XCUIElement?
-        _ = eventually {
-            panel = app.dialogs.allElementsBoundByIndex.first { $0.frame.width <= Self.widestPanel }
-            return panel != nil
-        }
+        let panel = dialog(of: app) { $0 <= Self.widestPanel }
         XCTAssertNotNil(panel, "The panel didn't open")
         return panel ?? app.dialogs.firstMatch
     }
 
     /// Wider than the panel and narrower than any screen.
     private static let widestPanel: CGFloat = 600
+
+    /// The first of the app's dialogs whose width fits, once one shows up.
+    @MainActor private func dialog(of app: XCUIApplication, width fits: (CGFloat) -> Bool) -> XCUIElement? {
+        var found: XCUIElement?
+        _ = eventually {
+            found = app.dialogs.allElementsBoundByIndex.first { fits($0.frame.width) }
+            return found != nil
+        }
+        return found
+    }
 
     /// Opens the main window through the panel.
     @MainActor func openWindow(of app: XCUIApplication) -> XCUIElement {
@@ -146,7 +147,7 @@ struct Screenshot {
     }
 
     /// Red, green and blue from 0 to 1.
-    func color(at point: CGPoint) -> (red: Double, green: Double, blue: Double) {
+    private func color(at point: CGPoint) -> (red: Double, green: Double, blue: Double) {
         let x = min(max(Int(point.x * scale), 0), width - 1)
         let y = min(max(Int(point.y * scale), 0), height - 1)
         let index = (y * width + x) * 4
