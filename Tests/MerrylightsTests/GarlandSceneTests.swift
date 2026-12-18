@@ -26,17 +26,19 @@ struct GarlandSceneTests {
     }
 
     @Test mutating func thePointerOverTheTopFadesTheRowAndClearsTheCharmsAtIt() throws {
-        let pointer = CGPoint(x: 960, y: 10)
-        let opacities = try opacities(after: 1, pointer: pointer)
+        _ = try opacities(after: Self.frame, pointer: nil)
         let layout = try #require(scene.layout)
-        let top = zip(layout.charms, opacities.map(\.1)).filter { $0.0.spot == .side(.top) }
-        let nearest = try #require(
-            top.min { abs($0.0.anchor.x - pointer.x) < abs($1.0.anchor.x - pointer.x) })
-        let farthest = try #require(
-            top.max { abs($0.0.anchor.x - pointer.x) < abs($1.0.anchor.x - pointer.x) })
-        #expect(nearest.1 == GarlandScene.seeThrough)
-        #expect(farthest.1 == SideFade.faded)
-        for (spot, opacity) in opacities {
+        let top = layout.charms.filter { $0.spot == .side(.top) }
+        // The pointer rests on a charm in the middle of the top, so the charms at both ends are far from it.
+        let touched = try #require(
+            top.min { abs($0.anchor.x - Self.size.width / 2) < abs($1.anchor.x - Self.size.width / 2) })
+        let opacities = try opacities(after: 1, pointer: touched.center(size: look.size))
+        for (charm, (spot, opacity)) in zip(layout.charms, opacities) {
+            if charm == touched {
+                #expect(opacity == GarlandScene.seeThrough)
+            } else if charm == top.first || charm == top.last {
+                #expect(opacity == SideFade.faded)
+            }
             switch spot {
             case .side(.top), .corner(.topLeft), .corner(.topRight): #expect(opacity <= SideFade.faded, "\(spot)")
             default: #expect(opacity == 1, "\(spot)")
