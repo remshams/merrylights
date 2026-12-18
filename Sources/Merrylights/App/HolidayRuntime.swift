@@ -89,7 +89,7 @@ final class HolidayRuntime {
     private var look: GarlandLook {
         GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
-            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) }, isFadeHeld: garland.isFadeHeld
+            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) }, isFadeHeld: fadeHotKey.isHeld
         )
     }
 
