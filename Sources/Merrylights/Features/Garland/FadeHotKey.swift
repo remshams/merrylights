@@ -28,12 +28,16 @@ final class FadeHotKey {
         }
     }
 
-    /// Tells the fade switch whether the shortcut's modifier keys are down, so it can end a hold whose release
-    /// Carbon missed. Call it before reading the switch.
+    /// Ends a hold once the shortcut's modifier keys are up. Carbon can miss the release, for example when the screen
+    /// locks while the keys are down, and a frame can see the keys up before the release arrives. The release that
+    /// comes later changes nothing. Call it before reading the switch. It writes only when a hold ends, so the views
+    /// that show the switch don't redraw every frame.
     func noticeModifiers() {
-        guard let garland, garland.fadeSwitch.isHeld, let registered else { return }
-        garland.fadeSwitch.noticeModifiers(
-            areDown: Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers))
+        guard let garland, garland.fadeSwitch.isHeld, let registered,
+            !Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers)
+        else { return }
+        // The same clock as the time of Carbon's events.
+        garland.fadeSwitch.release(at: GetCurrentEventTime())
     }
 
     /// The handler holds this object without retaining it, so both go before it does.
@@ -65,7 +69,7 @@ final class FadeHotKey {
                     guard let garland = Unmanaged<FadeHotKey>.fromOpaque(context).takeUnretainedValue().garland
                     else { return }
                     if isPressed {
-                        garland.fadeSwitch.press(at: time)
+                        garland.pressFadeShortcut(at: time)
                     } else {
                         garland.fadeSwitch.release(at: time)
                     }
