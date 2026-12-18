@@ -50,6 +50,13 @@ scripts/measure-usage.py      # CPU use of the running app and macOS's window se
 scripts/make-icon.sh          # draw the app icon again
 ```
 
+For Swift language support in editors that use sourcekit-lsp, such as Zed, run this once per clone or worktree, and again after adding a target:
+
+```sh
+brew install xcode-build-server
+scripts/setup-editor.sh       # build every target and tell the editor their compiler flags
+```
+
 A Debug build can draw its own pictures, which needs no screen recording permission:
 
 ```sh
