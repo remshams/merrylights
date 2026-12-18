@@ -8,6 +8,8 @@ import sys
 import tempfile
 import time
 
+import screen
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "Merrylights.xcodeproj"
@@ -94,11 +96,13 @@ def main() -> int:
     try:
         build_revision = revision()
         build()
-        quit_app(bundle_identifier(BUILT_APP))
-        install(BUILT_APP, INSTALLED_APP)
-        if not arguments.no_launch:
-            output(["open", str(INSTALLED_APP)])
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        # Quitting every copy would end the end-to-end tests of another checkout.
+        with screen.lock("install"):
+            quit_app(bundle_identifier(BUILT_APP))
+            install(BUILT_APP, INSTALLED_APP)
+            if not arguments.no_launch:
+                output(["open", str(INSTALLED_APP)])
+    except (OSError, ValueError, subprocess.CalledProcessError, screen.ScreenError) as error:
         detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) else ""
         print(f"Install failed: {error}" + (f"\n{detail}" if detail else ""), file=sys.stderr)
         return 1
