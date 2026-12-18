@@ -22,6 +22,15 @@ public struct StepAside: Equatable, Sendable {
 
     public init() {}
 
+    /// The window the charms make room for, from the windows of the app in front, front to back: the frontmost one
+    /// that no window behind it holds. Popups, such as a browser's suggestions, and sheets lie inside the window they
+    /// belong to, whose toolbar the user still works in.
+    public static func frontWindow(of appWindows: [CGRect]) -> CGRect? {
+        appWindows.indices.first { index in
+            !appWindows[(index + 1)...].contains { $0.contains(appWindows[index]) }
+        }.map { appWindows[$0] }
+    }
+
     /// Moves the size and the opacity toward what the moment asks of the charm. `frontWindow` uses the points of the
     /// garland's screen.
     public mutating func advance(

@@ -50,6 +50,46 @@ struct StepAsideTests {
         StepAside.scale(of: charm, size: size, frontWindow: window)
     }
 
+    // MARK: Which window is in front
+
+    private static let main = CGRect(x: 0, y: 40, width: 1920, height: 950)
+    /// A browser's suggestions under its address bar: a window of its own, in front of the main one.
+    private static let popup = CGRect(x: 480, y: 90, width: 950, height: 450)
+    private static let palette = CGRect(x: 1700, y: 600, width: 400, height: 300)
+
+    @Test func aPopupInsideTheWindowBehindItDoesNotCount() {
+        #expect(StepAside.frontWindow(of: [Self.popup, Self.main]) == Self.main)
+    }
+
+    @Test func aWindowThatStandsOutOfTheOnesBehindItCounts() {
+        #expect(StepAside.frontWindow(of: [Self.palette, Self.main]) == Self.palette)
+        #expect(StepAside.frontWindow(of: [Self.main, Self.popup]) == Self.main)
+        #expect(StepAside.frontWindow(of: [Self.main]) == Self.main)
+    }
+
+    @Test func anAppWithoutWindowsHasNoFrontWindow() {
+        #expect(StepAside.frontWindow(of: []) == nil)
+    }
+
+    @Test func theFrontWindowIsTheFirstThatNoWindowBehindItHolds() {
+        forAll(seed: 3, edges: [[Self.popup, Self.popup, Self.main], [Self.popup, Self.palette, Self.main]]) {
+            random in
+            (0..<random.int(0...5)).map { _ in
+                random.bool(0.3)
+                    ? random.pick([Self.main, Self.popup, Self.palette])
+                    : CGRect(
+                        x: random.double(0...1500), y: random.double(0...900), width: random.double(100...1900),
+                        height: random.double(60...1000))
+            }
+        } holds: { windows in
+            func isHeld(_ index: Int) -> Bool {
+                windows[(index + 1)...].contains { $0.contains(windows[index]) }
+            }
+            let front = windows.indices.first { !isHeld($0) }
+            return StepAside.frontWindow(of: windows) == front.map { windows[$0] }
+        }
+    }
+
     // MARK: The toolbar of the front window
 
     @Test func aCharmOverTheToolbarShrinks() {

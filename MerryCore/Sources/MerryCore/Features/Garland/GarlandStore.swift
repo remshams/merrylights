@@ -98,7 +98,7 @@ public final class GarlandStore {
         set { settings.level = newValue }
     }
     /// Charms make room for the user's work: they turn see-through near the pointer and while the user types, and
-    /// shrink over the toolbar of the front window. See `StepAside`.
+    /// shrink over the toolbar and the left edge of the front window. See `StepAside`.
     public var stepsAside: Bool {
         get { settings.stepsAside }
         set { settings.stepsAside = newValue }
