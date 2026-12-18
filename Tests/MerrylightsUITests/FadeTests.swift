@@ -23,10 +23,7 @@ final class FadeTests: EndToEndTestCase {
         window.buttons["_XCUI:CloseWindow"].click()
         XCTAssertTrue(eventually { !window.exists }, "The window stayed open")
         // The close button is near the top, whose charms would fade for the pointer.
-        try XCTUnwrap(overlay(of: app), "No decorations on the screen").coordinate(
-            withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)
-        ).hover()
-        RunLoop.current.run(until: Date.now.addingTimeInterval(1))
+        try movePointerToTheMiddle(of: app, wait: 1)
         let faded = try screenshot("Garland faded by the shortcut")
 
         // The hot key reaches the app from any other app.
@@ -50,7 +47,6 @@ final class FadeTests: EndToEndTestCase {
         let app = launch()
         let screen = try garlandScreen(of: app)
         let overlay = try XCTUnwrap(overlay(of: app), "No decorations on the screen")
-        let middle = overlay.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let lit = try screenshot("Garland with the pointer in the middle")
 
         // A third of a charm below the top edge of the decorations, and away from the panel at the right.
@@ -58,8 +54,7 @@ final class FadeTests: EndToEndTestCase {
         RunLoop.current.run(until: Date.now.addingTimeInterval(1.5))
         let overTop = try screenshot("Garland with the pointer over the top")
 
-        middle.hover()
-        RunLoop.current.run(until: Date.now.addingTimeInterval(2))
+        try movePointerToTheMiddle(of: app, wait: 2)
         let back = try screenshot("Garland after the pointer left the top")
 
         let top = screen.changes(lit, on: .top)
@@ -111,12 +106,11 @@ final class FadeTests: EndToEndTestCase {
         XCTFail("A double tap of the keys didn't keep the garland faded")
     }
 
-    private static let doubleTapTries = 3
-
     /// At most this share of a side's colorful points shows while it is faded.
     private static let fadedShare = 4
     /// Far fewer than the classic garland changes on the shortest side of a screen of 1920 by 1080 points.
     private static let fewestPointsOnASide = 100
+    private static let doubleTapTries = 3
 
     private enum Side: CaseIterable, CustomStringConvertible {
         case top, bottom, left, right
@@ -139,14 +133,16 @@ final class FadeTests: EndToEndTestCase {
 
         /// The strip a side's charms hang in, without the corners, which belong to two sides.
         func strip(_ side: Side) -> CGRect {
-            let corner: CGFloat = 90
+            // The corners are as deep as the top and bottom.
+            let rowDepth = FadeTests.rowDepth
+            let sideDepth = FadeTests.sideDepth
+            let width = area.width - 2 * rowDepth
+            let height = area.height - 2 * rowDepth
             return switch side {
-            case .top: CGRect(x: area.minX + corner, y: area.minY, width: area.width - 2 * corner, height: 90)
-            case .bottom:
-                CGRect(x: area.minX + corner, y: area.maxY - 90, width: area.width - 2 * corner, height: 90)
-            case .left: CGRect(x: area.minX, y: area.minY + corner, width: 70, height: area.height - 2 * corner)
-            case .right:
-                CGRect(x: area.maxX - 70, y: area.minY + corner, width: 70, height: area.height - 2 * corner)
+            case .top: CGRect(x: area.minX + rowDepth, y: area.minY, width: width, height: rowDepth)
+            case .bottom: CGRect(x: area.minX + rowDepth, y: area.maxY - rowDepth, width: width, height: rowDepth)
+            case .left: CGRect(x: area.minX, y: area.minY + rowDepth, width: sideDepth, height: height)
+            case .right: CGRect(x: area.maxX - sideDepth, y: area.minY + rowDepth, width: sideDepth, height: height)
             }
         }
 
@@ -172,11 +168,17 @@ final class FadeTests: EndToEndTestCase {
         XCTAssertTrue(eventually { lights.value as? String == "On" }, "The lights stayed off")
         let panelFrame = panel.frame
         closePanel(of: app)
-        let overlay = try XCTUnwrap(overlay(of: app), "No decorations on the screen")
         // The pointer on the panel is near the top, whose charms would fade.
-        overlay.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).hover()
-        RunLoop.current.run(until: Date.now.addingTimeInterval(2))
-        return GarlandScreen(area: overlay.frame, dark: dark, panel: panelFrame)
+        try movePointerToTheMiddle(of: app, wait: 2)
+        let area = try XCTUnwrap(overlay(of: app), "No decorations on the screen").frame
+        return GarlandScreen(area: area, dark: dark, panel: panelFrame)
+    }
+
+    /// Moves the pointer to the middle of the screen, far from every side, and waits `seconds` for the sides it left.
+    @MainActor private func movePointerToTheMiddle(of app: XCUIApplication, wait seconds: TimeInterval) throws {
+        try XCTUnwrap(overlay(of: app), "No decorations on the screen")
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).hover()
+        RunLoop.current.run(until: Date.now.addingTimeInterval(seconds))
     }
 
     /// Opens the Lights page and scrolls to the fade shortcut at its end.
