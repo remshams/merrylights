@@ -119,7 +119,7 @@ class EndToEndTestCase: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        return Screenshot(
+        return try Screenshot(
             try XCTUnwrap(shot.image.cgImage(forProposedRect: nil, context: nil, hints: nil), "No pixels in \(name)"))
     }
 }
@@ -131,16 +131,19 @@ struct Screenshot {
     private let height: Int
     private let scale: Double
 
-    init(_ image: CGImage) {
+    init(_ image: CGImage) throws {
         width = image.width
         height = image.height
         scale = Double(width) / Double(NSScreen.main?.frame.width ?? CGFloat(width))
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        if let context = CGContext(
-            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        {
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(
+                CGContext(
+                    data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                    bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                "No room for the pixels")
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         }
         self.pixels = pixels
     }
