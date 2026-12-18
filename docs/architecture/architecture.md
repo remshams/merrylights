@@ -9,7 +9,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Charm | One thing that hangs on the cable: a bulb, a snowman, a picture the user added. | `Features/Garland/Charm.swift` |
 | Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. | `Features/Garland/Garland.swift` |
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
-| Fade shortcut | Keys the user holds in any app, `Shortcut.defaultFade` until they record others. While they are held, every charm on every screen fades as it does under the pointer. A double tap keeps the fade until the next press, which `FadeSwitch` decides. `GarlandFade` eases the charms out and back. | `Features/Garland/Shortcut.swift` |
+| Fade shortcut | Keys the user holds in any app, `Shortcut.defaultFade` until they record others. While they are held, every charm on every screen fades as it does under the pointer. A double tap keeps the fade until the next press, which `FadeSwitch` decides. `GarlandFade` eases the charms out and back. | `Features/Garland/Shortcut.swift`, `Features/Garland/FadeSwitch.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
@@ -49,7 +49,7 @@ flowchart TD
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
-- `FadeHotKey` registers the fade shortcut as a Carbon hot key and tells `GarlandStore` when it is held. The hot key reports the press and the release in any app without a privacy permission ([ADR 0012](adr/0012-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
+- `FadeHotKey` registers the fade shortcut as a Carbon hot key and passes each press and release, with its time, to the `FadeSwitch` in `GarlandStore`. When the modifier keys are up, it lets the switch end a hold whose release got lost. The hot key reports the press and the release in any app without a privacy permission ([ADR 0012](adr/0012-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
