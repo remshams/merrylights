@@ -163,10 +163,11 @@ final class GarlandScene {
     ) {
         // A shrunk charm stays on its hook, so it shrinks toward the anchor.
         let scale = stepAside.scale
-        let center = charm.center(size: look.size * scale, swing: swing)
+        let size = look.size * scale
+        let center = charm.center(size: size, swing: swing)
         let angle = charm.isUpright ? swing : charm.hangAngle + swing
         let opacity = min(opacity(at: center, look: look), stepAside.opacity)
-        let frame = CGRect.square(around: center, side: look.size * CharmSprite.room * scale)
+        let frame = CGRect.square(around: center, side: size * CharmSprite.room)
 
         func image(_ slice: Int?, _ strength: Double = 1) {
             guard let slice, opacity * strength > 0.01 else { return }
