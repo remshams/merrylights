@@ -24,13 +24,13 @@ public struct SideFade: Equatable, Sendable {
     /// Moves the opacity of each side toward what the pointer asks of it. `pointer` uses the points of the garland's
     /// screen from its top left, and is nil when it is elsewhere.
     public mutating func advance(by seconds: Double, pointer: CGPoint?, size: CGSize, charmSize: CGFloat) {
+        let step = seconds / Self.transition
         for side in Garland.Side.allCases {
             let isOver = pointer.map { Self.reaches(side, pointer: $0, size: size, charmSize: charmSize) } ?? false
             let away = isOver ? 0 : secondsAway[side, default: .infinity] + seconds
             secondsAway[side] = away
             let target = away < Self.linger ? Self.faded : 1
             let opacity = opacities[side, default: 1]
-            let step = seconds / Self.transition
             opacities[side] = opacity < target ? min(opacity + step, target) : max(opacity - step, target)
         }
     }
