@@ -80,11 +80,15 @@ struct FadeSwitchTests {
         var fade = Self.play([.press(0), .release(0.1), .press(0.2)])
         fade.unlock()
         #expect(!fade.isLocked && fade.isHeld)
+        // The locking press started no double tap, so a quick press after an unlock only holds.
+        fade.release(at: 0.3)
+        fade.press(at: 0.4)
+        #expect(!fade.isLocked)
     }
 
     @Test func aReleaseBeforeALockOrUnlockStartsNoDoubleTap() {
-        // Each press comes 0.1 after the last release, and the release at 0.1 is within a double tap of the last
-        // press. Only the second press may lock, and the last press only unlocks.
+        // The release at 0.1 is within a double tap of the last press. Only the second press may lock, and the last
+        // press only unlocks.
         let fade = Self.play([
             .press(0), .release(0.1), .press(0.2), .release(0.25), .press(0.3), .release(0.35), .press(0.4),
             .release(0.45),
