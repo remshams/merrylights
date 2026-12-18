@@ -44,8 +44,7 @@ final class HolidayRuntime {
 
     func start() {
         let look = { [unowned self] in self.look }
-        overlay = OverlayController(
-            garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites, look: look)
+        overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: look)
         darkMode = Desktop.observeDarkMode { [garland] in garland.noticeAppearance(isDark: $0) }
         update()
@@ -82,6 +81,13 @@ final class HolidayRuntime {
         let wait = nightShow.startWhenIdle(
             now: .now, idleSeconds: Desktop.idleSeconds, isDisplayInUse: Desktop.isDisplayInUse)
         nightShowTimer = schedule(after: wait) { $0.startNightShowWhenIdle() }
+    }
+
+    /// The overlay, without windows until its first update.
+    func makeOverlay() -> OverlayController {
+        OverlayController(
+            garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites,
+            look: { [unowned self] in self.look })
     }
 
     private var look: GarlandLook {
