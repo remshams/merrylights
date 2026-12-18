@@ -82,8 +82,6 @@ final class FadeHotKey {
         if let hotKey { UnregisterEventHotKey(hotKey) }
         hotKey = nil
         registered = shortcut
-        // Recording new keys ends a lock, even when the user cancels and keeps the old ones.
-        garland?.resetFadeSwitch()
         garland?.isFadeShortcutTaken = false
         guard let shortcut else { return }
         let status = RegisterEventHotKey(

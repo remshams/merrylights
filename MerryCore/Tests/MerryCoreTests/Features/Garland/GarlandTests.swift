@@ -401,14 +401,19 @@ struct GarlandStoreTests {
         #expect(store.fadeSwitch.isHeld && !store.fadeSwitch.isLocked)
     }
 
-    @Test func resettingTheFadeSwitchEndsALock() {
+    @Test func recordingNewKeysEndsALockAndStoppingKeepsTheSwitch() {
         let store = store()
         store.pressFadeShortcut(at: 0)
         store.releaseFadeShortcut(at: 0.1)
         store.pressFadeShortcut(at: 0.2)
         store.releaseFadeShortcut(at: 0.3)
-        store.resetFadeSwitch()
+        store.isRecordingFadeShortcut = false
+        #expect(store.fadeSwitch.isLocked)
+        store.isRecordingFadeShortcut = true
         #expect(store.fadeSwitch == FadeSwitch())
+        store.pressFadeShortcut(at: 0.4)
+        store.isRecordingFadeShortcut = false
+        #expect(store.fadeSwitch.isHeld)
     }
 
     @Test func unreadableSettingsFallBackToTheDefaults() {

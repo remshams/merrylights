@@ -126,12 +126,14 @@ public final class GarlandStore {
     }
     /// Passes a release of the fade shortcut to `fadeSwitch`.
     public func releaseFadeShortcut(at time: Double) { fadeSwitch.release(at: time) }
-    /// Forgets the presses so far and ends a lock, for example when the user records new keys.
-    public func resetFadeSwitch() { fadeSwitch = FadeSwitch() }
     /// True when another app took the fade shortcut first, so holding it does nothing.
     public var isFadeShortcutTaken = false
     /// True while the user records new keys for the fade shortcut. The old keys stop fading the garland meanwhile.
-    public var isRecordingFadeShortcut = false
+    /// Starting to record ends a lock, even when the user cancels and keeps the old keys, so the garland never stays
+    /// faded by keys the user may have forgotten.
+    public var isRecordingFadeShortcut = false {
+        didSet { if isRecordingFadeShortcut { fadeSwitch = FadeSwitch() } }
+    }
 
     public var customCharms: [CustomCharm] { settings.customCharms }
 
