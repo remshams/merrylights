@@ -19,8 +19,17 @@ final class FadeHotKey {
     func start(_ garland: GarlandStore) {
         installHandler()
         Task { [weak self] in
-            for await shortcut in Observations({ garland.fadeShortcut }) { self?.register(shortcut) }
+            for await shortcut in Observations({ garland.fadeShortcut }) {
+                guard let self else { return }
+                register(shortcut)
+            }
         }
+    }
+
+    /// The handler holds this object without retaining it, so both go before it does.
+    isolated deinit {
+        if let hotKey { UnregisterEventHotKey(hotKey) }
+        if let handler { RemoveEventHandler(handler) }
     }
 
     private func installHandler() {
@@ -29,7 +38,7 @@ final class FadeHotKey {
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
         ]
-        // Carbon calls a C function, so `self` travels as a raw pointer. The handler lives as long as the app.
+        // Carbon calls a C function, so `self` travels as a raw pointer. `deinit` removes the handler.
         InstallEventHandler(
             GetApplicationEventTarget(),
             { _, event, context in
@@ -48,7 +57,15 @@ final class FadeHotKey {
         isHeld = false
         let id = EventHotKeyID(signature: Self.signature, id: 1)
         let status = RegisterEventHotKey(
-            UInt32(shortcut.keyCode), UInt32(shortcut.modifiers.rawValue), id, GetApplicationEventTarget(), 0, &hotKey)
+            UInt32(shortcut.keyCode), Self.carbonModifiers(shortcut.modifiers), id, GetApplicationEventTarget(), 0,
+            &hotKey)
         isTaken = status != noErr
+    }
+
+    private static func carbonModifiers(_ modifiers: Shortcut.Modifiers) -> UInt32 {
+        let bits: [(Shortcut.Modifiers, Int)] = [
+            (.control, controlKey), (.option, optionKey), (.shift, shiftKey), (.command, cmdKey),
+        ]
+        return bits.reduce(0) { modifiers.contains($1.0) ? $0 | UInt32($1.1) : $0 }
     }
 }
