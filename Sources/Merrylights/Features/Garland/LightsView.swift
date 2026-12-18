@@ -5,7 +5,6 @@ import SwiftUI
 struct LightsView: View {
     @Environment(GarlandStore.self) private var garland
     @Environment(TwinkleStore.self) private var twinkle
-    @Environment(FadeHotKey.self) private var fadeHotKey
 
     var body: some View {
         @Bindable var garland = garland
@@ -67,7 +66,7 @@ struct LightsView: View {
                 } label: {
                     Text("Hold to fade the garland")
                     Text(
-                        fadeHotKey.isTaken
+                        garland.isFadeShortcutTaken
                             ? "Another app already uses these keys. Click to record others."
                             : "While you hold these keys, every charm on every screen turns see-through. Click to record others."
                     )
