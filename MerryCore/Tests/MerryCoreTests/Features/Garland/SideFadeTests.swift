@@ -58,10 +58,7 @@ struct SideFadeTests {
                 let sides: [Garland.Side] =
                     switch charm.spot {
                     case .side(let side): [side]
-                    case .corner(.topLeft): [.top, .left]
-                    case .corner(.topRight): [.top, .right]
-                    case .corner(.bottomRight): [.bottom, .right]
-                    case .corner(.bottomLeft): [.bottom, .left]
+                    case .corner(let corner): [corner.sides.horizontal, corner.sides.vertical]
                     }
                 for side in sides {
                     #expect(
