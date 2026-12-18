@@ -106,14 +106,17 @@ def clean_up() -> None:
     shutil.rmtree(ISOLATED_FOLDER, ignore_errors=True)
 
 
-def save_settings() -> None:
-    """Keeps a copy of the installed app's settings. An app without any gets an empty copy. A copy that is still there
-    is all that is left of the settings after a run that couldn't put them back, so it is never saved over."""
-    imported = f"defaults import {APP_DOMAIN} {SAVED_SETTINGS}"
+def check_no_settings_are_left() -> None:
+    """A copy of the settings that is still there is all that is left of them after a run that couldn't put them back,
+    so it is never saved over."""
     if SAVED_SETTINGS.exists():
         raise screen.ScreenError(
-            f"An earlier run couldn't put back the settings of the installed Merrylights. Run `{imported}`, check the "
-            f"settings, then delete {SAVED_SETTINGS}.")
+            "An earlier run couldn't put back the settings of the installed Merrylights. Quit it, run "
+            f"`defaults import {APP_DOMAIN} {SAVED_SETTINGS}`, check the settings, then delete {SAVED_SETTINGS}.")
+
+
+def save_settings() -> None:
+    """Keeps a copy of the installed app's settings. An app without any gets an empty copy."""
     SAVED_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     export = ["defaults", "export", APP_DOMAIN, str(SAVED_SETTINGS)]
     if subprocess.run(export, capture_output=True, check=False).returncode != 0:
@@ -177,6 +180,7 @@ def main() -> int:
     try:
         with screen.lock("end-to-end tests"):
             wait_for_a_free_screen(deadline)
+            check_no_settings_are_left()
             was_running = bool(installed_copies())
             try:
                 quit_installed_app()
