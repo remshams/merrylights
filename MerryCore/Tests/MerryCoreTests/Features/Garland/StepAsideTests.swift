@@ -68,6 +68,13 @@ struct StepAsideTests {
         #expect(StepAside.frontWindows(of: [Self.popup, narrow]) == [Self.popup, narrow])
     }
 
+    @Test func theChainFollowsEachWindowToTheOneItHangsFrom() {
+        // The popup starts below the main window's toolbar, inside the sheet's.
+        let sheet = CGRect(x: 400, y: 70, width: 900, height: 500)
+        let popup = CGRect(x: 500, y: 140, width: 600, height: 300)
+        #expect(StepAside.frontWindows(of: [popup, sheet, Self.main]) == [popup, sheet, Self.main])
+    }
+
     @Test func cascadedWindowsAllMakeRoom() {
         let windows = (0..<3).reversed().map { step in
             CGRect(x: 22 * CGFloat(step), y: 40 + 22 * CGFloat(step), width: 1200, height: 800)
