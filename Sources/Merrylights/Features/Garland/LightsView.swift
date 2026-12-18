@@ -78,8 +78,8 @@ struct LightsView: View {
 
     private var fadeShortcutDetail: String {
         if garland.isRecordingFadeShortcut {
-            // The recorder ignores keys with fewer, because other apps use those.
-            return "Hold two of ⌃, ⌥ and ⌘ and press a key. Escape cancels."
+            // `Shortcut.init?` refuses keys with fewer, because other apps use those.
+            return "Hold at least two of ⌃, ⌥ and ⌘ and press a key. Escape cancels."
         }
         return garland.isFadeShortcutTaken
             ? "Another app already uses these keys. Click to record others."
