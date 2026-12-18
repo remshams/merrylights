@@ -6,9 +6,9 @@ import SwiftUI
 /// A button that shows a shortcut and records the next keys the user presses with ⌃, ⌥ or ⌘. Escape cancels.
 struct ShortcutRecorder: View {
     @Binding var shortcut: Shortcut
+    /// True while the button waits for keys.
+    @Binding var isRecording: Bool
     @State private var monitor: Any?
-
-    private var isRecording: Bool { monitor != nil }
 
     var body: some View {
         Button(isRecording ? "Press the keys…" : shortcut.name) {
@@ -22,6 +22,7 @@ struct ShortcutRecorder: View {
     }
 
     private func record() {
+        isRecording = true
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if Int(event.keyCode) == kVK_Escape {
                 stop()
@@ -37,17 +38,12 @@ struct ShortcutRecorder: View {
     private func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        isRecording = false
     }
 
     private static func shortcut(of event: NSEvent) -> Shortcut? {
-        let flags = event.modifierFlags
-        var modifiers: Shortcut.Modifiers = []
-        if flags.contains(.control) { modifiers.insert(.control) }
-        if flags.contains(.option) { modifiers.insert(.option) }
-        if flags.contains(.shift) { modifiers.insert(.shift) }
-        if flags.contains(.command) { modifiers.insert(.command) }
         guard let key = name(of: event) else { return nil }
-        return Shortcut(keyCode: Int(event.keyCode), key: key, modifiers: modifiers)
+        return Shortcut(keyCode: Int(event.keyCode), key: key, modifiers: Shortcut.Modifiers(event.modifierFlags))
     }
 
     private static let keyNames: [Int: String] = [
@@ -68,5 +64,16 @@ struct ShortcutRecorder: View {
             })
         else { return nil }
         return characters
+    }
+}
+
+extension Shortcut.Modifiers {
+    /// The modifier keys among AppKit's flags.
+    init(_ flags: NSEvent.ModifierFlags) {
+        self = []
+        if flags.contains(.control) { insert(.control) }
+        if flags.contains(.option) { insert(.option) }
+        if flags.contains(.shift) { insert(.shift) }
+        if flags.contains(.command) { insert(.command) }
     }
 }
