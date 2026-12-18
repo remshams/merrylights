@@ -104,8 +104,7 @@ final class OverlayController {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         let scene = ScreenScene(sprites: sprites)
         let view = OverlayView(scene: scene) { [weak self, weak panel] in
-            let area = panel?.frame ?? .zero
-            return self?.decorations(pointer: Desktop.pointer(in: area), at: .now)
+            self?.decorations(pointer: Desktop.pointer(in: panel?.frame ?? .zero), at: .now)
         }
         panel.contentView = view
         return Overlay(panel: panel, scene: scene, view: view)
