@@ -17,8 +17,8 @@ final class OverlayController {
     private let sprites: CharmSprites
     private let look: () -> GarlandLook
     private var lastLookForWindows = Date.distantPast
-    /// The front window in points from the top left of the first screen, while the garland makes room for it.
-    private var frontWindow: CGRect?
+    /// The windows the garland makes room for, in points from the top left of the first screen. See `StepAside`.
+    private var frontWindows: [CGRect] = []
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
 
     init(
@@ -53,7 +53,7 @@ final class OverlayController {
         lazy var windows = Desktop.windows()
         if looksForWindows {
             let isNeeded = !isHidden && isInFront && garland.stepsAside && season.shownGarland != nil
-            frontWindow = isNeeded ? StepAside.frontWindow(of: windows.frontApp) : nil
+            frontWindows = isNeeded ? StepAside.frontWindows(of: windows.frontApp) : []
         }
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
@@ -126,7 +126,7 @@ final class OverlayController {
         // Behind the windows, the garland is out of the way of the toolbars and the text already.
         if garland.stepsAside, garland.level == .aboveWindows {
             let corner = Desktop.topLeft(of: area)
-            look.frontWindow = frontWindow?.offsetBy(dx: -corner.x, dy: -corner.y)
+            look.frontWindows = frontWindows.map { $0.offsetBy(dx: -corner.x, dy: -corner.y) }
             look.secondsSinceKeyPress = Desktop.secondsSinceKeyPress
         }
         look.wind = snow.breeze
