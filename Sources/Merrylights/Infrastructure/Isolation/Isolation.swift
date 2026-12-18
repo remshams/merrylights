@@ -18,5 +18,5 @@ enum Isolation {
     /// The app's folder in Application Support.
     static var folder: String { name.map { "Merrylights Isolated/\($0)" } ?? "Merrylights" }
 
-    private static var domain: String { Bundle.main.bundleIdentifier ?? "dev.remshams.merrylights" }
+    private static var domain: String { Bundle.main.bundleIdentifier ?? "Merrylights" }
 }
