@@ -9,7 +9,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Charm | One thing that hangs on the cable: a bulb, a snowman, a picture the user added. | `Features/Garland/Charm.swift` |
 | Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. | `Features/Garland/Garland.swift` |
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
-| Step aside | How charms make room for the user's work. Near the pointer they turn see-through, over the toolbar and left edge of the front window, and of the windows a popup or sheet hangs from, they shrink, and at the top and left they fade while the user types. | `Features/Garland/StepAside.swift` |
+| Step aside | How charms make room for the user's work. Near the pointer they turn see-through, over the toolbar and left edge of the front window, and of the windows it hangs from, such as the window of a popup or sheet, they shrink, and at the top and left they fade while the user types. | `Features/Garland/StepAside.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
