@@ -38,11 +38,9 @@ public struct SideFade: Equatable, Sendable {
     /// The opacity of the charms at a spot. A corner is as faded as the more faded of its two sides.
     public func opacity(of spot: Garland.Spot) -> Double {
         switch spot {
-        case .side(let side):
-            return opacities[side, default: 1]
+        case .side(let side): opacities[side, default: 1]
         case .corner(let corner):
-            let (horizontal, vertical) = Self.sides(of: corner)
-            return min(opacities[horizontal, default: 1], opacities[vertical, default: 1])
+            min(opacities[corner.sides.horizontal, default: 1], opacities[corner.sides.vertical, default: 1])
         }
     }
 
@@ -54,15 +52,6 @@ public struct SideFade: Equatable, Sendable {
         case .bottom: pointer.y > size.height - reach
         case .left: pointer.x < reach
         case .right: pointer.x > size.width - reach
-        }
-    }
-
-    private static func sides(of corner: Garland.Corner) -> (Garland.Side, Garland.Side) {
-        switch corner {
-        case .topLeft: (.top, .left)
-        case .topRight: (.top, .right)
-        case .bottomRight: (.bottom, .right)
-        case .bottomLeft: (.bottom, .left)
         }
     }
 }
