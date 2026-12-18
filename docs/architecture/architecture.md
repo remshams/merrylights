@@ -9,6 +9,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Charm | One thing that hangs on the cable: a bulb, a snowman, a picture the user added. | `Features/Garland/Charm.swift` |
 | Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. | `Features/Garland/Garland.swift` |
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
+| Fade shortcut | Keys the user holds in any app, `Shortcut.fadeGarland` until they record others. While they are held, every charm on every screen fades as it does under the pointer. `GarlandFade` eases the charms out and back. | `Features/Garland/Shortcut.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
@@ -33,13 +34,13 @@ title: Merrylights and its surroundings
 flowchart TD
     user(["User<br>works on the Mac"]):::person
     merry["Merrylights<br>Decorates the screen for Christmas"]:::system
-    desktop["macOS desktop<br>windows, pointer, idle time, dark mode"]:::external
+    desktop["macOS desktop<br>windows, pointer, idle time, dark mode, hot keys"]:::external
     audio["macOS audio<br>AVAudioEngine"]:::external
     login["macOS login items<br>SMAppService"]:::external
     settings[("Settings<br>UserDefaults")]:::store
     files[("Pictures and songs<br>Application Support folder")]:::store
     user -->|"chooses lights, snow and songs"| merry
-    merry -->|"reads windows, input and dark mode, shows overlays"| desktop
+    merry -->|"reads windows, input and dark mode, registers a hot key, shows overlays"| desktop
     merry -->|"plays songs"| audio
     merry -->|"registers itself"| login
     merry -->|"loads and saves"| settings
@@ -48,6 +49,7 @@ flowchart TD
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
+- `FadeHotKey` registers the fade shortcut as a Carbon hot key, which reports the press and the release in any app without a privacy permission. If another app took the keys first, the "Lights" page says so.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
@@ -86,7 +88,7 @@ flowchart TD
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
-    garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files"]:::module
+    garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files, fade hot key"]:::module
     infra["Infrastructure<br>desktop, settings, app folders"]:::group
     menu --> main & night & garland
     main --> advent & carols & workshop & night & surprises & snow & garland
