@@ -1,0 +1,51 @@
+import XCTest
+
+/// The main window and its pages. The tests of MerryCore cover what the settings do. These check that each page
+/// opens and has its controls, not what they do.
+final class MainWindowTests: EndToEndTestCase {
+    /// The controls of each page, by label. Add a control here when a page gets one, and take it out when it goes.
+    private static let pages: [(title: String, controls: [String])] = [
+        ("Workshop", ["Hang the Classic '95 garland", "The top, 4 charms", "The bottom, 4 charms", "Standard bulbs"]),
+        (
+            "Lights",
+            [
+                "Sing along", "Always on", "Tempo", "Show the garland", "Follow dark mode", "Size", "Hang the garland",
+                "Step aside for the pointer", "1995 pixels",
+            ]
+        ),
+        ("Snow", ["Let it snow", "Calm snow", "Amount", "Wind", "Snow settles", "Blizzard now"]),
+        ("Music box", ["Play", "Next song", "Volume", "Instrument", "Play during the night show", "Add a MIDI file…"]),
+        ("Surprises", ["How often", "Surprise me"]),
+        ("Advent calendar", ["Door 1", "Door 24"]),
+        ("Night show", ["Start the show", "Start by itself"]),
+    ]
+
+    @MainActor func testTheWorkshopButtonOpensTheWorkshop() {
+        let window = openWindow(of: launch())
+        XCTAssertTrue(
+            eventually { self.isShowing("Workshop", in: window) }, "The Workshop didn't open")
+    }
+
+    @MainActor func testEveryPageOpensWithItsControls() {
+        let window = openWindow(of: launch())
+        for page in Self.pages {
+            show(page.title, in: window)
+            for name in page.controls {
+                XCTAssertTrue(control(name, in: window).exists, "\(page.title) has no \(name)")
+            }
+        }
+    }
+
+    /// Clicking a charm in the list hangs it on the box that is selected. A drag that XCUITest makes never starts a
+    /// drag and drop session, so `WorkshopTests` check what a drop does instead.
+    @MainActor func testClickingACharmHangsItOnTheSelectedBox() {
+        let window = openWindow(of: launch())
+        let box = control("The bottom, 4 charms", in: window)
+        XCTAssertTrue(box.waitForExistence(timeout: Self.patience), "No box for the bottom with the classic garland")
+        box.click()
+        window.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Gold stars")).firstMatch.click()
+        XCTAssertTrue(
+            control("The bottom, 5 charms", in: window).waitForExistence(timeout: Self.patience),
+            "The charm didn't hang on the bottom")
+    }
+}
