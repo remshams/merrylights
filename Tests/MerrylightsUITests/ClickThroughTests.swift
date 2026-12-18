@@ -25,10 +25,10 @@ final class ClickThroughTests: EndToEndTestCase {
         // The charms over the sidebar are what the Show the garland switch takes away.
         let showsGarland = try XCTUnwrap(formSwitch("Show the garland", in: window), "No switch for the garland")
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
-        let lit = screenshot("Garland over the sidebar")
+        let lit = try screenshot("Garland over the sidebar")
         showsGarland.click()
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
-        let dark = screenshot("Sidebar without the garland")
+        let dark = try screenshot("Sidebar without the garland")
         showsGarland.click()
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
 
