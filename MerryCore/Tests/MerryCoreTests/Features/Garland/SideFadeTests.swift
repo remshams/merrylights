@@ -158,10 +158,12 @@ struct SideFadeTests {
                     ($1, $0.isMultiple(of: 2) ? inside : outside)
                 },
                 [(0, inside), (0.05, outside), (0.1, inside)],
-                // From the top to the left side and away, which the corner between them sees as one long dip.
-                Array(stride(from: 0, to: 20, by: 0.26)).enumerated().map {
-                    ($1, [inside, left, Self.middle][$0 % 3])
-                },
+                // The top starts to come back just after the pointer touched the left side, which is still fading. The
+                // corner between them must not follow one side back and the other down again.
+                [
+                    (0, inside), (1, Self.middle), (1 + SideFade.linger - 0.24, left),
+                    (1 + SideFade.linger - 0.22, Self.middle),
+                ],
             ]
         ) { random in
             var time = 0.0
@@ -174,7 +176,7 @@ struct SideFadeTests {
                 return (time, point)
             }
         } holds: { moves in
-            // A corner follows the fainter of its two sides, so it gets a check of its own.
+            // A corner fades on its own clock, so it gets a check of its own.
             let spots: [Garland.Spot] = [.side(.top), .corner(.topLeft)]
             var fade = SideFade()
             var last = spots.map { _ in 1.0 }
