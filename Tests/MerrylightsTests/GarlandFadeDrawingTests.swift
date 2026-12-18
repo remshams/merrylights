@@ -10,9 +10,12 @@ struct GarlandFadeDrawingTests {
     private let charms = Snapshots.makeRuntime().sprites
 
     /// How much of the garland covers the screen after `frames` frames at `FrameRate.smooth`, as the sum of its alpha.
-    private func cover(of scene: GarlandScene, after frames: Int, isHeld: Bool) throws -> Double {
+    private func cover(of scene: GarlandScene, after frames: Int, isHeld: Bool, pointer: CGPoint? = nil) throws
+        -> Double
+    {
         var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, twinkle: Twinkle(pattern: .steady))
         look.isFadeHeld = isHeld
+        look.pointer = pointer
         let step = 1 / Double(FrameRate.smooth.rawValue)
         for _ in 0..<frames { scene.advance(by: step, time: 0, look: look, size: size) }
         var batch = SpriteBatch()
@@ -44,5 +47,14 @@ struct GarlandFadeDrawingTests {
         #expect(faded > 0)
         let back = try cover(of: scene, after: frames, isHeld: false)
         #expect(abs(back - shown) < shown * 0.01)
+    }
+
+    /// The pointer in the middle is far from every charm, so only the shortcut can fade them.
+    @Test func thePointerFarAwayDoesNotUndoTheFade() throws {
+        let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+        let shown = try cover(of: GarlandScene(sprites: charms), after: 1, isHeld: false, pointer: middle)
+        let frames = Int((GarlandFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
+        let faded = try cover(of: GarlandScene(sprites: charms), after: frames, isHeld: true, pointer: middle)
+        #expect(faded < shown * 0.5)
     }
 }
