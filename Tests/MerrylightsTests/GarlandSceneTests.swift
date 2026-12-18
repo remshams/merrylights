@@ -35,7 +35,7 @@ struct GarlandSceneTests {
         let opacities = try opacities(after: 1, pointer: touched.center(size: look.size))
         for (charm, (spot, opacity)) in zip(layout.charms, opacities) {
             if charm == touched {
-                #expect(opacity == GarlandScene.seeThrough)
+                #expect(opacity == GarlandScene.faintest)
             } else if charm == top.first || charm == top.last {
                 #expect(opacity == SideFade.faded)
             }
