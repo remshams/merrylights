@@ -17,10 +17,10 @@ class IsolationTests(unittest.TestCase):
 
     def test_the_tests_run_a_build_with_the_domain_the_clean_up_deletes(self):
         apps = self.app_bundle_identifiers()
-        self.assertEqual(apps["EndToEnd"], e2e_tests.TESTED_DOMAIN)
-        self.assertNotEqual(apps["Release"], e2e_tests.TESTED_DOMAIN, "The tests would use the installed app's settings")
+        self.assertEqual(apps["DebugEndToEnd"], e2e_tests.TESTED_DOMAIN)
+        self.assertNotEqual(apps["Release"], e2e_tests.TESTED_DOMAIN, "The tests would use the installed app's")
         scheme = (ROOT / "Merrylights.xcodeproj/xcshareddata/xcschemes/MerrylightsUITests.xcscheme").read_text()
-        self.assertIn('<TestAction\n      buildConfiguration = "EndToEnd"', scheme)
+        self.assertIn('<TestAction\n      buildConfiguration = "DebugEndToEnd"', scheme)
         self.assertIn('"\\(domain).isolated.\\($0)"', self.isolation())
 
     def test_the_folder_matches_the_app(self):
@@ -101,7 +101,7 @@ class RunTestsTests(unittest.TestCase):
 
     def test_passes_when_the_tests_ran_and_passed(self):
         self.assertTrue(self.run_with("\t Executed 9 tests, with 0 failures (0 unexpected) in 117.9 seconds\n"))
-        self.assertIn("-configuration EndToEnd", " ".join(self.command))
+        self.assertIn("-configuration DebugEndToEnd", " ".join(self.command))
 
     def test_fails_when_no_test_ran(self):
         self.assertFalse(self.run_with("\t Executed 0 tests, with 0 failures (0 unexpected) in 0.0 seconds\n"))
