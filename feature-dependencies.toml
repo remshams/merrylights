@@ -15,6 +15,7 @@ uses = [
     "Features/NightShow",
     "Features/Overlay",
     "Infrastructure/Desktop",
+    "Infrastructure/Isolation",
     "Infrastructure/Preferences",
 ]
 
@@ -65,10 +66,13 @@ uses = ["Features/Garland"]
 uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Files"]
+uses = ["Infrastructure/Isolation"]
+
+[targets.Merrylights.nodes."Infrastructure/Isolation"]
 uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Preferences"]
-uses = []
+uses = ["Infrastructure/Isolation"]
 
 [targets.Merrylights.nodes."Shared"]
 uses = []
