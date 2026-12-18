@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG = ROOT / ".build/e2e-tests.log"
 RESULTS = ROOT / ".build/e2e-tests.xcresult"
 PICTURES = ROOT / ".build/e2e-tests"
-# The bundle identifier of the EndToEnd build. macOS keeps its window frames in this domain.
+# The bundle identifier of the DebugEndToEnd build. macOS keeps its window frames in this domain.
 TESTED_DOMAIN = "dev.remshams.merrylights.e2e"
 # Where `Merrylights --isolated <name>` keeps its settings and files.
 ISOLATED_DOMAINS = f"{TESTED_DOMAIN}.isolated."
@@ -68,9 +68,9 @@ def run_tests() -> bool:
     shutil.rmtree(RESULTS, ignore_errors=True)
     LOG.parent.mkdir(parents=True, exist_ok=True)
     command = [
-        "xcodebuild", "-project", "Merrylights.xcodeproj", "-scheme", "MerrylightsUITests", "-configuration", "EndToEnd",
-        "-destination", f"platform=macOS,arch={platform.machine()}", "-derivedDataPath", ".build/xcode", "-resultBundlePath",
-        str(RESULTS), "test",
+        "xcodebuild", "-project", "Merrylights.xcodeproj", "-scheme", "MerrylightsUITests",
+        "-configuration", "DebugEndToEnd", "-destination", f"platform=macOS,arch={platform.machine()}",
+        "-derivedDataPath", ".build/xcode", "-resultBundlePath", str(RESULTS), "test",
     ]
     with open(LOG, "w") as log:
         try:
