@@ -110,6 +110,7 @@ final class FadeTests: EndToEndTestCase {
     private static let fadedShare = 4
     /// Far fewer than the classic garland changes on the shortest side of a screen of 1920 by 1080 points.
     private static let fewestPointsOnASide = 100
+    /// How many double taps `doubleTap` tries before the test fails.
     private static let doubleTapTries = 3
 
     private enum Side: CaseIterable, CustomStringConvertible {
