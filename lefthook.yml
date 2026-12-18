@@ -1,6 +1,6 @@
 # Git hooks. Install lefthook with `brew install lefthook` and run `lefthook install` once per clone.
-# Commits get the quick checks. Every push runs scripts/check.sh and the mutation tests of the changed MerryCore
-# sources, which takes minutes.
+# Commits get the quick checks. Every push runs scripts/check.sh, the mutation tests of the changed MerryCore sources
+# and the end-to-end tests, which takes minutes.
 
 min_version: 1.10.10
 
