@@ -1,0 +1,70 @@
+import CoreGraphics
+import Foundation
+import MerryCore
+import Testing
+
+@testable import Merrylights
+
+/// The overlay reads the settings from the stores. A setting that doesn't reach what it draws leaves its control doing
+/// nothing, and the tests of MerryCore can't see that.
+struct OverlayControllerTests {
+    private let pointer = CGPoint(x: 300, y: 40)
+    private let date = Date(timeIntervalSinceReferenceDate: 829_000_000)
+
+    @Test func theGarlandSettingsReachTheDecorations() {
+        let runtime = Snapshots.makeRuntime()
+        runtime.garland.apply(.bakery)
+        runtime.garland.size = GarlandStore.sizes.upperBound
+        runtime.garland.isRetro = true
+        runtime.twinkle.twinkle = Twinkle(pattern: .chase, tempo: 0.9)
+        let look = runtime.makeOverlay().decorations(pointer: pointer, at: date).look
+        #expect(look.garland == GarlandPreset.bakery.garland)
+        #expect(look.size == GarlandStore.sizes.upperBound)
+        #expect(look.isRetro)
+        #expect(look.twinkle == Twinkle(pattern: .chase, tempo: 0.9))
+    }
+
+    @Test func theGarlandStepsAsideOnlyWhenAsked() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        runtime.garland.stepsAside = true
+        #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == pointer)
+        runtime.garland.stepsAside = false
+        #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == nil)
+    }
+
+    @Test func aGarlandThatIsOffIsNotShown() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        #expect(overlay.decorations(pointer: nil, at: date).showsGarland)
+        runtime.garland.isOn = false
+        #expect(!overlay.decorations(pointer: nil, at: date).showsGarland)
+    }
+
+    @Test func theSnowSettingsReachTheDecorations() {
+        let runtime = Snapshots.makeRuntime()
+        runtime.snow.amount = 0.9
+        runtime.snow.windiness = 0.8
+        runtime.snow.settles = false
+        runtime.snow.startSquall()
+        let decorations = runtime.makeOverlay().decorations(pointer: pointer, at: date)
+        #expect(decorations.weather == runtime.snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointer))
+        #expect(decorations.weather.amount == 0.9)
+        #expect(!decorations.weather.settles)
+        #expect(decorations.look.wind == runtime.snow.breeze)
+        #expect(decorations.look.wind > 0)
+        #expect(decorations.squallCount == 1)
+    }
+
+    @Test func calmSnowReachesTheDecorations() {
+        let runtime = Snapshots.makeRuntime()
+        runtime.snow.isCalm = true
+        #expect(runtime.makeOverlay().decorations(pointer: nil, at: date).weather.isCalm)
+    }
+
+    @Test func aSurpriseReachesTheDecorations() {
+        let runtime = Snapshots.makeRuntime()
+        runtime.surprises.play(.cat, now: date)
+        #expect(runtime.makeOverlay().decorations(pointer: nil, at: date).performance?.surprise == .cat)
+    }
+}
