@@ -92,6 +92,12 @@ struct FadeSwitchTests {
         #expect(!lost.isFaded)
     }
 
+    @Test func unlockingEndsOnlyTheLock() {
+        var fade = Self.play([.press(0), .release(0.1), .press(0.2)])
+        fade.unlock()
+        #expect(!fade.isLocked && fade.isHeld)
+    }
+
     @Test func modifiersUpBetweenTwoTapsOfTheWholeShortcutStillLock() {
         let fade = Self.play([.press(0), .release(0.1), .modifiers(areDown: false), .press(0.2), .release(0.3)])
         #expect(fade.isLocked)
