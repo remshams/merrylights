@@ -80,7 +80,9 @@ struct LightsView: View {
             return "Hold at least two of ⌃, ⌥ and ⌘ and press a key. Escape cancels."
         }
         if garland.isFadeShortcutTaken { return "Another app already uses these keys. Click to record others." }
-        if garland.fadeSwitch.isLocked { return "The garland stays faded until you press these keys again." }
+        if garland.fadeSwitch.isLocked {
+            return "The garland stays faded until you press these keys again. Click to record others."
+        }
         return
             "While you hold these keys, every charm on every screen turns see-through. Tap them twice to keep it that way until the next press. Click to record others."
     }
