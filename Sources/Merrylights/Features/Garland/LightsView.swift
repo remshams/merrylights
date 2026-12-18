@@ -58,7 +58,7 @@ struct LightsView: View {
                 Toggle(isOn: $garland.stepsAside) {
                     Text("Step aside for the pointer")
                     Text(
-                        "The side of the garland under the pointer fades by half, and the charms right at it turn see-through. Clicks always go to what is behind them."
+                        "The side of the garland under the pointer fades, and the charms right at it turn almost invisible. Clicks always go to what is behind them."
                     )
                 }
                 Toggle(isOn: $garland.isRetro) {
