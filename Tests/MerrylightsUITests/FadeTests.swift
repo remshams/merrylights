@@ -9,6 +9,12 @@ final class FadeTests: EndToEndTestCase {
     /// What the Lights page says while a double tap keeps the garland faded.
     private static let lockedCaption =
         "The garland stays faded until you press these keys again. Click to record others."
+    /// What the Lights page says while nothing keeps the garland faded.
+    private static let unlockedCaption =
+        "While you hold these keys, every charm on every screen turns see-through. Tap them twice to keep it that way "
+        + "until the next press. Click to record others."
+    /// What the menu bar icon says while a double tap keeps the garland faded, so the user can tell why it is faint.
+    private static let lockedIcon = "Merrylights, garland faded"
 
     /// A double tap keeps every side faded, and the next press brings the garland back.
     @MainActor func testADoubleTapOfTheShortcutFadesEverySide() throws {
@@ -20,6 +26,8 @@ final class FadeTests: EndToEndTestCase {
         // goes before the picture, because another test may have zoomed it over the edges.
         let window = openLightsPage(of: app)
         doubleTap("g", [.control, .option, .command], in: window)
+        let icon = app.statusItems.firstMatch
+        XCTAssertTrue(eventually { icon.title == Self.lockedIcon }, "The menu bar icon doesn't say the fade is locked")
         window.buttons["_XCUI:CloseWindow"].click()
         XCTAssertTrue(eventually { !window.exists }, "The window stayed open")
         // The close button is near the top, whose charms would fade for the pointer.
@@ -29,6 +37,7 @@ final class FadeTests: EndToEndTestCase {
         // The hot key reaches the app from any other app.
         activateFinder()
         XCUIApplication(bundleIdentifier: Self.finder).typeKey("g", modifierFlags: [.control, .option, .command])
+        XCTAssertTrue(eventually { icon.title != Self.lockedIcon }, "The menu bar icon still says the fade is locked")
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let back = try screenshot("Garland back after the next press")
 
@@ -68,8 +77,9 @@ final class FadeTests: EndToEndTestCase {
         XCTAssertGreaterThan(screen.changes(back, on: .top), top / 2, "The top didn't come back")
     }
 
-    /// New keys replace the old ones, fade the garland at once and are still there after a relaunch.
-    @MainActor func testRecordedKeysFadeTheGarlandAndSurviveARelaunch() {
+    /// New keys replace the old ones and lock the fade with a double tap at once. After a relaunch they are still
+    /// there, and the fade isn't locked.
+    @MainActor func testRecordedKeysLockTheFadeAndSurviveARelaunch() {
         let name = UUID().uuidString
         var app = launch(name)
         var window = openLightsPage(of: app)
@@ -88,7 +98,9 @@ final class FadeTests: EndToEndTestCase {
         window = openLightsPage(of: app)
         XCTAssertTrue(
             window.buttons["⌃⌥K"].waitForExistence(timeout: Self.patience), "The recorded keys were forgotten")
-        XCTAssertFalse(control(Self.lockedCaption, in: window).exists, "The fade stayed locked after a relaunch")
+        XCTAssertTrue(
+            control(Self.unlockedCaption, in: window).waitForExistence(timeout: Self.patience),
+            "The fade stayed locked after a relaunch")
     }
 
     /// Taps the keys twice and waits until the Lights page in `window` says the fade is locked. XCUITest takes about
