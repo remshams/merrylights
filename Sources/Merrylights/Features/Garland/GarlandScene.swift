@@ -70,7 +70,7 @@ final class GarlandScene {
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         let layout = updatedLayout(look, size: size)
-        fade.advance(by: seconds, isHeld: look.isFadedByShortcut)
+        fade.advance(by: seconds, isFaded: look.isFadedByShortcut)
         let pointerSpeed = lastPointer.flatMap { last in
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
