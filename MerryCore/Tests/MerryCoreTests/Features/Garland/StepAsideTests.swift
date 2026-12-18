@@ -143,9 +143,45 @@ struct StepAsideTests {
         #expect(StepAside.opacity(of: charm, secondsSinceKeyPress: StepAside.typingPause) == 1)
     }
 
+    /// ADR 0005: no light flashes more than twice a second, however the user types. A flash is a dip in the opacity:
+    /// it falls and then rises again. Two dips are at least half a second apart.
     @Test func theTypingFadeNeverComesAndGoesTwiceASecond() {
-        // ADR 0005: no light flashes more than twice a second. The fade lasts at least the pause after a key press.
-        #expect(StepAside.typingPause > 0.5)
+        let charm = Self.hanging(at: CGPoint(x: 500, y: 10))
+        let justOverThePause = StepAside.typingPause + 0.02
+        forAll(
+            seed: 5,
+            edges: [
+                Array(stride(from: 0, to: 20, by: justOverThePause)),
+                Array(stride(from: 0, to: 20, by: 0.26)),
+                [0, 0.1, 0.2],
+            ]
+        ) { random in
+            var time = 0.0
+            return (0..<random.int(1...40)).map { _ in
+                time += random.pick([0.02, 0.1, 0.26, 0.5, 1, StepAside.typingPause, justOverThePause, 3])
+                return time
+            }
+        } holds: { presses in
+            var stepAside = StepAside()
+            var last = stepAside.opacity
+            var isFalling = false
+            var dips: [Double] = []
+            for frame in 0..<(60 * 30) {
+                let time = Double(frame) / 60
+                let lastPress = presses.last { $0 <= time }
+                stepAside.advance(
+                    by: 1.0 / 60, charm: charm, size: Self.size, frontWindow: nil,
+                    secondsSinceKeyPress: lastPress.map { time - $0 } ?? .infinity)
+                if stepAside.opacity < last {
+                    isFalling = true
+                } else if stepAside.opacity > last, isFalling {
+                    dips.append(time)
+                    isFalling = false
+                }
+                last = stepAside.opacity
+            }
+            return zip(dips, dips.dropFirst()).allSatisfy { $1 - $0 >= 0.5 }
+        }
     }
 
     // MARK: The change over time
