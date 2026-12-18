@@ -347,6 +347,72 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000040 /* EndToEnd */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = EndToEnd;
+		};
+		A10000000000000000000041 /* EndToEnd */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.remshams.merrylights.e2e;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+			};
+			name = EndToEnd;
+		};
+		A10000000000000000000042 /* EndToEnd */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.remshams.merrylights.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Merrylights.app/Contents/MacOS/Merrylights";
+			};
+			name = EndToEnd;
+		};
+		A10000000000000000000043 /* EndToEnd */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.remshams.merrylights.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = Merrylights;
+			};
+			name = EndToEnd;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -354,6 +420,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000012 /* Debug */,
+				A10000000000000000000041 /* EndToEnd */,
 				A10000000000000000000013 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -363,6 +430,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000010 /* Debug */,
+				A10000000000000000000040 /* EndToEnd */,
 				A10000000000000000000011 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -372,6 +440,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000027 /* Debug */,
+				A10000000000000000000042 /* EndToEnd */,
 				A10000000000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -381,6 +450,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000031 /* Debug */,
+				A10000000000000000000043 /* EndToEnd */,
 				A10000000000000000000032 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
