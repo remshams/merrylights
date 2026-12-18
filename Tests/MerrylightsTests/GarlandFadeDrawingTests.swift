@@ -5,7 +5,7 @@ import Testing
 @testable import Merrylights
 
 @MainActor
-struct GarlandFadeTests {
+struct GarlandFadeDrawingTests {
     private let size = CGSize(width: 800, height: 500)
     private let charms = Snapshots.makeRuntime().sprites
 
