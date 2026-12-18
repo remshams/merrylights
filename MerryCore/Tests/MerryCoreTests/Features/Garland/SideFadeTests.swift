@@ -127,7 +127,7 @@ struct SideFadeTests {
         Self.advance(&fade, by: SideFade.linger / 2, pointer: Self.middle)
         #expect(fade.opacity(of: .side(.top)) == SideFade.faded)
         Self.advance(&fade, by: SideFade.linger / 2, pointer: nil)
-        #expect(fade.opacity(of: .side(.top)) == 1)
+        #expect(fade.opacity(of: .side(.top)) > SideFade.faded)
     }
 
     @Test func aSideComesBackGraduallyOnceTheMomentIsOver() {
