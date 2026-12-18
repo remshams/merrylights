@@ -62,7 +62,7 @@ struct LightsView: View {
                     )
                 }
                 LabeledContent {
-                    ShortcutRecorder(shortcut: $garland.fadeShortcut)
+                    ShortcutRecorder(shortcut: $garland.fadeShortcut, isRecording: $garland.isRecordingFadeShortcut)
                 } label: {
                     Text("Hold to fade the garland")
                     Text(
