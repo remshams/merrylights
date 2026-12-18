@@ -47,7 +47,7 @@ struct StepAsideTests {
     ]
 
     private static func scale(_ charm: HungCharm, window: CGRect?) -> Double {
-        StepAside.scale(of: charm, size: size, frontWindow: window)
+        StepAside.scale(of: charm, size: size, frontWindows: window.map { [$0] } ?? [])
     }
 
     // MARK: Which window is in front
@@ -60,34 +60,43 @@ struct StepAsideTests {
     private static let document = CGRect(x: 400, y: 200, width: 900, height: 600)
     private static let palette = CGRect(x: 1700, y: 600, width: 400, height: 300)
 
-    @Test func aPopupOrSheetCountsAsTheWindowItHangsFrom() {
-        #expect(StepAside.frontWindow(of: [Self.popup, Self.main]) == Self.main)
-        #expect(StepAside.frontWindow(of: [Self.sheet, Self.popup, Self.main]) == Self.main)
+    @Test func aPopupOrSheetBringsTheWindowItHangsFrom() {
+        #expect(StepAside.frontWindows(of: [Self.popup, Self.main]) == [Self.popup, Self.main])
+        #expect(StepAside.frontWindows(of: [Self.sheet, Self.popup, Self.main]) == [Self.sheet, Self.main])
         // The suggestions of a narrow window stick out of it.
         let narrow = CGRect(x: 0, y: 40, width: 600, height: 300)
-        #expect(StepAside.frontWindow(of: [Self.popup, narrow]) == narrow)
+        #expect(StepAside.frontWindows(of: [Self.popup, narrow]) == [Self.popup, narrow])
     }
 
-    @Test func aWindowThatHangsFromNoToolbarBehindItCounts() {
-        #expect(StepAside.frontWindow(of: [Self.document, Self.main]) == Self.document)
-        #expect(StepAside.frontWindow(of: [Self.palette, Self.main]) == Self.palette)
-        #expect(StepAside.frontWindow(of: [Self.main, Self.popup]) == Self.main)
-        #expect(StepAside.frontWindow(of: [Self.main]) == Self.main)
+    @Test func cascadedWindowsAllMakeRoom() {
+        let windows = (0..<3).reversed().map { step in
+            CGRect(x: 22 * CGFloat(step), y: 40 + 22 * CGFloat(step), width: 1200, height: 800)
+        }
+        #expect(StepAside.frontWindows(of: windows) == windows)
+    }
+
+    @Test func aWindowThatHangsFromNoToolbarBehindItComesAlone() {
+        #expect(StepAside.frontWindows(of: [Self.document, Self.main]) == [Self.document])
+        #expect(StepAside.frontWindows(of: [Self.palette, Self.main]) == [Self.palette])
+        #expect(StepAside.frontWindows(of: [Self.main, Self.popup]) == [Self.main])
+        #expect(StepAside.frontWindows(of: [Self.main]) == [Self.main])
         let left = CGRect(x: 0, y: 40, width: 960, height: 950)
         let right = CGRect(x: 960, y: 40, width: 960, height: 950)
-        #expect(StepAside.frontWindow(of: [left, right]) == left)
-        #expect(StepAside.frontWindow(of: [right, left]) == right)
+        #expect(StepAside.frontWindows(of: [left, right]) == [left])
+        // A smaller window dragged against the menu bar, in front of a full one.
+        let small = CGRect(x: 300, y: 40, width: 1000, height: 700)
+        #expect(StepAside.frontWindows(of: [small, Self.main]) == [small])
     }
 
-    @Test func anAppWithoutWindowsHasNoFrontWindow() {
-        #expect(StepAside.frontWindow(of: []) == nil)
+    @Test func anAppWithoutWindowsHasNoFrontWindows() {
+        #expect(StepAside.frontWindows(of: []).isEmpty)
     }
 
     private static let hangingCases: [(CGRect, Bool)] = [
-        (CGRect(x: 100, y: 40, width: 300, height: 200), true),
+        (CGRect(x: 100, y: 41, width: 300, height: 200), true),
+        (CGRect(x: 100, y: 40, width: 300, height: 200), false),
         (CGRect(x: 100, y: 40 + StepAside.toolbarDepth, width: 300, height: 200), true),
         (CGRect(x: 100, y: 40 + StepAside.toolbarDepth + 1, width: 300, height: 200), false),
-        (CGRect(x: 100, y: 39, width: 300, height: 200), false),
         (CGRect(x: -300, y: 60, width: 301, height: 200), true),
         (CGRect(x: -300, y: 60, width: 300, height: 200), false),
         (CGRect(x: 999, y: 60, width: 300, height: 200), true),
@@ -100,7 +109,7 @@ struct StepAsideTests {
         #expect(StepAside.hangs(window, fromToolbarOf: owner) == hangs)
     }
 
-    @Test func popupsInFrontOfAWindowNeverTakeItsPlace() {
+    @Test func popupsInFrontOfAWindowLeadBackToIt() {
         forAll(seed: 3) { random in
             let main = CGRect(
                 x: random.double(0...800), y: random.double(0...300), width: random.double(300...1900),
@@ -108,7 +117,7 @@ struct StepAsideTests {
             let popups = (0..<random.int(0...4)).map { _ in
                 CGRect(
                     x: random.double(main.minX - 200...main.maxX - 1),
-                    y: main.minY + random.double(0...StepAside.toolbarDepth), width: random.double(201...900),
+                    y: main.minY + random.double(1...StepAside.toolbarDepth), width: random.double(201...900),
                     height: random.double(60...500))
             }
             // A window of its own, starting below the toolbars of the main window and of every popup.
@@ -120,12 +129,22 @@ struct StepAsideTests {
                 : nil
             return (main, popups, document)
         } holds: { main, popups, document in
-            let windows = (document.map { [$0] } ?? []) + popups + [main]
-            return StepAside.frontWindow(of: windows) == (document ?? main)
+            let front = StepAside.frontWindows(of: (document.map { [$0] } ?? []) + popups + [main])
+            guard let document else { return front.first == popups.first ?? main && front.last == main }
+            return front == [document]
         }
     }
 
     // MARK: The toolbar of the front window
+
+    @Test func aCharmOverTheToolbarOfAnyFrontWindowShrinks() {
+        let charm = Self.hanging(at: CGPoint(x: 500, y: 10))
+        let elsewhere = CGRect(x: 0, y: 400, width: 300, height: 300)
+        let window = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let scale = StepAside.scale(of: charm, size: Self.size, frontWindows: [elsewhere, window])
+        #expect(scale == StepAside.shrunk)
+        #expect(StepAside.scale(of: charm, size: Self.size, frontWindows: [elsewhere]) == 1)
+    }
 
     @Test func aCharmOverTheToolbarShrinks() {
         let window = CGRect(x: 0, y: 0, width: 1000, height: 800)
@@ -245,7 +264,7 @@ struct StepAsideTests {
                 let time = Double(frame) / 60
                 let lastPress = presses.last { $0 <= time }
                 stepAside.advance(
-                    by: 1.0 / 60, charm: charm, size: Self.size, frontWindow: nil,
+                    by: 1.0 / 60, charm: charm, size: Self.size, frontWindows: [],
                     secondsSinceKeyPress: lastPress.map { time - $0 } ?? .infinity)
                 if stepAside.opacity < last {
                     isFalling = true
@@ -266,19 +285,19 @@ struct StepAsideTests {
         let window = CGRect(x: 0, y: 0, width: 1000, height: 800)
         var stepAside = StepAside()
         stepAside.advance(
-            by: StepAside.transition / 10, charm: charm, size: Self.size, frontWindow: window,
+            by: StepAside.transition / 10, charm: charm, size: Self.size, frontWindows: [window],
             secondsSinceKeyPress: .infinity)
         #expect(abs(stepAside.scale - 0.9) < 1e-9)
         stepAside.advance(
-            by: StepAside.transition, charm: charm, size: Self.size, frontWindow: window,
+            by: StepAside.transition, charm: charm, size: Self.size, frontWindows: [window],
             secondsSinceKeyPress: .infinity)
         #expect(stepAside.scale == StepAside.shrunk)
         stepAside.advance(
-            by: StepAside.transition / 10, charm: charm, size: Self.size, frontWindow: nil,
+            by: StepAside.transition / 10, charm: charm, size: Self.size, frontWindows: [],
             secondsSinceKeyPress: .infinity)
         #expect(abs(stepAside.scale - (StepAside.shrunk + 0.1)) < 1e-9)
         stepAside.advance(
-            by: StepAside.transition, charm: charm, size: Self.size, frontWindow: nil, secondsSinceKeyPress: .infinity)
+            by: StepAside.transition, charm: charm, size: Self.size, frontWindows: [], secondsSinceKeyPress: .infinity)
         #expect(stepAside.scale == 1)
     }
 
@@ -286,14 +305,14 @@ struct StepAsideTests {
         let charm = Self.hanging(at: CGPoint(x: 500, y: 10))
         var stepAside = StepAside()
         stepAside.advance(
-            by: StepAside.transition / 10, charm: charm, size: Self.size, frontWindow: nil, secondsSinceKeyPress: 0)
+            by: StepAside.transition / 10, charm: charm, size: Self.size, frontWindows: [], secondsSinceKeyPress: 0)
         #expect(abs(stepAside.opacity - 0.9) < 1e-9)
         #expect(stepAside.scale == 1)
         stepAside.advance(
-            by: StepAside.transition, charm: charm, size: Self.size, frontWindow: nil, secondsSinceKeyPress: 0)
+            by: StepAside.transition, charm: charm, size: Self.size, frontWindows: [], secondsSinceKeyPress: 0)
         #expect(stepAside.opacity == StepAside.seeThrough)
         stepAside.advance(
-            by: StepAside.transition, charm: charm, size: Self.size, frontWindow: nil,
+            by: StepAside.transition, charm: charm, size: Self.size, frontWindows: [],
             secondsSinceKeyPress: .infinity)
         #expect(stepAside.opacity == 1)
     }
@@ -316,7 +335,7 @@ struct StepAsideTests {
             var stepAside = StepAside()
             return steps.allSatisfy { step in
                 stepAside.advance(
-                    by: step.seconds, charm: charm, size: Self.size, frontWindow: window,
+                    by: step.seconds, charm: charm, size: Self.size, frontWindows: window.map { [$0] } ?? [],
                     secondsSinceKeyPress: step.keyPress)
                 return (StepAside.shrunk...1).contains(stepAside.scale)
                     && (StepAside.seeThrough...1).contains(stepAside.opacity)

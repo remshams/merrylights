@@ -22,40 +22,48 @@ public struct StepAside: Equatable, Sendable {
 
     public init() {}
 
-    /// The window the charms make room for, from the windows of the app in front, front to back: the frontmost one
-    /// that doesn't hang from the toolbar of a window behind it. Popups, such as a browser's suggestions, and sheets
-    /// hang there, and the user still works in the toolbar above them.
-    public static func frontWindow(of appWindows: [CGRect]) -> CGRect? {
-        appWindows.indices.first { index in
-            !appWindows[(index + 1)...].contains { hangs(appWindows[index], fromToolbarOf: $0) }
-        }.map { appWindows[$0] }
+    /// The windows the charms make room for, from the windows of the app in front, front to back: the frontmost one
+    /// and each window behind it that it hangs from. A browser's suggestions and a sheet hang from the toolbar of
+    /// their window. Windows that macOS cascades hang from each other too, so every toolbar in the cascade makes room.
+    /// That costs a little garland, but the toolbar the user works in is always clear.
+    public static func frontWindows(of appWindows: [CGRect]) -> [CGRect] {
+        guard var current = appWindows.first else { return [] }
+        var windows = [current]
+        for window in appWindows.dropFirst() where hangs(current, fromToolbarOf: window) {
+            windows.append(window)
+            current = window
+        }
+        return windows
     }
 
-    /// True when `window` starts in the toolbar of `owner` and the two overlap horizontally.
+    /// True when `window` starts below the top of `owner`, within its toolbar, and the two overlap horizontally.
     static func hangs(_ window: CGRect, fromToolbarOf owner: CGRect) -> Bool {
-        (owner.minY...owner.minY + toolbarDepth).contains(window.minY)
+        window.minY > owner.minY && window.minY <= owner.minY + toolbarDepth
             && window.minX < owner.maxX && owner.minX < window.maxX
     }
 
-    /// Moves the size and the opacity toward what the moment asks of the charm. `frontWindow` uses the points of the
+    /// Moves the size and the opacity toward what the moment asks of the charm. `frontWindows` use the points of the
     /// garland's screen.
     public mutating func advance(
-        by seconds: Double, charm: HungCharm, size: CGFloat, frontWindow: CGRect?, secondsSinceKeyPress: Double
+        by seconds: Double, charm: HungCharm, size: CGFloat, frontWindows: [CGRect], secondsSinceKeyPress: Double
     ) {
         let step = seconds / Self.transition
-        scale = Self.approach(scale, Self.scale(of: charm, size: size, frontWindow: frontWindow), by: step)
+        scale = Self.approach(scale, Self.scale(of: charm, size: size, frontWindows: frontWindows), by: step)
         opacity = Self.approach(opacity, Self.opacity(of: charm, secondsSinceKeyPress: secondsSinceKeyPress), by: step)
     }
 
-    /// Shrunk when the charm at rest overlaps the toolbar or the left strip of the front window. Lights are small
-    /// already and keep their size.
-    static func scale(of charm: HungCharm, size: CGFloat, frontWindow: CGRect?) -> Double {
-        guard let window = frontWindow, !charm.charm.isLight else { return 1 }
+    /// Shrunk when the charm at rest overlaps the toolbar or the left strip of one of the front windows. Lights are
+    /// small already and keep their size.
+    static func scale(of charm: HungCharm, size: CGFloat, frontWindows: [CGRect]) -> Double {
+        guard !charm.charm.isLight else { return 1 }
         let center = charm.center(size: size)
         let body = CGRect(x: center.x - size / 2, y: center.y - size / 2, width: size, height: size)
-        let toolbar = CGRect(x: window.minX, y: window.minY, width: window.width, height: Self.toolbarDepth)
-        let strip = CGRect(x: window.minX, y: window.minY, width: Self.stripWidth, height: window.height)
-        return body.intersects(toolbar) || body.intersects(strip) ? Self.shrunk : 1
+        let isInTheWay = frontWindows.contains { window in
+            let toolbar = CGRect(x: window.minX, y: window.minY, width: window.width, height: Self.toolbarDepth)
+            let strip = CGRect(x: window.minX, y: window.minY, width: Self.stripWidth, height: window.height)
+            return body.intersects(toolbar) || body.intersects(strip)
+        }
+        return isInTheWay ? Self.shrunk : 1
     }
 
     /// See-through while the user types, for the charms at the top and on the left, where most text is.
