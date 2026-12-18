@@ -1,3 +1,4 @@
+import contextlib
 import re
 import subprocess
 import tempfile
@@ -90,6 +91,81 @@ class RunTestsTests(unittest.TestCase):
 
     def test_fails_when_xcodebuild_fails(self):
         self.assertFalse(self.run_with("\t Executed 9 tests, with 1 failure (0 unexpected) in 117.9 seconds\n", 65))
+
+
+class SettingsTests(unittest.TestCase):
+    def defaults(self, failing: str):
+        def run(command, **_):
+            return subprocess.CompletedProcess(command, 1 if command[1] == failing else 0)
+
+        return mock.patch.object(e2e_tests.subprocess, "run", side_effect=run)
+
+    def test_a_failed_copy_stops_the_run(self):
+        with self.defaults(failing="export"), self.assertRaises(e2e_tests.screen.ScreenError):
+            e2e_tests.save_settings()
+
+    def test_a_failed_restore_says_how_to_put_the_settings_back(self):
+        with (
+            self.defaults(failing="import"),
+            self.assertRaisesRegex(e2e_tests.screen.ScreenError, str(e2e_tests.SAVED_SETTINGS)),
+        ):
+            e2e_tests.restore_settings()
+
+    def test_the_restore_deletes_before_it_imports(self):
+        with self.defaults(failing="") as run:
+            e2e_tests.restore_settings()
+        self.assertEqual([call.args[0][1] for call in run.call_args_list], ["delete", "import"])
+
+
+class MainTests(unittest.TestCase):
+    """Whatever stops the tests, the installed app comes back with its settings."""
+
+    def setUp(self):
+        self.calls = []
+        for name in ("quit_installed_app", "save_settings", "stop_tested_copies", "restore_settings", "clean_up"):
+            self.patch(mock.patch.object(e2e_tests, name, side_effect=self.recorder(name)))
+        self.patch(mock.patch.object(e2e_tests.subprocess, "run", side_effect=self.recorder("open")))
+        self.patch(mock.patch.object(e2e_tests.screen, "lock", return_value=contextlib.nullcontext()))
+        self.patch(mock.patch.object(e2e_tests, "wait_for_a_free_screen"))
+        self.patch(mock.patch.object(e2e_tests, "installed_copies", return_value=[101]))
+        self.patch(mock.patch.object(e2e_tests.signal, "signal"))
+        self.patch(mock.patch("builtins.print"))
+
+    def patch(self, patcher):
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def recorder(self, name: str):
+        return lambda *_, **__: self.calls.append(name)
+
+    def test_a_passing_run_puts_everything_back(self):
+        with mock.patch.object(e2e_tests, "run_tests", return_value=True):
+            self.assertEqual(e2e_tests.main(), 0)
+        self.assertEqual(self.calls, [
+            "quit_installed_app", "save_settings", "stop_tested_copies", "restore_settings", "clean_up", "open"])
+
+    def test_an_interrupted_run_puts_everything_back(self):
+        with (
+            mock.patch.object(e2e_tests, "run_tests", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            e2e_tests.main()
+        self.assertEqual(self.calls[-4:], ["stop_tested_copies", "restore_settings", "clean_up", "open"])
+
+    def test_without_saved_settings_the_tests_dont_run_and_nothing_is_restored(self):
+        e2e_tests.save_settings.side_effect = e2e_tests.screen.ScreenError("no settings")
+        with mock.patch.object(e2e_tests, "run_tests") as run_tests:
+            self.assertEqual(e2e_tests.main(), 1)
+        run_tests.assert_not_called()
+        self.assertNotIn("restore_settings", self.calls)
+        self.assertEqual(self.calls[-1], "open")
+
+    def test_the_app_comes_back_when_it_doesnt_quit(self):
+        e2e_tests.quit_installed_app.side_effect = e2e_tests.screen.ScreenError("did not quit")
+        with mock.patch.object(e2e_tests, "run_tests") as run_tests:
+            self.assertEqual(e2e_tests.main(), 1)
+        run_tests.assert_not_called()
+        self.assertEqual(self.calls, ["open"])
 
 
 if __name__ == "__main__":
