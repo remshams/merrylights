@@ -29,7 +29,6 @@ final class FadeHotKey {
     }
 
     private func installHandler() {
-        guard handler == nil else { return }
         let events = [
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
