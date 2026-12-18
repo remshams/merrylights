@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import MerryCore
 import Observation
@@ -8,6 +9,8 @@ final class FadeHotKey {
     private weak var garland: GarlandStore?
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
+    /// What `hotKey` listens for. Nil while the user records new keys, so the old ones reach the recorder.
+    private var registered: Shortcut?
     private static let signature: OSType = 0x4D_4C_46_44  // "MLFD"
 
     /// Listens for the store's shortcut from now on, and again each time the user records another one.
@@ -15,11 +18,20 @@ final class FadeHotKey {
         self.garland = garland
         installHandler()
         Task { [weak self] in
-            for await shortcut in Observations({ garland.fadeShortcut }) {
+            // This fires for every change of the garland's settings, so it registers only when the keys change.
+            let shortcuts = Observations { garland.isRecordingFadeShortcut ? nil : garland.fadeShortcut }
+            for await shortcut in shortcuts {
                 guard let self else { return }
-                register(shortcut)
+                if shortcut != registered { register(shortcut) }
             }
         }
+    }
+
+    /// True while the user holds the shortcut. Carbon can miss the release, for example when the screen locks while
+    /// the keys are down, so the shortcut counts only while its modifier keys are down too.
+    var isHeld: Bool {
+        guard garland?.isFadeHeld == true, let registered else { return false }
+        return Shortcut.Modifiers(NSEvent.modifierFlags).isSuperset(of: registered.modifiers)
     }
 
     /// The handler holds this object without retaining it, so both go before it does.
@@ -46,10 +58,12 @@ final class FadeHotKey {
             }, events.count, events, Unmanaged.passUnretained(self).toOpaque(), &handler)
     }
 
-    private func register(_ shortcut: Shortcut) {
+    private func register(_ shortcut: Shortcut?) {
         if let hotKey { UnregisterEventHotKey(hotKey) }
         hotKey = nil
+        registered = shortcut
         garland?.isFadeHeld = false
+        guard let shortcut else { return }
         let id = EventHotKeyID(signature: Self.signature, id: 1)
         let status = RegisterEventHotKey(
             UInt32(shortcut.keyCode), Self.carbonModifiers(shortcut.modifiers), id, GetApplicationEventTarget(), 0,
