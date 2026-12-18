@@ -39,6 +39,13 @@ import Testing
         (.surprise(.train, busiest: 5), 15.8, 16.8, 13.8), (.surprise(.snowballFight, busiest: 10), 7.7, 8.6, 6.3),
         (.surprise(.reindeer, busiest: 5), 7.6, 8.6, 6.2), (.surprise(.northernLights, busiest: 4), 8, 8.9, 6.8),
         (.surprise(.shootingStar, busiest: 3), 7.2, 8.1, 5.9),
+        (.surprise(.nutcracker, busiest: 5), 8.4, 10.1, 6.8), (.surprise(.smokerMan, busiest: 10), 8.1, 9.1, 6.7),
+        (.surprise(.candlePyramid, busiest: 10), 10.9, 12, 9.4),
+        (.surprise(.nikolausBoots, busiest: 10), 9.2, 10.6, 7.5),
+        (.surprise(.christkind, busiest: 6), 10.4, 12.2, 7.9), (.surprise(.adventWreath, busiest: 6), 11.8, 16.3, 9.4),
+        (.surprise(.candleArch, busiest: 3), 11.5, 13.4, 10), (.surprise(.christmasPickle, busiest: 8), 8.6, 11, 7.7),
+        (.surprise(.stuckInChimney, busiest: 7), 8.1, 10.3, 6.8), (.surprise(.penguinRace, busiest: 4), 9, 9.9, 7.7),
+        (.surprise(.yeti, busiest: 8), 9.4, 11.6, 6.3), (.surprise(.drone, busiest: 3), 8.2, 9.5, 6.7),
     ]
 
     @Test func everySurpriseHasLimits() {
