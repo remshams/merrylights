@@ -32,7 +32,8 @@ final class ClickThroughTests: EndToEndTestCase {
         showsGarland.click()
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
 
-        let rows = ["Workshop", "Snow", "Music box", "Surprises", "Advent calendar", "Night show"].map { page in
+        // A click on the row of the page that shows already would change nothing.
+        let rows = MainWindowTests.pages.map(\.title).filter { $0 != "Lights" }.map { page in
             (page, window.outlines.staticTexts[page].firstMatch.frame)
         }
         let wire = CGRect(x: screen.minX, y: window.frame.minY, width: 60, height: window.frame.height)
