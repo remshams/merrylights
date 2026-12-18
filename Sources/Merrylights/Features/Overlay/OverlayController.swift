@@ -103,19 +103,22 @@ final class OverlayController {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         let scene = ScreenScene(sprites: sprites)
-        let view = OverlayView(scene: scene) { [weak self, weak panel] in self?.decorations(in: panel?.frame ?? .zero) }
+        let view = OverlayView(scene: scene) { [weak self, weak panel] in
+            let area = panel?.frame ?? .zero
+            return self?.decorations(pointer: Desktop.pointer(in: area), at: .now)
+        }
         panel.contentView = view
         return Overlay(panel: panel, scene: scene, view: view)
     }
 
-    private func decorations(in area: CGRect) -> Decorations {
-        let pointer = Desktop.pointer(in: area)
+    /// What the overlay draws, from the settings in the stores. `pointer` is in points from the top left of the overlay.
+    func decorations(pointer: CGPoint?, at date: Date) -> Decorations {
         let shownGarland = season.shownGarland
         var look = look()
         if let shownGarland { look.garland = shownGarland }
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
-        let weather = snow.weather(at: Date.now.timeIntervalSinceReferenceDate, pointer: pointer)
+        let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointer)
         return Decorations(
             look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance)
