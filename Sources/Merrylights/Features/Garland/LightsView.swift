@@ -60,7 +60,7 @@ struct LightsView: View {
                     Text("Charms near the pointer turn see-through. Clicks always go to what is behind them.")
                 }
                 LabeledContent {
-                    ShortcutRecorder(shortcut: $garland.fadeShortcut)
+                    ShortcutRecorder(shortcut: $garland.fadeShortcut, isRecording: $garland.isRecordingFadeShortcut)
                 } label: {
                     Text("Hold to fade the garland")
                     Text(
