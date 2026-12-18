@@ -151,6 +151,7 @@ sequenceDiagram
         Season-->>Runtime: seconds until the next tick
         Runtime->>Overlay: update
         Overlay->>Scene: setLedges(windows)
+        Note over Overlay: keeps the front window for the frames
         Overlay->>View: frame rate, or nil to stop
     end
     loop every frame
@@ -163,7 +164,7 @@ sequenceDiagram
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
 2. `Season` answers each tick with the time of the next one. It is soon while the user is active or a surprise plays, and late when the user is away. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows once for all screens, and often only while the user drags something.
-3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value. The night show draws the same way with `NightShowScene`.
+3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value, with the pointer, the time since the last key press and the front window from the last list of windows, so the garland can step aside. The night show draws the same way with `NightShowScene`.
 4. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
