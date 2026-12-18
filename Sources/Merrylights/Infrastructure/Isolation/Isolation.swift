@@ -6,7 +6,7 @@ import Foundation
 /// in `Application Support/Merrylights Isolated/<name>`. The end-to-end tests launch the app this way, because the build
 /// they test has the bundle identifier of the installed app.
 enum Isolation {
-    static let name: String? = {
+    private static let name: String? = {
         let arguments = CommandLine.arguments
         guard let index = arguments.firstIndex(of: "--isolated"), arguments.count > index + 1 else { return nil }
         return arguments[index + 1]
