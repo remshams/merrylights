@@ -47,6 +47,7 @@ public final class GarlandStore {
         var isRetro = false
         var level = GarlandLevel.aboveWindows
         var stepsAside = true
+        var fadeShortcut = Shortcut.fadeGarland
         var customCharms: [CustomCharm] = []
     }
 
@@ -101,6 +102,12 @@ public final class GarlandStore {
     public var stepsAside: Bool {
         get { settings.stepsAside }
         set { settings.stepsAside = newValue }
+    }
+
+    /// Holding these keys fades every charm on every screen, as the pointer does near one charm.
+    public var fadeShortcut: Shortcut {
+        get { settings.fadeShortcut }
+        set { settings.fadeShortcut = newValue }
     }
 
     public var customCharms: [CustomCharm] { settings.customCharms }

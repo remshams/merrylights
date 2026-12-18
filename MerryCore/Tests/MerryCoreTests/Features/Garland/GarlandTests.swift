@@ -374,6 +374,13 @@ struct GarlandStoreTests {
         #expect(store.isOn)
     }
 
+    @Test func remembersTheFadeShortcut() throws {
+        #expect(store().fadeShortcut == .fadeGarland)
+        let shortcut = try #require(Shortcut(keyCode: 49, key: "Space", modifiers: [.option, .shift]))
+        store().fadeShortcut = shortcut
+        #expect(store().fadeShortcut == shortcut)
+    }
+
     @Test func unreadableSettingsFallBackToTheDefaults() {
         preferences.set(Data("{}".utf8), for: "garland")
         #expect(store().preset == .classic)
