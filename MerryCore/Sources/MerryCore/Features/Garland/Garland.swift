@@ -16,6 +16,16 @@ public struct Garland: Codable, Equatable, Sendable {
 
     public enum Corner: String, CaseIterable, Codable, Sendable {
         case topLeft, topRight, bottomRight, bottomLeft
+
+        /// The two sides that meet in the corner.
+        var sides: (horizontal: Side, vertical: Side) {
+            switch self {
+            case .topLeft: (.top, .left)
+            case .topRight: (.top, .right)
+            case .bottomRight: (.bottom, .right)
+            case .bottomLeft: (.bottom, .left)
+            }
+        }
     }
 
     /// A box in the workshop that charms can be dropped on.
