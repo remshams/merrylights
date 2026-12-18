@@ -52,7 +52,8 @@ final class OverlayController {
         let isInFront = garland.level == .aboveWindows
         lazy var windows = Desktop.windows()
         if looksForWindows {
-            frontWindow = isInFront && garland.stepsAside && season.shownGarland != nil ? windows.front : nil
+            let isNeeded = !isHidden && isInFront && garland.stepsAside && season.shownGarland != nil
+            frontWindow = isNeeded ? windows.front : nil
         }
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
