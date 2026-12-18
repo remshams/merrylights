@@ -47,8 +47,8 @@ flowchart TD
     merry -->|"copies and reads files"| files
 ```
 
-- `Desktop` reads the frames of other apps' windows through `CGWindowList`, and which of them is the front window of the app in front. That needs no permission. It never reads their titles or contents.
-- `Desktop` reads how long ago a key was pressed, but not which key. That needs no permission either. The overlay reads it at every frame, so charms fade as soon as the user types.
+- `Desktop` reads the frames of other apps' windows through `CGWindowList`, and which of them belong to the app in front. `StepAside` picks the one the garland makes room for. That needs no permission. It never reads their titles or contents.
+- `Desktop` reads how long ago a key was pressed, but not which key. That needs no permission either. While the garland hangs in front of windows, the overlay reads it at every frame, so charms fade as soon as the user types.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
@@ -164,7 +164,7 @@ sequenceDiagram
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
 2. `Season` answers each tick with the time of the next one. It is soon while the user is active or a surprise plays, and late when the user is away. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows once for all screens, and often only while the user drags something.
-3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value, with the pointer, the time since the last key press and the front window from the last list of windows, so the garland can step aside. The night show draws the same way with `NightShowScene`.
+3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value, with the pointer and, while the garland hangs in front of windows, the time since the last key press and the front window from the last list of windows, so the garland can step aside. The night show draws the same way with `NightShowScene`.
 4. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
