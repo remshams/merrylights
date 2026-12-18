@@ -11,7 +11,8 @@ final class FadeHotKey {
     private var handler: EventHandlerRef?
     /// What `hotKey` listens for. Nil while the user records new keys, so the old ones reach the recorder.
     private var registered: Shortcut?
-    private static let signature: OSType = 0x4D_4C_46_44  // "MLFD"
+    /// "MLFD" tells the fade shortcut apart from any other hot key of the app.
+    private static let hotKeyID = EventHotKeyID(signature: 0x4D_4C_46_44, id: 1)
 
     /// Listens for the store's shortcut from now on, and again each time the user records another one.
     func start(_ garland: GarlandStore) {
@@ -51,7 +52,13 @@ final class FadeHotKey {
         InstallEventHandler(
             GetApplicationEventTarget(),
             { _, event, context in
-                guard let event, let context else { return OSStatus(eventNotHandledErr) }
+                var id = EventHotKeyID()
+                guard let event, let context,
+                    GetEventParameter(
+                        event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                        MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr,
+                    id.signature == FadeHotKey.hotKeyID.signature, id.id == FadeHotKey.hotKeyID.id
+                else { return OSStatus(eventNotHandledErr) }
                 let isPressed = GetEventKind(event) == UInt32(kEventHotKeyPressed)
                 MainActor.assumeIsolated {
                     Unmanaged<FadeHotKey>.fromOpaque(context).takeUnretainedValue().garland?.isFadeHeld = isPressed
@@ -67,9 +74,9 @@ final class FadeHotKey {
         garland?.isFadeHeld = false
         garland?.isFadeShortcutTaken = false
         guard let shortcut else { return }
-        let id = EventHotKeyID(signature: Self.signature, id: 1)
         let status = RegisterEventHotKey(
-            UInt32(shortcut.keyCode), Self.carbonModifiers(shortcut.modifiers), id, GetApplicationEventTarget(), 0,
+            UInt32(shortcut.keyCode), Self.carbonModifiers(shortcut.modifiers), Self.hotKeyID,
+            GetApplicationEventTarget(), 0,
             &hotKey)
         garland?.isFadeShortcutTaken = status != noErr
     }
