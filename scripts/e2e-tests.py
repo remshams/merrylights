@@ -26,9 +26,14 @@ ISOLATED_FOLDER = Path.home() / "Library/Application Support/Merrylights Isolate
 QUIT_SECONDS = 10
 
 
+def other_copies() -> list[tuple[int, str]]:
+    """The copies of the app on the screen apart from the installed one."""
+    return [copy for copy in screen.running_copies() if not screen.is_installed(copy[1])]
+
+
 def wait_for_a_free_screen() -> None:
     deadline = time.monotonic() + screen.WAIT_SECONDS
-    while others := [copy for copy in screen.running_copies() if not screen.is_installed(copy[1])]:
+    while others := other_copies():
         if time.monotonic() >= deadline:
             listed = "\n".join(f"    {pid} {command}" for pid, command in others)
             raise screen.ScreenError(f"Other copies of Merrylights are still on the screen:\n{listed}")
@@ -100,9 +105,8 @@ def main() -> int:
     if passed:
         return 0
     save_pictures()
-    others = [copy for copy in screen.running_copies() if not screen.is_installed(copy[1])]
     print(f"The end-to-end tests failed. {LOG} has everything, and {PICTURES} the screenshots.", file=sys.stderr)
-    if others:
+    if other_copies():
         print("Another copy of Merrylights is on the screen now and may have got in the way.", file=sys.stderr)
     print(
         "On a Mac that never ran them, macOS first asks whether Xcode may control the screen. Allow it and run again.",
