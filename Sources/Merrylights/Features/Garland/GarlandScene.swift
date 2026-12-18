@@ -8,7 +8,7 @@ struct GarlandLook: Equatable {
     var isRetro = false
     var twinkle = Twinkle()
     var notes: [SungNote]?
-    /// Charms near this point turn see-through.
+    /// Charms near this point turn see-through, and the side it is over fades. See `SideFade`.
     var pointer: CGPoint?
     var wind = 0.0
     var effects = GarlandEffects()
@@ -56,6 +56,7 @@ final class GarlandScene {
     private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
     private var swings: [Swing] = []
+    private var sideFade = SideFade()
     private var lastPointer: CGPoint?
 
     init(sprites: CharmSprites) { self.sprites = sprites }
@@ -70,6 +71,7 @@ final class GarlandScene {
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
         lastPointer = look.pointer
+        sideFade.advance(by: seconds, pointer: look.pointer, size: size, charmSize: look.size)
         for (index, charm) in layout.charms.enumerated() {
             guard charm.dangles else { continue }
             let center = charm.center(size: look.size)
@@ -152,7 +154,7 @@ final class GarlandScene {
     ) {
         let center = charm.center(size: look.size, swing: swing)
         let angle = charm.isUpright ? swing : charm.hangAngle + swing
-        let opacity = opacity(at: center, look: look)
+        let opacity = min(opacity(at: center, look: look), sideFade.opacity(of: charm.spot))
         let frame = CGRect.square(around: center, side: look.size * CharmSprite.room)
 
         func image(_ slice: Int?, _ strength: Double = 1) {
