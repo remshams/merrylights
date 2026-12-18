@@ -16,9 +16,10 @@ The tests push from one Mac, which also runs agents. Several checkouts on it bui
 
 ## Decision
 
-- A UI test target, `MerrylightsUITests`, launches the Debug build with XCUITest and checks what only the running app shows: the focus after launch, the status item and the panel, every page and its controls, the garland on the screen, a click on a charm that reaches the window behind it, the window at the first launch and the settings after a relaunch. It doesn't check what a setting does.
-- A shared scheme of its own keeps it out of `check.sh`, which runs the scheme `Merrylights`.
-- The tested build has the installed app's bundle identifier. `Merrylights --isolated <name>` keeps its settings and files elsewhere, and `scripts/e2e-tests.py` deletes them after the run. It doesn't cover the window frames, which macOS keeps in the installed app's settings, so the script puts those settings back after the run. Nor does it cover the login item, which macOS keeps for the bundle identifier.
+- A UI test target, `MerrylightsUITests`, launches the app with XCUITest and checks what only the running app shows: the focus after launch, the status item and the panel, every page and its controls, the garland on the screen, a click on a charm that reaches the window behind it, the window at the first launch and the settings after a relaunch. It doesn't check what a setting does.
+- A shared scheme of its own keeps it out of the tests that `check.sh` runs. `check.sh` only builds it.
+- The scheme tests the build configuration `EndToEnd`, a copy of Debug in which the app has the bundle identifier `dev.remshams.merrylights.e2e`. The tested app never reads or writes the installed app's settings, including the window frames macOS keeps there, and its login item is its own.
+- Each launch starts as a new user with `Merrylights --isolated <name>`, which keeps its settings and files apart, so no test sees what another changed. `scripts/e2e-tests.py` deletes the settings and files of the tested build after the run.
 - Each push runs `scripts/e2e-tests.py` after the mutation tests. A Mac without the permission for Xcode to control the screen fails the push.
 - `scripts/screen.py` holds a lock on the screen that `e2e-tests.py`, `install-macos-app.py` and `measure-usage.py` take. Before its tests, `e2e-tests.py` waits up to ten minutes until no other copy of the app is on the screen, then quits the installed app and starts it again afterwards. A copy that draws snapshots off the screen doesn't count.
 - The tests find a garland on the screen by comparing pictures with the lights on and off, and count only colorful changes, so snow doesn't count.
