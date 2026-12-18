@@ -37,12 +37,11 @@ final class ClickThroughTests: EndToEndTestCase {
             (page, window.outlines.staticTexts[page].firstMatch.frame)
         }
         let wire = CGRect(x: screen.minX, y: window.frame.minY, width: 60, height: window.frame.height)
+        func row(at point: CGPoint) -> String? { rows.first { abs($0.1.midY - point.y) < 8 }?.0 }
         let charm = try XCTUnwrap(
-            middleOfLargestCharm(
-                lit.colorfulChanges(from: dark, in: wire).filter { point in
-                    rows.contains { abs($0.1.midY - point.y) < 8 }
-                }), "No charm over a page's row")
-        let page = try XCTUnwrap(rows.first { abs($0.1.midY - charm.y) < 8 }).0
+            middleOfLargestCharm(lit.colorfulChanges(from: dark, in: wire).filter { row(at: $0) != nil }),
+            "No charm over a page's row")
+        let page = try XCTUnwrap(row(at: charm))
 
         window.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: charm.x - window.frame.minX, dy: charm.y - window.frame.minY)).click()
