@@ -21,14 +21,14 @@ public struct Surroundings: Equatable, Sendable {
 /// brings its music.
 @MainActor
 public final class Season {
-    /// Seconds between two ticks, often enough to follow a dragged window and to recognize a shaken pointer.
+    /// Seconds between two ticks, often enough to recognize a shaken pointer.
     static let beat = 1.0 / 15
     /// Often enough to notice a user who starts to move again, and the one who ends the night show.
     static let restingBeat = 1.0 / 4
     /// Enough for somebody who isn't there.
     static let awayBeat = 3.0
-    /// The user is away after this many seconds without input. Somebody who only reads may shake the pointer or drag a
-    /// window at any moment, and both need a quick answer.
+    /// The user is away after this many seconds without input. Somebody who only reads may shake the pointer at any
+    /// moment, and that needs a quick answer.
     static let awayAfter = 120.0
 
     private let garland: GarlandStore
