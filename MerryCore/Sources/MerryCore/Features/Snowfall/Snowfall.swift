@@ -8,10 +8,8 @@ public struct Snowflake: Equatable, Sendable {
     /// How far it came down in the last step.
     var descent = 0.0
     var sway: Double
-    /// A clump that slid off a moved window. It falls fast and melts on the ground.
-    public internal(set) var isClump = false
 
-    public var radius: CGFloat { isClump ? 2.4 : 1 + depth * 2.1 }
+    public var radius: CGFloat { 1 + depth * 2.1 }
 }
 
 /// What the weather does in one step.
@@ -43,7 +41,6 @@ public struct Snowfall: Sendable {
     /// Flakes per 10,000 square points at an amount of 1.
     private static let density = 2.6
     private static let pointerReach: CGFloat = 70
-    private static let mostClumps = 70
     /// Calm snow is this part of the usual number of flakes.
     private static let calmShare = 0.12
     /// Calm flakes are all far away, which makes them small, faint and slow, and nearly equally fast.
@@ -53,9 +50,10 @@ public struct Snowfall: Sendable {
     /// The ground is always the first drift.
     private static let ground = 0
 
-    public let size: CGSize
+    public private(set) var size: CGSize
     public private(set) var flakes: [Snowflake] = []
     public private(set) var drifts: [SnowDrift]
+    private var loose: LooseSnow
     private var random: SeededRandom
     private var time = 0.0
     private var squall = 0.0
@@ -63,38 +61,45 @@ public struct Snowfall: Sendable {
     public init(size: CGSize, seed: UInt64) {
         self.size = size
         random = SeededRandom(seed: seed)
+        loose = LooseSnow(seed: seed)
         drifts = [SnowDrift(ledge: .ground(size: size))]
     }
 
-    public var isClear: Bool { flakes.isEmpty && drifts.allSatisfy(\.isEmpty) }
+    public var crumbs: [SnowCrumb] { loose.crumbs }
+
+    public var isClear: Bool { flakes.isEmpty && crumbs.isEmpty && drifts.allSatisfy(\.isEmpty) }
 
     /// True while a blizzard blows or snow falls off a window, which both move fast.
-    public var isStormy: Bool { squall > 0 || flakes.contains(where: \.isClump) }
+    public var isStormy: Bool { squall > 0 || loose.isFalling }
+
+    /// True while a window with snow on it moves. `setLedges` then needs its place in every frame.
+    public var followsWindow: Bool { drifts.contains { $0.motion.isMoving && !$0.isEmpty } }
 
     /// A few seconds of blizzard, for example after the user shook the pointer.
     public mutating func startSquall() { squall = 1 }
 
-    /// Updates where the windows are. Snow on a window that moved or closed falls off.
+    /// Keeps the snow when the screen changes its size, as it does when the Dock grows.
+    public mutating func resize(to size: CGSize) {
+        guard size != self.size else { return }
+        self.size = size
+        drifts[Self.ground].fit(.ground(size: size))
+    }
+
+    /// Updates where the windows are. Their snow goes with them, and falls when they close.
     public mutating func setLedges(_ ledges: [SnowLedge]) {
-        var old = Dictionary(drifts.dropFirst().map { ($0.ledge.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var old = Dictionary(drifts.dropFirst().map { ($0.ledge.window, $0) }, uniquingKeysWith: { first, _ in first })
         var updated = [drifts[Self.ground]]
         for ledge in ledges {
-            if let drift = old[ledge.id], drift.ledge == ledge {
+            if var drift = old.removeValue(forKey: ledge.window) {
+                loose.follow(ledge.window, by: drift.follow(ledge))
                 updated.append(drift)
-                old[ledge.id] = nil
             } else {
                 updated.append(SnowDrift(ledge: ledge))
             }
         }
-        for drift in old.values { tumble(drift) }
+        // In the order of the drifts, because a dictionary's order changes from run to run.
+        for drift in drifts.dropFirst() where old[drift.ledge.window] != nil { loose.release(drift) }
         drifts = updated
-    }
-
-    private mutating func tumble(_ drift: SnowDrift) {
-        for (index, point) in drift.surface.enumerated() where index.isMultiple(of: 2) && drift.heights[index] > 1.5 {
-            guard flakes.count(where: \.isClump) < Self.mostClumps else { return }
-            flakes.append(Snowflake(position: point, depth: 1, sway: random.unit * 6, isClump: true))
-        }
     }
 
     public mutating func advance(by seconds: Double, weather: Weather) {
@@ -108,7 +113,7 @@ public struct Snowfall: Sendable {
         while index < flakes.count {
             flakes[index] = moved(flakes[index], by: seconds, weather: weather)
             if hasLanded(flakes[index], weather: weather) {
-                if flakes[index].isClump || flakes.count > target {
+                if flakes.count > target {
                     flakes.swapAt(index, flakes.count - 1)
                     flakes.removeLast()
                     continue
@@ -117,10 +122,24 @@ public struct Snowfall: Sendable {
             }
             index += 1
         }
+        shakeDrifts(by: seconds, weather: weather)
+        loose.advance(by: seconds, weather: weather, over: &drifts, bottom: size.height)
         // Settled snow lasts about twenty minutes, or a few seconds after the snow is turned off.
         let lifetime = weather.settles ? 1200.0 : 1.5
         let factor = exp(-seconds / lifetime)
         for index in drifts.indices { drifts[index].melt(by: factor) }
+    }
+
+    private mutating func shakeDrifts(by seconds: Double, weather: Weather) {
+        for index in drifts.indices {
+            let push = drifts[index].motion.advance(by: seconds)
+            if weather.isCalm {
+                // Nothing flies around in calm snow. It fades while the window shakes.
+                if drifts[index].motion.turns > 0 { drifts[index].melt(by: exp(-seconds / 0.4)) }
+            } else if let push {
+                loose.knock(&drifts[index], push: push)
+            }
+        }
     }
 
     private func targetCount(_ weather: Weather) -> Int {
@@ -130,8 +149,9 @@ public struct Snowfall: Sendable {
     }
 
     /// Removes what is too fast or over the middle when the user turns on calm snow. The other flakes finish their
-    /// fall, even if there are more than calm snow has. Also removes clumps, which are always close.
+    /// fall, even if there are more than calm snow has. Also removes what came off the windows.
     private mutating func keepOnlyCalmFlakes() {
+        loose.clear()
         let (width, sides) = (size.width, 0...(size.width * Self.calmReach))
         flakes.removeAll { flake in
             let inset = min(flake.position.x, width - flake.position.x)
@@ -177,9 +197,9 @@ public struct Snowfall: Sendable {
             return flake
         }
         let closeness = 0.4 + 0.6 * flake.depth
-        let fall = flake.isClump ? 320 : Self.fallSpeed(depth: flake.depth) * (1 + squall * 1.4)
+        let fall = Self.fallSpeed(depth: flake.depth) * (1 + squall * 1.4)
         let wind = (weather.wind + squall * 260) * closeness
-        let flutter = flake.isClump ? 0 : sin(time * 1.3 + flake.sway) * 14
+        let flutter = sin(time * 1.3 + flake.sway) * 14
         let start = flake.position.y
         flake.position.x += (wind + flutter) * seconds
         flake.position.y += fall * seconds
@@ -208,13 +228,17 @@ public struct Snowfall: Sendable {
 
     private mutating func hasLanded(_ flake: Snowflake, weather: Weather) -> Bool {
         if flake.position.y > size.height + 4 { return true }
-        guard weather.settles, !flake.isClump else { return false }
+        guard weather.settles else { return false }
         for index in drifts.indices where index == Self.ground || settlesOnWindow(flake, index, weather: weather) {
             guard let height = drifts[index].height(at: flake.position.x) else { continue }
             let ledge = drifts[index].ledge.y
             // Only a flake that has just come down to the snow lands. One that is further below passes behind.
             if flake.position.y >= ledge - height, flake.position.y - flake.descent < ledge + 8 {
                 drifts[index].settle(0.5 + CGFloat(flake.depth) * 0.9, at: flake.position.x)
+                if !weather.isCalm {
+                    loose.land(
+                        flake, at: CGPoint(x: flake.position.x, y: ledge - height), on: drifts[index].ledge.window)
+                }
                 return true
             }
         }

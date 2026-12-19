@@ -153,64 +153,29 @@ struct SnowfallTests {
     @Test func closeFlakesAreBigger() {
         let far = Snowflake(position: .zero, depth: 0, sway: 0)
         let close = Snowflake(position: .zero, depth: 1, sway: 0)
-        let clump = Snowflake(position: .zero, depth: 1, sway: 0, isClump: true)
         #expect(far.radius == 1)
         #expect(close.radius == 3.1)
-        #expect(clump.radius == 2.4)
-    }
-
-    @Test func onlyDeepSnowFallsOffInClumpsAndStraightDown() throws {
-        var snow = Snowfall(size: screen, seed: 5)
-        let window = DesktopWindow(id: 9, frame: CGRect(x: 200, y: 300, width: 300, height: 200))
-        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
-        run(&snow, seconds: 200, Weather(amount: 1))
-        let heights = try #require(snow.drifts.last).heights
-        let deep = heights.indices.filter { $0.isMultiple(of: 2) && heights[$0] > 1.5 }
-        #expect(deep.count > 5 && deep.count < heights.count / 2)
-        snow.setLedges([])
-        func clumps() -> [CGFloat] { snow.flakes.filter(\.isClump).map(\.position.x).sorted() }
-        let start = clumps()
-        #expect(start == deep.map { 200 + CGFloat($0) * 6 })
-        run(&snow, seconds: 0.5, Weather(amount: 1))
-        #expect(clumps() == start)
-    }
-
-    @Test func snowSettlesOnAWindowAndFallsOffWhenItMoves() throws {
-        var snow = Snowfall(size: screen, seed: 5)
-        let window = DesktopWindow(id: 9, frame: CGRect(x: 200, y: 300, width: 300, height: 200))
-        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
-        run(&snow, seconds: 200, Weather(amount: 1))
-        snow.setLedges(SnowLedge.ledges(of: [window], in: screen))
-        let drift = try #require(snow.drifts.last)
-        #expect(drift.ledge.y == 300)
-        #expect(!drift.isEmpty)
-
-        let moved = DesktopWindow(id: 9, frame: window.frame.offsetBy(dx: 40, dy: 0))
-        snow.setLedges(SnowLedge.ledges(of: [moved], in: screen))
-        #expect(snow.drifts.last?.isEmpty == true)
-        #expect(snow.flakes.contains { $0.isClump })
-        run(&snow, seconds: 5, Weather(amount: 1))
-        #expect(!snow.flakes.contains { $0.isClump })
     }
 
     @Test func onlyTheVisiblePartOfAWindowCollectsSnow() {
         let back = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 600, height: 300))
         let front = DesktopWindow(id: 2, frame: CGRect(x: 300, y: 100, width: 200, height: 300))
         let ledges = SnowLedge.ledges(of: [front, back], in: screen)
-        #expect(ledges.map(\.left) == [300, 100, 500])
-        #expect(ledges.map(\.right) == [500, 300, 700])
-        #expect(Set(ledges.map(\.id)).count == 3)
+        #expect(ledges.map(\.window) == [2, 1])
+        #expect(ledges.map(\.left) == [300, 100])
+        #expect(ledges.map(\.right) == [500, 700])
+        #expect(ledges.map(\.open) == [[300...500], [100...300, 500...700]])
     }
 
     @Test func eachScreenGetsTheLedgesOfItsOwnWindows() {
         let here = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 300, height: 300))
         let there = DesktopWindow(id: 2, frame: CGRect(x: 1100, y: -300, width: 300, height: 200))
         let second = SnowLedge.ledges(of: [here, there], in: screen, at: CGPoint(x: 1000, y: -400))
-        #expect(second.map(\.id.window) == [2])
+        #expect(second.map(\.window) == [2])
         #expect(second.first?.left == 100)
         #expect(second.first?.right == 400)
         #expect(second.first?.y == 100)
-        #expect(SnowLedge.ledges(of: [here, there], in: screen).map(\.id.window) == [1])
+        #expect(SnowLedge.ledges(of: [here, there], in: screen).map(\.window) == [1])
     }
 
     /// Windows anywhere on and around the screen, front to back, and where the screen starts among them.
@@ -248,12 +213,17 @@ struct SnowfallTests {
             let windows = desktop.windows.map { $0.frame.offsetBy(dx: -desktop.origin.x, dy: -desktop.origin.y) }
             let ledges = SnowLedge.ledges(of: desktop.windows, in: screen, at: desktop.origin)
             let isPlaced = ledges.allSatisfy { ledge in
-                let window = windows[ledge.id.window]
-                let fronts = windows[..<ledge.id.window].filter { $0.minY <= ledge.y && $0.maxY > ledge.y }
-                return ledge.y == window.minY && ledge.y > SnowLedge.topClearance
-                    && ledge.y < screen.height - SnowLedge.shortest && ledge.right - ledge.left >= SnowLedge.shortest
-                    && ledge.left >= max(0, window.minX) && ledge.right <= min(screen.width, window.maxX)
-                    && !fronts.contains { $0.minX < ledge.right && $0.maxX > ledge.left }
+                let window = windows[ledge.window]
+                let fronts = windows[..<ledge.window].filter { $0.minY <= ledge.y && $0.maxY > ledge.y }
+                guard ledge.y == window.minY, ledge.left == window.minX, ledge.right == window.maxX else {
+                    return false
+                }
+                return ledge.open.allSatisfy { open in
+                    ledge.y > SnowLedge.topClearance && ledge.y < screen.height - SnowLedge.shortest
+                        && open.upperBound - open.lowerBound >= SnowLedge.shortest
+                        && open.lowerBound >= max(0, window.minX) && open.upperBound <= min(screen.width, window.maxX)
+                        && !fronts.contains { $0.minX < open.upperBound && $0.maxX > open.lowerBound }
+                }
             }
             // A window that nothing covers gets its whole edge.
             let isComplete = windows.indices.allSatisfy { index in
@@ -263,50 +233,12 @@ struct SnowfallTests {
                 guard !covered, width >= SnowLedge.shortest, window.minY > SnowLedge.topClearance,
                     window.minY < screen.height - SnowLedge.shortest
                 else { return true }
-                return ledges.contains { $0.id.window == index && $0.right - $0.left == width }
+                return ledges.contains { ledge in
+                    ledge.window == index && ledge.open.map { $0.upperBound - $0.lowerBound } == [width]
+                }
             }
-            return isPlaced && isComplete && Set(ledges.map(\.id)).count == ledges.count
+            return isPlaced && isComplete && Set(ledges.map(\.window)).count == ledges.count
         }
-    }
-
-    /// A ledge as narrow as a column or wider than the screen, and snow that falls on and beside it.
-    private static func snowing(_ random: inout SeededRandom) -> (
-        ledge: SnowLedge, flakes: [(amount: CGFloat, x: CGFloat)]
-    ) {
-        let left = CGFloat(random.int(0...300))
-        let ledge = SnowLedge(
-            id: SnowLedge.ID(window: 1, part: 0), left: left, right: left + CGFloat(random.int(0...900)), y: 300,
-            deepest: random.pick([13, 30]))
-        let flakes = (0..<random.int(1...400)).map { _ in
-            (
-                amount: CGFloat(random.pick([0, random.double(0...3)])),
-                x: ledge.left + CGFloat(random.double(-50...950))
-            )
-        }
-        return (ledge, flakes)
-    }
-
-    /// Settling adds at most the flake's snow, the slide only moves it, and no column is deeper than the ledge allows.
-    @Test func aDriftKeepsItsSnowWithinTheLedge() {
-        let ledge = SnowLedge(id: SnowLedge.ID(window: 1, part: 0), left: 100, right: 400, y: 300, deepest: 13)
-        let heap = (ledge: ledge, flakes: Array(repeating: (amount: CGFloat(3), x: CGFloat(250)), count: 400))
-        forAll(seed: 10, edges: [heap], Self.snowing) { snowing in
-            var drift = SnowDrift(ledge: snowing.ledge)
-            return snowing.flakes.allSatisfy { flake in
-                let before = drift.heights.reduce(0, +)
-                drift.settle(flake.amount, at: flake.x)
-                let added = drift.heights.reduce(0, +) - before
-                return added >= -0.000_001 && added <= flake.amount + 0.000_001
-                    && drift.heights.allSatisfy { (0...snowing.ledge.deepest).contains($0) }
-            }
-        }
-    }
-
-    @Test func aDriftIsAsWideAsItsLedge() {
-        let drift = SnowDrift(ledge: .ground(size: screen))
-        #expect(drift.height(at: -1) == nil)
-        #expect(drift.height(at: 400) == 0)
-        #expect(drift.height(at: 801) == nil)
     }
 }
 
@@ -360,10 +292,10 @@ struct CalmSnowTests {
         run(&snow, seconds: 200, Weather(amount: 1))
         snow.setLedges([])
         snow.startSquall()
-        #expect(snow.flakes.contains { $0.isClump })
+        #expect(!snow.crumbs.isEmpty)
         snow.advance(by: 1.0 / 30, weather: calm)
         #expect(!snow.isStormy)
-        #expect(!snow.flakes.contains { $0.isClump })
+        #expect(snow.crumbs.isEmpty)
         #expect(!snow.flakes.contains(where: isInTheMiddle))
     }
 
