@@ -131,7 +131,11 @@ class EndToEndTestCase: XCTestCase {
 
     /// A picture of the screen, kept with the test's results.
     @MainActor func screenshot(_ name: String) throws -> Screenshot {
-        let shot = XCUIScreen.main.screenshot()
+        try keep(XCUIScreen.main.screenshot(), as: name)
+    }
+
+    /// Keeps a picture with the test's results and returns its pixels.
+    @MainActor func keep(_ shot: XCUIScreenshot, as name: String) throws -> Screenshot {
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways

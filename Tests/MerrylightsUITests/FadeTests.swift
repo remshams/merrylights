@@ -122,7 +122,8 @@ final class FadeTests: EndToEndTestCase {
         start.click(forDuration: 0.2, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: Self.holdSeconds + 1)
         RunLoop.current.run(until: Date.now.addingTimeInterval(3))
         let after = try screenshot("Slider released with the lights off")
-        let shown = try XCTUnwrap(held.picture(), "No picture while the slider was held")
+        let shown = try keep(
+            XCTUnwrap(held.picture(), "No picture while the slider was held"), as: "Slider held with the lights off")
         for side in [Side.bottom, .left, .right] {
             XCTAssertGreaterThan(
                 screen.changes(shown, on: side), Self.fewestPointsOnASide, "The \(side) didn't show for the preview")
@@ -131,7 +132,8 @@ final class FadeTests: EndToEndTestCase {
         }
     }
 
-    /// Takes a picture of the screen from another thread after some seconds.
+    /// Takes a picture of the screen from another thread after some seconds. XCTest wants that on the main thread, which
+    /// a drag blocks until it ends, so the compiler warns. It works, and nothing else here can look during a drag.
     private final class PictureLater: @unchecked Sendable {
         private let isDone = DispatchSemaphore(value: 0)
         private var shot: XCUIScreenshot?
@@ -144,9 +146,8 @@ final class FadeTests: EndToEndTestCase {
             }
         }
 
-        @MainActor func picture() throws -> Screenshot? {
-            guard isDone.wait(timeout: .now() + EndToEndTestCase.patience) == .success else { return nil }
-            return try shot?.image.cgImage(forProposedRect: nil, context: nil, hints: nil).map(Screenshot.init)
+        @MainActor func picture() -> XCUIScreenshot? {
+            isDone.wait(timeout: .now() + EndToEndTestCase.patience) == .success ? shot : nil
         }
     }
 
