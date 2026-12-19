@@ -46,10 +46,10 @@ final class MenuBarTests: EndToEndTestCase {
         let area = try XCTUnwrap(overlay(of: app), "No decorations on the screen").frame
         let panelFrame = panel.frame
         let edges = [
-            CGRect(x: area.minX, y: area.minY, width: area.width, height: 90),
-            CGRect(x: area.minX, y: area.minY, width: 70, height: area.height),
-            CGRect(x: area.maxX - 70, y: area.minY, width: 70, height: area.height),
-            CGRect(x: area.minX, y: area.maxY - 90, width: area.width, height: 90),
+            CGRect(x: area.minX, y: area.minY, width: area.width, height: Self.rowDepth),
+            CGRect(x: area.minX, y: area.minY, width: Self.sideDepth, height: area.height),
+            CGRect(x: area.maxX - Self.sideDepth, y: area.minY, width: Self.sideDepth, height: area.height),
+            CGRect(x: area.minX, y: area.maxY - Self.rowDepth, width: area.width, height: Self.rowDepth),
         ]
         func changes(_ after: Screenshot, _ before: Screenshot) -> Int {
             edges.flatMap { after.colorfulChanges(from: before, in: $0) }.count { !panelFrame.contains($0) }

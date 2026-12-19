@@ -16,6 +16,7 @@ final class HolidayRuntime {
     let sprites: CharmSprites
     let season: Season
 
+    private let fadeHotKey = FadeHotKey()
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
     private var timer: Timer?
@@ -45,12 +46,15 @@ final class HolidayRuntime {
     func start() {
         overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
+        fadeHotKey.start(garland)
         darkMode = Desktop.observeDarkMode { [garland] in garland.noticeAppearance(isDark: $0) }
         update()
         Task { [weak self, nightShow, surprises, garland, snow] in
             // None of this can wait for the next tick, which may be seconds away.
             let changes = Observations {
-                let switches = [garland.isOn, snow.isOn, nightShow.isRunning]
+                let switches = [
+                    garland.isOn, garland.isPreviewingFade(at: FadeClock.now), snow.isOn, nightShow.isRunning,
+                ]
                 return (switches, nightShow.idleMinutes, surprises.performance?.start)
             }
             for await _ in changes { self?.update() }
@@ -92,9 +96,12 @@ final class HolidayRuntime {
     private var lookNow: () -> GarlandLook { { [unowned self] in self.look } }
 
     private var look: GarlandLook {
-        GarlandLook(
+        fadeHotKey.noticeModifiers()
+        return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
-            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) })
+            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) },
+            isFaded: garland.isFaded(at: FadeClock.now), fadedOpacity: garland.fadedOpacity
+        )
     }
 
     private func tick() {

@@ -54,12 +54,13 @@ public final class Season {
     }
 
     /// What hangs on the screen now, or nil. A surprise that plays with the lights brings a string of its own when the
-    /// lights are off or the top side is bare.
-    public var shownGarland: Garland? {
+    /// lights are off or the top side is bare. The fade preview shows the user's garland while the lights are off.
+    /// `time` is on the clock of `GarlandStore.setFadedOpacity`.
+    public func shownGarland(at time: Double) -> Garland? {
         if surprises.performance?.surprise.needsGarland == true {
             if !garland.isOn || garland.garland.pattern(on: .top).isEmpty { return GarlandPreset.classic.garland }
         }
-        return garland.isOn ? garland.garland : nil
+        return garland.isOn || garland.isPreviewingFade(at: time) ? garland.garland : nil
     }
 
     /// Moves everything on. Returns the seconds until the next tick.

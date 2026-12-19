@@ -165,18 +165,27 @@ struct SeasonTests {
     @Test func aSurpriseThatNeedsLightsBringsThem() {
         garland.isOn = false
         tick(after: 0)
-        #expect(season.shownGarland == nil)
+        #expect(season.shownGarland(at: 0) == nil)
         surprises.play(.burnedOutBulb, now: start)
         tick(after: 1)
-        #expect(season.shownGarland == GarlandPreset.classic.garland)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
         surprises.play(.train, now: start)
-        #expect(season.shownGarland == nil)
+        #expect(season.shownGarland(at: 0) == nil)
         garland.isOn = true
         let bareTop = Garland(left: [.builtIn(.bell)])
         garland.garland = bareTop
-        #expect(season.shownGarland == bareTop)
+        #expect(season.shownGarland(at: 0) == bareTop)
         surprises.play(.cat, now: start)
-        #expect(season.shownGarland == GarlandPreset.classic.garland)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
+    }
+
+    @Test func theFadePreviewShowsTheGarlandWhileTheLightsAreOff() {
+        garland.apply(.bakery)
+        garland.isOn = false
+        garland.setFadedOpacity(0.5, at: 10)
+        #expect(season.shownGarland(at: 10) == GarlandPreset.bakery.garland)
+        #expect(season.shownGarland(at: 10 + GarlandStore.fadePreview) == nil)
+        #expect(!garland.isOn)
     }
 
     /// `Season` brings the lights only for surprises that say they need them, so the pickle, the drone and the nutcracker must
@@ -190,7 +199,7 @@ struct SeasonTests {
         tick(after: 0)
         surprises.play(.christmasPickle, now: start)
         tick(after: 1)
-        #expect(season.shownGarland == GarlandPreset.classic.garland)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
     }
 
     @Test func turningTheLightsOffEndsAShowThatNeedsThem() {
@@ -199,6 +208,6 @@ struct SeasonTests {
         garland.isOn = false
         tick(after: 2)
         #expect(surprises.performance == nil)
-        #expect(season.shownGarland == nil)
+        #expect(season.shownGarland(at: 0) == nil)
     }
 }

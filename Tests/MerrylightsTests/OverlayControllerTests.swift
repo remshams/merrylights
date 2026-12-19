@@ -33,12 +33,32 @@ struct OverlayControllerTests {
         #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == nil)
     }
 
+    @Test func theFadedOpacityReachesTheDecorationsWithItsPreview() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        #expect(!overlay.decorations(pointer: nil, at: date).look.isFaded)
+        runtime.garland.setFadedOpacity(0.5, at: FadeClock.now)
+        let look = overlay.decorations(pointer: nil, at: date).look
+        #expect(look.fadedOpacity == 0.5)
+        #expect(look.isFaded)
+    }
+
     @Test func aGarlandThatIsOffIsNotShown() {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()
         #expect(overlay.decorations(pointer: nil, at: date).showsGarland)
         runtime.garland.isOn = false
         #expect(!overlay.decorations(pointer: nil, at: date).showsGarland)
+    }
+
+    @Test func theFadePreviewShowsAGarlandThatIsOff() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        runtime.garland.isOn = false
+        runtime.garland.holdFadedOpacity()
+        let decorations = overlay.decorations(pointer: nil, at: date)
+        #expect(decorations.showsGarland)
+        #expect(decorations.look.isFaded)
     }
 
     /// The season decides what hangs. A surprise that plays with the lights brings a garland when they are off.
@@ -49,7 +69,7 @@ struct OverlayControllerTests {
         runtime.surprises.play(.cat, now: date)
         let decorations = runtime.makeOverlay().decorations(pointer: nil, at: date)
         #expect(decorations.showsGarland)
-        #expect(decorations.look.garland == runtime.season.shownGarland)
+        #expect(decorations.look.garland == runtime.season.shownGarland(at: FadeClock.now))
         #expect(decorations.look.garland != GarlandPreset.bakery.garland)
     }
 

@@ -8,8 +8,12 @@ struct GarlandLook: Equatable {
     var isRetro = false
     var twinkle = Twinkle()
     var notes: [SungNote]?
-    /// Charms near this point turn see-through.
+    /// Charms near this point turn see-through, and the side it is over fades. See `SideFade`.
     var pointer: CGPoint?
+    /// True while every charm is faded, by the fade shortcut or the fade preview.
+    var isFaded = false
+    /// The opacity of a faded charm.
+    var fadedOpacity = GarlandStore.defaultFadedOpacity
     var wind = 0.0
     var effects = GarlandEffects()
 }
@@ -56,7 +60,9 @@ final class GarlandScene {
     private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
     private var swings: [Swing] = []
+    private var sideFade = SideFade()
     private var lastPointer: CGPoint?
+    private var shortcutFade = ShortcutFade()
 
     init(sprites: CharmSprites) { self.sprites = sprites }
 
@@ -65,11 +71,16 @@ final class GarlandScene {
 
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
+        // The first frame of a garland that shows up faded, as in the fade preview while the lights are off.
+        if layout == nil, look.isFaded { shortcutFade = ShortcutFade(isFaded: true) }
         let layout = updatedLayout(look, size: size)
+        shortcutFade.advance(by: seconds, isFaded: look.isFaded)
         let pointerSpeed = lastPointer.flatMap { last in
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
         lastPointer = look.pointer
+        sideFade.advance(
+            by: seconds, pointer: look.pointer, size: size, charmSize: look.size, faded: look.fadedOpacity)
         for (index, charm) in layout.charms.enumerated() {
             guard charm.dangles else { continue }
             let center = charm.center(size: look.size)
@@ -152,7 +163,7 @@ final class GarlandScene {
     ) {
         let center = charm.center(size: look.size, swing: swing)
         let angle = charm.isUpright ? swing : charm.hangAngle + swing
-        let opacity = opacity(at: center, look: look)
+        let opacity = opacity(of: charm, at: center, look: look)
         let frame = CGRect.square(around: center, side: look.size * CharmSprite.room)
 
         func image(_ slice: Int?, _ strength: Double = 1) {
@@ -196,9 +207,12 @@ final class GarlandScene {
         return (time / period + scatter(charm.order, 4)).truncatingRemainder(dividingBy: 1) < 0.35
     }
 
-    private func opacity(at center: CGPoint, look: GarlandLook) -> Double {
-        guard let pointer = look.pointer else { return 1 }
+    /// The most see-through of three fades: the one of the charms near the pointer, the one of the side it is over,
+    /// and the one of the whole garland.
+    func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
+        let faded = min(sideFade.opacity(of: charm.spot), shortcutFade.opacity(faded: look.fadedOpacity))
+        guard let pointer = look.pointer else { return faded }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
-        return min(1, max(0.16, (distance - 0.5) / (Self.pointerReach - 0.5)))
+        return min(faded, max(look.fadedOpacity, (distance - 0.5) / (Self.pointerReach - 0.5)))
     }
 }

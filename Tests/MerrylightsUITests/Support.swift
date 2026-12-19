@@ -9,6 +9,12 @@ class EndToEndTestCase: XCTestCase {
     /// How long the app gets for anything to show up.
     static let patience: TimeInterval = 10
 
+    /// How far the garland reaches into the screen in points, from the top and bottom, where the charms hang from the
+    /// wire, and from the left and right. They hold the charms at the default size of `GarlandStore`, which the tests
+    /// can't import.
+    static let rowDepth: CGFloat = 90
+    static let sideDepth: CGFloat = 70
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -34,6 +40,15 @@ class EndToEndTestCase: XCTestCase {
         let panel = dialog(of: app) { $0 <= Self.widestPanel }
         XCTAssertNotNil(panel, "The panel didn't open")
         return panel ?? app.dialogs.firstMatch
+    }
+
+    /// Closes the panel that `openPanel` opened. The element it returned can't tell, because XCUITest finds a dialog
+    /// by its place among the app's dialogs, and the overlay takes that place.
+    @MainActor func closePanel(of app: XCUIApplication) {
+        app.statusItems.firstMatch.click()
+        XCTAssertTrue(
+            eventually { !app.dialogs.allElementsBoundByIndex.contains { $0.frame.width <= Self.widestPanel } },
+            "The panel stayed open")
     }
 
     /// Wider than the panel and narrower than any screen.
@@ -116,7 +131,11 @@ class EndToEndTestCase: XCTestCase {
 
     /// A picture of the screen, kept with the test's results.
     @MainActor func screenshot(_ name: String) throws -> Screenshot {
-        let shot = XCUIScreen.main.screenshot()
+        try keep(XCUIScreen.main.screenshot(), as: name)
+    }
+
+    /// Keeps a picture with the test's results and returns its pixels.
+    @MainActor func keep(_ shot: XCUIScreenshot, as name: String) throws -> Screenshot {
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways

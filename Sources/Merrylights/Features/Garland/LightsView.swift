@@ -57,8 +57,30 @@ struct LightsView: View {
                 }
                 Toggle(isOn: $garland.stepsAside) {
                     Text("Step aside for the pointer")
-                    Text("Charms near the pointer turn see-through. Clicks always go to what is behind them.")
+                    Text(
+                        "The side of the garland under the pointer fades. Clicks always go to what is behind it."
+                    )
                 }
+                LabeledContent {
+                    ShortcutRecorder(shortcut: $garland.fadeShortcut, isRecording: $garland.isRecordingFadeShortcut)
+                } label: {
+                    Text("Hold to fade the garland")
+                    Text(fadeShortcutDetail)
+                }
+                Slider(value: fadedOpacity, in: GarlandStore.fadedOpacities) {
+                    Text("Opacity when faded")
+                    Text(
+                        "For the pointer and the keys. The garland shows it while you hold the slider, even with the lights off."
+                    )
+                } minimumValueLabel: {
+                    Image(systemName: "eye.slash")
+                } maximumValueLabel: {
+                    Image(systemName: "eye")
+                } onEditingChanged: { isEditing in
+                    if isEditing { garland.holdFadedOpacity() } else { garland.releaseFadedOpacity(at: FadeClock.now) }
+                }
+                // The slider can't report that the user let go once the page is gone.
+                .onDisappear { garland.releaseFadedOpacity(at: FadeClock.now) }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")
                     Text("Draws every charm as a 32-pixel icon in 216 colors.")
@@ -66,5 +88,27 @@ struct LightsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Passes the time along, because a change also starts the fade preview.
+    private var fadedOpacity: Binding<Double> {
+        Binding {
+            garland.fadedOpacity
+        } set: {
+            garland.setFadedOpacity($0, at: FadeClock.now)
+        }
+    }
+
+    private var fadeShortcutDetail: String {
+        if garland.isRecordingFadeShortcut {
+            // `Shortcut.init?` refuses keys with fewer, because other apps use those.
+            return "Hold at least two of ⌃, ⌥ and ⌘ and press a key. Escape cancels."
+        }
+        if garland.isFadeShortcutTaken { return "Another app already uses these keys. Click to record others." }
+        if garland.fadeSwitch.isLocked {
+            return "The garland stays faded until you press these keys again. Click to record others."
+        }
+        return
+            "While you hold these keys, every charm on every screen turns see-through. Tap them twice to keep it that way until the next press. Click to record others."
     }
 }

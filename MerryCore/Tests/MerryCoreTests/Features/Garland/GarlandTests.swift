@@ -374,6 +374,115 @@ struct GarlandStoreTests {
         #expect(store.isOn)
     }
 
+    @Test func remembersTheFadeShortcut() throws {
+        #expect(store().fadeShortcut == .defaultFade)
+        let shortcut = try #require(Shortcut(keyCode: 49, key: "Space", modifiers: [.option, .command, .shift]))
+        store().fadeShortcut = shortcut
+        #expect(store().fadeShortcut == shortcut)
+    }
+
+    @Test func remembersTheFadedOpacityWithinItsRange() {
+        #expect(store().fadedOpacity == GarlandStore.defaultFadedOpacity)
+        for (opacity, kept) in [
+            (0.5, 0.5), (-1, GarlandStore.fadedOpacities.lowerBound), (2, GarlandStore.fadedOpacities.upperBound),
+        ] {
+            store().setFadedOpacity(opacity, at: 0)
+            #expect(store().fadedOpacity == kept)
+        }
+    }
+
+    @Test func changingTheFadedOpacityFadesTheGarlandForAMoment() {
+        let store = store()
+        #expect(!store.isFaded(at: 10))
+        store.setFadedOpacity(0.5, at: 10)
+        #expect(store.isFaded(at: 10))
+        store.setFadedOpacity(0.4, at: 11)
+        #expect(store.isFaded(at: 11 + GarlandStore.fadePreview - 0.01))
+        #expect(!store.isFaded(at: 11 + GarlandStore.fadePreview))
+        #expect(!self.store().isFaded(at: 11))
+    }
+
+    @Test func holdingTheFadedOpacityKeepsThePreviewUntilAMomentAfterLettingGo() {
+        let store = store()
+        store.holdFadedOpacity()
+        #expect(store.isPreviewingFade(at: 100))
+        #expect(store.isFaded(at: 100))
+        store.releaseFadedOpacity(at: 100)
+        #expect(store.isPreviewingFade(at: 100 + GarlandStore.fadePreview - 0.01))
+        #expect(!store.isPreviewingFade(at: 100 + GarlandStore.fadePreview))
+    }
+
+    @Test func turningTheLightsOffEndsTheLastMomentOfThePreview() {
+        let store = store()
+        store.setFadedOpacity(0.5, at: 10)
+        store.isOn = true
+        #expect(store.isPreviewingFade(at: 10))
+        store.isOn = false
+        #expect(!store.isPreviewingFade(at: 10))
+    }
+
+    @Test func lettingGoOfNothingStartsNoPreview() {
+        let store = store()
+        store.releaseFadedOpacity(at: 10)
+        #expect(!store.isPreviewingFade(at: 10))
+    }
+
+    @Test func theFadeShortcutIsNoPreview() {
+        let store = store()
+        store.pressFadeShortcut(at: 0)
+        #expect(store.isFaded(at: 0))
+        #expect(!store.isPreviewingFade(at: 0))
+    }
+
+    @Test func thePreviewLastsLongerThanAFlash() {
+        #expect(GarlandStore.fadePreview > 1 / Twinkle.fastestFlashesPerSecond)
+    }
+
+    @Test func aLockedFadeOutlastsThePreview() {
+        let store = store()
+        store.pressFadeShortcut(at: 0)
+        store.releaseFadeShortcut(at: 0.1)
+        store.pressFadeShortcut(at: 0.2)
+        store.releaseFadeShortcut(at: 0.3)
+        store.setFadedOpacity(0.5, at: 1)
+        #expect(store.isFaded(at: 100))
+    }
+
+    @Test func turningTheLightsOffEndsALockedFade() {
+        let store = store()
+        store.pressFadeShortcut(at: 0)
+        store.releaseFadeShortcut(at: 0.1)
+        store.pressFadeShortcut(at: 0.2)
+        store.isOn = true
+        #expect(store.fadeSwitch.isLocked)
+        store.isOn = false
+        #expect(!store.fadeSwitch.isLocked)
+    }
+
+    @Test func aDoubleTapWhileTheLightsAreOffOnlyHolds() {
+        let store = store()
+        store.isOn = false
+        store.pressFadeShortcut(at: 0)
+        store.releaseFadeShortcut(at: 0.1)
+        store.pressFadeShortcut(at: 0.2)
+        #expect(store.fadeSwitch.isHeld && !store.fadeSwitch.isLocked)
+    }
+
+    @Test func recordingNewKeysEndsALockAndStoppingKeepsTheSwitch() {
+        let store = store()
+        store.pressFadeShortcut(at: 0)
+        store.releaseFadeShortcut(at: 0.1)
+        store.pressFadeShortcut(at: 0.2)
+        store.releaseFadeShortcut(at: 0.3)
+        store.isRecordingFadeShortcut = false
+        #expect(store.fadeSwitch.isLocked)
+        store.isRecordingFadeShortcut = true
+        #expect(store.fadeSwitch == FadeSwitch())
+        store.pressFadeShortcut(at: 0.4)
+        store.isRecordingFadeShortcut = false
+        #expect(store.fadeSwitch.isHeld)
+    }
+
     @Test func unreadableSettingsFallBackToTheDefaults() {
         preferences.set(Data("{}".utf8), for: "garland")
         #expect(store().preset == .classic)
