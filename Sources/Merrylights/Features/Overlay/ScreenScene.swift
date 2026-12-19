@@ -24,6 +24,9 @@ final class ScreenScene {
     /// True when no snow falls or lies.
     var isSnowClear: Bool { snow?.isClear ?? true }
 
+    /// True while the scene needs new ledges in every frame.
+    var followsWindow: Bool { snow?.followsWindow ?? false }
+
     func setLedges(_ ledges: [SnowLedge]) { snow?.setLedges(ledges) }
 
     /// Moves everything to `date`. Call it once per frame before `sprites`.
@@ -50,7 +53,10 @@ final class ScreenScene {
         if decorations.showsGarland {
             garland?.add(to: &batch, time: date.timeIntervalSinceReferenceDate, look: look(decorations, in: set))
         }
-        if let snow { SnowArt.addDrifts(snow, to: &batch) }
+        if let snow {
+            SnowArt.addDrifts(snow, to: &batch)
+            SnowArt.addCrumbs(snow, to: &batch)
+        }
         return [batch]
     }
 
@@ -61,7 +67,8 @@ final class ScreenScene {
 
     /// What the motion needs at the moment.
     func frameRate(for surprise: Surprise?) -> FrameRate {
-        surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true ? .lively : .smooth
+        if followsWindow { return .following }
+        return surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true ? .lively : .smooth
     }
 
     private func stageSet(_ decorations: Decorations, size: CGSize, date: Date) -> StageSet? {
@@ -80,7 +87,8 @@ final class ScreenScene {
     }
 
     private func advanceSnow(_ decorations: Decorations, by step: Double, size: CGSize) {
-        if snow?.size != size { snow = Snowfall(size: size, seed: UInt64(size.width)) }
+        if snow == nil { snow = Snowfall(size: size, seed: UInt64(size.width)) }
+        snow?.resize(to: size)
         if let squallCount, squallCount != decorations.squallCount { snow?.startSquall() }
         squallCount = decorations.squallCount
         snow?.advance(by: step, weather: decorations.weather)
