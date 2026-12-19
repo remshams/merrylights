@@ -103,6 +103,53 @@ final class FadeTests: EndToEndTestCase {
             "The fade stayed locked after a relaunch")
     }
 
+    /// Holding the slider still shows the garland with the lights off, and letting go takes it away again.
+    @MainActor func testHoldingTheOpacityShowsTheGarlandWhileTheLightsAreOff() throws {
+        let app = launch()
+        let garland = try garlandScreen(of: app)
+        let window = openLightsPage(of: app)
+        try XCTUnwrap(formSwitch("Show the garland", in: window), "No switch for the garland").click()
+        RunLoop.current.run(until: Date.now.addingTimeInterval(1))
+        // The window may cover the edges, so it belongs in the picture without the garland.
+        let screen = GarlandScreen(area: garland.area, dark: try screenshot("Lights off"), panel: .zero)
+
+        let slider = window.sliders.allElementsBoundByIndex.last
+        let start = try XCTUnwrap(slider, "No slider").coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        let end = start.withOffset(CGVector(dx: try XCTUnwrap(slider).frame.width * 0.75, dy: 0))
+        // The drag blocks this thread until it lets go, so another one takes the picture. The pointer has rested for
+        // longer than `GarlandStore.fadePreview` by then.
+        let held = PictureLater(after: Self.holdSeconds)
+        start.click(forDuration: 0.2, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: Self.holdSeconds + 1)
+        RunLoop.current.run(until: Date.now.addingTimeInterval(3))
+        let after = try screenshot("Slider released with the lights off")
+        let shown = try XCTUnwrap(held.picture(), "No picture while the slider was held")
+        for side in [Side.bottom, .left, .right] {
+            XCTAssertGreaterThan(
+                screen.changes(shown, on: side), Self.fewestPointsOnASide, "The \(side) didn't show for the preview")
+            XCTAssertLessThan(
+                screen.changes(after, on: side), Self.fewestPointsOnASide, "The \(side) stayed after the preview")
+        }
+    }
+
+    /// Takes a picture of the screen from another thread after some seconds.
+    private final class PictureLater: @unchecked Sendable {
+        private let isDone = DispatchSemaphore(value: 0)
+        private var shot: XCUIScreenshot?
+
+        init(after seconds: TimeInterval) {
+            Thread.detachNewThread {
+                Thread.sleep(forTimeInterval: seconds)
+                self.shot = XCUIScreen.main.screenshot()
+                self.isDone.signal()
+            }
+        }
+
+        @MainActor func picture() throws -> Screenshot? {
+            guard isDone.wait(timeout: .now() + EndToEndTestCase.patience) == .success else { return nil }
+            return try shot?.image.cgImage(forProposedRect: nil, context: nil, hints: nil).map(Screenshot.init)
+        }
+    }
+
     /// Taps the keys twice and waits until the Lights page in `window` says the fade is locked. XCUITest takes about
     /// a quarter of a second from one key to the next, close to `FadeSwitch.doubleTap`, so a slow pair gets another
     /// try after a pause that a double tap can't span.
@@ -122,6 +169,8 @@ final class FadeTests: EndToEndTestCase {
     private static let fadedShare = 4
     /// Far fewer than the classic garland changes on the shortest side of a screen of 1920 by 1080 points.
     private static let fewestPointsOnASide = 100
+    /// How long the slider is held before the picture. Much longer than `GarlandStore.fadePreview`.
+    private static let holdSeconds: TimeInterval = 5
     /// How many double taps `doubleTap` tries before the test fails.
     private static let doubleTapTries = 3
 
