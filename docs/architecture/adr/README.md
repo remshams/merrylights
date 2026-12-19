@@ -17,3 +17,4 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0011](0011-check-what-agents-leave-behind.md) | Check what agents leave behind | Proposed |
 | [0012](0012-test-the-running-app-on-the-screen.md) | Test the running app on the screen | Proposed |
 | [0013](0013-hold-a-carbon-hot-key-to-fade-the-garland.md) | Hold a Carbon hot key to fade the garland | Proposed |
+| [0014](0014-follow-a-moving-window-in-every-frame.md) | Follow a moving window in every frame | Proposed |
