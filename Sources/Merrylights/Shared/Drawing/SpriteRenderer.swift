@@ -58,6 +58,19 @@ final class SpriteRenderer {
         commands.commit()
     }
 
+    /// Empties the layer before it returns, so a window that hides next has nothing left to show.
+    func clear(_ layer: CAMetalLayer) {
+        // With a transaction the empty frame arrives in order with the window's other changes, not some time later.
+        layer.presentsWithTransaction = true
+        defer { layer.presentsWithTransaction = false }
+        guard let drawable = layer.nextDrawable(), let commands = queue.makeCommandBuffer() else { return }
+        encode([], to: drawable.texture, size: layer.bounds.size, with: commands)
+        commands.commit()
+        commands.waitUntilScheduled()
+        drawable.present()
+        CATransaction.flush()
+    }
+
     /// Draws a frame to an image, for pictures without a screen.
     func image(of frame: [SpriteBatch], size: CGSize, scale: CGFloat) -> CGImage? {
         let (width, height) = (Int(size.width * scale), Int(size.height * scale))

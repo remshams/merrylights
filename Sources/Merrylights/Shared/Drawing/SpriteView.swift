@@ -86,6 +86,13 @@ final class SpriteView: NSView {
         SpriteRenderer.shared?.draw(makeFrame(bounds.size, .now), on: layer, size: bounds.size)
     }
 
+    /// Takes the last frame off the layer. macOS keeps it while the window is hidden and would show it for a moment when
+    /// the window comes back.
+    func clear() {
+        guard let layer = layer as? CAMetalLayer, !bounds.isEmpty else { return }
+        SpriteRenderer.shared?.clear(layer)
+    }
+
     /// Only snapshots call this. On a screen the layer shows the frames.
     override func draw(_ dirtyRect: NSRect) {
         guard let image = SpriteRenderer.shared?.image(of: makeFrame(bounds.size, .now), size: bounds.size, scale: 2)

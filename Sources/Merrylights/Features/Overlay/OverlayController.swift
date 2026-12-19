@@ -76,7 +76,12 @@ final class OverlayController {
 
     private func show(_ overlay: Overlay, isShown: Bool) {
         if isShown != overlay.panel.isVisible {
-            if isShown { overlay.panel.orderFrontRegardless() } else { overlay.panel.orderOut(nil) }
+            if isShown {
+                overlay.panel.orderFrontRegardless()
+            } else {
+                overlay.view.sprites.clear()
+                overlay.panel.orderOut(nil)
+            }
         }
         let surprise = isShown ? surprises.performance?.surprise : nil
         overlay.view.surprise = surprise
