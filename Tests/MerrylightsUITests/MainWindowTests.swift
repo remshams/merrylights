@@ -10,7 +10,7 @@ final class MainWindowTests: EndToEndTestCase {
             "Lights",
             [
                 "Sing along", "Always on", "Tempo", "Show the garland", "Follow dark mode", "Size", "Hang the garland",
-                "Step aside for the pointer", "Hold to fade the garland", "1995 pixels",
+                "Step aside for the pointer", "Hold to fade the garland", "Opacity when faded", "1995 pixels",
             ]
         ),
         ("Snow", ["Let it snow", "Calm snow", "Amount", "Wind", "Snow settles", "Blizzard now"]),
