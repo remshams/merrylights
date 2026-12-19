@@ -19,6 +19,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
+| Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
 | Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall, some surprises bring their own lights. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
 
@@ -47,7 +48,7 @@ flowchart TD
 ```
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
-- `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `GarlandStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the garland on and light mode turns it off.
+- `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `DarkModeStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the chosen effects on and light mode turns them off.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
@@ -61,7 +62,7 @@ title: The app and the MerryCore package
 ---
 flowchart TD
     app["App<br>start, HolidayRuntime, snapshots"]:::group
-    features["App features<br>10 folders: views, drawing, their own macOS adapters"]:::group
+    features["App features<br>11 folders: views, drawing, their own macOS adapters"]:::group
     infra["Infrastructure<br>4 folders: macOS access that features share"]:::group
     shared["App shared code<br>drawing, components, design tokens"]:::group
     core["MerryCore<br>package: rules, state, protocols"]:::group
@@ -84,12 +85,13 @@ flowchart TD
     carols["Carols<br>Features/Carols<br>Music box page, song files, player"]:::module
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
+    dark["DarkMode<br>Features/DarkMode<br>Settings page"]:::module
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
     garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files"]:::module
     infra["Infrastructure<br>desktop, settings, app folders, isolation"]:::group
     menu --> main & night & garland
-    main --> advent & carols & workshop & night & surprises & snow & garland
+    main --> advent & carols & workshop & night & dark & surprises & snow & garland
     overlay --> surprises & snow & garland & infra
     advent --> night & garland
     workshop --> garland
@@ -112,14 +114,16 @@ flowchart TD
     surprises["Surprises<br>Features/Surprises<br>Which scene plays when"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
     night["NightShow<br>Features/NightShow<br>When the show runs"]:::module
+    dark["DarkMode<br>Features/DarkMode<br>What follows dark mode"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
     season --> carols & garland & surprises & snow & night
     advent --> carols & garland & surprises
+    dark --> garland & snow
     carols & garland & surprises & snow & night & twinkle --> shared
 ```
 
-`Season` and `Advent` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
+`Season`, `Advent` and `DarkMode` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
 
 | Protocol in `MerryCore` | What it is for | Adapter in the app | Folder |
 |---|---|---|---|

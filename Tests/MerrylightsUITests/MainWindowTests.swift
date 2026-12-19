@@ -9,7 +9,7 @@ final class MainWindowTests: EndToEndTestCase {
         (
             "Lights",
             [
-                "Sing along", "Always on", "Tempo", "Show the garland", "Follow dark mode", "Size", "Hang the garland",
+                "Sing along", "Always on", "Tempo", "Show the garland", "Size", "Hang the garland",
                 "Step aside for the pointer", "1995 pixels",
             ]
         ),
@@ -18,6 +18,7 @@ final class MainWindowTests: EndToEndTestCase {
         ("Surprises", ["How often", "Surprise me"]),
         ("Advent calendar", ["Door 1", "Door 24"]),
         ("Night show", ["Start the show", "Start by itself"]),
+        ("Settings", ["Follow dark mode", "Switch the lights", "Switch the snow"]),
     ]
 
     @MainActor func testTheWorkshopButtonOpensTheWorkshop() {

@@ -39,12 +39,6 @@ struct LightsView: View {
             }
             Section("On screen") {
                 Toggle("Show the garland", isOn: $garland.isOn)
-                Toggle(isOn: $garland.followsDarkMode) {
-                    Text("Follow dark mode")
-                    Text(
-                        "Dark mode turns the garland on, light mode turns it off. Your own switch holds until the mode changes or the app starts again."
-                    )
-                }
                 Slider(value: $garland.size, in: GarlandStore.sizes) {
                     Text("Size")
                 } minimumValueLabel: {
