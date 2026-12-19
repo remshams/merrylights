@@ -22,7 +22,8 @@ Snow on a window used to fall off as soon as the window moved, and it jumped whe
 - While a mouse button is down, it also asks in every frame, at the rate it has. So it notices the start of a drag without a faster rate for every click.
 - `WindowMotion` predicts how far the window gets until the frame shows. It also counts how often the window turns around, which is how the app recognizes a shake.
 - A window that jumps, for example to half of the screen, keeps its snow. So does one that is dragged to its place. Only a shake or closing the window brings the snow down.
-- macOS lists only the windows of the current Space, so a closed window and one on another Space look the same. When one window leaves the list, its snow falls. When several leave at once, the user switched Spaces, and their snow is just gone.
+- macOS lists only the windows of the current Space, so a closed window and one on another Space look the same. When one window leaves the list, its snow falls. When several leave at once, the user most likely switched Spaces, and their snow is just gone. That also happens when an app with several windows quits.
+- Each tab of a window is a window of its own to macOS. A window that appears in the place of one that left takes over its snow.
 - `LooseSnow` limits how much snow is in the air at once, because each crumb costs time to draw.
 - Calm snow fades from a shaken window. Nothing flies around, because it is for people who get motion sick.
 
