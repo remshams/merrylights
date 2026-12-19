@@ -44,7 +44,7 @@ public struct SnowDrift: Equatable, Sendable {
     /// Takes the snow along to where its window is now. Returns how far that is.
     mutating func follow(_ new: SnowLedge) -> CGVector {
         // A window that changes its size keeps one side in place.
-        let shift = CGVector(dx: new.right == ledge.right ? 0 : new.left - ledge.left, dy: new.y - ledge.y)
+        let shift = CGVector(dx: keepsRightSide(new) ? 0 : new.left - ledge.left, dy: new.y - ledge.y)
         motion.move(by: shift)
         fit(new)
         return shift
@@ -54,9 +54,11 @@ public struct SnowDrift: Equatable, Sendable {
     mutating func fit(_ new: SnowLedge) {
         let count = Self.columns(of: new)
         let bare = Array(repeating: CGFloat(0), count: max(0, count - heights.count))
-        heights = new.right == ledge.right ? bare + heights.suffix(count) : heights.prefix(count) + bare
+        heights = keepsRightSide(new) ? bare + heights.suffix(count) : heights.prefix(count) + bare
         ledge = new
     }
+
+    private func keepsRightSide(_ new: SnowLedge) -> Bool { new.right == ledge.right }
 
     /// `extra` lets the snow get deeper than the ledge usually allows.
     mutating func settle(_ amount: CGFloat, at x: CGFloat, extra: CGFloat = 0) {

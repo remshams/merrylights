@@ -139,6 +139,7 @@ struct LooseSnow: Sendable {
 
     /// Takes the flakes on a window along.
     mutating func follow(_ window: Int, by shift: CGVector) {
+        // Most windows stand still, and there may be many crumbs.
         guard shift != .zero else { return }
         for index in crumbs.indices where crumbs[index].kind == .flake && crumbs[index].window == window {
             crumbs[index].position.x += shift.dx
