@@ -37,5 +37,6 @@ This adds a third rate to the two of 0006. The rest of that record still holds.
   | A window is dragged | 3.1 | 7.4 | 37.4 | 39.2 |
   | A window is shaken | 11.9 | 12.9 | 40.7 | 40.5 |
 
+- With several screens, each one asks for the list of windows itself while a mouse button is down. The measurements are from one screen.
 - The prediction is wrong for a moment when a window stops or turns around. On the video the snow was then up to 6 points off.
 - `PerformanceTests` limits the cost of a frame while a window is dragged, shaken or closed, and fails when the overlay stays at the high rate afterwards.

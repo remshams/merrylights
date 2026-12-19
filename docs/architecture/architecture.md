@@ -16,7 +16,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: a window's top edge, or the ground. It knows which parts of the edge show. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. It goes along when its window moves. | `Features/Snowfall/SnowDrift.swift` |
-| Shake | A window that turns around quickly, again and again. Each turn knocks more snow off it. Calm snow fades instead. | `Features/Snowfall/WindowMotion.swift` |
+| Window shake | A window that turns around quickly, again and again. Each turn knocks more snow off it. Calm snow fades instead. | `Features/Snowfall/WindowMotion.swift` |
 | Crumb | A bit of snow that is neither a falling flake nor part of a drift: a lump, a splinter, dust, mist, or a flake that just landed. All crumbs together are the loose snow. | `Features/Snowfall/SnowCrumb.swift` |
 | Weather | How much snow falls at a moment, the wind, whether snow settles, and whether it is calm, for people who get motion sick. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one, unless the snow is calm. | `Features/Snowfall` |
@@ -176,7 +176,7 @@ sequenceDiagram
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
 2. `Season` answers each tick with the time of the next one. It is soon while the user is active or a surprise plays, and late when the user is away. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows once for all screens, and then only now and then.
 3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value. The night show draws the same way with `NightShowScene`.
-4. Snow on a moving window needs the window's place in every frame. `OverlayController` asks for it only while a mouse button is down or a window with snow on it moves, and the view draws at `FrameRate.following` meanwhile ([ADR 0014](adr/0014-follow-a-moving-window-in-every-frame.md)).
+4. Snow on a moving window needs the window's place in every frame. `OverlayController` asks for it only while a mouse button is down or a window with snow on it moves. Only the moving window raises the rate, to `FrameRate.following` ([ADR 0014](adr/0014-follow-a-moving-window-in-every-frame.md)).
 5. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
