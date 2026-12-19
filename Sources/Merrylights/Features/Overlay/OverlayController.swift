@@ -53,7 +53,8 @@ final class OverlayController {
             place(overlay, on: screen)
             let isShown = !isHidden && hasContent(overlay)
             show(overlay, isShown: isShown)
-            if isShown, snow.isOn, looksForWindows {
+            // Snow that no longer settles melts where it lies.
+            if isShown, snow.isOn, snow.settles, looksForWindows {
                 setLedges(of: windows, for: overlay.scene, on: screen.visibleFrame)
             }
         }
@@ -61,7 +62,7 @@ final class OverlayController {
 
     /// Behind the windows, snow on top of them would float in the air.
     private var snowyWindows: [DesktopWindow] {
-        snow.settles && garland.level == .aboveWindows ? Desktop.windows() : []
+        garland.level == .aboveWindows ? Desktop.windows() : []
     }
 
     private func setLedges(of windows: [DesktopWindow], for scene: ScreenScene, on area: CGRect) {
@@ -70,7 +71,7 @@ final class OverlayController {
 
     /// Runs at every frame. A pressed button may be the start of a drag.
     private func followWindows(_ scene: ScreenScene, on area: CGRect) {
-        guard snow.isOn, scene.followsWindow || NSEvent.pressedMouseButtons != 0 else { return }
+        guard snow.isOn, snow.settles, scene.followsWindow || NSEvent.pressedMouseButtons != 0 else { return }
         setLedges(of: snowyWindows, for: scene, on: area)
     }
 
