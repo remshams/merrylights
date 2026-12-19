@@ -8,6 +8,8 @@ enum FrameRate: Float, CaseIterable {
     case smooth = 20
     /// For swinging charms, storms and surprises.
     case lively = 30
+    /// For snow on a window that moves, which would trail behind it at a lower rate.
+    case following = 60
 }
 
 /// Plays sprite batches at a frame rate that can change at any time.
