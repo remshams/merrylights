@@ -52,8 +52,8 @@ public struct SnowCrumb: Equatable, Sendable {
     /// Gives each lump a shape of its own.
     public var seed = 0
 
-    /// 1 when it appears, 0 when it is gone.
-    public var left: Double { max(0, 1 - age / lifetime) }
+    /// 1 when it appears, close to 0 just before it is gone.
+    public var left: Double { 1 - age / lifetime }
 
     mutating func advance(by seconds: Double, wind: Double) {
         age += seconds

@@ -14,15 +14,13 @@ struct LooseSnow: Sendable {
     /// True while something falls fast.
     var isFalling: Bool { crumbs.contains { $0.kind.isHeavy } }
 
-    mutating func clear() { crumbs = [] }
-
     // MARK: Coming off a window
 
     /// Shakes snow off a window that turned around. The first turn only cracks the drift. The longer the shake goes on,
     /// the more comes off. `push` is the direction in which the snow flies.
     mutating func knock(_ drift: inout SnowDrift, push: CGVector) {
         let turns = drift.motion.turns
-        crumbs.removeAll { $0.kind == .flake && $0.window == drift.ledge.window }
+        removeFlakes(on: drift.ledge.window)
         if turns == 1 { crack(&drift) } else { for _ in 0...turns { breakLump(off: &drift, push: push) } }
         dust(off: &drift, share: 0.06 * Double(turns), push: push)
         if turns > 4 { drift.clearRemains() }
@@ -135,6 +133,10 @@ struct LooseSnow: Sendable {
                     velocity: CGVector(dx: side * (14 + random.unit * 18), dy: -34 - random.unit * 24),
                     radius: 0.6 + random.unit * 0.5, lifetime: 0.6))
         }
+    }
+
+    mutating func removeFlakes(on window: Int) {
+        crumbs.removeAll { $0.kind == .flake && $0.window == window }
     }
 
     /// Takes the flakes on a window along.

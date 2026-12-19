@@ -34,13 +34,13 @@ public struct SnowLedge: Equatable, Sendable {
 
     func shows(_ x: CGFloat) -> Bool { open.contains { $0.contains(x) } }
 
-    /// The top edge of each window on the screen. `windows` runs front to back. `origin` is the top left of the screen
-    /// in the coordinates of the windows.
+    /// The top edge of each window. `windows` runs front to back. `origin` is the top left of the screen in the
+    /// coordinates of the windows. A window on another screen has a ledge too, of which nothing shows, because it isn't
+    /// closed.
     public static func ledges(
         of windows: [DesktopWindow], in size: CGSize, at origin: CGPoint = .zero
     ) -> [SnowLedge] {
-        let screen = CGRect(origin: origin, size: size)
-        let windows = windows.filter { $0.frame.intersects(screen) }.map {
+        let windows = windows.map {
             DesktopWindow(id: $0.id, frame: $0.frame.offsetBy(dx: -origin.x, dy: -origin.y))
         }
         return windows.enumerated().map { index, window in
