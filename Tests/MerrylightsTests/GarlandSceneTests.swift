@@ -33,6 +33,12 @@ struct GarlandSceneTests {
         // The pointer rests on a charm in the middle of the top, so the charms at both ends are far from it.
         let touched = try #require(
             top.min { abs($0.anchor.x - Self.size.width / 2) < abs($1.anchor.x - Self.size.width / 2) })
+        // The first frame tells the two fades apart: the charm at the pointer is clear while its side has just started.
+        let atOnce = try self.opacities(after: Self.frame, pointer: touched.center(size: look.size))
+        for (charm, (_, opacity)) in zip(layout.charms, atOnce) {
+            if charm == touched { #expect(opacity == look.fadedOpacity) }
+            if charm == top.first || charm == top.last { #expect(opacity > look.fadedOpacity) }
+        }
         let opacities = try opacities(after: 1, pointer: touched.center(size: look.size))
         for (charm, (spot, opacity)) in zip(layout.charms, opacities) {
             if charm == touched || charm == top.first || charm == top.last {

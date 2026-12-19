@@ -58,7 +58,7 @@ struct LightsView: View {
                 Toggle(isOn: $garland.stepsAside) {
                     Text("Step aside for the pointer")
                     Text(
-                        "The side of the garland under the pointer fades. Clicks always go to what is behind them."
+                        "The side of the garland under the pointer fades. Clicks always go to what is behind it."
                     )
                 }
                 LabeledContent {
