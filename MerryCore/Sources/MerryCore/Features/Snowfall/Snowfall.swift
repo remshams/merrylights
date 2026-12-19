@@ -89,27 +89,21 @@ public struct Snowfall: Sendable {
     /// Updates where the windows are. Their snow goes with them, and falls when one closes.
     public mutating func setLedges(_ ledges: [SnowLedge]) {
         var old = Dictionary(drifts.dropFirst().map { ($0.ledge.window, $0) }, uniquingKeysWith: { first, _ in first })
+        let windows = Set(ledges.map(\.window))
+        let gone = drifts.dropFirst().map(\.ledge).filter { !windows.contains($0.window) }
         var updated = [drifts[Self.ground]]
         for ledge in ledges {
-            let window = old[ledge.window] == nil ? replaced(by: ledge, with: ledges) ?? ledge.window : ledge.window
-            var drift = old.removeValue(forKey: window) ?? SnowDrift(ledge: ledge)
-            if window != ledge.window { loose.removeFlakes(on: window) }
+            // Each tab of a window is a window of its own to macOS. When the user switches tabs, one leaves and another
+            // takes its place.
+            let window = old[ledge.window] == nil ? gone.first { $0.isInPlace(of: ledge) }?.window : ledge.window
+            var drift = window.flatMap { old.removeValue(forKey: $0) } ?? SnowDrift(ledge: ledge)
             loose.follow(ledge.window, by: drift.follow(ledge))
             updated.append(drift)
         }
-        for window in old.keys { loose.removeFlakes(on: window) }
+        for ledge in gone { loose.removeFlakes(on: ledge.window) }
         // When several leave at once, the user most likely switched to another Space, and that snow is out of sight.
-        if old.count == 1, let closed = old.first?.value { loose.release(closed) }
+        if gone.count == 1, let closed = old.first?.value { loose.release(closed) }
         drifts = updated
-    }
-
-    /// Each tab of a window is a window of its own to macOS. When the user switches tabs, one leaves and another takes
-    /// its place. Returns the one that left.
-    private func replaced(by ledge: SnowLedge, with ledges: [SnowLedge]) -> Int? {
-        drifts.dropFirst().map(\.ledge).first { old in
-            old.left == ledge.left && old.right == ledge.right && old.y == ledge.y
-                && !ledges.contains { $0.window == old.window }
-        }?.window
     }
 
     /// How far from its place to draw a crumb. A flake that just landed moves with the drift it lies on.
