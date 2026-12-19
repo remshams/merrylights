@@ -42,7 +42,6 @@ public final class GarlandStore {
     struct Settings: Codable, Equatable {
         var garland = GarlandPreset.classic.garland
         var isOn = true
-        var followsDarkMode = false
         var size = 46.0
         var isRetro = false
         var level = GarlandLevel.aboveWindows
@@ -66,8 +65,6 @@ public final class GarlandStore {
     }
     private let preferences: any PreferenceStorage
     private let pictures: any CharmPictures
-    /// Whether macOS shows dark mode, or nil until the app says so.
-    private var isDark: Bool?
 
     public init(preferences: any PreferenceStorage, pictures: any CharmPictures) {
         self.preferences = preferences
@@ -89,14 +86,6 @@ public final class GarlandStore {
                 fadeSwitch.unlock()
                 lastFadedOpacityChange = nil
             }
-        }
-    }
-    /// Dark mode turns the lights on and light mode turns them off. A switch by hand holds until the mode changes or the app starts again.
-    public var followsDarkMode: Bool {
-        get { settings.followsDarkMode }
-        set {
-            if newValue, !settings.followsDarkMode, let isDark { isOn = isDark }
-            settings.followsDarkMode = newValue
         }
     }
     /// The edge length of a charm in points.
@@ -184,13 +173,6 @@ public final class GarlandStore {
     public var customCharms: [CustomCharm] { settings.customCharms }
 
     public var preset: GarlandPreset? { GarlandPreset.allCases.first { $0.garland == garland } }
-
-    /// Tells the store whether macOS shows dark mode. Only a change of the mode switches the lights.
-    public func noticeAppearance(isDark: Bool) {
-        guard isDark != self.isDark else { return }
-        self.isDark = isDark
-        if followsDarkMode { isOn = isDark }
-    }
 
     public func apply(_ preset: GarlandPreset) { garland = preset.garland }
 
