@@ -22,6 +22,7 @@ Snow on a window used to fall off as soon as the window moved, and it jumped whe
 - While a mouse button is down, it also asks in every frame, at the rate it has. So it notices the start of a drag without a faster rate for every click.
 - `WindowMotion` predicts how far the window gets until the frame shows. It also counts how often the window turns around, which is how the app recognizes a shake.
 - A window that jumps, for example to half of the screen, keeps its snow. So does one that is dragged to its place. Only a shake or closing the window brings the snow down.
+- macOS lists only the windows of the current Space, so a closed window and one on another Space look the same. When one window leaves the list, its snow falls. When several leave at once, the user switched Spaces, and their snow is just gone.
 - `LooseSnow` limits how much snow is in the air at once, because each crumb costs time to draw.
 - Calm snow fades from a shaken window. Nothing flies around, because it is for people who get motion sick.
 
@@ -38,5 +39,6 @@ This adds a third rate to the two of 0006. The rest of that record still holds.
   | A window is shaken | 11.9 | 12.9 | 40.7 | 40.5 |
 
 - With several screens, each one asks for the list of windows itself while a mouse button is down. The measurements are from one screen.
+- Each screen has its own snow. A window that moves to another screen arrives there without any.
 - The prediction is wrong for a moment when a window stops or turns around. On the video the snow was then up to 6 points off.
 - `PerformanceTests` limits the cost of a frame while a window is dragged, shaken or closed, and fails when the overlay stays at the high rate afterwards.
