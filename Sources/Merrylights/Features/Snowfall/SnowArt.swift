@@ -61,7 +61,10 @@ enum SnowArt {
                         at: crumb.position, radius: crumb.radius * (2 - crumb.left), color: white,
                         strength: crumb.left * 0.2))
             case .lump: addLump(crumb, to: &batch)
-            case .flake: batch.sprites.append(.flake(at: crumb.position, radius: crumb.radius, opacity: opacity))
+            case .flake:
+                let lead = snow.lead(of: crumb)
+                let spot = CGPoint(x: crumb.position.x + lead.dx, y: crumb.position.y + lead.dy)
+                batch.sprites.append(.flake(at: spot, radius: crumb.radius, opacity: opacity))
             }
         }
     }
