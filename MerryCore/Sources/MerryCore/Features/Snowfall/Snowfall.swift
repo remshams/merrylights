@@ -61,7 +61,8 @@ public struct Snowfall: Sendable {
     public init(size: CGSize, seed: UInt64) {
         self.size = size
         random = SeededRandom(seed: seed)
-        loose = LooseSnow(seed: seed)
+        // With the same seed, the snow that comes off would repeat the places of the flakes.
+        loose = LooseSnow(seed: seed &+ 1)
         drifts = [SnowDrift(ledge: .ground(size: size))]
     }
 
@@ -72,8 +73,8 @@ public struct Snowfall: Sendable {
     /// True while a blizzard blows or snow falls off a window, which both move fast.
     public var isStormy: Bool { squall > 0 || loose.isFalling }
 
-    /// True while a window with snow on it moves. `setLedges` then needs its place in every frame.
-    public var followsWindow: Bool { drifts.contains { $0.motion.isMoving && !$0.isEmpty } }
+    /// True while a window moves and its snow shows. `setLedges` then needs its place in every frame.
+    public var followsWindow: Bool { drifts.contains { $0.motion.isMoving && !$0.ledge.open.isEmpty && !$0.isEmpty } }
 
     /// A few seconds of blizzard, for example after the user shook the pointer.
     public mutating func startSquall() { squall = 1 }
@@ -85,20 +86,18 @@ public struct Snowfall: Sendable {
         drifts[Self.ground].fit(.ground(size: size))
     }
 
-    /// Updates where the windows are. Their snow goes with them, and falls when they close.
+    /// Updates where the windows are. Their snow goes with them, and falls when one closes.
     public mutating func setLedges(_ ledges: [SnowLedge]) {
         var old = Dictionary(drifts.dropFirst().map { ($0.ledge.window, $0) }, uniquingKeysWith: { first, _ in first })
         var updated = [drifts[Self.ground]]
         for ledge in ledges {
-            if var drift = old.removeValue(forKey: ledge.window) {
-                loose.follow(ledge.window, by: drift.follow(ledge))
-                updated.append(drift)
-            } else {
-                updated.append(SnowDrift(ledge: ledge))
-            }
+            var drift = old.removeValue(forKey: ledge.window) ?? SnowDrift(ledge: ledge)
+            loose.follow(ledge.window, by: drift.follow(ledge))
+            updated.append(drift)
         }
-        // In the order of the drifts, because a dictionary's order changes from run to run.
-        for drift in drifts.dropFirst() where old[drift.ledge.window] != nil { loose.release(drift) }
+        for window in old.keys { loose.removeFlakes(on: window) }
+        // Several at once were not closed. The user switched to another Space, and that snow is out of sight.
+        if old.count == 1, let closed = old.first?.value { loose.release(closed) }
         drifts = updated
     }
 
@@ -151,7 +150,7 @@ public struct Snowfall: Sendable {
     /// Removes what is too fast or over the middle when the user turns on calm snow. The other flakes finish their
     /// fall, even if there are more than calm snow has. Also removes what came off the windows.
     private mutating func keepOnlyCalmFlakes() {
-        loose.clear()
+        loose.crumbs = []
         let (width, sides) = (size.width, 0...(size.width * Self.calmReach))
         flakes.removeAll { flake in
             let inset = min(flake.position.x, width - flake.position.x)

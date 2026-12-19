@@ -18,7 +18,7 @@ enum SnowArt {
             let (heights, ledge, step, lead) = (drift.heights, drift.ledge, drift.step, drift.lead)
             let top = heights.max() ?? 0
             for open in ledge.open {
-                let first = max(0, Int((open.lowerBound - ledge.left) / step))
+                let first = Int((open.lowerBound - ledge.left) / step)
                 let last = min(heights.count - 1, Int((open.upperBound - ledge.left) / step) + 1)
                 for index in first...last {
                     let height = heights[index]

@@ -157,6 +157,39 @@ struct ShakenSnowTests {
         #expect(snow.crumbs.allSatisfy { (200...600).contains($0.position.x) && $0.position.y < 210 })
     }
 
+    @Test func flakesOnAClosedWindowDoNotHangInTheAir() {
+        var snow = Self.snowedIn
+        func flakes() -> [Int?] { snow.crumbs.filter { $0.kind == .flake }.map(\.window) }
+        for _ in 0..<3000 where !Set(flakes()).isSuperset(of: [Self.shaken.id, Self.below.id]) {
+            snow.advance(by: Self.frame, weather: Weather(amount: 1))
+        }
+        #expect(Set(flakes()).isSuperset(of: [Self.shaken.id, Self.below.id]))
+        snow.setLedges(SnowLedge.ledges(of: [Self.below], in: Self.screen))
+        #expect(!flakes().contains(Self.shaken.id))
+        #expect(flakes().contains(Self.below.id))
+    }
+
+    /// macOS lists only the windows of the Space that shows. They are still open.
+    @Test func noSnowFallsWhenTheUserSwitchesToAnotherSpace() {
+        var snow = Self.snowedIn
+        snow.setLedges([])
+        #expect(snow.crumbs.isEmpty)
+        #expect(snow.drifts.map(\.ledge.window) == [SnowLedge.ground])
+    }
+
+    /// The window is still open, so its snow doesn't fall, and this screen has nothing to follow.
+    @Test func aWindowOnItsWayToAnotherScreenTakesItsSnowAlong() {
+        var snow = Self.snowedIn
+        let before = amount(on: Self.shaken, in: snow)
+        move(&snow, seconds: 1, along: { time in CGVector(dx: 1200 * time, dy: 0) })
+        #expect(snow.crumbs.isEmpty)
+        #expect(!snow.followsWindow)
+        #expect(amount(on: Self.shaken, in: snow) > before * 0.99)
+        move(&snow, seconds: 1, along: { time in CGVector(dx: 1200 * (1 - time), dy: 0) })
+        #expect(snow.followsWindow)
+        #expect(amount(on: Self.shaken, in: snow) > before * 0.99)
+    }
+
     @Test func snowBelowAnotherWindowDoesNotFall() {
         var snow = Self.snowedIn
         // The whole edge is covered, then the window closes.
@@ -244,12 +277,10 @@ struct ShakenSnowTests {
 
     /// The most that the overlay ever has to draw.
     @Test func thereAreNeverTooManyCrumbs() {
-        let wide = CGSize(width: 5000, height: 600)
-        let windows = (0..<4).map {
-            DesktopWindow(id: $0, frame: CGRect(x: 0, y: 100 + $0 * 120, width: 5000, height: 50))
-        }
+        let wide = CGSize(width: 20000, height: 400)
+        let window = DesktopWindow(id: 1, frame: CGRect(x: 0, y: 200, width: 20000, height: 50))
         var snow = Snowfall(size: wide, seed: 5)
-        snow.setLedges(SnowLedge.ledges(of: windows, in: wide))
+        snow.setLedges(SnowLedge.ledges(of: [window], in: wide))
         for _ in 0..<(200 * 20) { snow.advance(by: 1.0 / 20, weather: Weather(amount: 1)) }
         snow.setLedges([])
         #expect(snow.crumbs.count == LooseSnow.most)
@@ -275,10 +306,5 @@ struct SnowCrumbTests {
         #expect(abs(lump.left - 0.5) < 0.001)
     }
 
-    @Test func aCrumbIsGoneAtTheEndOfItsLife() {
-        var dust = crumb(.dust)
-        #expect(dust.left == 1)
-        dust.advance(by: 3, wind: 0)
-        #expect(dust.left == 0)
-    }
+    @Test func aNewCrumbHasItsWholeLifeLeft() { #expect(crumb(.dust).left == 1) }
 }

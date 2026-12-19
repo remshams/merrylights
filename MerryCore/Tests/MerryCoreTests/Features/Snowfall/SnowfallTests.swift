@@ -171,11 +171,10 @@ struct SnowfallTests {
         let here = DesktopWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 300, height: 300))
         let there = DesktopWindow(id: 2, frame: CGRect(x: 1100, y: -300, width: 300, height: 200))
         let second = SnowLedge.ledges(of: [here, there], in: screen, at: CGPoint(x: 1000, y: -400))
-        #expect(second.map(\.window) == [2])
-        #expect(second.first?.left == 100)
-        #expect(second.first?.right == 400)
-        #expect(second.first?.y == 100)
-        #expect(SnowLedge.ledges(of: [here, there], in: screen).map(\.window) == [1])
+        #expect(second.map(\.window) == [1, 2])
+        #expect(second.map(\.open) == [[], [100...400]])
+        #expect(second.last?.y == 100)
+        #expect(SnowLedge.ledges(of: [here, there], in: screen).map(\.open) == [[100...400], []])
     }
 
     /// Windows anywhere on and around the screen, front to back, and where the screen starts among them.
