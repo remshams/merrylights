@@ -34,6 +34,8 @@ public struct SnowLedge: Equatable, Sendable {
 
     func shows(_ x: CGFloat) -> Bool { open.contains { $0.contains(x) } }
 
+    func isInPlace(of other: SnowLedge) -> Bool { left == other.left && right == other.right && y == other.y }
+
     /// The top edge of each window. `windows` runs front to back. `origin` is the top left of the screen in the
     /// coordinates of the windows. A window on another screen has a ledge too, of which nothing shows, because it isn't
     /// closed.

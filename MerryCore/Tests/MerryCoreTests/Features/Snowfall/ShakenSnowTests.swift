@@ -214,6 +214,14 @@ struct ShakenSnowTests {
         #expect(snow.drifts.map(\.ledge.window) == [SnowLedge.ground])
     }
 
+    /// A window on the other Space may lie in the same place as one on this Space, like a tab.
+    @Test func noSnowFallsWhenTheOtherSpaceHasAWindowInTheSamePlace() {
+        var snow = Self.snowedIn
+        snow.setLedges(
+            SnowLedge.ledges(of: [DesktopWindow(id: 77, frame: Self.below.frame)], in: Self.screen))
+        #expect(snow.crumbs.isEmpty)
+    }
+
     /// The window is still open, so its snow doesn't fall, and this screen has nothing to follow.
     @Test func aWindowOnItsWayToAnotherScreenTakesItsSnowAlong() {
         var snow = Self.snowedIn
@@ -270,9 +278,13 @@ struct ShakenSnowTests {
     @Test func calmSnowStaysWhenAWindowOnlyOvershootsItsPlace() {
         var snow = Self.snowedIn
         let before = amount(on: Self.shaken, in: snow)
-        let path = { (time: Double) in CGVector(dx: 1000 * min(time, 0.3) - 600 * min(max(0, time - 0.3), 0.1), dy: 0) }
-        move(&snow, seconds: 0.5, in: Weather(amount: 0, isCalm: true), along: path)
-        #expect(snow.drifts.contains { $0.motion.turns == 1 })
+        // Too far to the right, too far back, and into its place.
+        let path = { (time: Double) in
+            let (over, back) = (min(max(0, time - 0.3), 0.1), min(max(0, time - 0.4), 0.1))
+            return CGVector(dx: 1000 * min(time, 0.3) - 900 * over + 700 * back, dy: 0)
+        }
+        move(&snow, seconds: 1, in: Weather(amount: 0, isCalm: true), along: path)
+        #expect(snow.drifts.contains { $0.motion.turns == 2 })
         #expect(amount(on: Self.shaken, in: snow) > before * 0.99)
     }
 
