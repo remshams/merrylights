@@ -65,6 +65,6 @@ public struct SnowLedge: Equatable, Sendable {
                 [(left, min(right, front.frame.minX)), (max(left, front.frame.maxX), right)]
             }
         }
-        return open.filter { $0.1 - $0.0 >= shortest }.map { $0.0...$0.1 }
+        return open.map { $0...max($0, $1) }.filter { $0.upperBound - $0.lowerBound >= shortest }
     }
 }
