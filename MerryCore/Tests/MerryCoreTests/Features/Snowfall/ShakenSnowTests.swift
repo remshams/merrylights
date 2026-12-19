@@ -169,6 +169,43 @@ struct ShakenSnowTests {
         #expect(flakes().contains(Self.below.id))
     }
 
+    /// macOS shows a window of its own for each tab.
+    @Test func snowStaysWhenTheUserSwitchesTabs() throws {
+        var snow = Self.snowedIn
+        for _ in 0..<3000 where !snow.crumbs.contains(where: { $0.window == Self.shaken.id }) {
+            snow.advance(by: Self.frame, weather: Weather(amount: 1))
+        }
+        #expect(snow.crumbs.contains { $0.window == Self.shaken.id })
+        let before = amount(on: Self.shaken, in: snow)
+        let tab = DesktopWindow(id: 77, frame: Self.shaken.frame)
+        Self.place(tab, in: &snow)
+        #expect(snow.drifts.count == 3)
+        #expect(amount(on: tab, in: snow) == before)
+        #expect(!snow.crumbs.contains { $0.window == Self.shaken.id || $0.kind == .lump })
+    }
+
+    /// Each of these differs from the window that closed in one side only.
+    @Test(arguments: [
+        CGRect(x: 240, y: 200, width: 310, height: 150), CGRect(x: 250, y: 200, width: 310, height: 150),
+        CGRect(x: 250, y: 210, width: 300, height: 150),
+    ])
+    func aWindowElsewhereDoesNotTakeOverTheSnow(frame: CGRect) {
+        var snow = Self.snowedIn
+        let other = DesktopWindow(id: 77, frame: frame)
+        Self.place(other, in: &snow)
+        #expect(amount(on: other, in: snow) == 0)
+        #expect(count(.lump, in: snow) > 0)
+    }
+
+    @Test func aWindowInFrontOfAnotherOfTheSameSizeStartsBare() {
+        var snow = Self.snowedIn
+        let other = DesktopWindow(id: 77, frame: Self.shaken.frame)
+        let before = amount(on: Self.shaken, in: snow)
+        snow.setLedges(SnowLedge.ledges(of: [other, Self.shaken, Self.below], in: Self.screen))
+        #expect(amount(on: other, in: snow) == 0)
+        #expect(amount(on: Self.shaken, in: snow) == before)
+    }
+
     /// macOS lists only the windows of the Space that shows. They are still open.
     @Test func noSnowFallsWhenTheUserSwitchesToAnotherSpace() {
         var snow = Self.snowedIn
@@ -228,6 +265,35 @@ struct ShakenSnowTests {
         move(&snow, seconds: 1.5, in: calm, along: shake) { #expect($0.crumbs.isEmpty) }
         #expect(amount(on: Self.shaken, in: snow) < before * 0.05)
         #expect(amount(on: Self.below, in: snow) > 50)
+    }
+
+    @Test func calmSnowStaysWhenAWindowOnlyOvershootsItsPlace() {
+        var snow = Self.snowedIn
+        let before = amount(on: Self.shaken, in: snow)
+        let path = { (time: Double) in CGVector(dx: 1000 * min(time, 0.3) - 600 * min(max(0, time - 0.3), 0.1), dy: 0) }
+        move(&snow, seconds: 0.5, in: Weather(amount: 0, isCalm: true), along: path)
+        #expect(snow.drifts.contains { $0.motion.turns == 1 })
+        #expect(amount(on: Self.shaken, in: snow) > before * 0.99)
+    }
+
+    /// The drift is drawn ahead of its window, so a flake on it has to be as well.
+    @Test func aLandedFlakeLeadsLikeItsDrift() throws {
+        var snow = Self.snowedIn
+        func flake(on window: DesktopWindow) -> SnowCrumb? {
+            snow.crumbs.first { $0.kind == .flake && $0.window == window.id && $0.left > 0.8 }
+        }
+        for _ in 0..<6000 where flake(on: Self.shaken) == nil || flake(on: Self.below) == nil {
+            snow.advance(by: Self.frame, weather: Weather(amount: 1))
+        }
+        move(&snow, seconds: 0.3, along: { time in CGVector(dx: 0, dy: 300 * time) })
+        let drift = try #require(snow.drifts.first { $0.ledge.window == Self.shaken.id })
+        #expect(drift.lead.dy > 2)
+        let moving = try #require(snow.crumbs.first { $0.kind == .flake && $0.window == Self.shaken.id })
+        #expect(snow.lead(of: moving) == drift.lead)
+        let resting = try #require(snow.crumbs.first { $0.kind == .flake && $0.window == Self.below.id })
+        #expect(snow.lead(of: resting) == .zero)
+        let lump = SnowCrumb(kind: .lump, position: .zero, radius: 5, lifetime: 1, window: Self.shaken.id)
+        #expect(snow.lead(of: lump) == .zero)
     }
 
     @Test func aLandingFlakeThrowsUpSomeDust() throws {

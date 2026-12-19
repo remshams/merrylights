@@ -91,14 +91,31 @@ public struct Snowfall: Sendable {
         var old = Dictionary(drifts.dropFirst().map { ($0.ledge.window, $0) }, uniquingKeysWith: { first, _ in first })
         var updated = [drifts[Self.ground]]
         for ledge in ledges {
-            var drift = old.removeValue(forKey: ledge.window) ?? SnowDrift(ledge: ledge)
+            let window = old[ledge.window] == nil ? replaced(by: ledge, with: ledges) ?? ledge.window : ledge.window
+            var drift = old.removeValue(forKey: window) ?? SnowDrift(ledge: ledge)
+            if window != ledge.window { loose.removeFlakes(on: window) }
             loose.follow(ledge.window, by: drift.follow(ledge))
             updated.append(drift)
         }
         for window in old.keys { loose.removeFlakes(on: window) }
-        // Several at once were not closed. The user switched to another Space, and that snow is out of sight.
+        // When several leave at once, the user most likely switched to another Space, and that snow is out of sight.
         if old.count == 1, let closed = old.first?.value { loose.release(closed) }
         drifts = updated
+    }
+
+    /// Each tab of a window is a window of its own to macOS. When the user switches tabs, one leaves and another takes
+    /// its place. Returns the one that left.
+    private func replaced(by ledge: SnowLedge, with ledges: [SnowLedge]) -> Int? {
+        drifts.dropFirst().map(\.ledge).first { old in
+            old.left == ledge.left && old.right == ledge.right && old.y == ledge.y
+                && !ledges.contains { $0.window == old.window }
+        }?.window
+    }
+
+    /// How far from its place to draw a crumb. A flake that just landed moves with the drift it lies on.
+    public func lead(of crumb: SnowCrumb) -> CGVector {
+        guard crumb.kind == .flake else { return .zero }
+        return drifts.first { $0.ledge.window == crumb.window }?.lead ?? .zero
     }
 
     public mutating func advance(by seconds: Double, weather: Weather) {
@@ -133,8 +150,9 @@ public struct Snowfall: Sendable {
         for index in drifts.indices {
             let push = drifts[index].motion.advance(by: seconds)
             if weather.isCalm {
-                // Nothing flies around in calm snow. It fades while the window shakes.
-                if drifts[index].motion.turns > 0 { drifts[index].melt(by: exp(-seconds / 0.4)) }
+                // Nothing flies around in calm snow. It fades while the window shakes. Somebody who puts a window in its
+                // place may turn around once or twice.
+                if drifts[index].motion.turns > 2 { drifts[index].melt(by: exp(-seconds / 0.4)) }
             } else if let push {
                 loose.knock(&drifts[index], push: push)
             }
