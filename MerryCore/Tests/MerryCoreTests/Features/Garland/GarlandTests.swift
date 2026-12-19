@@ -402,6 +402,38 @@ struct GarlandStoreTests {
         #expect(!self.store().isFaded(at: 11))
     }
 
+    @Test func holdingTheFadedOpacityKeepsThePreviewUntilAMomentAfterLettingGo() {
+        let store = store()
+        store.holdFadedOpacity()
+        #expect(store.isPreviewingFade(at: 100))
+        #expect(store.isFaded(at: 100))
+        store.releaseFadedOpacity(at: 100)
+        #expect(store.isPreviewingFade(at: 100 + GarlandStore.fadePreview - 0.01))
+        #expect(!store.isPreviewingFade(at: 100 + GarlandStore.fadePreview))
+    }
+
+    @Test func turningTheLightsOffEndsTheLastMomentOfThePreview() {
+        let store = store()
+        store.setFadedOpacity(0.5, at: 10)
+        store.isOn = true
+        #expect(store.isPreviewingFade(at: 10))
+        store.isOn = false
+        #expect(!store.isPreviewingFade(at: 10))
+    }
+
+    @Test func lettingGoOfNothingStartsNoPreview() {
+        let store = store()
+        store.releaseFadedOpacity(at: 10)
+        #expect(!store.isPreviewingFade(at: 10))
+    }
+
+    @Test func theFadeShortcutIsNoPreview() {
+        let store = store()
+        store.pressFadeShortcut(at: 0)
+        #expect(store.isFaded(at: 0))
+        #expect(!store.isPreviewingFade(at: 0))
+    }
+
     @Test func thePreviewLastsLongerThanAFlash() {
         #expect(GarlandStore.fadePreview > 1 / Twinkle.fastestFlashesPerSecond)
     }

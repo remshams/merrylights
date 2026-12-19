@@ -12,7 +12,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Side fade | How a side of the garland, with its corners, fades while the pointer is over it, so the whole row makes room and not only the charms near the pointer. | `Features/Garland/SideFade.swift` |
 | Fade shortcut | Keys the user holds in any app, `Shortcut.defaultFade` until they record others. While they are held, every charm on every screen fades as it does under the pointer. A double tap keeps the fade until the next press, which `FadeSwitch` decides. `ShortcutFade` eases the charms out and back. | `Features/Garland/Shortcut.swift`, `Features/Garland/FadeSwitch.swift` |
 | Faded opacity | How much of a charm shows while it is faded. The user sets one value for the side fade, the charms at the pointer and the fade shortcut. | `Features/Garland/GarlandStore.swift` |
-| Fade preview | The moment the whole garland fades after the user changes the faded opacity, so they see what they set. `ShortcutFade` eases it too. | `Features/Garland/GarlandStore.swift` |
+| Fade preview | The time the whole garland shows the faded opacity: while the user holds its slider, and for a moment after they let go or change it. It shows the garland while the lights are off too. `ShortcutFade` eases it too. | `Features/Garland/GarlandStore.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
@@ -23,7 +23,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
-| Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall, some surprises bring their own lights. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.

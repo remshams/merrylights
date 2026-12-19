@@ -31,6 +31,10 @@ struct ShortcutFadeTests {
         #expect(fade.amount == 0)
     }
 
+    @Test func canStartAllTheWayFaded() {
+        #expect(ShortcutFade(isFaded: true).amount == 1)
+    }
+
     @Test func aFrameBackInTimeChangesNothing() {
         var fade = ShortcutFade()
         fade.advance(by: ShortcutFade.duration / 2, isFaded: true)

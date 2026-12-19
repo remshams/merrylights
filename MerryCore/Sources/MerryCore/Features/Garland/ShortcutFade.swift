@@ -11,7 +11,8 @@ public struct ShortcutFade: Equatable, Sendable {
     /// What the fade leaves of a charm's opacity, where `faded` is the opacity all the way faded.
     public func opacity(faded: Double) -> Double { 1 - amount * (1 - faded) }
 
-    public init() {}
+    /// `isFaded` starts all the way faded, for a garland that shows up faded and must not light up first.
+    public init(isFaded: Bool = false) { amount = isFaded ? 1 : 0 }
 
     public mutating func advance(by seconds: Double, isFaded: Bool) {
         let step = max(seconds, 0) / Self.duration

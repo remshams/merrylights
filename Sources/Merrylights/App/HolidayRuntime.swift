@@ -52,7 +52,9 @@ final class HolidayRuntime {
         Task { [weak self, nightShow, surprises, garland, snow] in
             // None of this can wait for the next tick, which may be seconds away.
             let changes = Observations {
-                let switches = [garland.isOn, snow.isOn, nightShow.isRunning]
+                let switches = [
+                    garland.isOn, garland.isPreviewingFade(at: FadeClock.now), snow.isOn, nightShow.isRunning,
+                ]
                 return (switches, nightShow.idleMinutes, surprises.performance?.start)
             }
             for await _ in changes { self?.update() }
@@ -98,7 +100,7 @@ final class HolidayRuntime {
         return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
             notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) },
-            isFaded: garland.isFaded(at: ProcessInfo.processInfo.systemUptime), fadedOpacity: garland.fadedOpacity
+            isFaded: garland.isFaded(at: FadeClock.now), fadedOpacity: garland.fadedOpacity
         )
     }
 

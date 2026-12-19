@@ -69,12 +69,18 @@ struct LightsView: View {
                 }
                 Slider(value: fadedOpacity, in: GarlandStore.fadedOpacities) {
                     Text("Opacity when faded")
-                    Text("For the pointer and the keys. The garland shows it while you move the slider.")
+                    Text(
+                        "For the pointer and the keys. The garland shows it while you hold the slider, even with the lights off."
+                    )
                 } minimumValueLabel: {
                     Image(systemName: "eye.slash")
                 } maximumValueLabel: {
                     Image(systemName: "eye")
+                } onEditingChanged: { isEditing in
+                    if isEditing { garland.holdFadedOpacity() } else { garland.releaseFadedOpacity(at: FadeClock.now) }
                 }
+                // The slider can't report that the user let go once the page is gone.
+                .onDisappear { garland.releaseFadedOpacity(at: FadeClock.now) }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")
                     Text("Draws every charm as a 32-pixel icon in 216 colors.")
@@ -89,7 +95,7 @@ struct LightsView: View {
         Binding {
             garland.fadedOpacity
         } set: {
-            garland.setFadedOpacity($0, at: ProcessInfo.processInfo.systemUptime)
+            garland.setFadedOpacity($0, at: FadeClock.now)
         }
     }
 

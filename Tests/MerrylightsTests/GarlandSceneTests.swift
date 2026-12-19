@@ -57,6 +57,12 @@ struct GarlandSceneTests {
         #expect(opacities.allSatisfy { $0.1 == 1 })
     }
 
+    @Test mutating func aGarlandThatShowsUpFadedDoesNotLightUpFirst() throws {
+        look.isFaded = true
+        let opacities = try opacities(after: Self.frame, pointer: nil)
+        #expect(opacities.allSatisfy { abs($0.1 - look.fadedOpacity) < 1e-9 })
+    }
+
     /// The pointer over the top doesn't keep the other sides from fading.
     @Test mutating func theShortcutFadesEveryCharmWhileThePointerIsOverASide() throws {
         look.isFaded = true

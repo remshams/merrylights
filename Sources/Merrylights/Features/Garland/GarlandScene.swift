@@ -71,6 +71,8 @@ final class GarlandScene {
 
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
+        // The first frame of a garland that shows up faded, as in the fade preview while the lights are off.
+        if layout == nil, look.isFaded { shortcutFade = ShortcutFade(isFaded: true) }
         let layout = updatedLayout(look, size: size)
         shortcutFade.advance(by: seconds, isFaded: look.isFaded)
         let pointerSpeed = lastPointer.flatMap { last in

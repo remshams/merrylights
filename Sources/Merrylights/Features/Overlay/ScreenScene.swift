@@ -13,7 +13,7 @@ struct Decorations {
 /// The decorations of one screen: snow, garland and the running surprise.
 final class ScreenScene {
     private let charms: CharmSprites
-    /// Nil while the lights are off, so charms that nobody sees can't swing on and keep the frame rate up.
+    /// Nil while no garland shows, so charms that nobody sees can't swing on and keep the frame rate up.
     private var garland: GarlandScene?
     private var snow: Snowfall?
     private var squallCount: Int?
