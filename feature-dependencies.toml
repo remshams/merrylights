@@ -25,6 +25,9 @@ uses = ["Features/Garland", "Features/NightShow"]
 [targets.Merrylights.nodes."Features/Carols"]
 uses = ["Infrastructure/Files"]
 
+[targets.Merrylights.nodes."Features/DarkMode"]
+uses = []
+
 [targets.Merrylights.nodes."Features/Garland"]
 uses = ["Infrastructure/Files"]
 
@@ -32,6 +35,7 @@ uses = ["Infrastructure/Files"]
 uses = [
     "Features/Advent",
     "Features/Carols",
+    "Features/DarkMode",
     "Features/Garland",
     "Features/NightShow",
     "Features/Snowfall",
@@ -89,6 +93,9 @@ uses = ["Features/Carols", "Features/Garland", "Features/Surprises"]
 
 [targets.MerryCore.nodes."Features/Carols"]
 uses = []
+
+[targets.MerryCore.nodes."Features/DarkMode"]
+uses = ["Features/Garland", "Features/Snowfall"]
 
 [targets.MerryCore.nodes."Features/Garland"]
 uses = []
