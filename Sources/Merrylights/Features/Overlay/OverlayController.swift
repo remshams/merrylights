@@ -34,8 +34,8 @@ final class OverlayController {
     /// Matches the windows to the screens and settings. Runs at every tick, because macOS doesn't announce
     /// when the Dock moves or another app's window does. `isUserActive` is false when the last input is a while ago.
     func update(isHidden: Bool, isUserActive: Bool) {
-        // The list of windows is the slowest thing to ask for. They move smoothly only while the user drags them.
-        let wait = NSEvent.pressedMouseButtons != 0 ? 0.05 : isUserActive ? 0.3 : 3
+        // The list of windows is the slowest thing to ask for. While one moves, `followWindows` asks more often.
+        let wait = isUserActive ? 0.3 : 3
         let now = Date.now
         let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > wait
         if looksForWindows { lastLookForWindows = now }
@@ -45,8 +45,8 @@ final class OverlayController {
             overlay.panel.close()
             overlays[id] = nil
         }
-        // All screens share one list. Behind the windows, snow on top of them would float in the air.
-        lazy var windows = snow.settles && garland.level == .aboveWindows ? Desktop.windows() : []
+        // All screens share one list.
+        lazy var windows = snowyWindows
         for (id, screen) in screens {
             let overlay = overlays[id] ?? makeOverlay()
             overlays[id] = overlay
@@ -54,11 +54,24 @@ final class OverlayController {
             let isShown = !isHidden && hasContent(overlay)
             show(overlay, isShown: isShown)
             if isShown, snow.isOn, looksForWindows {
-                let area = screen.visibleFrame
-                overlay.scene.setLedges(
-                    SnowLedge.ledges(of: windows, in: area.size, at: Desktop.topLeft(of: area)))
+                setLedges(of: windows, for: overlay.scene, on: screen.visibleFrame)
             }
         }
+    }
+
+    /// Behind the windows, snow on top of them would float in the air.
+    private var snowyWindows: [DesktopWindow] {
+        snow.settles && garland.level == .aboveWindows ? Desktop.windows() : []
+    }
+
+    private func setLedges(of windows: [DesktopWindow], for scene: ScreenScene, on area: CGRect) {
+        scene.setLedges(SnowLedge.ledges(of: windows, in: area.size, at: Desktop.topLeft(of: area)))
+    }
+
+    /// Runs at every frame. A pressed button may be the start of a drag.
+    private func followWindows(_ scene: ScreenScene, on area: CGRect) {
+        guard snow.isOn, scene.followsWindow || NSEvent.pressedMouseButtons != 0 else { return }
+        setLedges(of: snowyWindows, for: scene, on: area)
     }
 
     private func place(_ overlay: Overlay, on screen: NSScreen) {
@@ -109,7 +122,9 @@ final class OverlayController {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         let scene = ScreenScene(sprites: sprites)
-        let view = OverlayView(scene: scene) { [weak self, weak panel] in
+        let view = OverlayView(scene: scene) { [weak self, weak scene, weak panel] in
+            if let scene, let panel { self?.followWindows(scene, on: panel.frame) }
+        } decorations: { [weak self, weak panel] in
             self?.decorations(pointer: Desktop.pointer(in: panel?.frame ?? .zero), at: .now)
         }
         panel.contentView = view
@@ -133,27 +148,33 @@ final class OverlayController {
 
 /// The snow and the garland, with a canvas for the surprise while one plays.
 private final class OverlayView: NSView {
-    let sprites: SpriteView
+    private(set) lazy var sprites = SpriteView(frameRate: nil) { [unowned self] size, date in frame(size, date) }
     var surprise: Surprise? {
         didSet { if surprise != oldValue { showSurprise() } }
     }
 
     private let scene: ScreenScene
+    private let followWindows: () -> Void
     private let decorations: () -> Decorations?
     private var stage: NSView?
 
-    init(scene: ScreenScene, decorations: @escaping () -> Decorations?) {
+    init(scene: ScreenScene, followWindows: @escaping () -> Void, decorations: @escaping () -> Decorations?) {
         self.scene = scene
+        self.followWindows = followWindows
         self.decorations = decorations
-        sprites = SpriteView(frameRate: nil) { size, date in
-            guard let decorations = decorations() else { return [] }
-            scene.advance(decorations, size: size, to: date)
-            return scene.sprites(decorations, size: size, date: date)
-        }
         super.init(frame: .zero)
         sprites.autoresizingMask = [.width, .height]
         addSubview(sprites)
         setAccessibilityHidden(true)
+    }
+
+    private func frame(_ size: CGSize, _ date: Date) -> [SpriteBatch] {
+        guard let decorations = decorations() else { return [] }
+        followWindows()
+        scene.advance(decorations, size: size, to: date)
+        // The controller's next update is too late for a window that just started to move.
+        if scene.followsWindow { sprites.frameRate = .following }
+        return scene.sprites(decorations, size: size, date: date)
     }
 
     @available(*, unavailable)

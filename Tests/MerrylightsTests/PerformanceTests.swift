@@ -33,7 +33,8 @@ import Testing
     /// The limits after each change. A show's first second has a limit of its own, so a slow start can't hide below
     /// the show's busiest frame.
     nonisolated private static let changes: [(Change, average: Double, worst: Double, firstSecond: Double?)] = [
-        (.squall, 9.5, 11, nil), (.windowMoves, 10.4, 19, nil), (.garlandChanges, 8, 58, nil),
+        (.squall, 9.5, 11, nil), (.windowIsDragged, 14.6, 14.8, nil), (.windowIsShaken, 16.5, 21.5, nil),
+        (.windowCloses, 13.7, 21.2, nil), (.garlandChanges, 8, 58, nil),
         (.surprise(.sleigh, busiest: 8), 16.8, 20.6, 11.4), (.surprise(.burnedOutBulb, busiest: 11), 9, 11.1, 6.8),
         (.surprise(.cat, busiest: 5), 7.7, 9.1, 6.3), (.surprise(.gingerbreadChase, busiest: 6), 8.3, 9, 6.9),
         (.surprise(.train, busiest: 5), 15.8, 16.8, 13.8), (.surprise(.snowballFight, busiest: 10), 7.7, 8.6, 6.3),
@@ -66,8 +67,9 @@ import Testing
     ) throws {
         let (calm, cost) = try costOfFrames(after: change)
         // Without the change in the picture, the test would have nothing to measure. Noise moves a frame by a few
-        // hundredths.
-        #expect(cost.worst > calm.worst * 1.1)
+        // hundredths. A dragged window takes along snow that was there before, so it costs the same. If it stood
+        // still, `overlayIsFastOnlyWhileAWindowMoves` would fail.
+        if change != .windowIsDragged { #expect(cost.worst > calm.worst * 1.1) }
         #expect(cost.average < average)
         #expect(cost.worst < worst)
         if let firstSecond { #expect(cost.firstSecond < firstSecond) }
@@ -99,12 +101,13 @@ import Testing
     private func costOfFrames(after change: Change) throws -> (calm: FrameCosts, changed: FrameCosts) {
         let overlay = OverlayPlayer(runtime: runtime)
         let screen = try Screen()
-        if change == .windowMoves { overlay.windows = Self.windows }
+        if change.needsWindows { overlay.windows = Self.windows }
         // Snow needs a couple of minutes to pile up on the windows.
-        overlay.play(until: change == .windowMoves ? 120 * Self.second : Self.settled, on: screen)
+        overlay.play(until: change.needsWindows ? 120 * Self.second : Self.settled, on: screen)
         let calm = screen.measure(Self.second, overlay.frame)
         overlay.apply(change)
-        var changed = screen.measure(Self.second, overlay.frame)
+        var changed = screen.measure(
+            change.needsWindows ? Int(FrameRate.following.rawValue) : Self.second, overlay.frame)
         var played = Self.second
         if case .surprise(_, let busiest) = change {
             while played < busiest * Self.second {
@@ -123,32 +126,52 @@ import Testing
         return (calm, changed)
     }
 
-    /// The frames of a second. The tests play everything at the rate of the calm overlay.
+    /// The frames of a second at the rate of the calm overlay. The tests play everything at this rate, except a window
+    /// that moves.
     private static let second = Int(FrameRate.smooth.rawValue)
     /// Ten seconds in, snow falls everywhere.
     private static let settled = 10 * second
     /// The seconds of a surprise's busiest stretch that the tests measure.
     nonisolated private static let busyStretch = 2.0
 
+    /// Two wide windows, because more snow costs more. What comes off the first one lands on the second.
     private static let windows = [
-        DesktopWindow(id: 1, frame: CGRect(x: 1000, y: 300, width: 600, height: 400)),
-        DesktopWindow(id: 2, frame: CGRect(x: 250, y: 200, width: 800, height: 500)),
+        DesktopWindow(id: 1, frame: CGRect(x: 200, y: 300, width: 1500, height: 400)),
+        DesktopWindow(id: 2, frame: CGRect(x: 100, y: 750, width: 1700, height: 250)),
     ]
 
     enum Change: Equatable, Sendable, CustomTestStringConvertible {
         /// A blizzard, as after the user shakes the pointer.
         case squall
-        /// Snow tumbles off the ledge of the window.
-        case windowMoves
+        /// The snow goes along with a window that the user moves for a second.
+        case windowIsDragged
+        /// The user shakes a window for a second, and its snow comes off.
+        case windowIsShaken
+        /// The snow of a window falls all at once.
+        case windowCloses
         /// The garland is laid out again.
         case garlandChanges
         /// A surprise starts. `busiest` is the second of the show where its busiest stretch starts.
         case surprise(Surprise, busiest: Int)
 
+        var needsWindows: Bool { [.windowIsDragged, .windowIsShaken, .windowCloses].contains(self) }
+
+        /// How far from its first place a window is after some seconds.
+        func shift(after seconds: Double) -> CGFloat? {
+            guard seconds <= 1 else { return nil }
+            return switch self {
+            case .windowIsDragged: 200 * seconds
+            case .windowIsShaken: 85 * sin(seconds * 3.6 * 2 * .pi)
+            default: nil
+            }
+        }
+
         var testDescription: String {
             switch self {
             case .squall: "squall"
-            case .windowMoves: "window moves"
+            case .windowIsDragged: "window is dragged"
+            case .windowIsShaken: "window is shaken"
+            case .windowCloses: "window closes"
             case .garlandChanges: "garland changes"
             case .surprise(let surprise, _): surprise.rawValue
             }
@@ -165,22 +188,23 @@ import Testing
             didSet { hasNewWindows = true }
         }
         private var number = 0
+        private var date = PerformanceTests.start
         private var hasNewWindows = false
+        private var movement: (change: Change, start: Date)?
 
         init(runtime: HolidayRuntime) { scene = ScreenScene(sprites: runtime.sprites) }
 
-        private var date: Date {
-            PerformanceTests.start.addingTimeInterval(Double(number) / Double(PerformanceTests.second))
-        }
+        /// The rate at which the overlay would draw now.
+        var frameRate: FrameRate { scene.frameRate(for: decorations.performance?.surprise) }
 
         /// True when nothing moves fast and no surprise plays.
-        var isCalm: Bool { decorations.performance == nil && scene.frameRate(for: nil) == .smooth }
+        var isCalm: Bool { decorations.performance == nil && frameRate == .smooth }
 
         func apply(_ change: Change) {
             switch change {
             case .squall: decorations.squallCount += 1
-            case .windowMoves:
-                windows[0] = DesktopWindow(id: windows[0].id, frame: windows[0].frame.offsetBy(dx: -300, dy: 0))
+            case .windowIsDragged, .windowIsShaken: movement = (change, date)
+            case .windowCloses: windows.removeFirst()
             case .garlandChanges: decorations.look.garland = GarlandPreset.northPole.garland
             case .surprise(let surprise, _): decorations.performance = Performance(surprise: surprise, start: date)
             }
@@ -209,17 +233,30 @@ import Testing
         /// Moves to the next frame without describing it.
         func advance() {
             number += 1
+            let rate = movement != nil || scene.followsWindow ? FrameRate.following : .smooth
+            date.addTimeInterval(1 / Double(rate.rawValue))
             // The surprise's store ends the show.
             if let performance = decorations.performance,
                 performance.elapsed(at: date) >= performance.surprise.duration
             {
                 decorations.performance = nil
             }
+            moveWindow()
             scene.advance(decorations, size: PerformanceTests.size, to: date)
-            if hasNewWindows {
-                scene.setLedges(SnowLedge.ledges(of: windows, in: PerformanceTests.size))
-                hasNewWindows = false
-            }
+            if hasNewWindows { placeWindows() }
+        }
+
+        private func moveWindow() {
+            guard let (change, start) = movement else { return }
+            guard let shift = change.shift(after: date.timeIntervalSince(start)) else { return movement = nil }
+            let home = PerformanceTests.windows[0]
+            windows[0] = DesktopWindow(id: home.id, frame: home.frame.offsetBy(dx: shift, dy: 0))
+            placeWindows()
+        }
+
+        private func placeWindows() {
+            scene.setLedges(SnowLedge.ledges(of: windows, in: PerformanceTests.size))
+            hasNewWindows = false
         }
     }
 
@@ -284,6 +321,21 @@ import Testing
         #expect(scene.frameRate(for: nil) == .smooth)
         #expect(scene.frameRate(for: .northernLights) == .smooth)
         #expect(scene.frameRate(for: .sleigh) == .lively)
+    }
+
+    /// Snow on a moving window lags behind at a lower rate, but the overlay must not stay at this one.
+    @Test(arguments: [Change.windowIsDragged, .windowIsShaken])
+    func overlayIsFastOnlyWhileAWindowMoves(change: Change) throws {
+        let overlay = OverlayPlayer(runtime: runtime)
+        overlay.windows = Self.windows
+        for _ in 0..<(120 * Self.second) { overlay.advance() }
+        #expect(overlay.frameRate == .smooth)
+        overlay.apply(change)
+        for _ in 0..<Int(FrameRate.following.rawValue / 3) { overlay.advance() }
+        #expect(overlay.frameRate == .following)
+        // The second half of the movement, and then long enough for lumps to fall off the screen.
+        for _ in 0..<Int(FrameRate.following.rawValue * 4) { overlay.advance() }
+        #expect(overlay.frameRate == .smooth)
     }
 
     /// Only a push may speed up the overlay. The breeze goes on all day.
