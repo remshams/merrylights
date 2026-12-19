@@ -54,10 +54,10 @@ public final class GarlandStore {
 
     public static let sizes = 28.0...84.0
     /// 0 hides a faded charm. The upper end still looks different from a garland that hasn't faded.
-    public static let fadedOpacities = 0.0...0.8
+    public nonisolated static let fadedOpacities = 0.0...0.8
     public nonisolated static let defaultFadedOpacity = 0.16
     /// How long the garland shows the faded opacity after the user last changed it, in seconds. Longer than one flash
-    /// at `Twinkle.fastestFlashesPerSecond`, so changing it again and again can't make the garland flash faster.
+    /// at `Twinkle.fastestFlashesPerSecond`, so a preview that starts and ends again and again can't flash faster.
     static let fadePreview = 1.5
     private static let key = "garland"
 
@@ -147,13 +147,15 @@ public final class GarlandStore {
     /// When the user last changed `fadedOpacity`. Nil until they do.
     private var lastFadedOpacityChange: Double?
 
-    /// Changes `fadedOpacity` and starts the fade preview. `time` is in seconds on the clock of `isFaded(at:)`.
+    /// Changes `fadedOpacity` and starts the fade preview. `time` is in seconds on any clock that only moves forward,
+    /// the same one for `isFaded(at:)`.
     public func setFadedOpacity(_ opacity: Double, at time: Double) {
         settings.fadedOpacity = min(max(opacity, Self.fadedOpacities.lowerBound), Self.fadedOpacities.upperBound)
         lastFadedOpacityChange = time
     }
 
-    /// True while every charm is faded: by the fade shortcut, or by the fade preview, so the user sees what they set.
+    /// True while every charm is faded: by the fade shortcut, as `fadeSwitch` says, or by the fade preview, so the
+    /// user sees what they set.
     public func isFaded(at time: Double) -> Bool {
         fadeSwitch.isFaded || lastFadedOpacityChange.map { time - $0 < Self.fadePreview } ?? false
     }

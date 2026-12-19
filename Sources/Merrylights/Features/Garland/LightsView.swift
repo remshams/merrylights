@@ -71,9 +71,9 @@ struct LightsView: View {
                     Text("Opacity when faded")
                     Text("For the pointer and the keys. The garland shows it while you move the slider.")
                 } minimumValueLabel: {
-                    CharmView(charm: .builtIn(.standardBulb), size: 20).opacity(GarlandStore.defaultFadedOpacity)
+                    Image(systemName: "eye.slash")
                 } maximumValueLabel: {
-                    CharmView(charm: .builtIn(.standardBulb), size: 20).opacity(1)
+                    Image(systemName: "eye")
                 }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")

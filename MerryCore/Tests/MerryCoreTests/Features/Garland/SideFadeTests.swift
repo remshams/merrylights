@@ -12,7 +12,7 @@ struct SideFadeTests {
     private static let spots =
         Garland.Side.allCases.map(Garland.Spot.side) + Garland.Corner.allCases.map(Garland.Spot.corner)
 
-    private static func advance(_ fade: inout SideFade, by seconds: Double, pointer: CGPoint?) {
+    private static func advance(_ fade: inout SideFade, by seconds: Double, pointer: CGPoint?, faded: Double = faded) {
         fade.advance(by: seconds, pointer: pointer, size: screen, charmSize: size, faded: faded)
     }
 
@@ -146,8 +146,9 @@ struct SideFadeTests {
 
     /// The pointer wanders around the screen, and often across the edges of the top and the left side. Each dip of the
     /// opacity of the top or the corner between them is a flash, so two must be at least
-    /// `1 / Twinkle.fastestFlashesPerSecond` apart.
-    @Test func aSideOrCornerNeverComesAndGoesTwiceASecond() {
+    /// `1 / Twinkle.fastestFlashesPerSecond` apart, whatever faded opacity the user chose.
+    @Test(arguments: [GarlandStore.fadedOpacities.lowerBound, faded, GarlandStore.fadedOpacities.upperBound])
+    func aSideOrCornerNeverComesAndGoesTwiceASecond(faded: Double) {
         let inside = CGPoint(x: 960, y: Self.reach - 1)
         let outside = CGPoint(x: 960, y: Self.reach + 1)
         let left = CGPoint(x: Self.reach - 1, y: 540)
@@ -187,7 +188,7 @@ struct SideFadeTests {
             for frame in 0..<(60 * 40) {
                 let time = Double(frame) / 60
                 let pointer = moves.last { $0.0 <= time }?.1
-                Self.advance(&fade, by: 1.0 / 60, pointer: pointer)
+                Self.advance(&fade, by: 1.0 / 60, pointer: pointer, faded: faded)
                 for (index, spot) in spots.enumerated() {
                     let opacity = fade.opacity(of: spot)
                     if opacity < last[index] {

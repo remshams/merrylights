@@ -11,8 +11,8 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
 | Side fade | How a side of the garland, with its corners, fades while the pointer is over it, so the whole row makes room and not only the charms near the pointer. | `Features/Garland/SideFade.swift` |
 | Fade shortcut | Keys the user holds in any app, `Shortcut.defaultFade` until they record others. While they are held, every charm on every screen fades as it does under the pointer. A double tap keeps the fade until the next press, which `FadeSwitch` decides. `ShortcutFade` eases the charms out and back. | `Features/Garland/Shortcut.swift`, `Features/Garland/FadeSwitch.swift` |
-| Faded opacity | How much of a charm shows while the side fade or the fade shortcut fades it. The user sets it. | `Features/Garland/GarlandStore.swift` |
-| Fade preview | The moment the whole garland fades after the user changes the faded opacity, so they see what they set. | `Features/Garland/GarlandStore.swift` |
+| Faded opacity | How much of a charm shows while it is faded. The user sets one value for the side fade, the charms at the pointer and the fade shortcut. | `Features/Garland/GarlandStore.swift` |
+| Fade preview | The moment the whole garland fades after the user changes the faded opacity, so they see what they set. `ShortcutFade` eases it too. | `Features/Garland/GarlandStore.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
 | Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |

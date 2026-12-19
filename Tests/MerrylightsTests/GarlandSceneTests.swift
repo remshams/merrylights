@@ -35,9 +35,7 @@ struct GarlandSceneTests {
             top.min { abs($0.anchor.x - Self.size.width / 2) < abs($1.anchor.x - Self.size.width / 2) })
         let opacities = try opacities(after: 1, pointer: touched.center(size: look.size))
         for (charm, (spot, opacity)) in zip(layout.charms, opacities) {
-            if charm == touched {
-                #expect(opacity == look.fadedOpacity)
-            } else if charm == top.first || charm == top.last {
+            if charm == touched || charm == top.first || charm == top.last {
                 #expect(opacity == look.fadedOpacity)
             }
             switch spot {
