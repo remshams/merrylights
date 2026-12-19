@@ -173,7 +173,7 @@ private final class OverlayView: NSView {
         followWindows()
         scene.advance(decorations, size: size, to: date)
         // The controller's next update is too late for a window that just started to move.
-        if scene.followsWindow { sprites.frameRate = .following }
+        if scene.followsWindow { sprites.frameRate = scene.frameRate(for: surprise) }
         return scene.sprites(decorations, size: size, date: date)
     }
 
