@@ -17,7 +17,7 @@ struct SnowPage: View {
                 Toggle(isOn: $snow.isCalm) {
                     Text("Calm snow")
                     Text(
-                        "For anyone who gets seasick in a snow globe. A few small flakes fall straight down at the sides of the screen, in the night show too. No wind, no blizzards, and snow on a window you move just disappears."
+                        "For anyone who gets seasick in a snow globe. A few small flakes fall straight down at the sides of the screen, in the night show too. No wind, no blizzards, and snow on a window you shake just fades away."
                     )
                 }
                 Slider(value: $snow.amount, in: 0.1...1) {
@@ -38,7 +38,9 @@ struct SnowPage: View {
                 .disabled(!snow.isOn || snow.isCalm)
                 Toggle(isOn: $snow.settles) {
                     Text("Snow settles")
-                    Text("It piles up on windows and at the bottom of the screen, and slides off a window you move.")
+                    Text(
+                        "It piles up on windows and at the bottom of the screen. Shake a window to knock the snow off, like your boots at the door."
+                    )
                 }
                 .disabled(!snow.isOn)
             }
