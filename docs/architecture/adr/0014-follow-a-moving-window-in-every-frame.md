@@ -1,0 +1,39 @@
+# 0014: follow a moving window in every frame
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-19
+
+## Context
+
+Snow on a window used to fall off as soon as the window moved, and it jumped when the Dock changed its size. It should go along with the window instead, and come off when the user shakes the window.
+
+- macOS doesn't announce when another app's window moves. The overlay has to ask for the list of windows, and did so at most every 0.05 seconds. Snow that moves this seldom visibly jumps behind its window.
+- [0006](0006-draw-the-decorations-with-metal.md) draws the overlay as seldom as it can, because the window server pays for each frame. At that rate the snow trails behind a window too.
+- A frame shows a moment after macOS reported the window's place. On a video of the screen, the snow was about 12 milliseconds late even at 60 frames a second.
+
+## Decision
+
+- While a window with snow on it moves, the overlay draws at `FrameRate.following` and asks for the windows in every frame. It slows down again shortly after the last step, as `WindowMotion` defines it.
+- While a mouse button is down, it also asks in every frame, at the rate it has. So it notices the start of a drag without a faster rate for every click.
+- `WindowMotion` predicts how far the window gets until the frame shows. It also counts how often the window turns around, which is how the app recognizes a shake.
+- A window that jumps, for example to half of the screen, keeps its snow. So does one that is dragged to its place. Only a shake or closing the window brings the snow down.
+- `LooseSnow` limits how much snow is in the air at once, because each crumb costs time to draw.
+- Calm snow fades from a shaken window. Nothing flies around, because it is for people who get motion sick.
+
+## Consequences
+
+- Measured on an M6 Mac mini with a 1920 by 1080 screen, in percent of one core. "Before" is the app without this change. Each number is the average of two runs, which differed by up to 5 points for the shake and 1.5 for the rest. The window server needs about 37% to drag the window without Merrylights.
+
+  | | App before | App after | Window server before | Window server after |
+  |---|---|---|---|---|
+  | Nothing moves | 1.8 | 1.9 | 7.0 | 7.9 |
+  | A window is dragged | 3.1 | 7.4 | 37.4 | 39.2 |
+  | A window is shaken | 11.9 | 12.9 | 40.7 | 40.5 |
+
+- The prediction is wrong for a moment when a window stops or turns around. On the video the snow was then up to 6 points off.
+- `PerformanceTests` limits the cost of a frame while a window is dragged, shaken or closed, and fails when the overlay stays at the high rate afterwards.

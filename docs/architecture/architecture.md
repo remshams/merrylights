@@ -14,8 +14,10 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Faded opacity | How much of a charm shows while it is faded. The user sets one value for the side fade, the charms at the pointer and the fade shortcut. | `Features/Garland/GarlandStore.swift` |
 | Fade preview | The time the whole garland shows the faded opacity: while the user holds its slider, and for a moment after they let go or change it. It shows the garland while the lights are off too. `ShortcutFade` eases it too. | `Features/Garland/GarlandStore.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
-| Ledge | A level stretch snow can settle on: the visible part of a window's top edge, or the ground. | `Features/Snowfall/SnowLedge.swift` |
-| Drift | The snow that settled on one ledge. | `Features/Snowfall/SnowLedge.swift` |
+| Ledge | A level stretch snow can settle on: a window's top edge, or the ground. It knows which parts of the edge show. | `Features/Snowfall/SnowLedge.swift` |
+| Drift | The snow that settled on one ledge. It goes along when its window moves. | `Features/Snowfall/SnowDrift.swift` |
+| Shake | A window that turns around quickly, again and again. Each turn knocks more snow off it. Calm snow fades instead. | `Features/Snowfall/WindowMotion.swift` |
+| Crumb | A bit of snow that is neither a falling flake nor part of a drift: a lump, a splinter, dust, mist, or a flake that just landed. All crumbs together are the loose snow. | `Features/Snowfall/SnowCrumb.swift` |
 | Weather | How much snow falls at a moment, the wind, whether snow settles, and whether it is calm, for people who get motion sick. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one, unless the snow is calm. | `Features/Snowfall` |
 | Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
@@ -161,6 +163,9 @@ sequenceDiagram
         Overlay->>View: frame rate, or nil to stop
     end
     loop every frame
+        opt a window with snow moves or a mouse button is down
+            View->>Scene: setLedges(windows)
+        end
         View->>Scene: advance(decorations)
         View->>Scene: sprites
         Scene-->>View: sprite batches
@@ -169,9 +174,10 @@ sequenceDiagram
 ```
 
 1. `OverlayController` keeps one click-through window per screen, the size of the area inside the menu bar and the Dock.
-2. `Season` answers each tick with the time of the next one. It is soon while the user is active or a surprise plays, and late when the user is away. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows once for all screens, and often only while the user drags something.
+2. `Season` answers each tick with the time of the next one. It is soon while the user is active or a surprise plays, and late when the user is away. `OverlayController` stops the drawing when there is nothing to see. It asks for the windows once for all screens, and then only now and then.
 3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value. The night show draws the same way with `NightShowScene`.
-4. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
+4. Snow on a moving window needs the window's place in every frame. `OverlayController` asks for it only while a mouse button is down or a window with snow on it moves, and the view draws at `FrameRate.following` meanwhile ([ADR 0014](adr/0014-follow-a-moving-window-in-every-frame.md)).
+5. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights are sprites and need no canvas.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
 
@@ -241,7 +247,7 @@ sequenceDiagram
 - `swift format`, SwiftLint and the folder dependencies. The folder check also refuses a type in `Infrastructure` that serves one feature.
 - [unused-code.py](../../scripts/unused-code.py) refuses a declaration that no production code uses. [doc-references.py](../../scripts/doc-references.py) refuses a name or link in this document, `AGENTS.md`, the README or the ADR index that points at code or a file that is gone ([ADR 0011](adr/0011-check-what-agents-leave-behind.md)).
 - `MerryCoreTests` test the rules without a screen. Each test sits in the folder of the sources it covers. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
-- `MerrylightsTests` run in the app. They limit the CPU instructions that the average and the worst frame cost on the thread that draws them, for the calm overlay, every surprise, a squall, a moved window, a changed garland and the night show. A surprise's first second has a limit of its own. The tests also limit the number of frames, check that surprises don't flicker the lights and fail when the sprite shader doesn't compile. Others check how the app puts the parts together: that each setting reaches what the overlay draws, how a point turns into the overlay's coordinates, and what a drag in the Workshop carries and where it lands.
+- `MerrylightsTests` run in the app. They limit the CPU instructions that the average and the worst frame cost on the thread that draws them, for the calm overlay, every surprise, a squall, a window that is dragged, shaken or closed, a changed garland and the night show. A surprise's first second has a limit of its own. The tests also limit the number of frames, check that the overlay slows down again after a window moved, check that surprises don't flicker the lights and fail when the sprite shader doesn't compile. Others check how the app puts the parts together: that each setting reaches what the overlay draws, how a point turns into the overlay's coordinates, and what a drag in the Workshop carries and where it lands.
 - [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources and on the sources whose tests changed, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
 - `MerrylightsUITests` launch the DebugEndToEnd build configuration, a copy of Debug in which the app has the bundle identifier `dev.remshams.merrylights.e2e`, and click through it on the real screen with XCUITest. They check that starting the app leaves the focus where it was, that the panel and every page have their controls, that the garland shows on the screen and a click on a charm reaches the window behind it, and that the app keeps its settings and shows its window only at the first launch. They don't check what the settings do, which `MerryCoreTests` cover. [e2e-tests.py](../../scripts/e2e-tests.py) runs them. Each launch starts as a new user with `--isolated`, and the script deletes the tested build's settings and files afterwards. The installed app's settings stay untouched.
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of Metal's threads and macOS's window server.
