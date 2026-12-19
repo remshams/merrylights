@@ -25,6 +25,8 @@ Snow on a window used to fall off as soon as the window moved, and it jumped whe
 - `LooseSnow` limits how much snow is in the air at once, because each crumb costs time to draw.
 - Calm snow fades from a shaken window. Nothing flies around, because it is for people who get motion sick.
 
+This adds a third rate to the two of 0006. The rest of that record still holds.
+
 ## Consequences
 
 - Measured on an M6 Mac mini with a 1920 by 1080 screen, in percent of one core. "Before" is the app without this change. Each number is the average of two runs, which differed by up to 5 points for the shake and 1.5 for the rest. The window server needs about 37% to drag the window without Merrylights.
