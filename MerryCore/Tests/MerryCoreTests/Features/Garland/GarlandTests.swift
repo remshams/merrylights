@@ -381,6 +381,41 @@ struct GarlandStoreTests {
         #expect(store().fadeShortcut == shortcut)
     }
 
+    @Test func remembersTheFadedOpacityWithinItsRange() {
+        #expect(store().fadedOpacity == GarlandStore.defaultFadedOpacity)
+        for (opacity, kept) in [
+            (0.5, 0.5), (-1, GarlandStore.fadedOpacities.lowerBound), (2, GarlandStore.fadedOpacities.upperBound),
+        ] {
+            store().setFadedOpacity(opacity, at: 0)
+            #expect(store().fadedOpacity == kept)
+        }
+    }
+
+    @Test func changingTheFadedOpacityFadesTheGarlandForAMoment() {
+        let store = store()
+        #expect(!store.isFaded(at: 10))
+        store.setFadedOpacity(0.5, at: 10)
+        #expect(store.isFaded(at: 10))
+        store.setFadedOpacity(0.4, at: 11)
+        #expect(store.isFaded(at: 11 + GarlandStore.fadePreview - 0.01))
+        #expect(!store.isFaded(at: 11 + GarlandStore.fadePreview))
+        #expect(!self.store().isFaded(at: 11))
+    }
+
+    @Test func thePreviewLastsLongerThanAFlash() {
+        #expect(GarlandStore.fadePreview > 1 / Twinkle.fastestFlashesPerSecond)
+    }
+
+    @Test func aLockedFadeOutlastsThePreview() {
+        let store = store()
+        store.pressFadeShortcut(at: 0)
+        store.releaseFadeShortcut(at: 0.1)
+        store.pressFadeShortcut(at: 0.2)
+        store.releaseFadeShortcut(at: 0.3)
+        store.setFadedOpacity(0.5, at: 1)
+        #expect(store.isFaded(at: 100))
+    }
+
     @Test func turningTheLightsOffEndsALockedFade() {
         let store = store()
         store.pressFadeShortcut(at: 0)

@@ -4,15 +4,15 @@ import Testing
 
 @testable import Merrylights
 
-/// How the garland steps aside for the pointer: the side it is over fades, and the charms right at it fade further.
-/// The fade shortcut fades every charm on top of that.
+/// How the garland steps aside for the pointer: the side it is over fades, and the charms right at it fade at once.
+/// The fade shortcut and the fade preview fade every charm on top of that.
 @MainActor
 struct GarlandSceneTests {
     private static let size = CGSize(width: 1920, height: 1080)
     private static let frame = 1.0 / Double(FrameRate.smooth.rawValue)
 
     private let scene = GarlandScene(sprites: Snapshots.makeRuntime().sprites)
-    private var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46)
+    private var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, fadedOpacity: 0.3)
 
     /// Draws `seconds` of frames with the pointer at `pointer` and returns the opacity of each charm, by its spot.
     private mutating func opacities(after seconds: Double, pointer: CGPoint?) throws -> [(Garland.Spot, Double)] {
@@ -36,12 +36,12 @@ struct GarlandSceneTests {
         let opacities = try opacities(after: 1, pointer: touched.center(size: look.size))
         for (charm, (spot, opacity)) in zip(layout.charms, opacities) {
             if charm == touched {
-                #expect(opacity == ShortcutFade.faintest)
+                #expect(opacity == look.fadedOpacity)
             } else if charm == top.first || charm == top.last {
-                #expect(opacity == SideFade.faded)
+                #expect(opacity == look.fadedOpacity)
             }
             switch spot {
-            case .side(.top), .corner(.topLeft), .corner(.topRight): #expect(opacity <= SideFade.faded, "\(spot)")
+            case .side(.top), .corner(.topLeft), .corner(.topRight): #expect(opacity <= look.fadedOpacity, "\(spot)")
             default: #expect(opacity == 1, "\(spot)")
             }
         }
@@ -53,13 +53,12 @@ struct GarlandSceneTests {
         #expect(opacities.allSatisfy { $0.1 == 1 })
     }
 
-    /// The faintest fade wins: the shortcut takes the top below `SideFade.faded`, and the pointer over the top doesn't
-    /// keep the other sides from fading.
+    /// The pointer over the top doesn't keep the other sides from fading.
     @Test mutating func theShortcutFadesEveryCharmWhileThePointerIsOverASide() throws {
-        look.isFadedByShortcut = true
+        look.isFaded = true
         let opacities = try opacities(after: 1, pointer: CGPoint(x: Self.size.width / 2, y: 10))
         for (spot, opacity) in opacities {
-            #expect(abs(opacity - ShortcutFade.faintest) < 1e-9, "\(spot)")
+            #expect(abs(opacity - look.fadedOpacity) < 1e-9, "\(spot)")
         }
     }
 }

@@ -48,10 +48,17 @@ public final class GarlandStore {
         var level = GarlandLevel.aboveWindows
         var stepsAside = true
         var fadeShortcut = Shortcut.defaultFade
+        var fadedOpacity = GarlandStore.defaultFadedOpacity
         var customCharms: [CustomCharm] = []
     }
 
     public static let sizes = 28.0...84.0
+    /// 0 hides a faded charm. The upper end still looks different from a garland that hasn't faded.
+    public static let fadedOpacities = 0.0...0.8
+    public nonisolated static let defaultFadedOpacity = 0.16
+    /// How long the garland shows the faded opacity after the user last changed it, in seconds. Longer than one flash
+    /// at `Twinkle.fastestFlashesPerSecond`, so changing it again and again can't make the garland flash faster.
+    static let fadePreview = 1.5
     private static let key = "garland"
 
     private var settings: Settings {
@@ -133,6 +140,22 @@ public final class GarlandStore {
     /// faded by keys the user may have forgotten.
     public var isRecordingFadeShortcut = false {
         didSet { if isRecordingFadeShortcut { fadeSwitch = FadeSwitch() } }
+    }
+
+    /// How much of a charm shows while it is faded, by the pointer or by the fade shortcut.
+    public var fadedOpacity: Double { settings.fadedOpacity }
+    /// When the user last changed `fadedOpacity`. Nil until they do.
+    private var lastFadedOpacityChange: Double?
+
+    /// Changes `fadedOpacity` and starts the fade preview. `time` is in seconds on the clock of `isFaded(at:)`.
+    public func setFadedOpacity(_ opacity: Double, at time: Double) {
+        settings.fadedOpacity = min(max(opacity, Self.fadedOpacities.lowerBound), Self.fadedOpacities.upperBound)
+        lastFadedOpacityChange = time
+    }
+
+    /// True while every charm is faded: by the fade shortcut, or by the fade preview, so the user sees what they set.
+    public func isFaded(at time: Double) -> Bool {
+        fadeSwitch.isFaded || lastFadedOpacityChange.map { time - $0 < Self.fadePreview } ?? false
     }
 
     public var customCharms: [CustomCharm] { settings.customCharms }

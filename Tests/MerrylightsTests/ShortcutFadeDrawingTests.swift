@@ -12,7 +12,7 @@ struct ShortcutFadeDrawingTests {
     /// How much of the garland covers the screen after `frames` frames at `FrameRate.smooth`, as the sum of its alpha.
     private func cover(of scene: GarlandScene, after frames: Int, isFaded: Bool) throws -> Double {
         var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, twinkle: Twinkle(pattern: .steady))
-        look.isFadedByShortcut = isFaded
+        look.isFaded = isFaded
         let step = 1 / Double(FrameRate.smooth.rawValue)
         for _ in 0..<frames { scene.advance(by: step, time: 0, look: look, size: size) }
         var batch = SpriteBatch()

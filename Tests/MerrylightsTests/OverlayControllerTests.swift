@@ -33,6 +33,16 @@ struct OverlayControllerTests {
         #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == nil)
     }
 
+    @Test func theFadedOpacityReachesTheDecorationsWithItsPreview() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        #expect(!overlay.decorations(pointer: nil, at: date).look.isFaded)
+        runtime.garland.setFadedOpacity(0.5, at: ProcessInfo.processInfo.systemUptime)
+        let look = overlay.decorations(pointer: nil, at: date).look
+        #expect(look.fadedOpacity == 0.5)
+        #expect(look.isFaded)
+    }
+
     @Test func aGarlandThatIsOffIsNotShown() {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()

@@ -7,12 +7,13 @@ struct SideFadeTests {
     private static let screen = CGSize(width: 1920, height: 1080)
     private static let size: CGFloat = 40
     private static let reach = size * SideFade.depth
+    private static let faded = GarlandStore.defaultFadedOpacity
     private static let middle = CGPoint(x: 960, y: 540)
     private static let spots =
         Garland.Side.allCases.map(Garland.Spot.side) + Garland.Corner.allCases.map(Garland.Spot.corner)
 
     private static func advance(_ fade: inout SideFade, by seconds: Double, pointer: CGPoint?) {
-        fade.advance(by: seconds, pointer: pointer, size: screen, charmSize: size)
+        fade.advance(by: seconds, pointer: pointer, size: screen, charmSize: size, faded: faded)
     }
 
     /// A fade that held the pointer at `point` long enough to settle.
@@ -109,7 +110,7 @@ struct SideFadeTests {
     func aSideFadesWithItsCornersAndAPointerInACornerFadesBothSides(pointer: CGPoint, faded: [Garland.Spot]) {
         let fade = Self.settled(at: pointer)
         for spot in Self.spots {
-            #expect(fade.opacity(of: spot) == (faded.contains(spot) ? SideFade.faded : 1), "\(spot)")
+            #expect(fade.opacity(of: spot) == (faded.contains(spot) ? Self.faded : 1), "\(spot)")
         }
     }
 
@@ -122,16 +123,16 @@ struct SideFadeTests {
     @Test func aSideStaysFadedForAMomentAfterThePointerLeaves() {
         var fade = Self.settled(at: CGPoint(x: 960, y: 10))
         Self.advance(&fade, by: SideFade.linger / 2, pointer: Self.middle)
-        #expect(fade.opacity(of: .side(.top)) == SideFade.faded)
+        #expect(fade.opacity(of: .side(.top)) == Self.faded)
         Self.advance(&fade, by: SideFade.linger / 2, pointer: nil)
-        #expect(fade.opacity(of: .side(.top)) > SideFade.faded)
+        #expect(fade.opacity(of: .side(.top)) > Self.faded)
     }
 
     @Test func aSideComesBackGraduallyOnceTheMomentIsOver() {
         var fade = Self.settled(at: CGPoint(x: 960, y: 10))
         Self.advance(&fade, by: SideFade.linger - 0.01, pointer: nil)
         Self.advance(&fade, by: 0.01, pointer: nil)
-        #expect(fade.opacity(of: .side(.top)) > SideFade.faded)
+        #expect(fade.opacity(of: .side(.top)) > Self.faded)
         #expect(fade.opacity(of: .side(.top)) < 1)
     }
 
@@ -140,7 +141,7 @@ struct SideFadeTests {
         Self.advance(&fade, by: SideFade.linger - 0.1, pointer: nil)
         Self.advance(&fade, by: 0.01, pointer: CGPoint(x: 960, y: 10))
         Self.advance(&fade, by: SideFade.linger - 0.1, pointer: nil)
-        #expect(fade.opacity(of: .side(.top)) == SideFade.faded)
+        #expect(fade.opacity(of: .side(.top)) == Self.faded)
     }
 
     /// The pointer wanders around the screen, and often across the edges of the top and the left side. Each dip of the

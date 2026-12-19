@@ -98,7 +98,7 @@ final class HolidayRuntime {
         return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
             notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) },
-            isFadedByShortcut: garland.fadeSwitch.isFaded
+            isFaded: garland.isFaded(at: ProcessInfo.processInfo.systemUptime), fadedOpacity: garland.fadedOpacity
         )
     }
 

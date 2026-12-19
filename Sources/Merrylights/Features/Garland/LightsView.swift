@@ -58,7 +58,7 @@ struct LightsView: View {
                 Toggle(isOn: $garland.stepsAside) {
                     Text("Step aside for the pointer")
                     Text(
-                        "The side of the garland under the pointer fades, and the charm right at it fades a little more. Clicks always go to what is behind them."
+                        "The side of the garland under the pointer fades. Clicks always go to what is behind them."
                     )
                 }
                 LabeledContent {
@@ -67,6 +67,14 @@ struct LightsView: View {
                     Text("Hold to fade the garland")
                     Text(fadeShortcutDetail)
                 }
+                Slider(value: fadedOpacity, in: GarlandStore.fadedOpacities) {
+                    Text("Opacity when faded")
+                    Text("For the pointer and the keys. The garland shows it while you move the slider.")
+                } minimumValueLabel: {
+                    CharmView(charm: .builtIn(.standardBulb), size: 20).opacity(GarlandStore.defaultFadedOpacity)
+                } maximumValueLabel: {
+                    CharmView(charm: .builtIn(.standardBulb), size: 20).opacity(1)
+                }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")
                     Text("Draws every charm as a 32-pixel icon in 216 colors.")
@@ -74,6 +82,15 @@ struct LightsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Passes the time along, because a change also starts the fade preview.
+    private var fadedOpacity: Binding<Double> {
+        Binding {
+            garland.fadedOpacity
+        } set: {
+            garland.setFadedOpacity($0, at: ProcessInfo.processInfo.systemUptime)
+        }
     }
 
     private var fadeShortcutDetail: String {

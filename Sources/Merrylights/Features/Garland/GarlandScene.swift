@@ -10,8 +10,10 @@ struct GarlandLook: Equatable {
     var notes: [SungNote]?
     /// Charms near this point turn see-through, and the side it is over fades. See `SideFade`.
     var pointer: CGPoint?
-    /// True while the fade shortcut is held or locked, which turns every charm see-through.
-    var isFadedByShortcut = false
+    /// True while every charm is faded, by the fade shortcut or the fade preview.
+    var isFaded = false
+    /// The opacity of a faded charm.
+    var fadedOpacity = GarlandStore.defaultFadedOpacity
     var wind = 0.0
     var effects = GarlandEffects()
 }
@@ -70,12 +72,13 @@ final class GarlandScene {
     /// Moves the charms. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         let layout = updatedLayout(look, size: size)
-        shortcutFade.advance(by: seconds, isFaded: look.isFadedByShortcut)
+        shortcutFade.advance(by: seconds, isFaded: look.isFaded)
         let pointerSpeed = lastPointer.flatMap { last in
             look.pointer.map { ($0.x - last.x) / max(seconds, 0.008) }
         }
         lastPointer = look.pointer
-        sideFade.advance(by: seconds, pointer: look.pointer, size: size, charmSize: look.size)
+        sideFade.advance(
+            by: seconds, pointer: look.pointer, size: size, charmSize: look.size, faded: look.fadedOpacity)
         for (index, charm) in layout.charms.enumerated() {
             guard charm.dangles else { continue }
             let center = charm.center(size: look.size)
@@ -203,11 +206,11 @@ final class GarlandScene {
     }
 
     /// The most see-through of three fades: the one of the charms near the pointer, the one of the side it is over,
-    /// and the one of the fade shortcut.
+    /// and the one of the whole garland.
     func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
-        let faded = min(sideFade.opacity(of: charm.spot), shortcutFade.opacity)
+        let faded = min(sideFade.opacity(of: charm.spot), shortcutFade.opacity(faded: look.fadedOpacity))
         guard let pointer = look.pointer else { return faded }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
-        return min(faded, max(ShortcutFade.faintest, (distance - 0.5) / (Self.pointerReach - 0.5)))
+        return min(faded, max(look.fadedOpacity, (distance - 0.5) / (Self.pointerReach - 0.5)))
     }
 }
