@@ -12,6 +12,7 @@ final class HolidayRuntime {
     let surprises: SurpriseStore
     let advent: AdventStore
     let nightShow: NightShowStore
+    let darkMode: DarkModeStore
     let mainWindow = MainWindowState()
     let sprites: CharmSprites
     let season: Season
@@ -20,7 +21,7 @@ final class HolidayRuntime {
     private var overlay: OverlayController?
     private var nightShowWindows: NightShowController?
     private var timer: Timer?
-    private var darkMode: NSKeyValueObservation?
+    private var appearance: NSKeyValueObservation?
     /// Fires when the night show may be due. Nil while it runs or starts only on request.
     private(set) var nightShowTimer: Timer?
     private var openWindow: OpenWindowAction?
@@ -39,6 +40,7 @@ final class HolidayRuntime {
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences)
         nightShow = NightShowStore(preferences: preferences, now: .now)
+        darkMode = DarkModeStore(preferences: preferences, garland: garland, snow: snow)
         sprites = CharmSprites(picture: picture)
         season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
     }
@@ -47,7 +49,7 @@ final class HolidayRuntime {
         overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
         fadeHotKey.start(garland)
-        darkMode = Desktop.observeDarkMode { [garland] in garland.noticeAppearance(isDark: $0) }
+        appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
         update()
         Task { [weak self, nightShow, surprises, garland, snow] in
             // None of this can wait for the next tick, which may be seconds away.

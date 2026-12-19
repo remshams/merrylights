@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The pages of the main window.
 enum MainPage: String, CaseIterable, Identifiable {
-    case workshop, lights, snow, music, surprises, advent, nightShow
+    case workshop, lights, snow, music, surprises, advent, nightShow, settings
 
     var id: Self { self }
 
@@ -16,6 +16,7 @@ enum MainPage: String, CaseIterable, Identifiable {
         case .surprises: "Surprises"
         case .advent: "Advent calendar"
         case .nightShow: "Night show"
+        case .settings: "Settings"
         }
     }
 
@@ -28,6 +29,7 @@ enum MainPage: String, CaseIterable, Identifiable {
         case .surprises: .present
         case .advent: .star
         case .nightShow: .lantern
+        case .settings: .elf
         }
     }
 }
@@ -94,6 +96,7 @@ struct MainPageView: View {
         case .surprises: SurprisesView()
         case .advent: AdventView()
         case .nightShow: NightShowSettingsView()
+        case .settings: DarkModeSettingsView()
         }
     }
 }

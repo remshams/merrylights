@@ -23,17 +23,20 @@ struct HolidayRuntimeTests {
         #expect((1700...1800).contains(wait))
     }
 
-    @Test func theGarlandFollowsDarkMode() {
+    @Test func theDecorationsFollowDarkMode() {
         let runtime = Snapshots.makeRuntime()
-        runtime.snow.isOn = false
-        runtime.garland.followsDarkMode = true
+        runtime.darkMode.isFollowed = true
+        runtime.darkMode[switches: .snow] = true
         defer { NSApplication.shared.appearance = nil }
         NSApplication.shared.appearance = NSAppearance(named: .aqua)
         runtime.start()
         #expect(!runtime.garland.isOn)
+        #expect(!runtime.snow.isOn)
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
         #expect(runtime.garland.isOn)
+        #expect(runtime.snow.isOn)
         NSApplication.shared.appearance = NSAppearance(named: .aqua)
         #expect(!runtime.garland.isOn)
+        #expect(!runtime.snow.isOn)
     }
 }
