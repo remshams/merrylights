@@ -1,3 +1,4 @@
+import MerryCore
 import Testing
 
 @testable import Merrylights
@@ -18,5 +19,11 @@ struct FrameClockTests {
         #expect(clock.step(to: 160) < 0.5)
         #expect(clock.step(to: 40) == 0)
         #expect(clock.step(to: 40.05) > 0)
+    }
+
+    /// The overlay hides with the lights and keeps its garland at full strength. When the fade preview brings it back,
+    /// the first frame must be all the way faded.
+    @Test func aFadeFitsIntoTheFirstFrameAfterABreak() {
+        #expect(FrameClock.longestStep >= ShortcutFade.duration)
     }
 }
