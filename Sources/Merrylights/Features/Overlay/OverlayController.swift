@@ -122,8 +122,8 @@ final class OverlayController {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         let scene = ScreenScene(sprites: sprites)
-        let view = OverlayView(scene: scene) { [weak self, weak scene, weak panel] in
-            if let scene, let panel { self?.followWindows(scene, on: panel.frame) }
+        let view = OverlayView(scene: scene) { [weak self, weak panel] in
+            if let panel { self?.followWindows(scene, on: panel.frame) }
         } decorations: { [weak self, weak panel] in
             self?.decorations(pointer: Desktop.pointer(in: panel?.frame ?? .zero), at: .now)
         }
