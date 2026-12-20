@@ -10,6 +10,10 @@ final class OverlayController {
         let view: OverlayView
     }
 
+    /// Seconds between two looks for windows. Snow has to go along when a Space slides away, also when the user only
+    /// read before.
+    private static let lookInterval = 0.2
+
     private let garland: GarlandStore
     private let snow: SnowStore
     private let surprises: SurpriseStore
@@ -29,15 +33,23 @@ final class OverlayController {
         self.season = season
         self.sprites = sprites
         self.look = look
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(noticeSpaceSwitch), name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil)
+    }
+
+    /// macOS announces another Space just before its list of windows loses those of the old one.
+    @objc private func noticeSpaceSwitch() {
+        guard snow.isOn, snow.settles else { return }
+        for overlay in overlays.values { overlay.scene.noticeSpaceSwitch() }
     }
 
     /// Matches the windows to the screens and settings. Runs at every tick, because macOS doesn't announce
-    /// when the Dock moves or another app's window does. `isUserActive` is false when the last input is a while ago.
-    func update(isHidden: Bool, isUserActive: Bool) {
+    /// when the Dock moves or another app's window does.
+    func update(isHidden: Bool) {
         // The list of windows is the slowest thing to ask for. While one moves, `followWindows` asks more often.
-        let wait = isUserActive ? 0.3 : 3
         let now = Date.now
-        let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > wait
+        let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > Self.lookInterval
         if looksForWindows { lastLookForWindows = now }
         var screens: [CGDirectDisplayID: NSScreen] = [:]
         for screen in NSScreen.screens { if let id = screen.displayID { screens[id] = screen } }

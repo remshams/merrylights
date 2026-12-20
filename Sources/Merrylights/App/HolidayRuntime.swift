@@ -115,7 +115,7 @@ final class HolidayRuntime {
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         let wait = season.tick(now: .now, surroundings)
         nightShowWindows?.update()
-        overlay?.update(isHidden: nightShow.isRunning, isUserActive: surroundings.isUserActive)
+        overlay?.update(isHidden: nightShow.isRunning)
         timer?.invalidate()
         timer = schedule(after: wait) { $0.tick() }
     }

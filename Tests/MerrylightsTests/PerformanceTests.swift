@@ -422,7 +422,7 @@ import Testing
         let overlay = OverlayController(
             garland: runtime.garland, snow: runtime.snow, surprises: runtime.surprises, season: runtime.season,
             sprites: runtime.sprites, look: { Self.look })
-        overlay.update(isHidden: false, isUserActive: false)
+        overlay.update(isHidden: false)
         let panels = NSApp.windows.filter { !others.contains($0) }
         let views = panels.flatMap { $0.contentView?.subviews ?? [] }.compactMap { $0 as? SpriteView }
         #expect(!views.isEmpty)
@@ -430,18 +430,42 @@ import Testing
 
         // The window server needs a moment before it reports the new window as visible.
         try await Task.sleep(for: .seconds(0.3))
-        overlay.update(isHidden: false, isUserActive: false)
+        overlay.update(isHidden: false)
         // Behind a sleeping display or a full-screen app, no panel is visible and no view may draw.
         #expect(views.map(\.frameRate) == panels.map { $0.occlusionState.contains(.visible) ? .smooth : nil })
 
-        overlay.update(isHidden: true, isUserActive: false)
+        overlay.update(isHidden: true)
         #expect(panels.filter(\.isVisible).isEmpty)
         #expect(views.compactMap(\.frameRate).isEmpty)
 
         runtime.garland.isOn = false
         runtime.snow.isOn = false
-        overlay.update(isHidden: false, isUserActive: false)
+        overlay.update(isHidden: false)
         #expect(panels.filter(\.isVisible).isEmpty)
         #expect(views.compactMap(\.frameRate).isEmpty)
+    }
+
+    /// The windows of two Spaces trade places within a moment.
+    @Test(arguments: [true, false])
+    func overlayIsFastWhileTheUserSwitchesSpaces(isSnowOn: Bool) async throws {
+        runtime.snow.isOn = isSnowOn
+        let others = Set(NSApp.windows)
+        let overlay = OverlayController(
+            garland: runtime.garland, snow: runtime.snow, surprises: runtime.surprises, season: runtime.season,
+            sprites: runtime.sprites, look: { Self.look })
+        overlay.update(isHidden: false)
+        let panels = NSApp.windows.filter { !others.contains($0) }
+        defer { panels.forEach { $0.close() } }
+        // The window server needs a moment before it reports the new window as visible, and the first frame makes snow.
+        for _ in 0..<2 {
+            try await Task.sleep(for: .seconds(0.3))
+            overlay.update(isHidden: false)
+        }
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        overlay.update(isHidden: false)
+        for panel in panels where panel.occlusionState.contains(.visible) {
+            let view = try #require(panel.contentView?.subviews.compactMap { $0 as? SpriteView }.first)
+            #expect(view.frameRate == (isSnowOn ? .following : .smooth))
+        }
     }
 }
