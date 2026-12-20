@@ -345,7 +345,8 @@ import Testing
         #expect(scene.frameRate(for: .sleigh) == .lively)
     }
 
-    /// Snow on a moving window lags behind at a lower rate, and a sweep would jump. But the overlay must not stay at this one.
+    /// Snow on a moving window lags behind at a lower rate, and a sweep would jump. But the overlay
+    /// must not stay at this one.
     @Test(arguments: [Change.windowIsDragged, .windowIsShaken, .groundIsSwept, .pointerDives])
     func overlayIsFastOnlyWhileSnowMovesFast(change: Change) throws {
         let overlay = OverlayPlayer(runtime: runtime)

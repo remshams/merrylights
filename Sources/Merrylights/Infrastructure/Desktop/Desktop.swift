@@ -34,8 +34,8 @@ enum Desktop {
         point(NSEvent.mouseLocation, in: area, on: screen)
     }
 
-    /// `location` in points from the top left of `area`, or nil when it is outside `area`, or outside `screen`. All count from the bottom left,
-    /// as AppKit does.
+    /// `location` in points from the top left of `area`. Nil when it is outside `screen`, or outside `area` if there is
+    /// no `screen`. All count from the bottom left, as AppKit does.
     static func point(_ location: CGPoint, in area: CGRect, on screen: CGRect? = nil) -> CGPoint? {
         guard (screen ?? area).insetBy(dx: -1, dy: -1).contains(location) else { return nil }
         return CGPoint(x: location.x - area.minX, y: area.maxY - location.y)
