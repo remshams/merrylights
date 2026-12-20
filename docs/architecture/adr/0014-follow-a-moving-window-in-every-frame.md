@@ -22,7 +22,10 @@ Snow on a window used to fall off as soon as the window moved, and it jumped whe
 - While a mouse button is down, it also asks in every frame, at the rate it has. So it notices the start of a drag without a faster rate for every click.
 - `WindowMotion` predicts how far the window gets until the frame shows. It also counts how often the window turns around, which is how the app recognizes a shake.
 - A window that jumps, for example to half of the screen, keeps its snow. So does one that is dragged to its place. Only a shake or closing the window brings the snow down.
-- macOS lists only the windows of the current Space, so a closed window and one on another Space look the same. When one window leaves the list, its snow falls. When several leave at once, the user most likely switched Spaces, and their snow is just gone. That also happens when an app with several windows quits.
+- macOS lists only the windows of the current Space, so a closed window and one on another Space look the same. `NSWorkspace.activeSpaceDidChangeNotification` tells them apart. The snow of windows that leave right after it waits on the `SnowShelf` until they are back. Nothing tracks those windows meanwhile. `SnowShelf` only counts how much snow fell and melted since they left.
+- A window that goes to full screen leaves the list about half a second before the notification. A picture of it that fills the screen takes its place, so that counts as a switch too. So does a window that slides off the side of the screen and leaves before it comes to rest, as `WindowMotion` defines it. A window that rests there is on a neighbouring screen.
+- Without a switch, the snow falls when one window leaves. When several leave at once, the user hid an app or quit it, and their snow is just gone. A minimized or hidden window comes back bare.
+- The overlay looks for windows equally often whether the user is active or only reads. Otherwise it would miss the half second in which a Space slides away, and the snow would hang in the air.
 - Each tab of a window is a window of its own to macOS. A window that appears in the place of one that left takes over its snow.
 - `LooseSnow` limits how much snow is in the air at once, because each crumb costs time to draw.
 - Calm snow fades from a shaken window. Nothing flies around, because it is for people who get motion sick.
@@ -41,5 +44,9 @@ This adds a third rate to the two of 0006. The rest of that record still holds.
 
 - With several screens, each one asks for the list of windows itself while a mouse button is down. The measurements are from one screen.
 - Each screen has its own snow. A window that moves to another screen arrives there without any.
+- macOS never says that a window on another Space closed. Its snow stays on the shelf until newer snow needs the room.
+- A window that closes right after a switch loses its snow without a fall.
+- Snow stands still while the overlay draws nothing, for example behind a full-screen app. That includes the snow on the shelf. Until it draws again, a window that closes counts as one on another Space.
+- The shelf doesn't know which windows cover others, so snow piles up on all of them.
 - The prediction is wrong for a moment when a window stops or turns around. On the video the snow was then up to 6 points off.
 - `PerformanceTests` limits the cost of a frame while a window is dragged, shaken or closed, and fails when the overlay stays at the high rate afterwards.
