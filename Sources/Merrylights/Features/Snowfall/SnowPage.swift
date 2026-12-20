@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-struct SnowView: View {
+struct SnowPage: View {
     @Environment(SnowStore.self) private var snow
 
     var body: some View {

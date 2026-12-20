@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-struct SurprisesView: View {
+struct SurprisesPage: View {
     @Environment(SurpriseStore.self) private var surprises
 
     var body: some View {

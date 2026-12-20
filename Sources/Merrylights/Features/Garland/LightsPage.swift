@@ -2,7 +2,7 @@ import MerryCore
 import SwiftUI
 
 /// How the lights flash and where they hang.
-struct LightsView: View {
+struct LightsPage: View {
     @Environment(GarlandStore.self) private var garland
     @Environment(TwinkleStore.self) private var twinkle
 

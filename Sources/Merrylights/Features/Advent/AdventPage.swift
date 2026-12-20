@@ -2,7 +2,7 @@ import MerryCore
 import SwiftUI
 
 /// 24 doors in front of the village.
-struct AdventView: View {
+struct AdventPage: View {
     @Environment(AdventStore.self) private var advent
     @Environment(SurpriseStore.self) private var surprises
     @Environment(JukeboxStore.self) private var jukebox
