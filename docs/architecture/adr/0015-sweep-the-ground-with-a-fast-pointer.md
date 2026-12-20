@@ -33,4 +33,11 @@ Snow piles up on the ground until it covers the feet of the figures there. The u
 - Snow that leaves the ground doesn't settle there again, but it can land on a window.
 - A shake at the bottom of the screen starts no blizzard even if the ground is bare.
 - Each screen sweeps its own ground. A wave ends at the side of its screen.
+- Measured on an M6 Mac mini with a 1920 by 1080 screen, one run each, in percent of one core. "Before" is the app without this change. The pointer sweeps back and forth once in two seconds. The overlay is back at its rate at rest within two seconds.
+
+  | | App before | App after | Window server before | Window server after |
+  |---|---|---|---|---|
+  | Nothing moves | 1.8 | 1.8 | 4.4 | 4.3 |
+  | The pointer sweeps | 4.7 | 6.6 | 13.9 | 17.2 |
+
 - `PerformanceTests` limits the cost of a frame during a stroke and a dive, and fails when the overlay stays at the high rate afterwards.
