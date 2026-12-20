@@ -248,7 +248,9 @@ struct JukeboxStoreTests {
     private let files = FakeSongFiles()
     private let player = FakePlayer()
 
-    private func store() -> JukeboxStore { JukeboxStore(preferences: preferences, files: files, player: player) }
+    private func store(seed: UInt64 = 1) -> JukeboxStore {
+        JukeboxStore(preferences: preferences, files: files, player: player, seed: seed)
+    }
 
     private let oneNote = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
 
@@ -344,6 +346,69 @@ struct JukeboxStoreTests {
         let store = store()
         for song in store.songs.dropLast() { store.setEnabled(song, false) }
         store.start()
+        #expect(!store.isPlaying)
+    }
+
+    /// The next `count` songs, as they follow each other without the user.
+    private func playlist(_ store: JukeboxStore, _ count: Int) -> [Song?] {
+        (0..<count).map { _ in
+            if store.isPlaying { player.finish() } else { store.start() }
+            return store.current
+        }
+    }
+
+    @Test func shufflingPlaysEverySongBeforeOneComesAgain() {
+        let store = store()
+        store.shuffles = true
+        let count = store.songs.count
+        let rounds = playlist(store, count * 2)
+        #expect(Set(rounds.prefix(count)) == Set(store.songs))
+        #expect(Set(rounds.suffix(count)) == Set(store.songs))
+        #expect(Array(rounds.prefix(count)) != store.songs)
+        #expect(rounds.prefix(count) != rounds.suffix(count))
+        #expect(playlist(self.store(seed: 2), count) != Array(rounds.prefix(count)))
+    }
+
+    @Test func shufflingIsOffAtFirstAndRemembered() {
+        #expect(!store().shuffles)
+        store().shuffles = true
+        #expect(store().shuffles)
+    }
+
+    /// A new round must not start with the song that ended the old one. With three songs that would happen often.
+    @Test func shufflingNeverPlaysASongTwiceInARow() {
+        let store = store()
+        store.shuffles = true
+        for song in store.songs.dropFirst(3) { store.setEnabled(song, false) }
+        let songs = playlist(store, 60)
+        #expect(Set(songs) == Set(store.songs.prefix(3)))
+        #expect(zip(songs, songs.dropFirst()).allSatisfy { $0 != $1 })
+    }
+
+    @Test func shufflingRepeatsTheOnlySong() {
+        let store = store()
+        store.shuffles = true
+        for song in store.songs.dropFirst() { store.setEnabled(song, false) }
+        #expect(playlist(store, 3) == [.carol(.jingleBells), .carol(.jingleBells), .carol(.jingleBells)])
+    }
+
+    @Test func aSongTheUserPickedIsHeardToo() {
+        let store = store()
+        store.shuffles = true
+        store.play(.carol(.silentNight))
+        #expect(!playlist(store, store.songs.count - 1).contains(.carol(.silentNight)))
+    }
+
+    @Test func shufflingGoesOnAfterABrokenFile() {
+        files.stored["Broken.mid"] = Data("nonsense".utf8)
+        let store = store()
+        store.shuffles = true
+        for song in store.songs.dropFirst(2).dropLast() { store.setEnabled(song, false) }
+        let songs = playlist(store, 20)
+        #expect(Set(songs) == Set(store.songs.prefix(2)))
+        store.setEnabled(.carol(.jingleBells), false)
+        store.setEnabled(.carol(.silentNight), false)
+        player.finish()
         #expect(!store.isPlaying)
     }
 
