@@ -14,7 +14,7 @@ enum SnowArt {
     }
 
     static func addDrifts(_ snow: Snowfall, to batch: inout SpriteBatch) {
-        for drift in snow.drifts where !drift.isEmpty {
+        for drift in snow.shownDrifts where !drift.isEmpty {
             let (heights, ledge, step, lead) = (drift.heights, drift.ledge, drift.step, drift.lead)
             let top = heights.max() ?? 0
             for open in ledge.open {

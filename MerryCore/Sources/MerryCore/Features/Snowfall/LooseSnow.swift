@@ -113,6 +113,45 @@ struct LooseSnow: Sendable {
                 radius: radius * 2.6, lifetime: 0.5 + random.unit * 0.4))
     }
 
+    // MARK: Swept off the ground
+
+    /// Throws a share of the snow of some columns into the air. Each piece flies at a `velocity` of its own.
+    mutating func fling(
+        _ ground: inout SnowDrift, _ columns: Range<Int>, share: Double,
+        _ velocity: (inout SeededRandom) -> CGVector
+    ) {
+        for start in stride(from: columns.lowerBound, to: columns.upperBound, by: 7) {
+            let part = start..<min(columns.upperBound, start + 7)
+            let spot = ground.surface((part.lowerBound + part.upperBound) / 2)
+            burst(ground.take(share, from: part), at: spot, velocity)
+        }
+    }
+
+    /// Turns so many square points of snow into lumps, with mist around the big ones and dust.
+    mutating func burst(_ amount: Double, at spot: CGPoint, _ velocity: (inout SeededRandom) -> CGVector) {
+        var left = amount
+        while left > 50 {
+            let part = min(left, 60 + 260 * random.unit)
+            left -= part
+            let radius = min(11, (part / .pi).squareRoot())
+            add(
+                SnowCrumb(
+                    kind: .lump, position: spot, velocity: velocity(&random), radius: radius, angle: random.unit * 6,
+                    spin: (random.unit - 0.5) * 12, lifetime: 6, window: SnowLedge.ground,
+                    seed: Int(random.unit * 1000)))
+            puff(at: spot, radius: radius)
+        }
+        // Rounds up or down at random, so that small amounts add up.
+        for _ in 0..<min(14, Int(amount / 22 + random.unit)) {
+            add(
+                SnowCrumb(
+                    kind: .dust,
+                    position: CGPoint(x: spot.x + random.unit * 30 - 15, y: spot.y - random.unit * 8),
+                    velocity: velocity(&random), radius: 0.7 + random.unit * random.unit * 1.8,
+                    lifetime: 0.8 + random.unit * 1.3))
+        }
+    }
+
     private mutating func add(_ crumb: SnowCrumb) {
         if crumbs.count < Self.most { crumbs.append(crumb) }
     }
@@ -137,6 +176,10 @@ struct LooseSnow: Sendable {
 
     mutating func removeFlakes(on window: Int) {
         crumbs.removeAll { $0.kind == .flake && $0.window == window }
+    }
+
+    mutating func removeFlakes(on window: Int, in stretch: ClosedRange<CGFloat>) {
+        crumbs.removeAll { $0.kind == .flake && $0.window == window && stretch.contains($0.position.x) }
     }
 
     /// Takes the flakes on a window along.

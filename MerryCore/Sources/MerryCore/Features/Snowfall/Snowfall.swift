@@ -18,7 +18,7 @@ public struct Weather: Equatable, Sendable {
     public var amount: Double
     /// Sideways drift in points per second.
     public var wind: Double
-    /// Flakes drift out of the pointer's way.
+    /// Flakes drift out of the pointer's way, and it sweeps the ground. It may be below the ground, over the Dock.
     public var pointer: CGPoint?
     public var settles: Bool
     /// For people who get motion sick: a few small flakes fall straight down at the sides of the screen. Nothing blows
@@ -54,6 +54,7 @@ public struct Snowfall: Sendable {
     public private(set) var flakes: [Snowflake] = []
     public private(set) var drifts: [SnowDrift]
     private var loose: LooseSnow
+    private var sweep = GroundSweep()
     private var random: SeededRandom
     private var time = 0.0
     private var squall = 0.0
@@ -68,13 +69,26 @@ public struct Snowfall: Sendable {
 
     public var crumbs: [SnowCrumb] { loose.crumbs }
 
-    public var isClear: Bool { flakes.isEmpty && crumbs.isEmpty && drifts.allSatisfy(\.isEmpty) }
+    /// The drifts as they look now, with the waves that the pointer pushes along the ground.
+    public var shownDrifts: [SnowDrift] {
+        var shown = drifts
+        for wave in sweep.waves { wave.raise(&shown[Self.ground]) }
+        return shown
+    }
+
+    public var isClear: Bool { flakes.isEmpty && crumbs.isEmpty && sweep.waves.isEmpty && drifts.allSatisfy(\.isEmpty) }
 
     /// True while a blizzard blows or snow falls off a window, which both move fast.
     public var isStormy: Bool { squall > 0 || loose.isFalling }
 
     /// True while a window moves and its snow shows. `setLedges` then needs its place in every frame.
     public var followsWindow: Bool { drifts.contains { $0.motion.isMoving && !$0.ledge.open.isEmpty && !$0.isEmpty } }
+
+    /// True while the pointer sweeps the ground and the snow it moved comes to rest.
+    public var isSwept: Bool { sweep.isMoving }
+
+    /// Whether a fast pointer sweeps the ground here. `pointer` counts from the top left of an area of this height.
+    public static func isSwept(at pointer: CGPoint, height: CGFloat) -> Bool { pointer.y > height - GroundSweep.reach }
 
     /// A few seconds of blizzard, for example after the user shook the pointer.
     public mutating func startSquall() { squall = 1 }
@@ -133,6 +147,8 @@ public struct Snowfall: Sendable {
             index += 1
         }
         shakeDrifts(by: seconds, weather: weather)
+        sweep.advance(
+            by: seconds, pointer: weather.pointer, isCalm: weather.isCalm, over: &drifts[Self.ground], into: &loose)
         loose.advance(by: seconds, weather: weather, over: &drifts, bottom: size.height)
         // Settled snow lasts about twenty minutes, or a few seconds after the snow is turned off.
         let lifetime = weather.settles ? 1200.0 : 1.5
