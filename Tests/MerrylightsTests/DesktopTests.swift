@@ -30,4 +30,13 @@ struct DesktopTests {
         #expect(Desktop.point(CGPoint(x: 100, y: 1100), in: area) == nil)
         #expect(Desktop.point(CGPoint(x: -50, y: 500), in: area) == nil)
     }
+
+    /// The snow also needs the pointer over the Dock, below the overlay.
+    @Test func aPointerOverTheDockCountsFromTheOverlay() {
+        let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        let area = CGRect(x: 0, y: 80, width: 1920, height: 970)
+        #expect(Desktop.point(CGPoint(x: 100, y: 30), in: area) == nil)
+        #expect(Desktop.point(CGPoint(x: 100, y: 30), in: area, on: screen) == CGPoint(x: 100, y: 1020))
+        #expect(Desktop.point(CGPoint(x: 100, y: -30), in: area, on: screen) == nil)
+    }
 }
