@@ -49,11 +49,16 @@ public struct Snowfall: Sendable {
     private static let calmReach = 0.12
     /// The ground is always the first drift.
     private static let ground = 0
+    /// After macOS announced another Space, the windows of the old one leave the list within this many seconds.
+    private static let switchTime = 0.5
 
     public private(set) var size: CGSize
     public private(set) var flakes: [Snowflake] = []
     public private(set) var drifts: [SnowDrift]
     private var loose: LooseSnow
+    private var shelf = SnowShelf()
+    /// Seconds until a window that leaves counts as closed again.
+    private var switching = 0.0
     private var sweep = GroundSweep()
     private var random: SeededRandom
     private var time = 0.0
@@ -81,8 +86,11 @@ public struct Snowfall: Sendable {
     /// True while a blizzard blows or snow falls off a window, which both move fast.
     public var isStormy: Bool { squall > 0 || loose.isFalling }
 
-    /// True while a window moves and its snow shows. `setLedges` then needs its place in every frame.
-    public var followsWindow: Bool { drifts.contains { $0.motion.isMoving && !$0.ledge.open.isEmpty && !$0.isEmpty } }
+    /// True while a window moves and its snow shows, or the windows of two Spaces trade places. `setLedges` then needs
+    /// their places in every frame.
+    public var followsWindow: Bool {
+        switching > 0 || drifts.contains { $0.motion.isMoving && !$0.ledge.open.isEmpty && !$0.isEmpty }
+    }
 
     /// True while the pointer sweeps the ground and the snow it moved comes to rest.
     public var isSwept: Bool { sweep.isMoving }
@@ -101,23 +109,44 @@ public struct Snowfall: Sendable {
         sweep.startOver()
     }
 
-    /// Updates where the windows are. Their snow goes with them, and falls when one closes.
+    /// Call it when macOS announces that another Space shows.
+    public mutating func noticeSpaceSwitch() { switching = Self.switchTime }
+
+    /// Updates where the windows are. Their snow goes with them, and falls when one closes. The snow of windows on
+    /// another Space waits for them.
     public mutating func setLedges(_ ledges: [SnowLedge]) {
         var old = Dictionary(drifts.dropFirst().map { ($0.ledge.window, $0) }, uniquingKeysWith: { first, _ in first })
         let windows = Set(ledges.map(\.window))
         let gone = drifts.dropFirst().map(\.ledge).filter { !windows.contains($0.window) }
+        let new = ledges.filter { old[$0.window] == nil }
+        // The windows of a Space that the user comes back to slide in before macOS announces it.
+        if new.contains(where: { shelf.holds($0.window) }) { noticeSpaceSwitch() }
+        // A window that goes to full screen leaves even earlier, and a picture of it fills the screen.
+        // A window on another screen lies beside this one too, but it doesn't slide there.
+        let slidAway = gone.contains { $0.isBeside(size) && old[$0.window]?.motion.isMoving == true }
+        let isSwitch = switching > 0 || slidAway || new.contains { $0.fills(size) }
         var updated = [drifts[Self.ground]]
         for ledge in ledges {
             // Each tab of a window is a window of its own to macOS. When the user switches tabs, one leaves and another
             // takes its place.
-            let window = old[ledge.window] == nil ? gone.first { $0.isInPlace(of: ledge) }?.window : ledge.window
-            var drift = window.flatMap { old.removeValue(forKey: $0) } ?? SnowDrift(ledge: ledge)
+            let tab = isSwitch ? nil : gone.first { $0.isInPlace(of: ledge) }?.window
+            let window = old[ledge.window] == nil ? tab : ledge.window
+            var drift =
+                window.flatMap { old.removeValue(forKey: $0) } ?? shelf.take(for: ledge) ?? SnowDrift(ledge: ledge)
             loose.follow(ledge.window, by: drift.follow(ledge))
             updated.append(drift)
         }
-        for ledge in gone { loose.removeFlakes(on: ledge.window) }
-        // When several leave at once, the user most likely switched to another Space, and that snow is out of sight.
-        if gone.count == 1, let closed = old.first?.value { loose.release(closed) }
+        for ledge in gone {
+            loose.removeFlakes(on: ledge.window)
+            guard let drift = old[ledge.window] else { continue }
+            // When several leave at once, the user most likely hid an app or quit it.
+            if isSwitch {
+                // The picture of a window on its way to full screen never comes back.
+                if !drift.isEmpty || !ledge.fills(size) { shelf.keep(drift) }
+            } else if gone.count == 1 {
+                loose.release(drift)
+            }
+        }
         drifts = updated
     }
 
@@ -129,6 +158,7 @@ public struct Snowfall: Sendable {
 
     public mutating func advance(by seconds: Double, weather: Weather) {
         time += seconds
+        switching = max(0, switching - seconds)
         squall = weather.isCalm ? 0 : max(0, squall - seconds / 7)
         if weather.isCalm { keepOnlyCalmFlakes() }
         let target = targetCount(weather)
@@ -155,6 +185,7 @@ public struct Snowfall: Sendable {
         let lifetime = weather.settles ? 1200.0 : 1.5
         let factor = exp(-seconds / lifetime)
         for index in drifts.indices { drifts[index].melt(by: factor) }
+        shelf.advance(by: seconds, weather: weather, melting: factor)
     }
 
     private mutating func shakeDrifts(by seconds: Double, weather: Weather) {

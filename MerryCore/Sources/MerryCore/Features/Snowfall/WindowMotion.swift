@@ -21,7 +21,7 @@ struct WindowMotion: Equatable, Sendable {
     /// A shake ends this many seconds after its last turn.
     private static let pause = 1.2
     /// A window rests this many seconds after its last step.
-    private static let restAfter = 0.5
+    static let restAfter = 0.5
 
     /// How far to draw the snow ahead of the window's last known place, so it doesn't trail behind.
     private(set) var lead = CGVector.zero

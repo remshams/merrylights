@@ -34,6 +34,13 @@ public struct SnowLedge: Equatable, Sendable {
 
     func shows(_ x: CGFloat) -> Bool { open.contains { $0.contains(x) } }
 
+    /// True for a window that fills the screen, as it does in full screen.
+    func fills(_ size: CGSize) -> Bool { left <= 0 && right >= size.width && y <= 0 }
+
+    /// True for a window to the side of the screen. All slide there when their Space goes, and those on a neighbouring
+    /// screen always lie there.
+    func isBeside(_ size: CGSize) -> Bool { right <= 0 || left >= size.width }
+
     func isInPlace(of other: SnowLedge) -> Bool { left == other.left && right == other.right && y == other.y }
 
     /// The top edge of each window. `windows` runs front to back. `origin` is the top left of the screen in the

@@ -67,12 +67,21 @@ public struct SnowDrift: Equatable, Sendable {
         let column = column(at: x)
         for offset in -2...2 where heights.indices.contains(column + offset) {
             let share = amount * [0.4, 0.2, 0.1][abs(offset)]
-            // Snow thins out toward the ends of a ledge instead of standing there as a wall.
-            let toEnd = CGFloat(min(column + offset, heights.count - 1 - column - offset)) * 2.2 + 1
-            let deepest = max(heights[column + offset], min(ledge.deepest + extra, toEnd))
-            heights[column + offset] = min(heights[column + offset] + share, deepest)
+            raise(column + offset, by: share, extra: extra)
         }
         slide(around: column)
+    }
+
+    /// Adds snow that fell evenly on the whole ledge.
+    mutating func pile(_ height: CGFloat) {
+        for column in heights.indices { raise(column, by: height) }
+    }
+
+    private mutating func raise(_ column: Int, by height: CGFloat, extra: CGFloat = 0) {
+        // Snow thins out toward the ends of a ledge instead of standing there as a wall.
+        let toEnd = CGFloat(min(column, heights.count - 1 - column)) * 2.2 + 1
+        let deepest = max(heights[column], min(ledge.deepest + extra, toEnd))
+        heights[column] = min(heights[column] + height, deepest)
     }
 
     /// Moves snow from a steep column to its lower neighbor.
