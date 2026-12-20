@@ -13,7 +13,7 @@ struct MusicBoxPage: View {
                 PageHeader(
                     title: "Music box",
                     detail:
-                        "Twelve carols, played note by note. Choose \"Sing along\" under Lights and the lights follow the tune."
+                        "Old carols, English and German, played note by note. Choose \"Sing along\" under Lights and the lights follow the tune."
                 )
                 HStack(spacing: Spacing.medium) {
                     Button(
@@ -37,6 +37,7 @@ struct MusicBoxPage: View {
                     ForEach(Instrument.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Toggle("Shuffle", isOn: $jukebox.shuffles)
                 Toggle("Play during the night show", isOn: $jukebox.playsInNightShow)
             }
             Section("Songs") {
