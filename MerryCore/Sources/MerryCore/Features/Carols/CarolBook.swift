@@ -14,6 +14,21 @@ enum CarolBook {
         case .oComeAllYeFaithful: oComeAllYeFaithful
         case .harkTheHerald: harkTheHerald
         case .angelsWeHaveHeard: angelsWeHaveHeard
+        case .awayInAManger: awayInAManger
+        case .oLittleTown: oLittleTown
+        case .itCameUpon: itCameUpon
+        case .dingDong: dingDong
+        case .weThreeKings: weThreeKings
+        case .oDuFroehliche: oDuFroehliche
+        case .ihrKinderlein: ihrKinderlein
+        case .alleJahreWieder: alleJahreWieder
+        case .leiseRieselt: leiseRieselt
+        case .morgenKinder: morgenKinder
+        case .klingGloeckchen: klingGloeckchen
+        case .esIstEinRos: esIstEinRos
+        case .suesserDieGlocken: suesserDieGlocken
+        case .lasstUnsFroh: lasstUnsFroh
+        case .tochterZion: tochterZion
         }
     }
 
@@ -184,5 +199,200 @@ enum CarolBook {
         chords: """
             F:4 F:4 F:4 C:2 F:2 | F:4 F:4 F:4 C:2 F:2 | F:4 Gm:4 F:2 Dm:2 C:4 F:2 Bb:2 F:2 C:2
             F:4 Gm:4 F:2 Dm:2 C:4 F:2 Bb:2 F:2 C:2 F:4
+            """)
+
+    static let awayInAManger = Carol(
+        id: .awayInAManger, title: "Away in a Manger", origin: "James R. Murray, 1887", beatsPerMinute: 112,
+        melody: """
+            R:2 C5:1 | C5:1.5 Bb4:.5 A4:1 | A4:1.5 G4:.5 F4:1 | F4:1 E4:1 D4:1 | C4:2 C4:1 | C4:1.5 D4:.5 C4:1
+            C4:1 G4:1 E4:1 | D4:1 C4:1 F4:1 | A4:2 C5:1 | C5:1.5 Bb4:.5 A4:1 | A4:1.5 G4:.5 F4:1 | F4:1 E4:1 D4:1
+            C4:2 C4:1 | Bb4:1.5 A4:.5 G4:1 | A4:1 G4:1 F4:1 | G4:1 D4:1 E4:1 | F4:3
+            """,
+        chords: """
+            N:2 F:1 F:3 F:3 Bb:3 F:3 | C:3 C:3 Bb:1 F:2 F:3 | F:3 F:3 Bb:3 C:3 | Gm:2 C:1 F:3 Gm:2 C:1 F:3
+            """)
+
+    static let oLittleTown = Carol(
+        id: .oLittleTown, title: "O Little Town of Bethlehem", origin: "Lewis Redner, 1868", beatsPerMinute: 92,
+        melody: """
+            R:3 B4:1 | B4:1 B4:1 A#4:1 B4:1 | D5:1 C5:1 E4:1 A4:1 | G4:1 F#4:.5 G4:.5 A4:1 D4:1 | B4:3 B4:1
+            B4:1 B4:1 E5:1 D5:1 | D5:1 C5:1 E4:1 A4:1 | G4:1 F#4:.5 G4:.5 B4:1 A4:1 | G4:3 B4:1 | B4:1 B4:1 A4:1 G4:1
+            F#4:2 F#4:1 F#4:1 | E4:1 F#4:1 G4:1 A4:1 | B4:3 B4:1 | B4:1 B4:1 A#4:1 B4:1 | D5:1 C5:1 E4:1 E5:1
+            D5:1 G4:1 B4:1.5 A4:.5 | G4:4
+            """,
+        chords: """
+            N:3 G:1 G:4 G:1 Am:3 G:2 D:2 G:4 | Em:3 G:1 Am:4 G:3 D:1 G:4 | Em:4 B:4 Em:3 Am:1 B:4
+            G:4 G:1 Am:3 G:3 D:1 G:4
+            """)
+
+    static let itCameUpon = Carol(
+        id: .itCameUpon, title: "It Came Upon the Midnight Clear", origin: "Richard Storrs Willis, 1850",
+        beatsPerMinute: 162,
+        melody: """
+            R:4 R:1 F4:1 | D5:2 A4:1 C5:1 Bb4:1 G4:1 | F4:2 G4:1 F4:2 F4:1 | G4:1 A4:1 Bb4:1 Bb4:1 C5:1 D5:1
+            C5:5 F4:1 | D5:2 A4:1 C5:1 Bb4:1 G4:1 | F4:2 G4:1 F4:2 F4:1 | G4:2 G4:1 A4:1 G4:1 F4:1 | Bb4:5 D5:1
+            D5:2 D4:1 D4:1 E4:1 F#4:1 | G4:2 A4:1 Bb4:2 D5:1 | C5:1 Bb4:1 A4:1 G4:1 A4:1 G4:1 | F4:5 F4:1
+            D5:2 A4:1 C5:1 Bb4:1 G4:1 | F4:2 G4:1 F4:2 F4:1 | G4:2 G4:1 A4:1 G4:1 F4:1 | Bb4:6
+            """,
+        chords: """
+            N:5 Bb:1 Bb:3 Eb:3 Bb:3 Bb:3 Eb:3 Gm:3 F:3 F:3 | Bb:3 Eb:3 Bb:3 Bb:3 Cm:3 F:3 Bb:3 Bb:3
+            D:3 D:3 Gm:3 Gm:3 F:3 C:3 F:3 F:3 | Bb:3 Eb:3 Bb:3 Bb:3 Cm:3 F:3 Bb:3 Bb:3
+            """)
+
+    static let dingDong = Carol(
+        id: .dingDong, title: "Ding Dong Merrily on High", origin: "Thoinot Arbeau, 1589", beatsPerMinute: 168,
+        melody: """
+            Bb4:1 Bb4:1 C5:.5 Bb4:.5 A4:.5 G4:.5 | F4:3 F4:1 | G4:1 Bb4:1 Bb4:1 A4:1 | Bb4:2 Bb4:2
+            Bb4:1 Bb4:1 C5:.5 Bb4:.5 A4:.5 G4:.5 | F4:3 F4:1 | G4:1 Bb4:1 Bb4:1 A4:1 | Bb4:2 Bb4:2
+            F5:1.5 Eb5:.5 D5:.5 Eb5:.5 F5:.5 D5:.5 | Eb5:1.5 D5:.5 C5:.5 D5:.5 Eb5:.5 C5:.5
+            D5:1.5 C5:.5 Bb4:.5 C5:.5 D5:.5 Bb4:.5 | C5:1.5 Bb4:.5 A4:.5 Bb4:.5 C5:.5 A4:.5
+            Bb4:1.5 A4:.5 G4:.5 A4:.5 Bb4:.5 G4:.5 | A4:1.5 G4:.5 F4:1 F4:1 | G4:1 Bb4:1 Bb4:1 A4:1 | Bb4:2 Bb4:2
+            F5:1.5 Eb5:.5 D5:.5 Eb5:.5 F5:.5 D5:.5 | Eb5:1.5 D5:.5 C5:.5 D5:.5 Eb5:.5 C5:.5
+            D5:1.5 C5:.5 Bb4:.5 C5:.5 D5:.5 Bb4:.5 | C5:1.5 Bb4:.5 A4:.5 Bb4:.5 C5:.5 A4:.5
+            Bb4:1.5 A4:.5 G4:.5 A4:.5 Bb4:.5 G4:.5 | A4:1.5 G4:.5 F4:1 F4:1 | G4:1 Bb4:1 Bb4:1 A4:1 | Bb4:2 Bb4:2
+            """,
+        chords: """
+            Bb:2 Cm:1 F:1 F:3 Bb:1 Eb:1 Gm:1 F:2 Bb:4 | Bb:2 Cm:1 F:1 F:3 Bb:1 Eb:1 Gm:1 F:2 Bb:4 | Bb:4 Eb:4 Bb:4 F:4
+            Gm:4 F:3 Bb:1 Eb:1 Gm:1 F:2 Bb:4 | Bb:4 Eb:4 Bb:4 F:4 | Gm:4 F:3 Bb:1 Eb:1 Gm:1 F:2 Bb:4
+            """)
+
+    static let weThreeKings = Carol(
+        id: .weThreeKings, title: "We Three Kings", origin: "John Henry Hopkins Jr., 1857", beatsPerMinute: 184,
+        melody: """
+            B4:2 A4:1 | G4:2 E4:1 | F#4:1 G4:1 F#4:1 | E4:2 R:1 | B4:2 A4:1 | G4:2 E4:1 | F#4:1 G4:1 F#4:1 | E4:2 R:1
+            G4:2 G4:1 | A4:2 A4:1 | B4:2 B4:1 | D5:1 C5:1 B4:1 | A4:1 B4:1 A4:1 | G4:2 F#4:1 | E4:2 R:1 | F#4:2 A4:1
+            G4:2 G4:1 | G4:2 D4:1 | G4:2 E4:1 | G4:2 R:1 | G4:2 G4:1 | G4:2 D4:1 | G4:2 E4:1 | G4:2 R:1 | G4:2 G4:1
+            A4:2 B4:1 | C5:2 B4:1 | A4:2 B4:1 | G4:2 G4:1 | G4:2 D4:1 | G4:2 E4:1 | G4:3
+            """,
+        chords: """
+            Em:3 Em:3 B:3 Em:3 | Em:3 Em:3 B:3 Em:3 | Em:3 D:3 G:3 G:3 Am:3 Em:2 B:1 Em:3 D:3 | G:3 G:3 C:3 G:3
+            G:3 G:3 C:3 G:3 | Em:3 D:2 G:1 C:2 G:1 D:2 G:1 | G:2 C:1 G:3 C:3 G:3
+            """)
+
+    static let oDuFroehliche = Carol(
+        id: .oDuFroehliche, title: "O du fröhliche", origin: "Sicilian Mariners' Hymn, 1792", beatsPerMinute: 120,
+        melody: """
+            G4:2 A4:2 | G4:1.5 F4:.5 E4:1 F4:1 | G4:2 A4:2 | G4:1.5 F4:.5 E4:1 F4:1 | G4:2 G4:2 | A4:2 B4:1 C5:1
+            B4:2 A4:2 | G4:4 | D4:1.5 E4:.5 D4:1 E4:1 | F4:1.5 G4:.5 F4:2 | E4:1.5 F4:.5 E4:1 F4:1 | G4:1.5 A4:.5 G4:2
+            C5:1 B4:1 A4:1 G4:1 | C5:1 A4:1 G4:1 F4:1 | E4:2 D4:2 | C4:4
+            """,
+        chords: """
+            C:2 F:2 C:4 C:2 F:2 C:4 | C:4 F:2 G:1 C:1 G:2 D:2 G:4 | G:4 Dm:4 C:4 C:4
+            C:1 G:1 F:1 C:1 F:2 C:1 F:1 C:2 G:2 C:4
+            """)
+
+    static let ihrKinderlein = Carol(
+        id: .ihrKinderlein, title: "Ihr Kinderlein, kommet", origin: "Johann Abraham Peter Schulz, 1794",
+        beatsPerMinute: 168,
+        melody: """
+            R:3 A4:1 | A4:2 F#4:1 A4:1 | A4:2 F#4:1 A4:1 | G4:2 E4:1 G4:1 | F#4:2 R:1 A4:1 | A4:2 F#4:1 A4:1
+            A4:2 F#4:1 A4:1 | G4:2 E4:1 G4:1 | F#4:2 R:1 F#4:1 | E4:2 E4:1 E4:1 | G4:2 G4:1 G4:1 | F#4:2 F#4:1 F#4:1
+            B4:2 R:1 B4:1 | A4:2 A4:1 A4:1 | D5:2 A4:1 F#4:1 | G4:2 E4:1 C#4:1 | D4:4
+            """,
+        chords: """
+            N:4 D:4 D:4 Em:2 A:2 D:4 | D:4 D:4 Em:2 A:2 D:4 | A:4 Em:4 D:4 G:4 | D:4 D:4 Em:2 A:2 D:4
+            """)
+
+    static let alleJahreWieder = Carol(
+        id: .alleJahreWieder, title: "Alle Jahre wieder", origin: "Friedrich Silcher, 1842", beatsPerMinute: 104,
+        melody: """
+            A4:1.5 B4:.5 A4:1 G4:1 | F#4:2 E4:2 | D4:1 E4:.5 F#4:.5 G4:1 F#4:1 | E4:3 R:1 | F#4:1 A4:1 B4:1 A4:1
+            D5:2 C#5:1 B4:1 | A4:1 G4:.5 F#4:.5 G4:1 A4:1 | F#4:3 R:1
+            """,
+        chords: """
+            D:4 D:2 A:2 D:2 G:1 D:1 A:4 | D:2 G:1 D:1 G:2 A:1 G:1 D:2 Em:1 A:1 D:4
+            """)
+
+    static let leiseRieselt = Carol(
+        id: .leiseRieselt, title: "Leise rieselt der Schnee", origin: "German traditional, words by Eduard Ebel, 1895",
+        beatsPerMinute: 156,
+        melody: """
+            B4:2 B4:1 A4:1 B4:1 A4:1 | G4:5 R:1 | G4:2 E4:1 G4:1 F#4:1 E4:1 | D4:5 R:1
+            A4:1 G#4:1 A4:1 C5:1 B4:1 A4:1 | G4:5 R:1 | A4:1.5 E4:.5 E4:1 F#4:1 E4:1 F#4:1 | G4:5 R:1
+            """,
+        chords: """
+            G:3 D:3 G:3 G:3 | C:3 C:3 G:3 G:3 | D:3 D:3 G:3 G:3 | Am:3 D:3 G:3 G:3
+            """)
+
+    static let morgenKinder = Carol(
+        id: .morgenKinder, title: "Morgen, Kinder, wird's was geben", origin: "Carl Gottlieb Hering, 1809",
+        beatsPerMinute: 176,
+        melody: """
+            G4:1 D4:1 E4:1 D4:1 | E4:.5 G4:.5 F#4:.5 A4:.5 G4:1 D4:1 | B4:1 B4:.5 C5:.5 D5:1 B4:1 | C5:1 B4:1 A4:2
+            G4:1 D4:1 E4:1 D4:1 | E4:.5 G4:.5 F#4:.5 A4:.5 G4:1 D4:1 | B4:1 B4:.5 C5:.5 D5:1 B4:1 | C5:1 B4:1 A4:2
+            C5:1 C5:1 E5:1 E5:1 | A4:1 A4:1 D5:2 | G4:1 G4:1 C5:1 C5:1 | B4:.5 A4:.5 G4:.5 F#4:.5 G4:2
+            """,
+        chords: """
+            G:4 C:1 D:1 G:2 G:4 C:1 G:1 D:2 | G:4 C:1 D:1 G:2 G:4 C:1 G:1 D:2 | C:4 D:4 G:2 C:2 G:1 D:1 G:2
+            """)
+
+    static let klingGloeckchen = Carol(
+        id: .klingGloeckchen, title: "Kling, Glöckchen, klingelingeling", origin: "German tune, printed in 1862",
+        beatsPerMinute: 144,
+        melody: """
+            C5:2 A4:1 Bb4:1 | C5:.5 D5:.5 C5:.5 D5:.5 C5:2 | Bb4:2 G4:1 C5:1 | A4:4 | G4:1 G4:1 A4:1 F4:1 | A4:2 G4:2
+            Bb4:1 Bb4:1 C5:1 G4:1 | Bb4:2 A4:2 | G4:1 G4:1 A4:1 B4:1 | C5:2 G4:2 | A4:1 D5:1 C5:1 B4:1 | D5:2 C5:2
+            C5:2 A4:1 Bb4:1 | C5:.5 D5:.5 C5:.5 D5:.5 C5:2 | Bb4:2 G4:1 C5:1 | A4:4
+            """,
+        chords: """
+            F:4 F:4 Gm:2 C:2 F:4 | C:2 F:2 F:2 C:2 Gm:2 C:2 Gm:2 F:2 | C:2 F:1 G:1 C:4 F:1 G:1 C:1 G:1 G:2 C:2
+            F:4 F:4 Gm:2 C:2 F:4
+            """)
+
+    static let esIstEinRos = Carol(
+        id: .esIstEinRos, title: "Es ist ein Ros entsprungen", origin: "Speyer hymnal, 1599", beatsPerMinute: 108,
+        melody: """
+            R:2 C5:2 | C5:1 C5:1 D5:1 C5:1 | C5:2 A4:2 | Bb4:2 A4:1 G4:2 | F4:2 E4:1 | F4:2 C5:2 | C5:1 C5:1 D5:1 C5:1
+            C5:2 A4:2 | Bb4:2 A4:1 G4:2 | F4:2 E4:1 | F4:2 R:1 A4:1 | G4:1 E4:1 F4:1 D4:1 | C4:2 R:1 C5:1
+            C5:1 C5:1 D5:1 C5:1 | C5:2 A4:2 | Bb4:2 A4:1 G4:2 | F4:2 E4:1 | F4:4
+            """,
+        chords: """
+            N:2 F:2 F:2 Bb:1 F:1 C:2 Dm:2 Bb:2 F:1 C:1 C:1 Dm:2 C:1
+            F:4 F:2 Bb:1 F:1 C:2 Dm:2 Bb:2 F:1 C:1 C:1 Dm:2 C:1 | F:2 F:2 C:1 Am:1 Dm:1 G:1 C:4
+            C:1 F:1 Bb:1 F:1 C:2 D:2 Gm:2 F:1 Gm:1 C:1 F:2 C:1 F:4
+            """)
+
+    static let suesserDieGlocken = Carol(
+        id: .suesserDieGlocken, title: "Süßer die Glocken nie klingen", origin: "Thuringian folk song, 1841",
+        beatsPerMinute: 160,
+        melody: """
+            A4:1.5 A4:.5 A4:1 A4:1 G4:1 A4:1 | C5:2 Bb4:1 G4:3 | G4:1.5 G4:.5 G4:1 G4:1 F4:1 G4:1 | A4:5 R:1
+            C5:1.5 C5:.5 C5:1 C5:1 A4:1 F4:1 | F5:2 D5:1 D5:3 | C5:1.5 D5:.5 C5:1 C5:1 Bb4:1 G4:1 | F4:5 R:1
+            G4:1.5 G4:.5 Bb4:1 A4:1 A4:1 C5:1 | C5:1.5 Bb4:.5 A4:1 G4:3 | G4:1.5 G4:.5 Bb4:1 A4:1 A4:1 C5:1
+            C5:1.5 Bb4:.5 A4:1 G4:3 | C5:1.5 Bb4:.5 A4:1 A4:1 G4:1 F4:1 | F5:3 D5:3
+            C5:1.5 D5:.5 C5:1 C5:1 Bb4:1 G4:1 | F4:5 R:1
+            """,
+        chords: """
+            F:3 F:3 C:3 C:3 C:3 C:3 F:3 F:3 | F:3 F:3 Bb:3 Bb:3 F:3 C:3 F:3 F:3 | C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:3
+            F:3 F:3 Bb:3 Bb:3 F:3 C:3 F:3 F:3
+            """)
+
+    static let lasstUnsFroh = Carol(
+        id: .lasstUnsFroh, title: "Lasst uns froh und munter sein", origin: "German traditional, 19th century",
+        beatsPerMinute: 132,
+        melody: """
+            G4:1 G4:1 G4:.5 A4:.5 G4:.5 F4:.5 | E4:1 E4:1 E4:1 R:1 | F4:1 F4:1 F4:.5 G4:.5 F4:.5 E4:.5
+            D4:1 D4:1 D4:1 R:1 | C4:1 D4:1 E4:1 F4:1 | G4:.5 A4:.5 G4:.5 A4:.5 G4:1 R:1
+            C5:1 G4:1 G4:.5 A4:.5 G4:.5 F4:.5 | E4:1 D4:1 G4:1 R:1 | C5:1 G4:1 G4:.5 A4:.5 G4:.5 F4:.5
+            E4:1 D4:1 C4:1 R:1
+            """,
+        chords: """
+            C:4 C:4 Dm:4 G:4 | C:1 G:1 C:1 F:1 C:4 | C:4 C:1 G:3 | C:4 C:1 G:1 C:2
+            """)
+
+    static let tochterZion = Carol(
+        id: .tochterZion, title: "Tochter Zion, freue dich", origin: "George Frideric Handel, 1747",
+        beatsPerMinute: 126,
+        melody: """
+            D5:2 B4:1.5 C5:.5 | D5:2 G4:2 | A4:.5 B4:.5 C5:.5 D5:.5 C5:1 B4:1 | A4:4
+            D5:.5 C5:.5 D5:.5 E5:.5 D5:1 D5:1 | G5:2 D5:2 | C5:1 B4:1 A4:1 A4:1 | G4:4
+            B4:.5 A4:.5 B4:.5 C5:.5 B4:1 B4:1 | A4:2 G4:2 | C5:1 B4:1 A4:1 G4:1 | F#4:4
+            G4:.5 F#4:.5 G4:.5 A4:.5 G4:1 G4:1 | E5:2 C#5:2 | D5:1 E5:.5 D5:.5 C#5:1.5 D5:.5 | D5:4
+            D5:2 B4:1.5 C5:.5 | D5:2 G4:2 | A4:.5 B4:.5 C5:.5 D5:.5 C5:1 B4:1 | A4:4
+            D5:.5 C5:.5 D5:.5 E5:.5 D5:1 D5:1 | G5:2 D5:2 | C5:1 B4:1 A4:1 A4:1 | G4:4
+            """,
+        chords: """
+            G:4 G:4 D:3 G:1 D:4 | G:4 G:4 Am:1 G:1 D:2 G:4 | G:4 D:2 Em:2 Am:1 G:1 Am:1 Em:1 B:4
+            Em:4 Em:2 A:2 Bm:1 Em:1 A:2 D:4 | G:4 G:4 D:3 G:1 D:4 | G:4 G:4 Am:1 G:1 D:2 G:4
             """)
 }

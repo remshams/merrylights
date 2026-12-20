@@ -5,6 +5,9 @@ public struct Carol: Identifiable, Sendable {
     public enum ID: String, CaseIterable, Codable, Sendable {
         case jingleBells, silentNight, deckTheHalls, weWishYou, oChristmasTree, joyToTheWorld
         case godRestYe, goodKingWenceslas, carolOfTheBells, oComeAllYeFaithful, harkTheHerald, angelsWeHaveHeard
+        case awayInAManger, oLittleTown, itCameUpon, dingDong, weThreeKings
+        case oDuFroehliche, ihrKinderlein, alleJahreWieder, leiseRieselt, morgenKinder
+        case klingGloeckchen, esIstEinRos, suesserDieGlocken, lasstUnsFroh, tochterZion
     }
 
     public let id: ID
