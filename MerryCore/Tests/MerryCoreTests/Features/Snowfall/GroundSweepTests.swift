@@ -97,6 +97,8 @@ struct GroundSweepTests {
         let places: [(CGPoint?, Double)] = [
             (CGPoint(x: 100, y: 590), Self.frame), (CGPoint(x: 900, y: 590), 0.2), (nil, Self.frame),
             (CGPoint(x: 100, y: 590), Self.frame), (CGPoint(x: 1100, y: 590), 0),
+            // Two frames right after each other.
+            (CGPoint(x: 1112, y: 590), 0.002), (CGPoint(x: 1112, y: 575), 0.1), (CGPoint(x: 1112, y: 585), 0.002),
         ]
         for (pointer, seconds) in places {
             snow.advance(by: seconds, weather: Weather(amount: 0, pointer: pointer))
@@ -148,10 +150,10 @@ struct GroundSweepTests {
     /// A short flick clears more than the pointer passed.
     @Test func theWaveRollsOnWhenThePointerStops() {
         var snow = Self.snowedIn
-        move(&snow, from: CGPoint(x: 200, y: 590), to: CGPoint(x: 400, y: 590), speed: 1500)
-        #expect(amount(snow, 560...1100) > amount(Self.snowedIn, 560...1100) * 0.98)
+        move(&snow, from: CGPoint(x: 160, y: 590), to: CGPoint(x: 300, y: 590), speed: 1900)
+        #expect(amount(snow, 600...1100) > amount(Self.snowedIn, 600...1100) * 0.98)
         rest(&snow, seconds: 3)
-        #expect(amount(snow, 260...700) < 1)
+        #expect(amount(snow, 0...600) < 1)
         // It doesn't get to the other side.
         #expect(amount(snow, 1130...1190) > amount(Self.snowedIn, 1130...1190) * 0.95)
         #expect(snow.shownDrifts == snow.drifts)
@@ -163,9 +165,9 @@ struct GroundSweepTests {
         var sweep = GroundSweep()
         var ground = Self.snowedIn.drifts[0]
         var loose = LooseSnow(seed: 1)
-        var x = 300.0
+        var x = 100.0
         // Fast, then barely fast enough, then fast again.
-        for speed in Array(repeating: 2400.0, count: 8) + Array(repeating: 1400, count: 8)
+        for speed in Array(repeating: 2400.0, count: 8) + Array(repeating: 1900, count: 8)
             + Array(repeating: 2600, count: 8)
         {
             x += speed * Self.frame
@@ -269,7 +271,7 @@ struct GroundSweepTests {
             rest(&snow, seconds: 3)
             return amount(snow)
         }
-        let (slow, fast) = (left(after: 1000), left(after: 3500))
+        let (slow, fast) = (left(after: GroundSweep.slowestDive * 1.1), left(after: 3600))
         #expect(slow > 300)
         #expect(fast < slow * 0.6)
     }
@@ -326,7 +328,7 @@ struct GroundSweepTests {
     // MARK: Calm snow
 
     /// A few frames of a stroke, and a dive.
-    @Test(arguments: [(300.0, 590.0, 1500.0), (600, 540, 1000)])
+    @Test(arguments: [(300.0, 590.0, 2000.0), (600, 540, 2200)])
     func calmSnowOnlyFades(x: Double, y: Double, speed: Double) {
         var snow = Self.snowedIn
         move(&snow, from: CGPoint(x: x, y: y), to: CGPoint(x: 600, y: 600), speed: speed, calm: true) { snow in
@@ -338,7 +340,8 @@ struct GroundSweepTests {
             #expect(snow.crumbs.isEmpty)
         }
         #expect(amount(snow, 400...550) < amount(Self.snowedIn, 400...550) * 0.02)
-        #expect(amount(snow, 0...60) > amount(Self.snowedIn, 0...60) * 0.95)
+        // The dive reaches both sides, the stroke doesn't.
+        if x < 600 { #expect(amount(snow, 0...60) > amount(Self.snowedIn, 0...60) * 0.95) }
         // It stops when the swept snow is gone, so new snow can settle there.
         let before = amount(snow, 1100...1150)
         for _ in 0..<60 { snow.advance(by: Self.frame, weather: Weather(amount: 0, isCalm: true)) }
@@ -351,6 +354,47 @@ struct GroundSweepTests {
         #expect(snow.shownDrifts != snow.drifts)
         snow.advance(by: Self.frame, weather: Weather(amount: 0, isCalm: true))
         #expect(snow.shownDrifts == snow.drifts)
+    }
+
+    /// The ground between two trails stays as it is.
+    @Test func calmTrailsStayApart() {
+        var snow = Self.snowedIn
+        for x in [100.0, 1150] {
+            snow.advance(by: Self.frame, weather: Weather(amount: 0, isCalm: true))
+            move(
+                &snow, from: CGPoint(x: x, y: 590), to: CGPoint(x: x < 600 ? x + 150 : x - 150, y: 590), speed: 3000,
+                calm: true)
+        }
+        for _ in 0..<90 { snow.advance(by: Self.frame, weather: Weather(amount: 0, isCalm: true)) }
+        #expect(amount(snow, 120...230) < 5 && amount(snow, 1020...1130) < 5)
+        #expect(amount(snow, 450...800) > amount(Self.snowedIn, 450...800) * 0.98)
+    }
+
+    // MARK: A screen that changes
+
+    /// The Dock moves, or the screen gets another resolution, right after a sweep.
+    @Test(arguments: [false, true])
+    func aScreenMayGetSmallerAfterASweep(isCalm: Bool) {
+        var snow = Self.snowedIn
+        move(&snow, from: CGPoint(x: 700, y: 590), to: CGPoint(x: 1190, y: 590), speed: 3000, calm: isCalm)
+        for width in [1100.0, 500] {
+            snow.resize(to: CGSize(width: width, height: 600))
+            // The pointer stands still, but its coordinates change.
+            snow.advance(
+                by: Self.frame, weather: Weather(amount: 0, pointer: CGPoint(x: width - 10, y: 590), isCalm: isCalm))
+            #expect(!snow.isSwept || !isCalm)
+        }
+        rest(&snow, seconds: 2)
+        #expect(!snow.isSwept)
+        #expect(amount(snow, 0...400) > amount(Self.snowedIn, 0...400) * 0.9)
+    }
+
+    @Test func movingTheDockIsNoStroke() {
+        var snow = Self.snowedIn
+        snow.advance(by: Self.frame, weather: Weather(amount: 0, pointer: CGPoint(x: 600, y: 590)))
+        snow.resize(to: CGSize(width: 1120, height: 600))
+        snow.advance(by: Self.frame, weather: Weather(amount: 0, pointer: CGPoint(x: 520, y: 590)))
+        #expect(!snow.isSwept)
     }
 
     // MARK: Where

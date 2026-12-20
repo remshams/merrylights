@@ -98,6 +98,7 @@ public struct Snowfall: Sendable {
         guard size != self.size else { return }
         self.size = size
         drifts[Self.ground].fit(.ground(size: size))
+        sweep.startOver()
     }
 
     /// Updates where the windows are. Their snow goes with them, and falls when one closes.

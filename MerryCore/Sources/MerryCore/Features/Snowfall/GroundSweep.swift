@@ -21,8 +21,10 @@ struct GroundSweep: Sendable {
     /// This close to the ground, and anywhere below it, a stroke sweeps.
     static let reach: CGFloat = 80
     /// Only a stroke faster than this, in points per second, sweeps. Somebody who reaches for the Dock is slower.
-    static let slowestStroke = 1300.0
-    static let slowestDive = 900.0
+    static let slowestStroke = 1800.0
+    static let slowestDive = 2000.0
+    /// Between two frames that come right after each other, a twitch would look fast.
+    private static let shortestStep: CGFloat = 15
     /// A dive goes off this far above the ground, about where the snow starts.
     private static let surface: CGFloat = 20
     /// Nobody saw where the pointer went in a longer frame, which follows a break.
@@ -35,11 +37,17 @@ struct GroundSweep: Sendable {
 
     private(set) var waves: [SnowWave] = []
     private var splashes: [SnowSplash] = []
-    private var trail: Trail?
+    private var trails: [Trail] = []
     private var pointer: CGPoint?
 
     /// True while swept snow moves, which needs many frames. Calm snow only fades.
-    var isMoving: Bool { trail?.fades == false }
+    var isMoving: Bool { trails.contains { !$0.fades } }
+
+    /// Call it when the ground changes its size. Its columns and the pointer's coordinates are others then.
+    mutating func startOver() {
+        trails = []
+        pointer = nil
+    }
 
     /// `pointer` is in the coordinates of the ground. Nil means that it is on another screen.
     mutating func advance(
@@ -65,7 +73,9 @@ struct GroundSweep: Sendable {
     }
 
     private func stroke(to end: CGPoint?, after seconds: Double, above ground: CGFloat) -> Stroke? {
-        guard let start = pointer, let end, seconds > 0, seconds < Self.longestFrame else { return nil }
+        guard let start = pointer, let end, seconds > 0, seconds < Self.longestFrame,
+            hypot(end.x - start.x, end.y - start.y) > Self.shortestStep
+        else { return nil }
         let speed = CGVector(dx: (end.x - start.x) / seconds, dy: (end.y - start.y) / seconds)
         if max(start.y, end.y) > ground - Self.reach, abs(speed.dx) > max(Self.slowestStroke, abs(speed.dy)) {
             return .along(from: start.x, to: end.x, speed: speed.dx)
@@ -75,9 +85,13 @@ struct GroundSweep: Sendable {
         return nil
     }
 
+    /// Each stroke leaves a trail of its own, which grows as long as the stroke goes on.
     private mutating func note(_ columns: Range<Int>, fades: Bool = false) {
-        let old = trail?.columns ?? columns
-        trail = Trail(
+        guard let index = trails.firstIndex(where: { $0.fades == fades && $0.columns.overlaps(columns) }) else {
+            return trails.append(Trail(columns: columns, fades: fades))
+        }
+        let old = trails[index].columns
+        trails[index] = Trail(
             columns: min(old.lowerBound, columns.lowerBound)..<max(old.upperBound, columns.upperBound), fades: fades)
     }
 
@@ -137,11 +151,13 @@ struct GroundSweep: Sendable {
     }
 
     private mutating func settle(_ ground: inout SnowDrift, by seconds: Double) {
-        guard var trail else { return }
-        if trail.fades { ground.melt(by: exp(-seconds / 0.25), in: trail.columns) }
-        ground.slump(min(0.5, seconds * 4.5), around: trail.columns)
-        trail.left -= seconds
-        self.trail = trail.left > 0 ? trail : nil
+        for index in trails.indices {
+            let columns = trails[index].columns
+            if trails[index].fades { ground.melt(by: exp(-seconds / 0.25), in: columns) }
+            ground.slump(min(0.5, seconds * 4.5), around: columns)
+            trails[index].left -= seconds
+        }
+        trails.removeAll { $0.left <= 0 }
     }
 }
 
