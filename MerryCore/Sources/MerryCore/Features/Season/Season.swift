@@ -17,7 +17,7 @@ public struct Surroundings: Equatable, Sendable {
     }
 
     /// True while the user moves the pointer or types.
-    public var isUserActive: Bool { idleSeconds < 1 }
+    var isUserActive: Bool { idleSeconds < 1 }
 }
 
 /// Lets the stores act on each other: what the user does starts blizzards and ends the night show, and the night show
