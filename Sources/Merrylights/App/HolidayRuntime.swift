@@ -109,6 +109,7 @@ final class HolidayRuntime {
     private func tick() {
         let surroundings = Surroundings(
             idleSeconds: Desktop.idleSeconds, pointerX: NSEvent.mouseLocation.x,
+            isPointerAtGround: Desktop.isPointerAtGround,
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         let wait = season.tick(now: .now, surroundings)
         nightShowWindows?.update()

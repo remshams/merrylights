@@ -22,9 +22,12 @@ struct SeasonTests {
 
     @discardableResult
     private func tick(
-        after seconds: Double, idle: Double = 0, pointerX: CGFloat = 0, reducesMotion: Bool = false
+        after seconds: Double, idle: Double = 0, pointerX: CGFloat = 0, isPointerAtGround: Bool = false,
+        reducesMotion: Bool = false
     ) -> Double {
-        let surroundings = Surroundings(idleSeconds: idle, pointerX: pointerX, reducesMotion: reducesMotion)
+        let surroundings = Surroundings(
+            idleSeconds: idle, pointerX: pointerX, isPointerAtGround: isPointerAtGround,
+            reducesMotion: reducesMotion)
         return season.tick(now: start.addingTimeInterval(seconds), surroundings)
     }
 
@@ -81,17 +84,29 @@ struct SeasonTests {
     }
 
     @Test func shakingThePointerStartsABlizzardOnlyWhileItSnows() {
-        func shake(from seconds: Double) {
-            for step in 0..<16 {
-                tick(after: seconds + Double(step) / 15, pointerX: step.isMultiple(of: 2) ? 100 : 400)
-            }
-        }
         snow.isOn = false
         shake(from: 1)
         #expect(snow.squallCount == 0)
         snow.isOn = true
         shake(from: 10)
         #expect(snow.squallCount >= 1)
+    }
+
+    /// Down there, the user sweeps the snow. Without snow on the ground, there is nothing to sweep.
+    @Test func shakingThePointerAtTheGroundSweepsInstead() {
+        shake(from: 1, isPointerAtGround: true)
+        #expect(snow.squallCount == 0)
+        snow.settles = false
+        shake(from: 10, isPointerAtGround: true)
+        #expect(snow.squallCount >= 1)
+    }
+
+    private func shake(from seconds: Double, isPointerAtGround: Bool = false) {
+        for step in 0..<16 {
+            tick(
+                after: seconds + Double(step) / 15, pointerX: step.isMultiple(of: 2) ? 100 : 400,
+                isPointerAtGround: isPointerAtGround)
+        }
     }
 
     // MARK: Input

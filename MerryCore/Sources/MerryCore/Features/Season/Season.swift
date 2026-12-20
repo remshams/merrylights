@@ -5,11 +5,14 @@ import Foundation
 public struct Surroundings: Equatable, Sendable {
     public var idleSeconds: Double
     public var pointerX: CGFloat
+    /// True where a fast pointer sweeps the snow on the ground.
+    public var isPointerAtGround: Bool
     public var reducesMotion: Bool
 
-    public init(idleSeconds: Double, pointerX: CGFloat, reducesMotion: Bool) {
+    public init(idleSeconds: Double, pointerX: CGFloat, isPointerAtGround: Bool, reducesMotion: Bool) {
         self.idleSeconds = idleSeconds
         self.pointerX = pointerX
+        self.isPointerAtGround = isPointerAtGround
         self.reducesMotion = reducesMotion
     }
 
@@ -73,7 +76,8 @@ public final class Season {
         } else {
             surprises.tick(now: now, isQuiet: !garland.isOn || surroundings.reducesMotion)
             if snow.isOn, shake.move(to: surroundings.pointerX, at: now.timeIntervalSinceReferenceDate) {
-                snow.startSquall()
+                // Down there, the user sweeps the snow instead.
+                if !(snow.settles && surroundings.isPointerAtGround) { snow.startSquall() }
             }
         }
         // Turning the lights off means now, not after the show.
