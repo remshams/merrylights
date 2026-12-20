@@ -2,7 +2,7 @@ import MerryCore
 import SwiftUI
 
 /// The settings page. Dark mode is its only topic so far.
-struct DarkModeSettingsView: View {
+struct SettingsPage: View {
     @Environment(DarkModeStore.self) private var darkMode
 
     var body: some View {

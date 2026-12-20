@@ -89,14 +89,14 @@ struct MainPageView: View {
 
     var body: some View {
         switch page {
-        case .workshop: WorkshopView()
-        case .lights: LightsView()
-        case .snow: SnowView()
-        case .music: MusicBoxView()
-        case .surprises: SurprisesView()
-        case .advent: AdventView()
-        case .nightShow: NightShowSettingsView()
-        case .settings: DarkModeSettingsView()
+        case .workshop: WorkshopPage()
+        case .lights: LightsPage()
+        case .snow: SnowPage()
+        case .music: MusicBoxPage()
+        case .surprises: SurprisesPage()
+        case .advent: AdventPage()
+        case .nightShow: NightShowPage()
+        case .settings: SettingsPage()
         }
     }
 }

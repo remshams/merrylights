@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-struct NightShowSettingsView: View {
+struct NightShowPage: View {
     @Environment(NightShowStore.self) private var show
 
     var body: some View {

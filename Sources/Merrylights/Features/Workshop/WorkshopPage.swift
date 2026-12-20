@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The bulb factory: a small screen with a box on every edge and corner, and the charms to fill them with.
-struct WorkshopView: View {
+struct WorkshopPage: View {
     @Environment(GarlandStore.self) private var garland
     @State private var selection = Garland.Spot.side(.top)
     @State private var isImporting = false

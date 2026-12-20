@@ -2,7 +2,7 @@ import MerryCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct MusicBoxView: View {
+struct MusicBoxPage: View {
     @Environment(JukeboxStore.self) private var jukebox
     @State private var isImporting = false
 
