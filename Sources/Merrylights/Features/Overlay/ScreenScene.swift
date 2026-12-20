@@ -32,6 +32,8 @@ final class ScreenScene {
 
     func setLedges(_ ledges: [SnowLedge]) { snow?.setLedges(ledges) }
 
+    func noticeSpaceSwitch() { snow?.noticeSpaceSwitch() }
+
     /// Moves everything to `date`. Call it once per frame before `sprites`.
     func advance(_ decorations: Decorations, size: CGSize, to date: Date) {
         let time = date.timeIntervalSinceReferenceDate
