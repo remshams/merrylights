@@ -45,6 +45,34 @@ struct SnowDriftTests {
         if right > 400 { #expect(drift.height(at: right - 12) == 0) }
     }
 
+    @Test func columnsBetweenTwoPlaces() {
+        let drift = drift()
+        #expect(drift.columns(from: 112, to: 130) == 2..<6)
+        #expect(drift.columns(from: 130, to: 112) == 2..<6)
+        #expect(drift.columns(from: -50, to: 100) == 0..<1)
+        #expect(drift.columns(from: 300, to: 900) == 33..<51)
+    }
+
+    @Test func aRaisedColumnKeepsWhatIsHigher() {
+        var drift = SnowDrift(ledge: Self.ledge(100, 400))
+        for column in [-1, 4, 51] { drift.raise(column, to: 5) }
+        drift.raise(4, to: 3)
+        #expect(drift.heights.enumerated().filter { $0.element != 0 }.map(\.offset) == [4])
+        #expect(drift.heights[4] == 5)
+    }
+
+    /// A spike sinks to the slope that snow keeps, but only near the swept columns.
+    @Test func aSpikeSlumps() {
+        var drift = SnowDrift(ledge: Self.ledge(100, 400))
+        for column in [0, 10, 40] { drift.raise(column, to: 12.5) }
+        drift.slump(0.5, around: 8..<9)
+        #expect([0, 10, 40].map { drift.heights[$0] } == [7.5, 7.5, 12.5])
+        for _ in 0..<30 { drift.slump(0.5, around: 8..<9) }
+        #expect(abs(drift.heights[10] - 2.5) < 0.01)
+        drift.slump(0.5, around: 45..<51)
+        #expect(drift.heights[40] == 7.5)
+    }
+
     @Test func coveredSnowStaysBelowTheOtherWindow() throws {
         var drift = drift()
         let heights = drift.heights

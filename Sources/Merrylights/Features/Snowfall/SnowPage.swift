@@ -39,7 +39,7 @@ struct SnowPage: View {
                 Toggle(isOn: $snow.settles) {
                     Text("Snow settles")
                     Text(
-                        "It piles up on windows and at the bottom of the screen. Shake a window to knock the snow off, like your boots at the door."
+                        "It piles up on windows and at the bottom of the screen. Shake a window to knock the snow off, like your boots at the door. Sweep the ground with a fast pointer, and it flies too."
                     )
                 }
                 .disabled(!snow.isOn)

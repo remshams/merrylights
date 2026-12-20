@@ -5,6 +5,8 @@ public struct SnowDrift: Equatable, Sendable {
     static let columnWidth: CGFloat = 6
     /// How much higher than falling snow a lump piles up.
     static let pile: CGFloat = 9
+    /// How much higher than its neighbor a column of settled snow stands.
+    private static let steepest: CGFloat = 2.5
 
     public private(set) var ledge: SnowLedge
     public private(set) var heights: [CGFloat]
@@ -37,7 +39,7 @@ public struct SnowDrift: Equatable, Sendable {
         ledge.shows(x) ? heights[column(at: x)] : nil
     }
 
-    private func column(at x: CGFloat) -> Int {
+    func column(at x: CGFloat) -> Int {
         min(heights.count - 1, max(0, Int((x - ledge.left) / Self.columnWidth)))
     }
 
@@ -75,18 +77,42 @@ public struct SnowDrift: Equatable, Sendable {
 
     /// Moves snow from a steep column to its lower neighbor.
     private mutating func slide(around column: Int) {
-        let steepest: CGFloat = 2.5
         for index in max(1, column - 3)...min(heights.count - 1, column + 3) {
             let difference = heights[index] - heights[index - 1]
-            guard abs(difference) > steepest else { continue }
-            let moved = (abs(difference) - steepest) / 2 * (difference > 0 ? 1 : -1)
+            guard abs(difference) > Self.steepest else { continue }
+            let moved = (abs(difference) - Self.steepest) / 2 * (difference > 0 ? 1 : -1)
             heights[index] -= moved
             heights[index - 1] += moved
         }
     }
 
-    mutating func melt(by factor: CGFloat) {
-        for index in heights.indices { heights[index] *= factor }
+    mutating func melt(by factor: CGFloat) { melt(by: factor, in: heights.indices) }
+
+    mutating func melt(by factor: CGFloat, in columns: Range<Int>) {
+        for index in columns { heights[index] *= factor }
+    }
+
+    /// The columns between two places, in any order. Places beside the ledge count as its ends.
+    func columns(from start: CGFloat, to end: CGFloat) -> Range<Int> {
+        column(at: min(start, end))..<column(at: max(start, end)) + 1
+    }
+
+    /// True if there is enough snow to sweep. A few fresh flakes aren't.
+    func isDeep(in columns: Range<Int>) -> Bool { heights[columns].contains { $0 > 2 } }
+
+    /// Makes a column at least this high. One beside the ledge stays out.
+    mutating func raise(_ column: Int, to height: CGFloat) {
+        if heights.indices.contains(column) { heights[column] = max(heights[column], height) }
+    }
+
+    /// Lets cliffs and spikes near some columns sink until the snow has gentle slopes. `share` is how much of the way.
+    mutating func slump(_ share: CGFloat, around columns: Range<Int>) {
+        let old = heights
+        for column in max(0, columns.lowerBound - 12)..<min(old.count, columns.upperBound + 12) {
+            let neighbors = old[max(0, column - 1)...min(old.count - 1, column + 1)]
+            let excess = old[column] - (neighbors.min() ?? 0) - Self.steepest
+            if excess > 0 { heights[column] -= excess * share }
+        }
     }
 
     /// Takes a share of the snow off some columns. Returns how many square points that is.
