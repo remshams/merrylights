@@ -348,6 +348,18 @@ struct GroundSweepTests {
         #expect(amount(snow, 1100...1150) > before * 0.99)
     }
 
+    /// The trail of a thrown sweep doesn't turn into one that fades, or the snow beside it would go too.
+    @Test func aStrokeLeavesOneTrailPerKindOfSnow() {
+        var sweep = GroundSweep()
+        var ground = Self.snowedIn.drifts[0]
+        var loose = LooseSnow(seed: 1)
+        for (x, isCalm) in [(200.0, false), (250, false), (300, false), (350, true), (400, true), (450, true)] {
+            sweep.advance(
+                by: Self.frame, pointer: CGPoint(x: x, y: 590), isCalm: isCalm, over: &ground, into: &loose)
+        }
+        #expect(sweep.trails.map(\.fades) == [false, true])
+    }
+
     @Test func turningOnCalmSnowStopsTheWave() {
         var snow = Self.snowedIn
         move(&snow, from: CGPoint(x: 100, y: 590), to: CGPoint(x: 600, y: 590), speed: 2200)

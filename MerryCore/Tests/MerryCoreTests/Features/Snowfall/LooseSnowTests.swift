@@ -71,6 +71,17 @@ struct LooseSnowTests {
         #expect(snow.crumbs.count { $0.kind == .splinter } == lumps.reduce(0) { $0 + 2 + Int($1.radius / 3) })
     }
 
+    /// Swept snow flies as lumps and dust, with a cloud around each big lump.
+    @Test func sweptSnowFliesInPieces() {
+        var snow = LooseSnow(seed: 1)
+        snow.burst(3000, at: CGPoint(x: 200, y: 300)) { _ in CGVector(dx: 70, dy: -90) }
+        let lumps = snow.crumbs.filter { $0.kind == .lump }
+        #expect(lumps.count > 8)
+        #expect(snow.crumbs.count { $0.kind == .mist } == lumps.count { $0.radius > 5 })
+        #expect(snow.crumbs.count { $0.kind == .dust } == 14)
+        #expect(snow.crumbs.filter { $0.kind != .mist }.allSatisfy { $0.velocity == CGVector(dx: 70, dy: -90) })
+    }
+
     @Test func onlyTheFlakesOfAWindowGoWithIt() {
         var snow = LooseSnow(seed: 1)
         let flake = Snowflake(position: .zero, depth: 1, sway: 0)

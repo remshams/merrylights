@@ -10,10 +10,10 @@ struct GroundSweep: Sendable {
     }
 
     /// Where the pointer just cleared the ground.
-    private struct Trail {
+    struct Trail {
         var columns: Range<Int>
         /// Seconds until the snow beside it lies still.
-        var left = settling
+        fileprivate(set) var left = settling
         /// True for calm snow, which nothing throws around.
         let fades: Bool
     }
@@ -33,11 +33,11 @@ struct GroundSweep: Sendable {
     private static let corner: CGFloat = 180
     /// A stroke that goes on this close to a wave pushes that wave.
     private static let nearby: CGFloat = 260
-    private static let settling = 1.2
+    fileprivate static let settling = 1.2
 
     private(set) var waves: [SnowWave] = []
     private var splashes: [SnowSplash] = []
-    private var trails: [Trail] = []
+    private(set) var trails: [Trail] = []
     private var pointer: CGPoint?
 
     /// True while swept snow moves, which needs many frames. Calm snow only fades.
