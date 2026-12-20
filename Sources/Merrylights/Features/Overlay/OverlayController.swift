@@ -126,21 +126,26 @@ final class OverlayController {
         let view = OverlayView(scene: scene) { [weak self, weak panel] in
             if let panel { self?.followWindows(scene, on: panel.frame) }
         } decorations: { [weak self, weak panel] in
-            self?.decorations(pointer: Desktop.pointer(in: panel?.frame ?? .zero), at: .now)
+            let area = panel?.frame ?? .zero
+            return self?.decorations(
+                pointer: Desktop.pointer(in: area),
+                pointerOnScreen: Desktop.pointer(in: area, on: panel?.screen?.frame), at: .now)
         }
         panel.contentView = view
         return Overlay(panel: panel, scene: scene, view: view)
     }
 
-    /// What the overlay draws, from the settings in the stores. `pointer` is in points from the top left of the overlay.
-    func decorations(pointer: CGPoint?, at date: Date) -> Decorations {
+    /// What the overlay draws, from the settings in the stores. `pointer` is in points from the top left of the overlay,
+    /// and nil outside it. `pointerOnScreen` is too, but also there over the Dock and the menu bar. Only the snow needs
+    /// it.
+    func decorations(pointer: CGPoint?, pointerOnScreen: CGPoint? = nil, at date: Date) -> Decorations {
         // The look comes first. When the fade preview ends in between, the garland goes while its look is still faded.
         var look = look()
         let shownGarland = season.shownGarland(at: FadeClock.now)
         if let shownGarland { look.garland = shownGarland }
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
-        let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointer)
+        let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointerOnScreen ?? pointer)
         return Decorations(
             look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance)
@@ -173,8 +178,8 @@ private final class OverlayView: NSView {
         guard let decorations = decorations() else { return [] }
         followWindows()
         scene.advance(decorations, size: size, to: date)
-        // The controller's next update is too late for a window that just started to move.
-        if scene.followsWindow { sprites.frameRate = scene.frameRate(for: surprise) }
+        // The controller's next update is too late for a window that just started to move, or a sweep.
+        if scene.isFast { sprites.frameRate = scene.frameRate(for: surprise) }
         return scene.sprites(decorations, size: size, date: date)
     }
 

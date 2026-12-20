@@ -33,6 +33,17 @@ struct OverlayControllerTests {
         #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == nil)
     }
 
+    /// Over the Dock, the pointer sweeps the snow, but leaves the garland alone.
+    @Test func onlyTheSnowKnowsThePointerOutsideTheOverlay() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        runtime.garland.stepsAside = true
+        let outside = overlay.decorations(pointer: nil, pointerOnScreen: pointer, at: date)
+        #expect(outside.weather.pointer == pointer)
+        #expect(outside.look.pointer == nil)
+        #expect(overlay.decorations(pointer: pointer, at: date).weather.pointer == pointer)
+    }
+
     @Test func theFadedOpacityReachesTheDecorationsWithItsPreview() {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()

@@ -27,6 +27,9 @@ final class ScreenScene {
     /// True while the scene needs new ledges in every frame.
     var followsWindow: Bool { snow?.followsWindow ?? false }
 
+    /// True while snow moves so fast that it needs `FrameRate.following` at once.
+    var isFast: Bool { followsWindow || snow?.isSwept == true }
+
     func setLedges(_ ledges: [SnowLedge]) { snow?.setLedges(ledges) }
 
     /// Moves everything to `date`. Call it once per frame before `sprites`.
@@ -67,7 +70,7 @@ final class ScreenScene {
 
     /// What the motion needs at the moment.
     func frameRate(for surprise: Surprise?) -> FrameRate {
-        if followsWindow { return .following }
+        if isFast { return .following }
         return surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true ? .lively : .smooth
     }
 
