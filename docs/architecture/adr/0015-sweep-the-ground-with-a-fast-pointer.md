@@ -20,8 +20,8 @@ Snow piles up on the ground until it covers the feet of the figures there. The u
 ## Decision
 
 - `GroundSweep` compares the pointer's places in two frames and treats the way between them as a stroke. So it misses nothing at `FrameRate.smooth`, however fast the pointer is.
-- A stroke sweeps within `GroundSweep.reach` of the ground and anywhere below it, which includes the Dock. A sweep needs a speed that somebody who reaches for an app in the Dock rarely has.
-- A longer frame follows a break, for example a sleeping display. Nobody saw where the pointer went, so it doesn't sweep. Neither does a pointer that comes from another screen.
+- A stroke sweeps within `GroundSweep.reach` of the ground and anywhere below it, which includes the Dock. Reaching for the Dock must not sweep, so a stroke and a dive need a speed that a pointer rarely has there. `GroundSweep.slowestStroke` and `GroundSweep.slowestDive` are estimates. We didn't measure how people reach for the Dock.
+- A longer frame follows a break, for example a sleeping display. Nobody saw where the pointer went, so it doesn't sweep. Neither does a pointer that comes from another screen, or one that stands still while the Dock or the resolution changes.
 - While swept snow moves, the overlay draws at `FrameRate.following`. A pointer that finds no snow changes nothing about the rate.
 - The wave isn't part of the drift. `Snowfall.shownDrifts` adds it for drawing, so the ridge can't leave snow behind.
 - At the ground, a shaken pointer doesn't start a blizzard, as long as snow settles.
@@ -29,7 +29,7 @@ Snow piles up on the ground until it covers the feet of the figures there. The u
 
 ## Consequences
 
-- Somebody who moves very fast across the Dock clears the snow without wanting to. It comes back by itself.
+- Somebody who moves very fast across the Dock or down to it clears the snow without wanting to. It comes back by itself.
 - Snow that leaves the ground doesn't settle there again, but it can land on a window.
 - A shake at the bottom of the screen starts no blizzard even if the ground is bare.
 - Each screen sweeps its own ground. A wave ends at the side of its screen.
