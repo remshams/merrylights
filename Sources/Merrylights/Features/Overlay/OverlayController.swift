@@ -138,14 +138,14 @@ final class OverlayController {
     /// What the overlay draws, from the settings in the stores. `pointer` is in points from the top left of the overlay,
     /// and nil outside it. `pointerOnScreen` is too, but also there over the Dock and the menu bar. Only the snow needs
     /// it.
-    func decorations(pointer: CGPoint?, pointerOnScreen: CGPoint? = nil, at date: Date) -> Decorations {
+    func decorations(pointer: CGPoint?, pointerOnScreen: CGPoint?, at date: Date) -> Decorations {
         // The look comes first. When the fade preview ends in between, the garland goes while its look is still faded.
         var look = look()
         let shownGarland = season.shownGarland(at: FadeClock.now)
         if let shownGarland { look.garland = shownGarland }
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
-        let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointerOnScreen ?? pointer)
+        let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointerOnScreen)
         return Decorations(
             look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance)

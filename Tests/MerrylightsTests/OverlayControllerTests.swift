@@ -17,7 +17,7 @@ struct OverlayControllerTests {
         runtime.garland.size = GarlandStore.sizes.upperBound
         runtime.garland.isRetro = true
         runtime.twinkle.twinkle = Twinkle(pattern: .chase, tempo: 0.9)
-        let look = runtime.makeOverlay().decorations(pointer: pointer, at: date).look
+        let look = runtime.makeOverlay().decorations(pointer: pointer, pointerOnScreen: pointer, at: date).look
         #expect(look.garland == GarlandPreset.bakery.garland)
         #expect(look.size == GarlandStore.sizes.upperBound)
         #expect(look.isRetro)
@@ -28,9 +28,9 @@ struct OverlayControllerTests {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()
         runtime.garland.stepsAside = true
-        #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == pointer)
+        #expect(overlay.decorations(pointer: pointer, pointerOnScreen: pointer, at: date).look.pointer == pointer)
         runtime.garland.stepsAside = false
-        #expect(overlay.decorations(pointer: pointer, at: date).look.pointer == nil)
+        #expect(overlay.decorations(pointer: pointer, pointerOnScreen: pointer, at: date).look.pointer == nil)
     }
 
     /// Over the Dock, the pointer sweeps the snow, but leaves the garland alone.
@@ -41,15 +41,15 @@ struct OverlayControllerTests {
         let outside = overlay.decorations(pointer: nil, pointerOnScreen: pointer, at: date)
         #expect(outside.weather.pointer == pointer)
         #expect(outside.look.pointer == nil)
-        #expect(overlay.decorations(pointer: pointer, at: date).weather.pointer == pointer)
+        #expect(overlay.decorations(pointer: pointer, pointerOnScreen: pointer, at: date).weather.pointer == pointer)
     }
 
     @Test func theFadedOpacityReachesTheDecorationsWithItsPreview() {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()
-        #expect(!overlay.decorations(pointer: nil, at: date).look.isFaded)
+        #expect(!overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.isFaded)
         runtime.garland.setFadedOpacity(0.5, at: FadeClock.now)
-        let look = overlay.decorations(pointer: nil, at: date).look
+        let look = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
         #expect(look.fadedOpacity == 0.5)
         #expect(look.isFaded)
     }
@@ -57,9 +57,9 @@ struct OverlayControllerTests {
     @Test func aGarlandThatIsOffIsNotShown() {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()
-        #expect(overlay.decorations(pointer: nil, at: date).showsGarland)
+        #expect(overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).showsGarland)
         runtime.garland.isOn = false
-        #expect(!overlay.decorations(pointer: nil, at: date).showsGarland)
+        #expect(!overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).showsGarland)
     }
 
     @Test func theFadePreviewShowsAGarlandThatIsOff() {
@@ -67,7 +67,7 @@ struct OverlayControllerTests {
         let overlay = runtime.makeOverlay()
         runtime.garland.isOn = false
         runtime.garland.holdFadedOpacity()
-        let decorations = overlay.decorations(pointer: nil, at: date)
+        let decorations = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date)
         #expect(decorations.showsGarland)
         #expect(decorations.look.isFaded)
     }
@@ -78,7 +78,7 @@ struct OverlayControllerTests {
         runtime.garland.apply(.bakery)
         runtime.garland.isOn = false
         runtime.surprises.play(.cat, now: date)
-        let decorations = runtime.makeOverlay().decorations(pointer: nil, at: date)
+        let decorations = runtime.makeOverlay().decorations(pointer: nil, pointerOnScreen: nil, at: date)
         #expect(decorations.showsGarland)
         #expect(decorations.look.garland == runtime.season.shownGarland(at: FadeClock.now))
         #expect(decorations.look.garland != GarlandPreset.bakery.garland)
@@ -90,7 +90,7 @@ struct OverlayControllerTests {
         runtime.snow.windiness = 0.8
         runtime.snow.settles = false
         runtime.snow.startSquall()
-        let decorations = runtime.makeOverlay().decorations(pointer: pointer, at: date)
+        let decorations = runtime.makeOverlay().decorations(pointer: pointer, pointerOnScreen: pointer, at: date)
         #expect(decorations.weather == runtime.snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointer))
         #expect(decorations.weather.amount == 0.9)
         #expect(!decorations.weather.settles)
@@ -102,12 +102,14 @@ struct OverlayControllerTests {
     @Test func calmSnowReachesTheDecorations() {
         let runtime = Snapshots.makeRuntime()
         runtime.snow.isCalm = true
-        #expect(runtime.makeOverlay().decorations(pointer: nil, at: date).weather.isCalm)
+        #expect(runtime.makeOverlay().decorations(pointer: nil, pointerOnScreen: nil, at: date).weather.isCalm)
     }
 
     @Test func aSurpriseReachesTheDecorations() {
         let runtime = Snapshots.makeRuntime()
         runtime.surprises.play(.cat, now: date)
-        #expect(runtime.makeOverlay().decorations(pointer: nil, at: date).performance?.surprise == .cat)
+        #expect(
+            runtime.makeOverlay().decorations(pointer: nil, pointerOnScreen: nil, at: date).performance?.surprise
+                == .cat)
     }
 }
