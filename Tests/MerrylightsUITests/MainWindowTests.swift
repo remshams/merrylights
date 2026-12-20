@@ -14,7 +14,10 @@ final class MainWindowTests: EndToEndTestCase {
             ]
         ),
         ("Snow", ["Let it snow", "Calm snow", "Amount", "Wind", "Snow settles", "Blizzard now"]),
-        ("Music box", ["Play", "Next song", "Volume", "Instrument", "Play during the night show", "Add a MIDI file…"]),
+        (
+            "Music box",
+            ["Play", "Next song", "Volume", "Instrument", "Shuffle", "Play during the night show", "Add a MIDI file…"]
+        ),
         ("Surprises", ["How often", "Surprise me"]),
         ("Advent calendar", ["Door 1", "Door 24"]),
         ("Night show", ["Start the show", "Start by itself"]),
