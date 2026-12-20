@@ -22,7 +22,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Weather | How much snow falls at a moment, the wind, whether snow settles, and whether it is calm, for people who get motion sick. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one, unless the snow is calm or the pointer sweeps the ground. | `Features/Snowfall` |
 | Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
-| Jukebox | The playlist, the instrument and the song that plays now. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
+| Jukebox | The playlist and its order, the instrument and the song that plays now. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |

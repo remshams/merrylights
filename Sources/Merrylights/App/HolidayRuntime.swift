@@ -36,7 +36,7 @@ final class HolidayRuntime {
         garland = GarlandStore(preferences: preferences, pictures: pictures)
         twinkle = TwinkleStore(preferences: preferences)
         snow = SnowStore(preferences: preferences)
-        jukebox = JukeboxStore(preferences: preferences, files: songs, player: player)
+        jukebox = JukeboxStore(preferences: preferences, files: songs, player: player, seed: .random(in: .min ... .max))
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences)
         nightShow = NightShowStore(preferences: preferences, now: .now)

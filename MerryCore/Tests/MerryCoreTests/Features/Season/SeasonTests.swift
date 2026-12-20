@@ -11,7 +11,7 @@ struct SeasonTests {
     private let surprises: SurpriseStore
     private let nightShow: NightShowStore
     private let jukebox = JukeboxStore(
-        preferences: InMemoryPreferences(), files: FakeSongFiles(), player: FakePlayer())
+        preferences: InMemoryPreferences(), files: FakeSongFiles(), player: FakePlayer(), seed: 1)
     private let season: Season
 
     init() {

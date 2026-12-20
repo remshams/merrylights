@@ -11,6 +11,7 @@ public final class JukeboxStore {
         var instrument = Instrument.musicBox
         /// Off at first, so a Mac nobody is using doesn't sing in an empty room.
         var playsInNightShow = false
+        var shuffles = false
     }
 
     private static let key = "jukebox"
@@ -27,11 +28,15 @@ public final class JukeboxStore {
     /// What went wrong with the last file, in words for the user.
     public var problem: String?
     @ObservationIgnored private var score: Score?
+    @ObservationIgnored private var random: SeededRandom
+    /// The songs that shuffling leaves out until it has tried every other one.
+    @ObservationIgnored private var heard: Set<Song> = []
 
-    public init(preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer) {
+    public init(preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer, seed: UInt64) {
         self.preferences = preferences
         self.files = files
         self.player = player
+        random = SeededRandom(seed: seed)
         settings = preferences.load(Self.key, fallback: Settings())
         songs = Carol.ID.allCases.map(Song.carol) + files.names().map(Song.file)
         player.volume = settings.volume
@@ -61,6 +66,12 @@ public final class JukeboxStore {
         set { settings.playsInNightShow = newValue }
     }
 
+    /// Whether the playlist plays in random order.
+    public var shuffles: Bool {
+        get { settings.shuffles }
+        set { settings.shuffles = newValue }
+    }
+
     public func isEnabled(_ song: Song) -> Bool { !settings.skipped.contains(song) }
 
     public func setEnabled(_ song: Song, _ isEnabled: Bool) {
@@ -73,10 +84,11 @@ public final class JukeboxStore {
         if !begin(song) { stop() }
     }
 
-    public func start() { if !isPlaying { playFirst(of: songs) } }
+    public func start() { if !isPlaying { next() } }
 
     /// Starts a song. Returns false and says why when its file is missing or broken.
     private func begin(_ song: Song) -> Bool {
+        heard.insert(song)
         do {
             let score =
                 switch song {
@@ -93,10 +105,22 @@ public final class JukeboxStore {
         }
     }
 
-    /// Plays the first enabled song that works, so one broken file doesn't end the music.
-    private func playFirst(of candidates: [Song]) {
-        for song in candidates where isEnabled(song) && begin(song) { return }
-        stop()
+    /// Plays the first enabled song that works, so one broken file doesn't end the music. Returns false when none does.
+    private func playFirst(of candidates: [Song]) -> Bool {
+        candidates.contains { isEnabled($0) && begin($0) }
+    }
+
+    /// Plays a random song that wasn't heard yet. After the last one a new round begins, but not with the same song.
+    private func playShuffled() -> Bool {
+        if playFirst(of: songs.filter { !heard.contains($0) }.shuffled(using: &random)) { return true }
+        heard = []
+        let others = songs.filter { $0 != current }.shuffled(using: &random)
+        return playFirst(of: others + songs.filter { $0 == current })
+    }
+
+    private func playInOrder() -> Bool {
+        let start = current.flatMap(songs.firstIndex(of:)).map { $0 + 1 } ?? 0
+        return playFirst(of: Array(songs[start...] + songs[..<start]))
     }
 
     public func stop() {
@@ -107,10 +131,9 @@ public final class JukeboxStore {
 
     public func toggle() { if isPlaying { stop() } else { start() } }
 
-    /// Goes to the next enabled song after the current one, and around to the first.
+    /// Goes to the next enabled song, in the order of the list and around to the first, or in random order.
     public func next() {
-        let start = current.flatMap(songs.firstIndex(of:)).map { $0 + 1 } ?? 0
-        playFirst(of: Array(songs[start...] + songs[..<start]))
+        if !(shuffles ? playShuffled() : playInOrder()) { stop() }
     }
 
     public func addFile(_ url: URL) {
