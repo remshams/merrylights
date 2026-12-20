@@ -261,9 +261,9 @@ struct JukeboxStoreTests {
         #expect(store.current == .carol(.deckTheHalls))
     }
 
-    @Test func startsOverAfterTheLastSong() {
+    @Test func startsOverAfterTheLastSong() throws {
         let store = store()
-        store.play(.carol(.angelsWeHaveHeard))
+        store.play(try #require(store.songs.last))
         store.next()
         #expect(store.current == .carol(.jingleBells))
     }
@@ -328,10 +328,10 @@ struct JukeboxStoreTests {
         #expect(store.songs.count == Carol.ID.allCases.count)
     }
 
-    @Test func aBrokenFileDoesNotEndTheMusic() {
+    @Test func aBrokenFileDoesNotEndTheMusic() throws {
         files.stored["Broken.mid"] = Data("nonsense".utf8)
         let store = store()
-        store.play(.carol(.angelsWeHaveHeard))
+        store.play(try #require(store.songs.dropLast().last))
         player.finish()
         #expect(store.current == .carol(.jingleBells))
         #expect(store.problem?.contains("Broken can't be played") == true)
