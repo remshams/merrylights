@@ -153,6 +153,38 @@ struct SnowDriftTests {
         #expect(drift.heights == heights)
     }
 
+    /// A drift with a pile as high as snow gets.
+    private func fullDrift() -> SnowDrift {
+        var drift = drift()
+        for _ in 0..<200 { drift.settle(5, at: 250, extra: SnowDrift.pile) }
+        return drift
+    }
+
+    /// `reached` skips what is above the highest snow without a look at the heights. It must not miss anything there.
+    @Test func whatComesDownToTheSnowReachesIt() throws {
+        let drift = fullDrift()
+        let y = drift.ledge.y
+        let highest = drift.ledge.deepest + SnowDrift.pile
+        #expect(try #require(drift.heights.max()) == highest)
+        let edges: [(x: Double, start: Double, end: Double)] = [
+            // The top of the pile, and just above it.
+            (250, y - 50, y - highest), (250, y - 50, y - highest - 0.01),
+            // As far below the ledge as something may start, and just before that.
+            (250, y + SnowDrift.catches, y + 9), (250, y + SnowDrift.catches - 0.01, y + 9),
+            // Beside the ledge.
+            (99, y - 5, y + 5), (401, y - 5, y + 5),
+        ]
+        forAll(seed: 41, count: 2000, edges: edges) { random in
+            let start = random.double((y - 60)...(y + 20))
+            return (x: random.double(90...410), start: start, end: start + random.double(0...30))
+        } holds: { fall in
+            let expected = drift.height(at: fall.x).flatMap { height in
+                fall.end >= y - height && fall.start < y + SnowDrift.catches ? height : nil
+            }
+            return drift.reached(at: fall.x, from: fall.start, to: fall.end) == expected
+        }
+    }
+
     /// The snow is drawn where the window will be, so lumps have to break off there too.
     @Test func theSurfaceRunsAheadOfAMovingWindow() {
         var drift = drift()
