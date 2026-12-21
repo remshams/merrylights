@@ -59,6 +59,43 @@ struct SeasonTests {
         #expect(jukebox.isPlaying)
     }
 
+    @Test func aSongPausedBeforeTheShowWaitsAgainAfterIt() {
+        jukebox.playsInNightShow = true
+        jukebox.play(.carol(.joyToTheWorld))
+        jukebox.pause()
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        #expect(jukebox.isPlaying)
+        tick(after: 5, idle: 0)
+        #expect(!nightShow.isRunning)
+        #expect(!jukebox.isPlaying)
+        #expect(jukebox.current == .carol(.joyToTheWorld))
+    }
+
+    @Test func musicPausedDuringTheShowStaysSilent() {
+        jukebox.playsInNightShow = true
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        jukebox.pause()
+        tick(after: 2, idle: 2)
+        #expect(nightShow.isRunning)
+        #expect(!jukebox.isPlaying)
+    }
+
+    @Test func theMediaKeyThatEndsTheShowDoesNotBringItsMusicBack() {
+        func letsMediaKey(after seconds: Double) -> Bool {
+            season.letsMediaKeyStartMusic(now: start.addingTimeInterval(seconds))
+        }
+        #expect(letsMediaKey(after: 0))
+        jukebox.playsInNightShow = true
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        #expect(letsMediaKey(after: 1))
+        tick(after: 5, idle: 0)
+        #expect(!letsMediaKey(after: 5))
+        #expect(letsMediaKey(after: 5 + Season.mediaKeyDelay))
+    }
+
     @Test func theShowIsSilentUntilTheUserWantsMusic() {
         checkNightShow(after: 600, idle: 600)
         tick(after: 600, idle: 600)

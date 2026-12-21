@@ -33,6 +33,8 @@ public final class Season {
     /// The user is away after this many seconds without input. Somebody who only reads may shake the pointer at any
     /// moment, and that needs a quick answer.
     static let awayAfter = 120.0
+    /// A media key that ends the night show reaches the music box within this many seconds.
+    static let mediaKeyDelay = 1.0
 
     private let garland: GarlandStore
     private let snow: SnowStore
@@ -42,6 +44,9 @@ public final class Season {
     private var shake = PointerShake()
     private var wasGarlandOn: Bool
     private var showStartedMusic = false
+    /// The user had paused a song when the show started the music.
+    private var showResumedSong = false
+    private var showMusicEnd = Date.distantPast
     private var lastIdleSeconds = 0.0
 
     public init(
@@ -83,21 +88,30 @@ public final class Season {
         // Turning the lights off means now, not after the show.
         if wasGarlandOn, !garland.isOn, surprises.performance?.surprise.needsGarland == true { surprises.stop() }
         wasGarlandOn = garland.isOn
-        playNightMusic()
+        playNightMusic(now: now)
         // A surprise stands still behind the night show.
         if nightShow.isRunning { return Self.restingBeat }
         if surroundings.isUserActive || surprises.performance != nil { return Self.beat }
         return surroundings.idleSeconds < Self.awayAfter ? Self.restingBeat : Self.awayBeat
     }
 
+    /// Whether a media key may start the music. The key that ended the show would otherwise bring its music back,
+    /// because the music has already ended when macOS passes the key on.
+    public func letsMediaKeyStartMusic(now: Date) -> Bool {
+        now.timeIntervalSince(showMusicEnd) >= Self.mediaKeyDelay
+    }
+
     /// Music that the show started ends with the show. Music the user started goes on.
-    private func playNightMusic() {
+    private func playNightMusic(now: Date) {
         if nightShow.isRunning, jukebox.playsInNightShow, !jukebox.isPlaying, !showStartedMusic {
+            showResumedSong = jukebox.current != nil
             jukebox.start()
             showStartedMusic = true
         } else if !nightShow.isRunning, showStartedMusic {
-            jukebox.stop()
+            // A song the user had paused before the show waits for them again.
+            if showResumedSong { jukebox.pause() } else { jukebox.stop() }
             showStartedMusic = false
+            showMusicEnd = now
         }
     }
 }
