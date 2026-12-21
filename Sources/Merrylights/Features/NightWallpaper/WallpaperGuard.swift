@@ -9,6 +9,8 @@ import MerryCore
 struct WallpaperGuard {
     static let flag = "--guard-wallpaper"
     private static let attempts = 3
+    private static let store = URL.libraryDirectory.appending(
+        path: "Application Support/com.apple.wallpaper/Store/Index.plist")
 
     enum Failure: LocalizedError {
         case notStarted
@@ -24,15 +26,16 @@ struct WallpaperGuard {
     }
 
     private let wallpaper: NightWallpaperExtension
-    private let store: URL
     private let backup: URL
 
     /// Never returns when the app was started as the guard.
     static func runIfAsked() {
         let arguments = CommandLine.arguments
-        guard let index = arguments.firstIndex(of: flag), arguments.count > index + 1,
+        guard let index = arguments.firstIndex(of: flag) else { return }
+        // Without its extension it must not go on as a second copy of the app.
+        guard arguments.count > index + 1,
             let wallpaper = NightWallpaperExtension(at: URL(filePath: arguments[index + 1]))
-        else { return }
+        else { exit(1) }
         // Closing the pipe ends the guard. A signal, for example at logout, must not end it before it restored.
         for number in [SIGTERM, SIGINT, SIGHUP, SIGPIPE] { signal(number, SIG_IGN) }
         do {
@@ -55,12 +58,6 @@ struct WallpaperGuard {
         return poll(&input, 1, 0) > 0
     }
 
-    private init(wallpaper: NightWallpaperExtension, backup: URL) {
-        self.wallpaper = wallpaper
-        store = URL.libraryDirectory.appending(path: "Application Support/com.apple.wallpaper/Store/Index.plist")
-        self.backup = backup
-    }
-
     private func run() throws {
         do { try show() } catch {
             try restore()
@@ -73,10 +70,10 @@ struct WallpaperGuard {
     private func show() throws {
         // After a power cut the night wallpaper is still there. The backup then knows the user's own.
         try restore()
-        let own = try choices(in: store)
+        let own = try choices(in: Self.store)
         try own.data().write(to: backup, options: .atomic)
         try run("/usr/bin/pluginkit", "-a", wallpaper.bundle.path(percentEncoded: false))
-        try own.showing(wallpaper.identifier, at: .now).data().write(to: store, options: .atomic)
+        try own.showing(wallpaper.identifier, at: .now).data().write(to: Self.store, options: .atomic)
         // Now and then the agent doesn't reach the extension after a restart, and it doesn't try again by itself.
         for _ in 0..<Self.attempts {
             try restartAgent()
@@ -88,11 +85,11 @@ struct WallpaperGuard {
     private func restore() throws {
         guard let own = try? choices(in: backup) else { return }
         for _ in 0..<Self.attempts {
-            guard let restored = try choices(in: store).restoring(own, insteadOf: wallpaper.identifier) else {
+            guard let restored = try choices(in: Self.store).restoring(own, insteadOf: wallpaper.identifier) else {
                 try FileManager.default.removeItem(at: backup)
                 return
             }
-            try restored.data().write(to: store, options: .atomic)
+            try restored.data().write(to: Self.store, options: .atomic)
             try restartAgent()
             // An agent that was just writing can put its old choices back, so look again.
             Thread.sleep(forTimeInterval: 1)

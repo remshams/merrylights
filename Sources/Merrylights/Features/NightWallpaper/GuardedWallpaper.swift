@@ -8,12 +8,10 @@ import MerryCore
 final class GuardedWallpaper: WallpaperKeeper {
     private var input: Pipe?
     private let wallpaper: NightWallpaperExtension
-    private var look: NightWallpaperLook?
 
     init(_ wallpaper: NightWallpaperExtension) { self.wallpaper = wallpaper }
 
     func hold(onFailure: @escaping @MainActor (String) -> Void) {
-        release()
         let (input, errors) = (Pipe(), Pipe())
         let process = Process()
         process.executableURL = Bundle.main.executableURL
@@ -43,9 +41,6 @@ final class GuardedWallpaper: WallpaperKeeper {
 
     /// The extension watches the file. When it can't be written, the wallpaper keeps the look it has.
     func wear(_ look: NightWallpaperLook) {
-        guard look != self.look, (try? NightWallpaperFiles(for: wallpaper.identifier).write(look)) != nil else {
-            return
-        }
-        self.look = look
+        try? NightWallpaperFiles(for: wallpaper.identifier).write(look)
     }
 }

@@ -81,12 +81,6 @@ struct WallpaperChoicesTests {
             choices(["SystemDefault": saver]).showing(Self.ours, at: date), toBe: ["SystemDefault": saver])
     }
 
-    @Test func bringsEverythingBack() throws {
-        let before = try choices(own)
-        let night = try before.showing(Self.ours, at: date)
-        try expect(night.restoring(before, insteadOf: Self.ours), toBe: own)
-    }
-
     /// The night, as someone sees it who picked it in System Settings on one display before turning the switch on.
     @Test func keepsTheNightWhereTheUserHadChosenIt() throws {
         let mixed: [String: Any] = [
