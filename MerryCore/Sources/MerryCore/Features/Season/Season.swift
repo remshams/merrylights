@@ -95,10 +95,10 @@ public final class Season {
         return surroundings.idleSeconds < Self.awayAfter ? Self.restingBeat : Self.awayBeat
     }
 
-    /// Whether a media key may start the music. The key that ended the show would otherwise bring its music back,
-    /// because the music has already ended when macOS passes the key on.
-    public func letsMediaKeyStartMusic(now: Date) -> Bool {
-        now.timeIntervalSince(showMusicEnd) >= Self.mediaKeyDelay
+    /// Whether a media key may make the music box sound. The key that ended the show would otherwise bring its music
+    /// back, because the music has already ended when macOS passes the key on.
+    public func letsMediaKeyPlay(now: Date) -> Bool {
+        jukebox.isPlaying || now.timeIntervalSince(showMusicEnd) >= Self.mediaKeyDelay
     }
 
     /// Music that the show started ends with the show. Music the user started goes on.

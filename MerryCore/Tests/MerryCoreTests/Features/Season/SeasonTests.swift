@@ -70,6 +70,7 @@ struct SeasonTests {
         #expect(!nightShow.isRunning)
         #expect(!jukebox.isPlaying)
         #expect(jukebox.current == .carol(.joyToTheWorld))
+        #expect(!season.letsMediaKeyPlay(now: start.addingTimeInterval(5)))
     }
 
     @Test func musicPausedDuringTheShowStaysSilent() {
@@ -84,7 +85,7 @@ struct SeasonTests {
 
     @Test func theMediaKeyThatEndsTheShowDoesNotBringItsMusicBack() {
         func letsMediaKey(after seconds: Double) -> Bool {
-            season.letsMediaKeyStartMusic(now: start.addingTimeInterval(seconds))
+            season.letsMediaKeyPlay(now: start.addingTimeInterval(seconds))
         }
         #expect(letsMediaKey(after: 0))
         jukebox.playsInNightShow = true
@@ -94,6 +95,9 @@ struct SeasonTests {
         tick(after: 5, idle: 0)
         #expect(!letsMediaKey(after: 5))
         #expect(letsMediaKey(after: 5 + Season.mediaKeyDelay))
+        // Music that the user started right after the show obeys at once.
+        jukebox.start()
+        #expect(letsMediaKey(after: 5))
     }
 
     @Test func theShowIsSilentUntilTheUserWantsMusic() {
