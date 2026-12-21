@@ -8,9 +8,10 @@ public final class NightShowStore {
     struct Settings: Codable, Equatable {
         /// 0 means the show starts only when the user asks for it.
         var idleMinutes = 10
-        var greeting = "Merry Christmas!"
+        var greeting = NightShowStore.defaultGreeting
     }
 
+    public nonisolated static let defaultGreeting = "Merry Christmas!"
     public static let idleChoices: [Int?] = [nil, 2, 5, 10, 20, 30]
     /// The user's hand is still on the mouse right after they start the show, so input ends it only after this.
     static let grace = 1.2
