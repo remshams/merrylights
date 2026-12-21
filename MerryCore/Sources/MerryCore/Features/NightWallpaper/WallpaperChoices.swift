@@ -112,8 +112,8 @@ struct WallpaperChoices {
     /// one that is unplugged. They stay away where the user chose a new wallpaper for all displays.
     private static func withForgottenDisplays(_ root: [String: Any], from original: [String: Any]) -> [String: Any] {
         func add(to node: [String: Any], from old: Any?, unlessChosen covering: [String]) -> [String: Any] {
-            guard let displays = (old as? [String: Any])?["Displays"] as? [String: Any],
-                covering.compactMap({ node[$0] as? Section }).allSatisfy(showsNight)
+            let desktops = covering.compactMap { node[$0] as? Section }.compactMap { $0["Desktop"] ?? $0["Linked"] }
+            guard desktops.allSatisfy(isNight), let displays = (old as? [String: Any])?["Displays"] as? [String: Any]
             else { return node }
             var node = node
             node["Displays"] = (node["Displays"] as? [String: Any] ?? [:]).merging(displays) { current, _ in current }

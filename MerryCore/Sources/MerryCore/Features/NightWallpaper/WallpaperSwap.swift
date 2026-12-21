@@ -92,6 +92,7 @@ public struct WallpaperSwap {
                 if restored == nil, isUsed { return try system.removeBackup() }
                 // The last look only checks whether the last attempt worked.
                 if attempt == Self.attempts { break }
+                isUsed = false
                 try system.useChoices((restored ?? now).data())
                 isUsed = true
                 problem = Failure.notRestored

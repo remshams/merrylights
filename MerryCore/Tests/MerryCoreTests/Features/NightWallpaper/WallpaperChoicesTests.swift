@@ -133,6 +133,10 @@ struct WallpaperChoicesTests {
         now["Spaces"] = ["space": ["Default": linked("new color"), "Displays": [String: Any]()]]
         let expected: [String: Any] = now.merging(["SystemDefault": linked("default")]) { _, new in new }
         try expect(choices(now).restoring(before), toBe: expected)
+        // The new choice may be only for the desktop, while the night is still the screen saver.
+        now["AllSpacesAndDisplays"] = individual("new photo", Self.ours)
+        let displays = try root(#require(choices(now).restoring(before)))["Displays"] as? [String: Any]
+        #expect(displays?.isEmpty == true)
     }
 
     @Test func knowsWhereTheNightShows() throws {

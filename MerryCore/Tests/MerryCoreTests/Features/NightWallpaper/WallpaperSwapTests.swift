@@ -237,8 +237,14 @@ struct WallpaperSwapTests {
     /// the user's wallpaper back.
     @Test func nothingLosesTheWallpaper() {
         typealias Plan = (providers: [String], troubles: [Int: FakeMac.Trouble], showsExtension: Bool)
-        let everyDeath: [Plan] = (1...20).map { (["aerial", "photo"], [$0: .dies], true) }
-        forAll(seed: 37, count: 400, edges: everyDeath) { random -> Plan in
+        // Any two troubles at any two steps. One alone is among them, where both hit the same step.
+        let steps = (1...20).flatMap { step in
+            [FakeMac.Trouble.fails, .dies, .isOverwritten].map { (step, $0) }
+        }
+        let everyPair: [Plan] = steps.flatMap { first in
+            steps.map { second in (["aerial", "photo"], Dictionary([first, second]) { first, _ in first }, true) }
+        }
+        forAll(seed: 37, count: 400, edges: everyPair) { random -> Plan in
             let providers = (0...random.int(0...3)).map { _ in random.pick(["aerial", "photo", "color"]) }
             let troubles = (0..<random.int(0...4)).map { _ in
                 (random.int(1...22), random.pick([FakeMac.Trouble.fails, .dies, .isOverwritten]))
