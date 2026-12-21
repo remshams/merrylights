@@ -107,6 +107,7 @@ public final class Season {
         case .play: if mayPlay { jukebox.start() }
         case .toggle: if mayPlay { jukebox.toggle() }
         case .next: if mayPlay { jukebox.next() }
+        case .previous: if mayPlay { jukebox.previous() }
         }
     }
 
