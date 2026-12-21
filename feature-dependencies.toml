@@ -10,6 +10,7 @@ implicit = ["Shared"]
 uses = [
     "Features/Carols",
     "Features/Garland",
+    "Features/Listening",
     "Features/MainWindow",
     "Features/MenuBar",
     "Features/NightShow",
@@ -30,6 +31,9 @@ uses = []
 
 [targets.Merrylights.nodes."Features/Garland"]
 uses = ["Infrastructure/Files"]
+
+[targets.Merrylights.nodes."Features/Listening"]
+uses = []
 
 [targets.Merrylights.nodes."Features/MainWindow"]
 uses = [
@@ -100,6 +104,9 @@ uses = ["Features/Garland", "Features/Snowfall"]
 [targets.MerryCore.nodes."Features/Garland"]
 uses = []
 
+[targets.MerryCore.nodes."Features/Listening"]
+uses = ["Features/Carols"]
+
 [targets.MerryCore.nodes."Features/NightShow"]
 uses = []
 
@@ -107,9 +114,11 @@ uses = []
 uses = [
     "Features/Carols",
     "Features/Garland",
+    "Features/Listening",
     "Features/NightShow",
     "Features/Snowfall",
     "Features/Surprises",
+    "Features/Twinkle",
 ]
 
 [targets.MerryCore.nodes."Features/Snowfall"]
