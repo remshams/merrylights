@@ -56,6 +56,29 @@ class FeatureDependencyTests(unittest.TestCase):
         self.assertIn("form a cycle", errors)
 
 
+class SharedFilesTests(unittest.TestCase):
+    """The wallpaper extension compiles files of the app, and lists the app's folders it uses."""
+
+    def test_an_extension_lists_the_folders_of_the_app_it_uses(self):
+        files = {
+            "Sources/Merrylights/Features/Snow/Snow.swift": "struct Snow {}",
+            "Sources/MerrylightsWallpaper/Surface.swift": "struct Surface { var snow: Snow }",
+        }
+        app = '[targets.Merrylights.nodes."Features/Snow"]\nuses = []\n'
+        listed = '[targets.MerrylightsWallpaper.nodes."App"]\nuses = ["Merrylights/Features/Snow"]\n'
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in files.items():
+                path = Path(folder) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            targets = checker.extract_swift(Path(folder))
+        config = Path("dependencies.toml")
+        self.assertEqual(checker.check_all(targets, checker.parse_config(app + listed), config), [])
+        [problem] = checker.check_all(
+            targets, checker.parse_config(app + '[targets.MerrylightsWallpaper.nodes."App"]\nuses = []\n'), config)
+        self.assertIn("App uses Merrylights/Features/Snow", problem)
+
+
 class SingleFeatureAdapterTests(unittest.TestCase):
     """An adapter that serves one feature belongs in that feature's folder, not in Infrastructure."""
 

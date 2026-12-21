@@ -95,6 +95,15 @@ uses = ["Infrastructure/Isolation"]
 [targets.Merrylights.nodes."Shared"]
 uses = []
 
+# The wallpaper extension compiles files of the app too, so it lists the app's folders.
+[targets.MerrylightsWallpaper.nodes."App"]
+uses = [
+    "Merrylights/Features/Garland",
+    "Merrylights/Features/NightShow",
+    "Merrylights/Features/NightWallpaper",
+    "Merrylights/Shared",
+]
+
 [targets.MerryCore]
 # Every folder may use these without listing them.
 implicit = ["Contracts", "Shared"]

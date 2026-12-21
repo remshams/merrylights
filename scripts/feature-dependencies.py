@@ -96,8 +96,11 @@ def node_of(relative: Path) -> str:
 CONFIG = ROOT / "feature-dependencies.toml"
 SWIFT_TARGETS = {
     "Merrylights": "Sources/Merrylights",
+    "MerrylightsWallpaper": "Sources/MerrylightsWallpaper",
     "MerryCore": "MerryCore/Sources/MerryCore",
 }
+# A target that compiles some files of another one, too. It lists that target's folders as "Merrylights/Features/Garland".
+HOSTS = {"MerrylightsWallpaper": "Merrylights"}
 
 
 def swift_top_level_names(code: str) -> list[tuple[str, int]]:
@@ -119,7 +122,7 @@ def swift_top_level_names(code: str) -> list[tuple[str, int]]:
     return names
 
 
-def extract_swift_target(name: str, root: Path) -> Target:
+def extract_swift_target(name: str, root: Path, host: Target | None = None) -> Target:
     target = Target(name)
     files = sorted(root.rglob("*.swift"))
     declared: dict[str, dict[str, Location]] = defaultdict(dict)
@@ -143,7 +146,8 @@ def extract_swift_target(name: str, root: Path) -> Target:
             target.problems.append(f"{name} declares {declared_name} in more than one folder: {places}. Rename one.")
         else:
             target.declarations[declared_name] = next(iter(nodes.items()))
-    owners = {declared_name: node for declared_name, (node, _) in target.declarations.items()}
+    owners = {declared_name: f"{host.name}/{node}" for declared_name, (node, _) in host.declarations.items()} if host else {}
+    owners |= {declared_name: node for declared_name, (node, _) in target.declarations.items()}
     for path, (node, text, code) in stripped.items():
         for match in SWIFT_WORD.finditer(code):
             used = owners.get(match.group())
@@ -159,11 +163,12 @@ def extract_swift_target(name: str, root: Path) -> Target:
 
 
 def extract_swift(app_root: Path) -> list[Target]:
-    return [
-        extract_swift_target(name, app_root / relative)
-        for name, relative in SWIFT_TARGETS.items()
-        if (app_root / relative).is_dir()
-    ]
+    targets: dict[str, Target] = {}
+    for name, relative in SWIFT_TARGETS.items():
+        if (app_root / relative).is_dir():
+            targets[name] = extract_swift_target(name, app_root / relative, targets.get(HOSTS.get(name, "")))
+    return list(targets.values())
+
 
 # Config loading, comparison, cycles and the report.
 
