@@ -23,7 +23,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Weather | How much snow falls at a moment, the wind, whether snow settles, and whether it is calm, for people who get motion sick. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one, unless the snow is calm or the pointer sweeps the ground. | `Features/Snowfall` |
 | Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
-| Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. A paused song keeps its place. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
+| Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. A paused song keeps its place. Going back starts the song again, or the one before it when the song has just begun. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
@@ -52,7 +52,7 @@ flowchart TD
     user -->|"chooses lights, snow and songs"| merry
     merry -->|"reads windows, input and dark mode, registers a hot key, shows overlays"| desktop
     merry -->|"plays songs"| audio
-    merry -->|"shows the song, takes play, pause, next and seek"| media
+    merry -->|"shows the song, takes play, pause, skip and seek"| media
     merry -->|"registers itself"| login
     merry -->|"loads and saves"| settings
     merry -->|"copies and reads files"| files
