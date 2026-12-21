@@ -12,13 +12,19 @@ struct SeasonTests {
     private let nightShow: NightShowStore
     private let player = FakePlayer()
     private let jukebox: JukeboxStore
+    private let twinkle = TwinkleStore(preferences: InMemoryPreferences())
+    private let audio = FakeSystemAudio()
+    private let listening: ListeningStore
     private let season: Season
 
     init() {
         jukebox = JukeboxStore(preferences: InMemoryPreferences(), files: FakeSongFiles(), player: player, seed: 1)
         surprises = SurpriseStore(preferences: InMemoryPreferences(), now: start, seed: 1)
         nightShow = NightShowStore(preferences: InMemoryPreferences(), now: start)
-        season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
+        listening = ListeningStore(preferences: InMemoryPreferences(), audio: audio)
+        season = Season(
+            garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox,
+            twinkle: twinkle, listening: listening)
     }
 
     @discardableResult
@@ -36,6 +42,55 @@ struct SeasonTests {
     private func checkNightShow(after seconds: Double, idle: Double, isDisplayInUse: Bool = false) -> Double? {
         nightShow.startWhenIdle(
             now: start.addingTimeInterval(seconds), idleSeconds: idle, isDisplayInUse: isDisplayInUse)
+    }
+
+    /// Turns the switch on and lets the first tone prove the permission.
+    private func startListening() {
+        listening.isOn = true
+        tick(after: 0)
+        audio.play([0], at: 0)
+    }
+
+    @Test func nothingListensUntilTheUserAsksForIt() {
+        tick(after: 0)
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        #expect(audio.starts == 0)
+    }
+
+    @Test func otherAppsAreHeardOnlyWhileLightsSingAlongWithThem() {
+        startListening()
+        tick(after: 1)
+        #expect(audio.isListening)
+        garland.isOn = false
+        tick(after: 2)
+        #expect(!audio.isListening)
+        nightShow.start(now: start)
+        tick(after: 3, idle: 3)
+        #expect(audio.isListening)
+        nightShow.stop()
+        garland.isOn = true
+        twinkle.twinkle.pattern = .chase
+        tick(after: 4)
+        #expect(!audio.isListening)
+        twinkle.twinkle.pattern = .singAlong
+        tick(after: 5)
+        #expect(audio.isListening)
+        jukebox.start()
+        tick(after: 6)
+        #expect(!audio.isListening)
+    }
+
+    @Test func theMusicBoxGoesBeforeOtherApps() {
+        #expect(season.soundingNotes(at: 0) == nil)
+        startListening()
+        audio.play([3], at: 1)
+        #expect(season.soundingNotes(at: 1)?.contains { $0.pitch == 3 } == true)
+        jukebox.play(.carol(.joyToTheWorld))
+        player.begin()
+        let expected = jukebox.soundingNotes?.map(\.pitch)
+        #expect(expected != nil)
+        #expect(season.soundingNotes(at: 1)?.map(\.pitch) == expected)
     }
 
     @Test func theShowBringsItsMusicAndTakesItAway() {

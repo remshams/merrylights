@@ -20,8 +20,8 @@ public struct Surroundings: Equatable, Sendable {
     var isUserActive: Bool { idleSeconds < 1 }
 }
 
-/// Lets the stores act on each other: what the user does starts blizzards and ends the night show, and the night show
-/// brings its music.
+/// Lets the stores act on each other: what the user does starts blizzards and ends the night show, the night show
+/// brings its music, and the lights sing along with the music box or with other apps.
 @MainActor
 public final class Season {
     /// Seconds between two ticks, often enough to recognize a shaken pointer.
@@ -41,6 +41,8 @@ public final class Season {
     private let surprises: SurpriseStore
     private let nightShow: NightShowStore
     private let jukebox: JukeboxStore
+    private let twinkle: TwinkleStore
+    private let listening: ListeningStore
     private var shake = PointerShake()
     private var wasGarlandOn: Bool
     private var showStartedMusic = false
@@ -52,13 +54,15 @@ public final class Season {
 
     public init(
         garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, nightShow: NightShowStore,
-        jukebox: JukeboxStore
+        jukebox: JukeboxStore, twinkle: TwinkleStore, listening: ListeningStore
     ) {
         self.garland = garland
         self.snow = snow
         self.surprises = surprises
         self.nightShow = nightShow
         self.jukebox = jukebox
+        self.twinkle = twinkle
+        self.listening = listening
         wasGarlandOn = garland.isOn
     }
 
@@ -70,6 +74,17 @@ public final class Season {
             if !garland.isOn || garland.garland.pattern(on: .top).isEmpty { return GarlandPreset.classic.garland }
         }
         return garland.isOn || garland.isPreviewingFade(at: time) ? garland.garland : nil
+    }
+
+    /// The notes the lights glow with now and how many seconds ago each one started, or nil while no music plays. The
+    /// music box goes before other apps. `time` is the system uptime.
+    public func soundingNotes(at time: Double) -> [(pitch: Int, age: Double)]? {
+        jukebox.soundingNotes ?? listening.notes(at: time)
+    }
+
+    /// True while lights are on the screen that would follow another app's music.
+    private var needsOtherApps: Bool {
+        twinkle.twinkle.pattern == .singAlong && (garland.isOn || nightShow.isRunning) && !jukebox.isPlaying
     }
 
     /// Moves everything on. Returns the seconds until the next tick.
@@ -90,6 +105,7 @@ public final class Season {
         if wasGarlandOn, !garland.isOn, surprises.performance?.surprise.needsGarland == true { surprises.stop() }
         wasGarlandOn = garland.isOn
         playNightMusic(now: now)
+        listening.update(isNeeded: needsOtherApps)
         // A surprise stands still behind the night show.
         if nightShow.isRunning { return Self.restingBeat }
         if surroundings.isUserActive || surprises.performance != nil { return Self.beat }
