@@ -14,7 +14,7 @@ final class WallpaperSurface {
 
     private let size: CGSize
     private let scale: CGFloat
-    private let show = CAMetalLayer()
+    private let show = SpriteRenderer.makeLayer()
     private var still: CGImage?
     private let scene: NightShowScene
     private let picture = CALayer()
@@ -36,9 +36,6 @@ final class WallpaperSurface {
         picture.contentsScale = scale
         show.frame = picture.bounds
         show.contentsScale = scale
-        show.device = SpriteRenderer.shared?.device
-        show.pixelFormat = .bgra8Unorm
-        show.colorspace = SpriteRenderer.colorSpace
         show.drawableSize = CGSize(width: size.width * scale, height: size.height * scale)
         show.isHidden = true
         picture.addSublayer(show)
@@ -69,10 +66,8 @@ final class WallpaperSurface {
         else { return nil }
         picture.lock(options: [], seed: nil)
         defer { picture.unlock(options: [], seed: nil) }
-        CGContext(
-            data: picture.baseAddress, width: width, height: height, bitsPerComponent: 8,
-            bytesPerRow: picture.bytesPerRow, space: SpriteRenderer.colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        CGContext.sprite(
+            width: width, height: height, data: picture.baseAddress, bytesPerRow: picture.bytesPerRow
         )?.draw(still, in: CGRect(x: 0, y: 0, width: width, height: height))
         return picture
     }

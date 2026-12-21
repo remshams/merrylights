@@ -13,9 +13,7 @@ nonisolated final class WallpaperService: NSObject, WallpaperExtensionXPCProtoco
 
     /// Asks for the picture of one desktop.
     func acquire(withId identifier: Any?, request: Any?, reply: @escaping WallpaperAnswer) {
-        let handover = Handover(value: (id: identifier, request: request, reply: reply))
-        DispatchQueue.main.async {
-            let (id, request, reply) = handover.value
+        onMain((identifier, request, reply)) { id, request, reply in
             guard let uuid = PrivateValue.uuid(in: id) else { return reply(nil, CocoaError(.featureUnsupported)) }
             if Self.surfaces[uuid] == nil {
                 Self.surfaces[uuid] = WallpaperSurface(
@@ -32,9 +30,7 @@ nonisolated final class WallpaperService: NSObject, WallpaperExtensionXPCProtoco
 
     /// Tells how a desktop is shown from now on, for example that the screen is locked.
     func update(withId identifier: Any?, request: Any?, reply: @escaping WallpaperDone) {
-        let handover = Handover(value: (id: identifier, request: request, reply: reply))
-        DispatchQueue.main.async {
-            let (id, request, reply) = handover.value
+        onMain((identifier, request, reply)) { id, request, reply in
             if let uuid = PrivateValue.uuid(in: id), let surface = Self.surfaces[uuid] {
                 Self.present(surface, as: request)
             }
@@ -43,9 +39,7 @@ nonisolated final class WallpaperService: NSObject, WallpaperExtensionXPCProtoco
     }
 
     func invalidate(withId identifier: Any?, reply: @escaping WallpaperDone) {
-        let handover = Handover(value: (id: identifier, reply: reply))
-        DispatchQueue.main.async {
-            let (id, reply) = handover.value
+        onMain((identifier, reply)) { id, reply in
             if let uuid = PrivateValue.uuid(in: id) { Self.surfaces.removeValue(forKey: uuid)?.close() }
             reply(nil)
         }
@@ -53,12 +47,15 @@ nonisolated final class WallpaperService: NSObject, WallpaperExtensionXPCProtoco
 
     /// Asks for a still picture, for Mission Control and for the moment before the layers arrive.
     func snapshot(withId identifier: Any?, reply: @escaping WallpaperAnswer) {
-        let handover = Handover(value: (id: identifier, reply: reply))
-        DispatchQueue.main.async {
-            let (id, reply) = handover.value
+        onMain((identifier, reply)) { id, reply in
             let surface = PrivateValue.uuid(in: id).flatMap { Self.surfaces[$0] }
             reply(surface?.snapshot().flatMap(PrivateValue.snapshot), nil)
         }
+    }
+
+    private func onMain<Value>(_ value: Value, _ work: @escaping @MainActor @Sendable (Value) -> Void) {
+        let handover = Handover(value: value)
+        DispatchQueue.main.async { work(handover.value) }
     }
 
     @MainActor private static func present(_ surface: WallpaperSurface, as request: Any?) {
