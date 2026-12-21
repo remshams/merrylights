@@ -7,9 +7,12 @@ final class SpeakerPlayer: SongPlayer {
     private let node = AVAudioPlayerNode()
     private let reverb = AVAudioUnitReverb()
     private var rendering: Task<Void, Never>?
-    private var sound: AVAudioPCMBuffer?
+    /// The rendered song and what it was rendered from. A paused song keeps it, so it can go on at once.
+    private var sound: (buffer: AVAudioPCMBuffer, score: Score, instrument: Instrument)?
+    private var onStart: (@MainActor () -> Void)?
+    /// Nil while the player is paused or stopped.
     private var onEnd: (@MainActor () -> Void)?
-    /// Where in the song the node started, in seconds. It is above zero after the output device changed.
+    /// Where in the song the node started, in seconds.
     private var offset = 0.0
     /// When the node started. The engine forgets its position as soon as the output device changes.
     private var startedAt: SuspendingClock.Instant?
@@ -35,21 +38,37 @@ final class SpeakerPlayer: SongPlayer {
         return offset + Double(time.sampleTime) / time.sampleRate
     }
 
-    func play(_ score: Score, with instrument: Instrument, onEnd: @escaping @MainActor () -> Void) {
-        stop()
+    func play(
+        _ score: Score, with instrument: Instrument, from seconds: Double, onStart: @escaping @MainActor () -> Void,
+        onEnd: @escaping @MainActor () -> Void
+    ) {
+        pause()
+        self.onStart = onStart
         self.onEnd = onEnd
         reverb.wetDryMix = instrument == .soundChip ? 0 : 24
+        if let sound, sound.score == score, sound.instrument == instrument {
+            return schedule(sound.buffer, from: seconds)
+        }
+        sound = nil
         rendering = Task { [weak self] in
-            guard let sound = try? await Self.render(score, with: instrument), !Task.isCancelled else { return }
-            self?.start(sound)
+            guard let rendered = try? await Self.render(score, with: instrument), !Task.isCancelled,
+                let self, let buffer = Self.buffer(of: rendered)
+            else { return }
+            sound = (buffer, score, instrument)
+            schedule(buffer, from: seconds)
         }
     }
 
     func stop() {
+        pause()
+        sound = nil
+    }
+
+    func pause() {
         rendering?.cancel()
         rendering = nil
+        onStart = nil
         onEnd = nil
-        sound = nil
         startedAt = nil
         offset = 0
         playback += 1
@@ -62,11 +81,11 @@ final class SpeakerPlayer: SongPlayer {
         try MusicBox(instrument: instrument).play(score)
     }
 
-    private func start(_ sound: MusicBox.Sound) {
+    private static func buffer(of sound: MusicBox.Sound) -> AVAudioPCMBuffer? {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sound.sampleRate, channels: 2),
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sound.left.count)),
             let channels = buffer.floatChannelData
-        else { return }
+        else { return nil }
         buffer.frameLength = buffer.frameCapacity
         for (channel, samples) in [sound.left, sound.right].enumerated() {
             samples.withUnsafeBufferPointer { source in
@@ -74,8 +93,7 @@ final class SpeakerPlayer: SongPlayer {
                 channels[channel].update(from: base, count: source.count)
             }
         }
-        self.sound = buffer
-        schedule(buffer, from: 0)
+        return buffer
     }
 
     private func schedule(_ buffer: AVAudioPCMBuffer, from seconds: Double) {
@@ -102,6 +120,7 @@ final class SpeakerPlayer: SongPlayer {
         }
         do { try node.playAudio() } catch { return }
         startedAt = .now
+        onStart?()
     }
 
     private static func tail(of buffer: AVAudioPCMBuffer, from first: Int) -> AVAudioPCMBuffer? {
@@ -119,18 +138,18 @@ final class SpeakerPlayer: SongPlayer {
 
     private func finish() {
         let onEnd = onEnd
-        stop()
+        pause()
         onEnd?()
     }
 
     /// The engine stops when headphones are plugged in or out. The song goes on where it was.
     private func resumeAfterDeviceChange() {
-        guard let sound else { return }
+        guard let sound, onEnd != nil else { return }
         // Kept in `offset`, so the time without an output device doesn't count.
         offset += startedAt.map { $0.duration(to: .now) / .seconds(1) } ?? 0
         startedAt = nil
         playback += 1
         node.stop()
-        schedule(sound, from: offset)
+        schedule(sound.buffer, from: offset)
     }
 }

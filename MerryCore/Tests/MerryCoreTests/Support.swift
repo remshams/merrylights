@@ -75,18 +75,33 @@ final class FakePlayer: SongPlayer {
     var volume = 0.0
     var position: Double?
     var played: [Score] = []
+    /// Where the last song starts, in seconds.
+    private(set) var startsAt: Double?
     var instrument: Instrument?
+    private var onStart: (@MainActor () -> Void)?
     private var onEnd: (@MainActor () -> Void)?
 
-    func play(_ score: Score, with instrument: Instrument, onEnd: @escaping @MainActor () -> Void) {
+    func play(
+        _ score: Score, with instrument: Instrument, from seconds: Double, onStart: @escaping @MainActor () -> Void,
+        onEnd: @escaping @MainActor () -> Void
+    ) {
         played.append(score)
         self.instrument = instrument
-        position = 0
+        position = nil
+        startsAt = seconds
+        self.onStart = onStart
         self.onEnd = onEnd
     }
-    func stop() {
+    func pause() {
         position = nil
+        onStart = nil
         onEnd = nil
+    }
+    func stop() { pause() }
+    /// The song is rendered and its first tone sounds.
+    func begin() {
+        position = startsAt
+        onStart?()
     }
     func finish() { onEnd?() }
 }
