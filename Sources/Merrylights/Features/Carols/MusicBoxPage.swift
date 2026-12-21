@@ -17,12 +17,13 @@ struct MusicBoxPage: View {
                 )
                 HStack(spacing: Spacing.medium) {
                     Button(
-                        jukebox.isPlaying ? "Stop" : "Play", systemImage: jukebox.isPlaying ? "stop.fill" : "play.fill"
+                        jukebox.isPlaying ? "Pause" : "Play",
+                        systemImage: jukebox.isPlaying ? "pause.fill" : "play.fill"
                     ) {
                         jukebox.toggle()
                     }
                     .buttonStyle(.borderedProminent).tint(Paint.cranberry)
-                    Button("Next song", systemImage: "forward.fill") { jukebox.next() }.disabled(!jukebox.isPlaying)
+                    Button("Next song", systemImage: "forward.fill") { jukebox.next() }.disabled(jukebox.current == nil)
                     Text(jukebox.current?.title ?? "Silent").font(TextRole.heading).lineLimit(1)
                     Spacer()
                 }
@@ -67,6 +68,7 @@ private struct SongRow: View {
 
     var body: some View {
         let isCurrent = jukebox.current == song
+        let isPlaying = isCurrent && jukebox.isPlaying
         HStack(spacing: Spacing.medium) {
             Toggle(
                 "In the playlist", isOn: .init(get: { jukebox.isEnabled(song) }, set: { jukebox.setEnabled(song, $0) })
@@ -84,10 +86,10 @@ private struct SongRow: View {
                         .borderless)
             }
             Button(
-                "\(isCurrent ? "Stop" : "Play") \(song.title)",
-                systemImage: isCurrent ? "stop.circle.fill" : "play.circle"
+                "\(isPlaying ? "Pause" : "Play") \(song.title)",
+                systemImage: isPlaying ? "pause.circle.fill" : isCurrent ? "play.circle.fill" : "play.circle"
             ) {
-                if isCurrent { jukebox.stop() } else { jukebox.play(song) }
+                if isCurrent { jukebox.toggle() } else { jukebox.play(song) }
             }
             .labelStyle(.iconOnly).buttonStyle(.borderless).imageScale(.large)
             .foregroundStyle(isCurrent ? Paint.cranberry : .secondary)
