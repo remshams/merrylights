@@ -76,8 +76,14 @@ struct SeasonTests {
         twinkle.twinkle.pattern = .singAlong
         tick(after: 5)
         #expect(audio.isListening)
-        jukebox.start()
+        garland.isOn = false
+        tick(after: 5.5)
+        #expect(!audio.isListening)
+        surprises.play(.cat, now: start.addingTimeInterval(6))
         tick(after: 6)
+        #expect(audio.isListening)
+        jukebox.start()
+        tick(after: 7)
         #expect(!audio.isListening)
     }
 
