@@ -1,7 +1,7 @@
 import Foundation
 
 /// The app's folders in Application Support.
-nonisolated enum AppFolder: String {
+enum AppFolder: String {
     case charms = "Charms"
     case music = "Music"
     case wallpaper = "Wallpaper"
