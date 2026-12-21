@@ -96,8 +96,9 @@ struct TwinkleTests {
             start +=
                 random.bool()
                 ? random.pick([
-                    0, 0.05, 0.25, Score.shortestRepeat - 0.01, Score.shortestRepeat, Score.shortestRepeat + 0.01, 1,
-                ]) : random.double(0...Score.shortestRepeat + 0.1)
+                    0, 0.05, 0.25, ToneLights.shortestRepeat - 0.01, ToneLights.shortestRepeat,
+                    ToneLights.shortestRepeat + 0.01, 1,
+                ]) : random.double(0...ToneLights.shortestRepeat + 0.1)
             return Score.Note(
                 pitch: 12 * random.int(4...6) + random.pick(tones), start: start, length: random.double(0.05...1),
                 loudness: 1, isMelody: random.bool(0.8))

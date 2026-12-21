@@ -21,12 +21,6 @@ public struct Score: Equatable, Sendable {
         }
     }
 
-    /// Seconds until a light has forgotten its note.
-    static let fade = 2.2
-
-    /// A light flashes at most twice a second, so a tone the tune repeats faster lights up only every other time.
-    static let shortestRepeat = 0.5
-
     /// Sorted by start.
     public let notes: [Note]
     /// The notes the lights glow with: the tune, without repeats that come too fast.
@@ -40,14 +34,8 @@ public struct Score: Equatable, Sendable {
     }
 
     private static func cues(in notes: [Note]) -> [Note] {
-        // Every octave of a tone shares its lights.
-        var lastStart: [Int: Double] = [:]
-        return notes.filter { note in
-            let tone = note.pitch % 12
-            guard note.isMelody, note.start - (lastStart[tone] ?? -.infinity) >= shortestRepeat else { return false }
-            lastStart[tone] = note.start
-            return true
-        }
+        var lights = ToneLights()
+        return notes.filter { $0.isMelody && lights.light($0.pitch, at: $0.start) }
     }
 
     /// The cues that still glow, newest first.
@@ -59,6 +47,6 @@ public struct Score: Equatable, Sendable {
             let middle = (low + high) / 2
             if cues[middle].start <= time { low = middle + 1 } else { high = middle }
         }
-        return cues[..<low].reversed().prefix { time - $0.start <= Self.fade }
+        return cues[..<low].reversed().prefix { time - $0.start <= ToneLights.fade }
     }
 }
