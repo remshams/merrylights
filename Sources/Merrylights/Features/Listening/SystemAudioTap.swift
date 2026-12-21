@@ -91,6 +91,7 @@ private actor AudioTap {
         // The change may arrive after the tap was closed.
         guard outputListener != nil else { return }
         disconnect()
+        // Without an output device this can fail. The next change of the device tries again.
         _ = connect(report)
     }
 
@@ -152,7 +153,7 @@ private actor AudioTap {
             let count = Int(input.pointee.mBuffers.mDataByteSize) / MemoryLayout<Float>.size
             let sound = UnsafeBufferPointer(start: samples.assumingMemoryBound(to: Float.self), count: count)
             let tones = detector.hear(sound)
-            if !tones.isEmpty { report(tones.sorted(), ProcessInfo.processInfo.systemUptime) }
+            if !tones.isEmpty { report(tones.sorted(), UptimeClock.now) }
         }
     }
 }

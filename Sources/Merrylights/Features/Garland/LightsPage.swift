@@ -78,10 +78,14 @@ struct LightsPage: View {
                 } maximumValueLabel: {
                     Image(systemName: "eye")
                 } onEditingChanged: { isEditing in
-                    if isEditing { garland.holdFadedOpacity() } else { garland.releaseFadedOpacity(at: FadeClock.now) }
+                    if isEditing {
+                        garland.holdFadedOpacity()
+                    } else {
+                        garland.releaseFadedOpacity(at: UptimeClock.now)
+                    }
                 }
                 // The slider can't report that the user let go once the page is gone.
-                .onDisappear { garland.releaseFadedOpacity(at: FadeClock.now) }
+                .onDisappear { garland.releaseFadedOpacity(at: UptimeClock.now) }
                 Toggle(isOn: $garland.isRetro) {
                     Text("1995 pixels")
                     Text("Draws every charm as a 32-pixel icon in 216 colors.")
@@ -96,7 +100,7 @@ struct LightsPage: View {
         Binding {
             garland.fadedOpacity
         } set: {
-            garland.setFadedOpacity($0, at: FadeClock.now)
+            garland.setFadedOpacity($0, at: UptimeClock.now)
         }
     }
 

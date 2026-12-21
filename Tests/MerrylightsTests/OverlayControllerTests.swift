@@ -59,7 +59,7 @@ struct OverlayControllerTests {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()
         #expect(!overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.isFaded)
-        runtime.garland.setFadedOpacity(0.5, at: FadeClock.now)
+        runtime.garland.setFadedOpacity(0.5, at: UptimeClock.now)
         let look = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
         #expect(look.fadedOpacity == 0.5)
         #expect(look.isFaded)
@@ -91,7 +91,7 @@ struct OverlayControllerTests {
         runtime.surprises.play(.cat, now: date)
         let decorations = runtime.makeOverlay().decorations(pointer: nil, pointerOnScreen: nil, at: date)
         #expect(decorations.showsGarland)
-        #expect(decorations.look.garland == runtime.season.shownGarland(at: FadeClock.now))
+        #expect(decorations.look.garland == runtime.season.shownGarland(at: UptimeClock.now))
         #expect(decorations.look.garland != GarlandPreset.bakery.garland)
     }
 
@@ -129,7 +129,7 @@ struct OverlayControllerTests {
 private final class OneTone: SystemAudio {
     let permissionHolder = "tests"
     func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
-        onTones([7], FadeClock.now)
+        onTones([7], UptimeClock.now)
     }
     func stop() {}
 }
