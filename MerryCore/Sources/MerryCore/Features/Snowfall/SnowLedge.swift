@@ -23,13 +23,16 @@ public struct SnowLedge: Equatable, Sendable {
     public let left: CGFloat
     public let right: CGFloat
     public let y: CGFloat
+    /// The lower side of the window.
+    let bottom: CGFloat
     let deepest: CGFloat
     /// The stretches that show. Snow between them stays where it is, below another window.
     public let open: [ClosedRange<CGFloat>]
 
     static func ground(size: CGSize) -> SnowLedge {
         SnowLedge(
-            window: ground, left: 0, right: size.width, y: size.height, deepest: 30, open: [0...size.width])
+            window: ground, left: 0, right: size.width, y: size.height, bottom: size.height, deepest: 30,
+            open: [0...size.width])
     }
 
     func shows(_ x: CGFloat) -> Bool { open.contains { $0.contains(x) } }
@@ -43,6 +46,10 @@ public struct SnowLedge: Equatable, Sendable {
 
     func isInPlace(of other: SnowLedge) -> Bool { left == other.left && right == other.right && y == other.y }
 
+    func keepsCorner(of other: SnowLedge) -> Bool {
+        (left == other.left || right == other.right) && (y == other.y || bottom == other.bottom)
+    }
+
     /// The top edge of each window. `windows` runs front to back. `origin` is the top left of the screen in the
     /// coordinates of the windows. A window on another screen has a ledge too, of which nothing shows, because it isn't
     /// closed.
@@ -55,8 +62,8 @@ public struct SnowLedge: Equatable, Sendable {
         return windows.enumerated().map { index, window in
             let frame = window.frame
             return SnowLedge(
-                window: window.id, left: frame.minX, right: frame.maxX, y: frame.minY, deepest: 13,
-                open: open(frame, behind: windows[..<index], in: size))
+                window: window.id, left: frame.minX, right: frame.maxX, y: frame.minY, bottom: frame.maxY,
+                deepest: 13, open: open(frame, behind: windows[..<index], in: size))
         }
     }
 

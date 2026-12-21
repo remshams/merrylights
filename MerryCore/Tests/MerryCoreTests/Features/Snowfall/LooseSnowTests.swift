@@ -7,7 +7,7 @@ struct LooseSnowTests {
     private static let still = Weather(amount: 0)
 
     private func ledge(_ window: Int = 1) -> SnowLedge {
-        SnowLedge(window: window, left: 100, right: 400, y: 300, deepest: 13, open: [100...400])
+        SnowLedge(window: window, left: 100, right: 400, y: 300, bottom: 400, deepest: 13, open: [100...400])
     }
 
     private func falling(_ kind: SnowCrumb.Kind, y: CGFloat = 296, speed: Double = 300, off window: Int? = nil)
