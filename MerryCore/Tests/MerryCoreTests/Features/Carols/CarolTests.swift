@@ -586,6 +586,85 @@ struct JukeboxStoreTests {
         #expect(!store.isPlaying)
     }
 
+    @Test func previousStartsALongerPlayedSongAgain() {
+        let store = store()
+        store.play(.carol(.silentNight))
+        player.begin()
+        player.position = JukeboxStore.restartsAfter
+        store.previous()
+        #expect(store.current == .carol(.silentNight))
+        #expect(player.startsAt == 0)
+        #expect(player.played.count == 2)
+    }
+
+    @Test func previousGoesBackInTheListWhenASongHasJustBegun() {
+        let store = store()
+        store.setEnabled(.carol(.silentNight), false)
+        store.play(.carol(.deckTheHalls))
+        player.begin()
+        player.position = JukeboxStore.restartsAfter - 0.1
+        store.previous()
+        #expect(store.current == .carol(.jingleBells))
+        // Around the start of the list to its end.
+        store.previous()
+        #expect(store.current == store.songs.last)
+        #expect(store.current != .carol(.jingleBells))
+    }
+
+    @Test func previousPlaysAPausedSong() {
+        let store = store()
+        store.play(.carol(.silentNight))
+        store.seek(to: 20)
+        store.pause()
+        store.previous()
+        #expect(store.isPlaying)
+        #expect(store.current == .carol(.silentNight))
+        #expect(player.startsAt == 0)
+    }
+
+    @Test func previousRepeatsTheOnlySong() {
+        let store = store()
+        store.previous()
+        #expect(store.current == nil)
+        for song in store.songs.dropFirst() { store.setEnabled(song, false) }
+        for shuffles in [false, true] {
+            store.shuffles = shuffles
+            store.play(.carol(.jingleBells))
+            store.previous()
+            #expect(store.current == .carol(.jingleBells))
+            #expect(store.isPlaying)
+        }
+    }
+
+    @Test func previousRetracesAShuffledPlaylist() {
+        let store = store()
+        store.shuffles = true
+        let songs = playlist(store, 5)
+        for song in songs.dropLast().reversed() {
+            store.previous()
+            #expect(store.current == song)
+        }
+        // Nothing played before the first song.
+        store.previous()
+        #expect(store.current == songs[0])
+        #expect(store.isPlaying)
+    }
+
+    @Test func previousPassesOverSongsThatLeftTheShuffledPlaylist() {
+        files.stored["Tune.mid"] = oneNote
+        let store = store()
+        store.shuffles = true
+        store.play(.carol(.jingleBells))
+        store.play(.file("Tune.mid"))
+        store.play(.carol(.silentNight))
+        store.play(.carol(.deckTheHalls))
+        store.removeFile(.file("Tune.mid"))
+        store.setEnabled(.carol(.silentNight), false)
+        store.previous()
+        #expect(store.current == .carol(.jingleBells))
+        #expect(store.problem == nil)
+    }
+
     @Test func soundingNotesFollowThePlayer() {
         let store = store()
         #expect(store.soundingNotes == nil)

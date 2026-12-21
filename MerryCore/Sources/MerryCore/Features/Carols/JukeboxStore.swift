@@ -20,6 +20,8 @@ public final class JukeboxStore {
     }
 
     private static let key = "jukebox"
+    /// From this many seconds on, `previous` starts the song again instead of going to the one before it.
+    static let restartsAfter = 3.0
 
     private let preferences: any PreferenceStorage
     private let files: any SongFiles
@@ -44,6 +46,8 @@ public final class JukeboxStore {
     @ObservationIgnored private var random: SeededRandom
     /// The songs that shuffling leaves out until it has tried every other one.
     @ObservationIgnored private var heard: Set<Song> = []
+    /// The songs that played before the current one, for `previous` while shuffling. The last one is the newest.
+    @ObservationIgnored private var played: [Song] = []
 
     public init(preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer, seed: UInt64) {
         self.preferences = preferences
@@ -104,7 +108,7 @@ public final class JukeboxStore {
     /// Plays one song, even one the playlist skips. The playlist goes on after it.
     public func play(_ song: Song) {
         problem = nil
-        if !begin(song) { stop() }
+        goOn { begin(song) }
     }
 
     /// Goes on with the paused song, or starts the playlist.
@@ -194,6 +198,11 @@ public final class JukeboxStore {
         return playFirst(of: Array(songs[start...] + songs[..<start]))
     }
 
+    private func playInReverse() -> Bool {
+        let index = current.flatMap(songs.firstIndex(of:)) ?? 0
+        return playFirst(of: songs[..<index].reversed() + songs[index...].dropFirst().reversed())
+    }
+
     /// Silences the song and forgets it.
     func stop() {
         player.stop()
@@ -205,7 +214,33 @@ public final class JukeboxStore {
 
     /// Goes to the next enabled song, in the order of the list and around to the first, or in random order.
     public func next() {
-        if !(shuffles ? playShuffled() : playInOrder()) { stop() }
+        goOn { shuffles ? playShuffled() : playInOrder() }
+    }
+
+    /// Leaves the current song for another one, and falls silent when `play` finds none.
+    private func goOn(_ play: () -> Bool) {
+        let left = current
+        if play() {
+            if let left { played.append(left) }
+        } else {
+            stop()
+        }
+    }
+
+    /// Starts the song again, or goes to the one before it when the song has only just begun. That is the enabled song
+    /// before it in the list, or the one that played before it while shuffling.
+    public func previous() {
+        guard let nowPlaying else { return }
+        let goesBack = nowPlaying.elapsed < Self.restartsAfter
+        if goesBack, shuffles ? playPlayed() : playInReverse() { return }
+        sound(from: 0)
+    }
+
+    private func playPlayed() -> Bool {
+        while let song = played.popLast() {
+            if songs.contains(song), playFirst(of: [song]) { return true }
+        }
+        return false
     }
 
     public func addFile(_ url: URL) {

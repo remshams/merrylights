@@ -20,7 +20,7 @@ public struct NowPlaying: Equatable, Sendable {
 
 /// What macOS asks of the music box: a button of Now Playing, a media key or a button on headphones.
 public enum MediaCommand: Equatable, Sendable {
-    case play, pause, toggle, next
+    case play, pause, toggle, next, previous
     /// Seconds into the song.
     case seek(Double)
 }
