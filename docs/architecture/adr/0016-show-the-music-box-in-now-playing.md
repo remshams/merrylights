@@ -17,12 +17,12 @@ The music box could only stop. A stopped song has no place to go on from, so the
 ## Decision
 
 - `NowPlayingCenter` uses Apple's `MediaPlayer` framework. It registers for commands when the first song starts, not at launch.
-- The jukebox pauses instead of stopping. `JukeboxStore` owns the place in the song, and `SpeakerPlayer` keeps the rendered samples of a paused song.
+- Every control of the user pauses instead of stopping. `JukeboxStore` remembers where a paused song goes on, and `SpeakerPlayer` keeps its rendered samples. The jukebox still stops for music that the night show brought, for a removed file and for a playlist without a song that works.
 - `JukeboxStore.nowPlaying` holds everything macOS shows, so the rules stay in `MerryCore` and the adapter only translates.
-- `Season` refuses a media key that would start the music within `Season.mediaKeyDelay` after the night show ended its music. The key press ends the show, and macOS delivers its command at about the same time.
+- `Season` refuses a media key that would make the music box sound within `Season.mediaKeyDelay` after the night show ended its music. The key press ends the show, and macOS delivers its command at about the same time.
 
 ## Consequences
 
-- Until the user plays a song, the media keys belong to whichever player had them.
-- A paused song stays in Now Playing until the user quits the app, and its samples stay in memory.
+- Until the first song plays, the media keys belong to whichever player had them.
+- A song the user paused stays in Now Playing until they quit the app or remove its file, and its samples stay in memory.
 - macOS moves the progress bar by itself between two changes, so showing the song costs nothing per frame.
