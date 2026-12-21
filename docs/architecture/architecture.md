@@ -28,7 +28,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
-| Season | The rules between stores: input ends the night show, the show brings its music and leaves a song the user had paused as it was, the media key that ends the show doesn't bring that music back, a shaken pointer starts a squall unless it is at the ground, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
@@ -60,7 +60,7 @@ flowchart TD
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `DarkModeStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the chosen effects on and light mode turns them off.
 - `FadeHotKey` registers the fade shortcut as a Carbon hot key and passes each press and release, with its time, to the `FadeSwitch` in `GarlandStore`. When the modifier keys are up, it lets the switch end a hold whose release got lost. The hot key reports the press and the release in any app without a privacy permission ([ADR 0013](adr/0013-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
-- `NowPlayingCenter` shows the song in macOS's Now Playing and passes the commands of its buttons, the media keys and headphones to `JukeboxStore`. It registers with the first song and not at launch, so the app doesn't take the media keys from another player ([ADR 0016](adr/0016-show-the-music-box-in-now-playing.md)). `Season` decides whether a media key may start the music, because the key that ends the night show would bring its music back.
+- `NowPlayingCenter` shows the song in macOS's Now Playing and passes the commands of its buttons, the media keys and headphones to `Season`, which obeys them. It takes commands only while there is a song, so the app doesn't keep the media keys from another player ([ADR 0016](adr/0016-show-the-music-box-in-now-playing.md)).
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
