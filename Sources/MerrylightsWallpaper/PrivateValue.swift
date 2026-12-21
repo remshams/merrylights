@@ -33,7 +33,13 @@ nonisolated enum PrivateValue {
     }
 
     static func snapshot(_ picture: IOSurface) -> AnyObject? {
-        make("WallpaperSnapshotXPC", field: "rawValue", holding: Unmanaged.passRetained(picture).toOpaque())
+        let reference = Unmanaged.passUnretained(picture)
+        guard let snapshot = make("WallpaperSnapshotXPC", field: "rawValue", holding: reference.toOpaque()) else {
+            return nil
+        }
+        // The snapshot owns its picture and releases it.
+        _ = reference.retain()
+        return snapshot
     }
 
     /// An object of a class that offers no initializer. Nil when the field isn't there or too small for the value, so a

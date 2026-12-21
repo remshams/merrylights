@@ -17,7 +17,7 @@ final class WallpaperExtension: NSObject, AppExtension {
     var configuration: some AppExtensionConfiguration { WallpaperConnection() }
 }
 
-/// Lets the wallpaper agent, and nobody else, talk to a `WallpaperService`.
+/// Lets programs of macOS, such as the wallpaper agent, talk to a `WallpaperService`, and nobody else.
 nonisolated struct WallpaperConnection: AppExtensionConfiguration {
     func accept(connection: NSXPCConnection) -> Bool {
         guard Self.isFromApple(connection) else { return false }

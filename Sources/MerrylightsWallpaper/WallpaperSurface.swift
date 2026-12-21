@@ -12,8 +12,9 @@ final class WallpaperSurface {
         didSet { if isAlive != oldValue { isAlive ? play() : rest() } }
     }
 
-    private let size: CGSize
-    private let scale: CGFloat
+    private var size: CGSize
+    private var scale: CGFloat
+    private let display: CGDirectDisplayID
     private let show = SpriteRenderer.makeLayer()
     private var still: CGImage?
     private let scene: NightShowScene
@@ -29,17 +30,32 @@ final class WallpaperSurface {
         self.context = context
         self.size = size
         self.scale = scale
+        self.display = display ?? CGMainDisplayID()
         self.look = look
         let sprites = CharmSprites(picture: CharmPictureFiles().picture)
         scene = NightShowScene(sprites: sprites, greetingPlace: .belowClock)
-        picture.frame = CGRect(origin: .zero, size: size)
-        picture.contentsScale = scale
-        show.frame = picture.bounds
-        show.contentsScale = scale
-        show.drawableSize = CGSize(width: size.width * scale, height: size.height * scale)
         show.isHidden = true
         picture.addSublayer(show)
         context.layer = picture
+        layOut()
+    }
+
+    /// Follows a display that changes its resolution.
+    func fit(_ size: CGSize, scale: CGFloat) {
+        guard size != self.size || scale != self.scale else { return }
+        self.size = size
+        self.scale = scale
+        layOut()
+    }
+
+    private func layOut() {
+        changeLayers {
+            picture.frame = CGRect(origin: .zero, size: size)
+            picture.contentsScale = scale
+            show.frame = picture.bounds
+            show.contentsScale = scale
+            show.drawableSize = CGSize(width: size.width * scale, height: size.height * scale)
+        }
         wear(look)
     }
 
@@ -90,8 +106,11 @@ final class WallpaperSurface {
     }
 
     private func showFrame(at time: Double) {
-        // Nobody sees the lock screen of a display that sleeps.
-        guard CGDisplayIsAsleep(CGMainDisplayID()) == 0 else { return }
+        // Nobody sees the lock screen of a display that sleeps, so look again only now and then.
+        guard CGDisplayIsAsleep(display) == 0 else {
+            clock?.fireDate = Date(timeIntervalSinceNow: 1)
+            return
+        }
         let garland = GarlandLook(
             garland: look.garland, size: look.charmSize, isRetro: look.isRetro, twinkle: look.twinkle)
         scene.advance(size: size, to: time, look: garland, isSnowCalm: look.isSnowCalm)

@@ -25,6 +25,7 @@ nonisolated final class WallpaperService: NSObject, WallpaperExtensionXPCProtoco
             else { return reply(nil, CocoaError(.featureUnsupported)) }
             Self.present(surface, as: request)
             reply(answer, nil)
+            Self.look.reportShown()
         }
     }
 
@@ -59,19 +60,22 @@ nonisolated final class WallpaperService: NSObject, WallpaperExtensionXPCProtoco
     }
 
     @MainActor private static func present(_ surface: WallpaperSurface, as request: Any?) {
+        if let size = PrivateValue.find("size", in: request) as? CGSize,
+            let scale = PrivateValue.find("scaleFactor", in: request) as? CGFloat
+        {
+            surface.fit(size, scale: scale)
+        }
         guard let mode = PrivateValue.find("presentationMode", in: request).map(PrivateValue.caseName) else { return }
         WallpaperExtension.log.notice("Presentation mode \(mode, privacy: .public)")
         // While idle, the picture is the screen saver.
         surface.isAlive = ["locked", "idle"].contains(mode)
     }
 
-    func provideSettingsViewModels(withContentTypes types: Any?, reply: @escaping WallpaperAnswer) {
-        reply(SettingsEntry.answer(), nil)
-    }
-
     func isChoiceDownloaded(with choice: Any?, reply: @escaping (NSNumber?, (any Error)?) -> Void) { reply(true, nil) }
 
-    // MARK: Requests for things the night wallpaper doesn't have, such as downloads
+    // MARK: Requests for things the night wallpaper doesn't have, such as downloads or a place in System Settings
+
+    func provideSettingsViewModels(withContentTypes types: Any?, reply: @escaping WallpaperAnswer) { reply(nil, nil) }
 
     func addChoiceRequest(
         withChoiceRequest request: Any?, onBehalfOfProcess process: Any?, reply: @escaping WallpaperAnswer

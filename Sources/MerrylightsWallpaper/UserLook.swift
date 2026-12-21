@@ -1,14 +1,14 @@
 import Foundation
 import MerryCore
+import notify
 
 /// The look the app hands over, kept up to date while the wallpaper shows.
 final class UserLook {
-    private let files: NightWallpaperFiles?
+    private let files = Bundle.main.bundleIdentifier.flatMap { try? NightWallpaperFiles(for: $0) }
     private var watcher: (any DispatchSourceFileSystemObject)?
     private(set) var current: NightWallpaperLook
 
     init(onChange: @escaping (NightWallpaperLook) -> Void) {
-        files = Bundle.main.bundleIdentifier.flatMap { try? NightWallpaperFiles(for: $0) }
         current = files?.readLook() ?? NightWallpaperLook()
         // The app replaces the file, so only its folder can be watched.
         let folder = files.map { open($0.folder.path(percentEncoded: false), O_EVTONLY) } ?? -1
@@ -25,4 +25,7 @@ final class UserLook {
         watcher.resume()
         self.watcher = watcher
     }
+
+    /// Tells the `WallpaperGuard` that macOS shows the night.
+    func reportShown() { if let files { notify_post(files.shownSignal) } }
 }
