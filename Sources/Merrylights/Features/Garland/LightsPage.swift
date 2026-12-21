@@ -42,7 +42,7 @@ struct LightsPage: View {
                     Text("Sing along with other apps")
                     Text(listeningDetail)
                 }
-                .disabled(twinkle.twinkle.pattern != .singAlong)
+                .disabled(twinkle.twinkle.pattern != .singAlong && !listening.isOn)
             }
             Section("On screen") {
                 Toggle("Show the garland", isOn: $garland.isOn)
@@ -105,8 +105,8 @@ struct LightsPage: View {
     }
 
     private var listeningDetail: String {
-        if listening.hasFailed { return "macOS can't share its sound right now. Turn this on to try again." }
-        if listening.isOn, !listening.hasHeard {
+        if listening.hasFailed { return "macOS can't share its sound right now. Turn this off and on to try again." }
+        if listening.isOn {
             return
                 "Play some music. If the lights ignore it, allow Merrylights in System Settings under Privacy & Security, Screen & System Audio Recording, then turn this off and on again."
         }
