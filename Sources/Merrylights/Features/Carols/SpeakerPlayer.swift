@@ -38,7 +38,10 @@ final class SpeakerPlayer: SongPlayer {
         return offset + Double(time.sampleTime) / time.sampleRate
     }
 
-    var place: Double { position ?? offset }
+    var place: Double { position ?? placeByClock }
+
+    /// Where the song is by the clock, for when the engine has forgotten its position.
+    private var placeByClock: Double { offset + (startedAt.map { $0.duration(to: .now) / .seconds(1) } ?? 0) }
 
     func play(
         _ score: Score, with instrument: Instrument, from seconds: Double,
@@ -50,7 +53,7 @@ final class SpeakerPlayer: SongPlayer {
         self.onEnd = onEnd
         reverb.wetDryMix = instrument == .soundChip ? 0 : 24
         if let sound, sound.score == score, sound.instrument == instrument {
-            return schedule(sound.buffer, from: seconds)
+            return schedule(sound.buffer)
         }
         sound = nil
         rendering = Task { [weak self] in
@@ -58,7 +61,7 @@ final class SpeakerPlayer: SongPlayer {
                 let self, let buffer = Self.buffer(of: rendered)
             else { return }
             sound = (buffer, score, instrument)
-            schedule(buffer, from: seconds)
+            schedule(buffer)
         }
     }
 
@@ -73,7 +76,6 @@ final class SpeakerPlayer: SongPlayer {
         onSoundChange = nil
         onEnd = nil
         startedAt = nil
-        offset = 0
         playback += 1
         node.stop()
         engine.stop()
@@ -99,11 +101,11 @@ final class SpeakerPlayer: SongPlayer {
         return buffer
     }
 
-    private func schedule(_ buffer: AVAudioPCMBuffer, from seconds: Double) {
-        let first = AVAudioFramePosition(seconds * buffer.format.sampleRate)
+    /// Plays the rendered song from `offset`.
+    private func schedule(_ buffer: AVAudioPCMBuffer) {
+        let first = AVAudioFramePosition(offset * buffer.format.sampleRate)
         let remaining = AVAudioFramePosition(buffer.frameLength) - first
         guard remaining > 0, let part = Self.tail(of: buffer, from: Int(first)) else { return finish() }
-        offset = seconds
         do {
             try engine.connectNode(node, to: reverb, format: buffer.format)
             try engine.connectNode(reverb, to: engine.mainMixerNode, format: buffer.format)
@@ -149,11 +151,11 @@ final class SpeakerPlayer: SongPlayer {
     private func resumeAfterDeviceChange() {
         guard let sound, onEnd != nil else { return }
         // Kept in `offset`, so the time without an output device doesn't count.
-        offset += startedAt.map { $0.duration(to: .now) / .seconds(1) } ?? 0
+        offset = placeByClock
         startedAt = nil
         playback += 1
         node.stop()
         onSoundChange?(false)
-        schedule(sound.buffer, from: offset)
+        schedule(sound.buffer)
     }
 }
