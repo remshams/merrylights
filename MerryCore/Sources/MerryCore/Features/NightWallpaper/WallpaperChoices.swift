@@ -34,17 +34,7 @@ public struct WallpaperChoices {
         try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0)
     }
 
-    /// True when `provider`, the bundle identifier of a wallpaper extension, draws any desktop or screen saver.
-    public func shows(_ provider: String) -> Bool {
-        var isShown = false
-        _ = Self.mapSections(of: root, at: []) { section, _ in
-            isShown = isShown || ["Desktop", "Idle", "Linked"].contains { Self.isChoice(section[$0], of: provider) }
-            return section
-        }
-        return isShown
-    }
-
-    /// The same choices with `provider` on every desktop. A screen saver changes only where it is linked to the desktop.
+    /// The same choices with `provider`, the bundle identifier of a wallpaper extension, on every desktop. A screen saver changes only where it is linked to the desktop.
     public func showing(_ provider: String, at date: Date) throws -> WallpaperChoices {
         let options = try PropertyListSerialization.data(
             fromPropertyList: ["values": [String: Any]()], format: .binary, options: 0)
@@ -63,20 +53,29 @@ public struct WallpaperChoices {
             })
     }
 
-    /// Puts back what `original` had wherever `provider` is shown now. A wallpaper the user chose in the meantime stays.
-    public func restoring(_ original: WallpaperChoices, insteadOf provider: String) -> WallpaperChoices {
+    /// Puts back what `original` had wherever `provider` is shown now. A wallpaper the user chose in the meantime stays,
+    /// and so does `provider` where the user had chosen it before. Returns nil when nothing is left to put back.
+    public func restoring(_ original: WallpaperChoices, insteadOf provider: String) -> WallpaperChoices? {
+        var isChanged = false
         // A space that is new since then gets the wallpaper that covered all spaces.
         let fallback = Self.general.lazy.compactMap { original.root[$0] as? Section }.first ?? [:]
-        return WallpaperChoices(
-            root: Self.mapSections(of: root, at: []) { section, path in
-                let old = original.section(at: path) ?? fallback
-                if Self.isChoice(section["Linked"], of: provider) { return old }
-                var section = section
-                for role in ["Desktop", "Idle"] where Self.isChoice(section[role], of: provider) {
-                    section[role] = old[role] ?? old["Linked"]
-                }
-                return section
-            })
+        let restored = Self.mapSections(of: root, at: []) { section, path in
+            let old = original.section(at: path) ?? fallback
+            if Self.isChoice(section["Linked"], of: provider) {
+                guard !Self.isChoice(old["Linked"], of: provider) else { return section }
+                isChanged = true
+                return old
+            }
+            var section = section
+            for role in ["Desktop", "Idle"] where Self.isChoice(section[role], of: provider) {
+                let choice = old[role] ?? old["Linked"]
+                guard !Self.isChoice(choice, of: provider) else { continue }
+                isChanged = true
+                section[role] = choice
+            }
+            return section
+        }
+        return isChanged ? WallpaperChoices(root: restored) : nil
     }
 
     private func section(at path: [String]) -> Section? {

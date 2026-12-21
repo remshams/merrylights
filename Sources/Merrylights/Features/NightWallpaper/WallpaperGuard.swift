@@ -88,13 +88,11 @@ struct WallpaperGuard {
     private func restore() throws {
         guard let own = try? choices(in: backup) else { return }
         for _ in 0..<Self.attempts {
-            let current = try choices(in: store)
-            // Someone who chose the night wallpaper in System Settings keeps it.
-            guard current.shows(wallpaper.identifier), !own.shows(wallpaper.identifier) else {
+            guard let restored = try choices(in: store).restoring(own, insteadOf: wallpaper.identifier) else {
                 try FileManager.default.removeItem(at: backup)
                 return
             }
-            try current.restoring(own, insteadOf: wallpaper.identifier).data().write(to: store, options: .atomic)
+            try restored.data().write(to: store, options: .atomic)
             try restartAgent()
             // An agent that was just writing can put its old choices back, so look again.
             Thread.sleep(forTimeInterval: 1)

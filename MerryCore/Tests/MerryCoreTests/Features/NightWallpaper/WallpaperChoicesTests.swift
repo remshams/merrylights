@@ -21,8 +21,16 @@ struct WallpaperChoicesTests {
     private func root(_ choices: WallpaperChoices) throws -> [String: Any] {
         try #require(PropertyListSerialization.propertyList(from: choices.data(), format: nil) as? [String: Any])
     }
-    private func expect(_ choices: WallpaperChoices, toBe expected: [String: Any]) throws {
-        let found = try root(choices)
+    /// The list with the provider in place of each choice, for comparing who draws what.
+    private func providers(_ node: [String: Any]) -> [String: Any] {
+        node.mapValues { value in
+            guard let child = value as? [String: Any] else { return value }
+            let choices = (child["Content"] as? [String: Any])?["Choices"] as? [[String: Any]]
+            return choices?.first?["Provider"] ?? providers(child)
+        }
+    }
+    private func expect(_ choices: WallpaperChoices?, toBe expected: [String: Any]) throws {
+        let found = try root(#require(choices))
         #expect(NSDictionary(dictionary: found).isEqual(to: expected), "\(found)")
     }
     private func provider(_ section: Any?, _ role: String) -> String? {
@@ -79,16 +87,19 @@ struct WallpaperChoicesTests {
         try expect(night.restoring(before, insteadOf: Self.ours), toBe: own)
     }
 
-    @Test func knowsWhereTheNightShows() throws {
-        let before = try choices(own)
-        #expect(!before.shows(Self.ours))
-        #expect(try before.showing(Self.ours, at: date).shows(Self.ours))
-        for section in [individual(Self.ours, "clock"), individual("photo", Self.ours), linked(Self.ours)] {
-            #expect(try choices(["SystemDefault": linked("a"), "Displays": ["b": section]]).shows(Self.ours))
-        }
-        // The section that shows it isn't the last one.
-        #expect(try choices(["SystemDefault": linked(Self.ours), "Other": linked("a")]).shows(Self.ours))
-        #expect(try choices(["AllSpacesAndDisplays": linked(Self.ours), "Z": linked("a")]).shows(Self.ours))
+    /// The night, as someone sees it who picked it in System Settings on one display before turning the switch on.
+    @Test func keepsTheNightWhereTheUserHadChosenIt() throws {
+        let mixed: [String: Any] = [
+            "SystemDefault": linked("photo"),
+            "Displays": [
+                "a": linked(Self.ours), "b": individual(Self.ours, "clock"), "c": individual("photo", Self.ours),
+            ],
+        ]
+        let before = try choices(mixed)
+        #expect(before.restoring(before, insteadOf: Self.ours) == nil)
+        let after = try #require(before.showing(Self.ours, at: date).restoring(before, insteadOf: Self.ours))
+        #expect(try NSDictionary(dictionary: providers(root(after))).isEqual(to: providers(mixed)))
+        #expect(after.restoring(before, insteadOf: Self.ours) == nil)
     }
 
     @Test func keepsAWallpaperTheUserChoseMeanwhile() throws {
@@ -169,20 +180,38 @@ struct WallpaperChoicesTests {
             anyRoot(&$0, of: Self.theirs)
         } holds: { own in
             guard let before = try? choices(own), let night = try? before.showing(Self.ours, at: date),
-                let after = try? root(night.restoring(before, insteadOf: Self.ours))
+                let after = try? root(night.restoring(before, insteadOf: Self.ours) ?? night)
             else { return false }
             return NSDictionary(dictionary: after).isEqual(to: own)
         }
     }
 
-    /// The guard asks again until the night is gone, so restoring must always take it away in one step. The spaces and
-    /// displays from before may be gone by then, and new ones there.
+    /// The guard asks again until nothing is left to restore, so one step must always be enough. The spaces and displays
+    /// from before may be gone by then, and new ones there.
     @Test func theNightNeverStaysBehind() {
         forAll(seed: 34) { random in
             (before: anyRoot(&random, of: Self.theirs), now: anyRoot(&random, of: Self.theirs + [Self.ours]))
         } holds: { input in
-            guard let before = try? choices(input.before), let now = try? choices(input.now) else { return false }
-            return !now.restoring(before, insteadOf: Self.ours).shows(Self.ours)
+            guard let before = try? choices(input.before), let now = try? choices(input.now),
+                let after = try? root(now.restoring(before, insteadOf: Self.ours) ?? now)
+            else { return false }
+            return !"\(after)".contains(Self.ours)
+        }
+    }
+
+    /// Someone can have chosen the night in System Settings for some places only. The others still come back.
+    @Test func whoeverHadTheNightSomewhereGetsTheRestBack() {
+        forAll(seed: 36) {
+            anyRoot(&$0, of: Self.theirs + [Self.ours])
+        } holds: { own in
+            guard let before = try? choices(own), let night = try? before.showing(Self.ours, at: date) else {
+                return false
+            }
+            let after = night.restoring(before, insteadOf: Self.ours) ?? night
+            guard let root = try? root(after), after.restoring(before, insteadOf: Self.ours) == nil else {
+                return false
+            }
+            return NSDictionary(dictionary: providers(root)).isEqual(to: providers(own))
         }
     }
 
@@ -191,10 +220,8 @@ struct WallpaperChoicesTests {
         forAll(seed: 35) { random in
             (before: anyRoot(&random, of: Self.theirs), now: anyRoot(&random, of: Self.theirs))
         } holds: { input in
-            guard let before = try? choices(input.before), let now = try? choices(input.now),
-                let after = try? root(now.restoring(before, insteadOf: Self.ours))
-            else { return false }
-            return NSDictionary(dictionary: after).isEqual(to: input.now)
+            guard let before = try? choices(input.before), let now = try? choices(input.now) else { return false }
+            return now.restoring(before, insteadOf: Self.ours) == nil
         }
     }
 
