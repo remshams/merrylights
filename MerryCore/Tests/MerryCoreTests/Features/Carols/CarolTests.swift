@@ -434,6 +434,7 @@ struct JukeboxStoreTests {
         player.begin()
         store.stop()
         #expect(store.nowPlaying == nil)
+        #expect(player.position == nil)
         store.play(.carol(.joyToTheWorld))
         store.pause()
         store.stop()
