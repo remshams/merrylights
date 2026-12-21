@@ -31,7 +31,10 @@ TESTED_DOMAIN = "dev.remshams.merrylights.e2e"
 ISOLATED_DOMAINS = f"{TESTED_DOMAIN}.isolated."
 ISOLATED_FOLDER = Path.home() / "Library/Application Support/Merrylights Isolated"
 PREFERENCES = Path.home() / "Library/Preferences"
+WALLPAPER_LOOK = Path.home() / f"Library/Application Support/Merrylights/Wallpaper/Look {TESTED_DOMAIN}.wallpaper.json"
 QUIT_SECONDS = 10
+# Bringing the wallpaper back restarts a process of macOS up to three times.
+GUARD_SECONDS = 20
 # A Mac where Xcode may not control the screen can wait for an answer forever.
 TEST_SECONDS = 15 * 60
 
@@ -62,6 +65,7 @@ def quit_installed_app() -> None:
         if time.monotonic() >= deadline:
             raise screen.ScreenError("The installed Merrylights did not quit")
         time.sleep(0.5)
+    screen.wait_for_guards(GUARD_SECONDS)
 
 
 def run_tests() -> bool:
@@ -104,6 +108,7 @@ def clean_up() -> None:
         subprocess.run(["defaults", "delete", settings.stem], capture_output=True, check=False)
         settings.unlink(missing_ok=True)
     shutil.rmtree(ISOLATED_FOLDER, ignore_errors=True)
+    WALLPAPER_LOOK.unlink(missing_ok=True)
 
 
 def tested_copies() -> list[int]:
@@ -120,6 +125,7 @@ def stop_tested_copies() -> None:
             with contextlib.suppress(ProcessLookupError):
                 os.kill(pid, signal.SIGKILL if late else signal.SIGTERM)
         time.sleep(0.5)
+    screen.wait_for_guards(GUARD_SECONDS)
 
 
 def stop(signal_number: int, _frame) -> None:

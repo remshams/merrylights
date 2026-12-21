@@ -17,11 +17,13 @@ from pathlib import Path
 from swift_code import SWIFT_DECLARATION, SWIFT_WORD, line_of, strip_swift
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["Sources/Merrylights", "MerryCore/Sources/MerryCore"]
+SOURCES = ["Sources/Merrylights", "Sources/MerrylightsWallpaper", "MerryCore/Sources/MerryCore"]
 
-# Names that SwiftUI or AppKit call through a protocol of theirs, so no code of ours calls them. An override needs no
+# Names that macOS uses through a protocol of its own, so no code of ours does. An override needs no
 # entry, because the check skips every declaration that overrides.
 CALLED_BY_THE_SYSTEM = {
+    "Main",
+    "accept",
     "animatableData",
     "applicationDidFinishLaunching",
     "applicationShouldHandleReopen",
@@ -29,6 +31,13 @@ CALLED_BY_THE_SYSTEM = {
     "effectValue",
     "errorDescription",
     "makeCoordinator",
+    # Fields that only the encoder of SettingsEntry reads, for macOS.
+    "contentBadge",
+    "isDownloaded",
+    "isModificationDisabled",
+    "refreshPolicy",
+    "shouldHideItemLabels",
+    "showInTopLevel",
 }
 
 

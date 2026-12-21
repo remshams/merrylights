@@ -15,8 +15,10 @@ from pathlib import Path
 LOCK = Path.home() / "Library/Caches/dev.remshams.merrylights/screen.lock"
 INSTALLED_APP = Path.home() / "Applications/Merrylights.app"
 EXECUTABLE = "Merrylights.app/Contents/MacOS/Merrylights"
-# A copy started with one of these draws pictures off the screen and quits.
-OFF_SCREEN = ("--snapshots", "--film", "--icon")
+# Starts the process that restores the wallpaper, see `WallpaperGuard`.
+GUARD = "--guard-wallpaper"
+# A copy started with one of these shows nothing on the screen: it draws pictures and quits, or restores the wallpaper.
+OFF_SCREEN = ("--snapshots", "--film", "--icon", GUARD)
 WAIT_SECONDS = 600
 POLL_SECONDS = 5
 
@@ -52,22 +54,44 @@ def lock(purpose: str, wait: float = WAIT_SECONDS, path: Path = LOCK):
             fcntl.flock(file, fcntl.LOCK_UN)
 
 
-def copies(listing: str) -> list[tuple[int, str]]:
-    """The process ID and command line of each copy of Merrylights on the screen, from `ps -xo pid=,args=`."""
+def merrylights(listing: str) -> list[tuple[int, str]]:
+    """The process ID and command line of each Merrylights, from `ps -xo pid=,args=`."""
     found = []
     for line in listing.splitlines():
         pid, _, command = line.strip().partition(" ")
         # The app's own path comes first. A command that only names it, such as `tail` or `lldb`, isn't a copy.
         path, executable, _ = command.strip().partition(EXECUTABLE)
         is_app = executable and path.startswith("/") and " /" not in path
-        if is_app and not any(f" {flag}" in command for flag in OFF_SCREEN) and pid.isdigit():
+        if is_app and pid.isdigit():
             found.append((int(pid), command.strip()))
     return found
 
 
+def copies(listing: str) -> list[tuple[int, str]]:
+    """The copies of Merrylights on the screen."""
+    return [copy for copy in merrylights(listing) if not any(f" {flag}" in copy[1] for flag in OFF_SCREEN)]
+
+
+def guards(listing: str) -> list[int]:
+    """The processes that bring the user's wallpaper back once their app is gone."""
+    return [pid for pid, command in merrylights(listing) if f" {GUARD}" in command]
+
+
+def processes() -> str:
+    return subprocess.run(["ps", "-xo", "pid=,args="], capture_output=True, text=True, check=True).stdout
+
+
 def running_copies() -> list[tuple[int, str]]:
-    listing = subprocess.run(["ps", "-xo", "pid=,args="], capture_output=True, text=True, check=True).stdout
-    return copies(listing)
+    return copies(processes())
+
+
+def wait_for_guards(seconds: float) -> None:
+    """Waits until the user's wallpaper is back after the app quit."""
+    deadline = time.monotonic() + seconds
+    while guards(processes()):
+        if time.monotonic() >= deadline:
+            raise ScreenError("A guard of the night wallpaper is still running, so the wallpaper may not be back")
+        time.sleep(0.5)
 
 
 def is_installed(command: str) -> bool:

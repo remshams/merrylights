@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # to each of them.
 DOCS = ["AGENTS.md", "README.md", "docs/architecture/architecture.md", "docs/architecture/adr/README.md"]
 # Where a path in the docs may start besides the document's folder, such as `Features/Carols`.
-PATH_STARTS = ["", "Sources/Merrylights", "MerryCore/Sources/MerryCore", "MerryCore"]
+PATH_STARTS = ["", "Sources/Merrylights", "Sources/MerrylightsWallpaper", "MerryCore/Sources/MerryCore", "MerryCore"]
 # Names that are no file or code on purpose, with the reason.
 NOT_IN_THE_REPOSITORY = {
     "NNNN-kebab-title.md": "the pattern for the name of a new ADR",

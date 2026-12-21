@@ -13,6 +13,7 @@ uses = [
     "Features/MainWindow",
     "Features/MenuBar",
     "Features/NightShow",
+    "Features/NightWallpaper",
     "Features/Overlay",
     "Infrastructure/Desktop",
     "Infrastructure/Isolation",
@@ -44,10 +45,23 @@ uses = [
 ]
 
 [targets.Merrylights.nodes."Features/MenuBar"]
-uses = ["Features/Garland", "Features/MainWindow", "Features/NightShow"]
+uses = [
+    "Features/Garland",
+    "Features/MainWindow",
+    "Features/NightShow",
+    "Features/NightWallpaper",
+]
 
 [targets.Merrylights.nodes."Features/NightShow"]
-uses = ["Features/Garland", "Features/Snowfall", "Features/Surprises"]
+uses = [
+    "Features/Garland",
+    "Features/NightWallpaper",
+    "Features/Snowfall",
+    "Features/Surprises",
+]
+
+[targets.Merrylights.nodes."Features/NightWallpaper"]
+uses = ["Infrastructure/Files"]
 
 [targets.Merrylights.nodes."Features/Overlay"]
 uses = [
@@ -102,6 +116,9 @@ uses = []
 
 [targets.MerryCore.nodes."Features/NightShow"]
 uses = []
+
+[targets.MerryCore.nodes."Features/NightWallpaper"]
+uses = ["Features/Garland", "Features/NightShow", "Features/Twinkle"]
 
 [targets.MerryCore.nodes."Features/Season"]
 uses = [

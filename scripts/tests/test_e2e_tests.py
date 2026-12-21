@@ -26,6 +26,13 @@ class IsolationTests(unittest.TestCase):
     def test_the_folder_matches_the_app(self):
         self.assertIn(f'"{e2e_tests.ISOLATED_FOLDER.name}/\\($0)"', self.isolation())
 
+    def test_the_look_of_the_wallpaper_is_where_the_app_writes_it(self):
+        look = e2e_tests.WALLPAPER_LOOK
+        project = (ROOT / "Merrylights.xcodeproj/project.pbxproj").read_text()
+        self.assertIn(f"PRODUCT_BUNDLE_IDENTIFIER = {look.stem.removeprefix('Look ')};", project.replace('"', ""))
+        files = (ROOT / "Sources/Merrylights/Features/NightWallpaper/NightWallpaperFiles.swift").read_text()
+        self.assertIn('"Look \\(provider).json"', files)
+
     def app_bundle_identifiers(self) -> dict[str, str]:
         """The app's bundle identifier in each build configuration."""
         project = (ROOT / "Merrylights.xcodeproj/project.pbxproj").read_text()
@@ -62,11 +69,14 @@ class CleanUpTests(unittest.TestCase):
         app = preferences / "dev.remshams.merrylights.plist"
         for settings in (tested, isolated, app):
             settings.touch()
+        look = Path(folder.name) / "look.json"
+        look.touch()
         files = Path(folder.name) / "Merrylights Isolated"
         (files / "cat").mkdir(parents=True)
         with (
             mock.patch.object(e2e_tests, "PREFERENCES", preferences),
             mock.patch.object(e2e_tests, "ISOLATED_FOLDER", files),
+            mock.patch.object(e2e_tests, "WALLPAPER_LOOK", look),
             mock.patch.object(e2e_tests.subprocess, "run") as run,
         ):
             e2e_tests.clean_up()
@@ -74,6 +84,7 @@ class CleanUpTests(unittest.TestCase):
         self.assertFalse(isolated.exists())
         self.assertTrue(app.exists())
         self.assertFalse(files.exists())
+        self.assertFalse(look.exists())
         self.assertEqual(
             [call.args[0][2] for call in run.call_args_list],
             [e2e_tests.TESTED_DOMAIN, f"{e2e_tests.ISOLATED_DOMAINS}cat"])
@@ -127,8 +138,10 @@ class TestedCopiesTests(unittest.TestCase):
             mock.patch.object(e2e_tests, "QUIT_SECONDS", 0),
             mock.patch.object(e2e_tests.time, "sleep"),
             mock.patch.object(e2e_tests.os, "kill") as kill,
+            mock.patch.object(e2e_tests.screen, "wait_for_guards") as wait,
         ):
             e2e_tests.stop_tested_copies()
+        wait.assert_called_once()
         self.assertEqual(kill.call_args_list[-1].args, (101, e2e_tests.signal.SIGKILL))
 
 
