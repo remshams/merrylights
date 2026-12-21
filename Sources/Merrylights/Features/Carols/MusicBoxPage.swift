@@ -16,6 +16,8 @@ struct MusicBoxPage: View {
                         "Old carols, English and German, played note by note. Choose \"Sing along\" under Lights and the lights follow the tune."
                 )
                 HStack(spacing: Spacing.medium) {
+                    Button("Previous song", systemImage: "backward.fill") { jukebox.previous() }
+                        .disabled(jukebox.current == nil)
                     Button(
                         jukebox.isPlaying ? "Pause" : "Play",
                         systemImage: jukebox.isPlaying ? "pause.fill" : "play.fill"
