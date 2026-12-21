@@ -19,7 +19,7 @@ public enum TwinklePattern: String, CaseIterable, Codable, Sendable {
 
     public var blurb: String {
         switch self {
-        case .singAlong: "Each light has a note and glows when the carol plays it. Twinkles while the music is off."
+        case .singAlong: "Each light has a note and glows when the music plays it. Twinkles while the music is off."
         case .twinkle: "Every light minds its own business."
         case .alternate: "Every second light, then the others. The 1995 original."
         case .chase: "Three lights on the run around your screen."
@@ -31,7 +31,7 @@ public enum TwinklePattern: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// A carol's note that is still fading.
+/// A note of the music that is still fading.
 public struct SungNote: Equatable, Sendable {
     public let pitch: Int
     /// Seconds since the note started.
@@ -51,7 +51,7 @@ public struct Twinkle: Codable, Equatable, Sendable {
     /// A light that is off still shows a little of its color.
     private static let ember = 0.08
     private static let singAlongLanes = 12
-    /// A light needs half a second to fall to half its brightness. `Score` leaves out repeats that come faster.
+    /// A light needs half a second to fall to half its brightness. `ToneLights` leaves out repeats that come faster.
     private static let singAlongFade = 1.38
 
     public var pattern: TwinklePattern
@@ -69,7 +69,7 @@ public struct Twinkle: Codable, Equatable, Sendable {
     }
 
     /// The brightness of one light, 0 to 1. `order` counts clockwise around the screen, `count` is the number of
-    /// charms, and `notes` holds what the carol sounds now, or nil while no music plays.
+    /// charms, and `notes` holds what the music sounds now, or nil while no music plays.
     public func brightness(
         order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]? = nil
     ) -> Double {
