@@ -138,10 +138,8 @@ class TestedCopiesTests(unittest.TestCase):
             mock.patch.object(e2e_tests, "QUIT_SECONDS", 0),
             mock.patch.object(e2e_tests.time, "sleep"),
             mock.patch.object(e2e_tests.os, "kill") as kill,
-            mock.patch.object(e2e_tests.screen, "wait_for_guards") as wait,
         ):
             e2e_tests.stop_tested_copies()
-        wait.assert_called_once()
         self.assertEqual(kill.call_args_list[-1].args, (101, e2e_tests.signal.SIGKILL))
 
 

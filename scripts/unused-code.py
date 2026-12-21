@@ -22,12 +22,12 @@ SOURCES = ["Sources/Merrylights", "Sources/MerrylightsWallpaper", "MerryCore/Sou
 # Names that macOS uses through a protocol of its own, so no code of ours does. An override needs no
 # entry, because the check skips every declaration that overrides.
 CALLED_BY_THE_SYSTEM = {
-    "Main",
     "accept",
     "animatableData",
     "applicationDidFinishLaunching",
     "applicationShouldHandleReopen",
     "applicationShouldTerminateAfterLastWindowClosed",
+    "applicationWillTerminate",
     "configuration",
     "effectValue",
     "errorDescription",

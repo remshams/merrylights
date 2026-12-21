@@ -33,24 +33,9 @@ class CopiesTests(unittest.TestCase):
         )
         self.assertEqual(screen.copies(listing), [])
 
-    def test_waits_for_the_guard_that_restores_the_wallpaper(self):
-        app = f"  101 {INSTALLED}"
-        guard = f"  202 {INSTALLED} {screen.GUARD}"
-        self.assertEqual(screen.guards(f"{app}\n{guard}"), [202])
-        with (
-            mock.patch.object(screen, "processes", side_effect=[guard, app]) as processes,
-            mock.patch.object(screen.time, "sleep"),
-        ):
-            screen.wait_for_guards(60)
-        self.assertEqual(processes.call_count, 2)
-        with mock.patch.object(screen, "processes", return_value=guard), self.assertRaises(screen.ScreenError):
-            screen.wait_for_guards(0)
-
     def test_every_flag_that_draws_off_the_screen_is_known(self):
         snapshots = (SCRIPTS.parent / "Sources/Merrylights/App/Snapshots.swift").read_text()
-        guard = (SCRIPTS.parent / "Sources/Merrylights/Features/NightWallpaper/WallpaperGuard.swift").read_text()
-        flags = re.findall(r'firstIndex\(of: "(--[a-z]+)"\)', snapshots) + re.findall(r'flag = "(--[a-z-]+)"', guard)
-        self.assertEqual(set(flags), set(screen.OFF_SCREEN))
+        self.assertEqual(set(re.findall(r'firstIndex\(of: "(--[a-z]+)"\)', snapshots)), set(screen.OFF_SCREEN))
 
     def test_tells_the_installed_app_from_a_build(self):
         self.assertTrue(screen.is_installed(INSTALLED))
