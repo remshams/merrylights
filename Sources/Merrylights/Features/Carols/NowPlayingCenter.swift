@@ -71,6 +71,7 @@ final class NowPlayingCenter {
             (center.pauseCommand, { _ in .pause }),
             (center.togglePlayPauseCommand, { _ in .toggle }),
             (center.nextTrackCommand, { _ in .next }),
+            (center.previousTrackCommand, { _ in .previous }),
             (
                 center.changePlaybackPositionCommand,
                 { ($0 as? MPChangePlaybackPositionCommandEvent).map { .seek($0.positionTime) } }

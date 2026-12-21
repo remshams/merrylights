@@ -91,7 +91,7 @@ struct SeasonTests {
         #expect(!jukebox.isPlaying)
     }
 
-    @Test(arguments: [false, true], [MediaCommand.play, .toggle, .next])
+    @Test(arguments: [false, true], [MediaCommand.play, .toggle, .next, .previous])
     func theMediaKeyThatEndsTheShowDoesNotBringItsMusicBack(hadPausedSong: Bool, command: MediaCommand) {
         func press(after seconds: Double) { season.obey(command, now: start.addingTimeInterval(seconds)) }
         jukebox.playsInNightShow = true
@@ -105,7 +105,8 @@ struct SeasonTests {
         press(after: 5)
         #expect(!jukebox.isPlaying)
         press(after: 5 + Season.mediaKeyDelay)
-        #expect(jukebox.isPlaying)
+        // Without a paused song, there is none to go back from.
+        #expect(jukebox.isPlaying == (hadPausedSong || command != .previous))
     }
 
     @Test func mediaKeysWorkAfterTheClockWasSetBack() {
@@ -130,6 +131,8 @@ struct SeasonTests {
         #expect(jukebox.isPlaying)
         season.obey(.next, now: start)
         #expect(jukebox.current == .carol(.silentNight))
+        season.obey(.previous, now: start)
+        #expect(jukebox.current == .carol(.jingleBells))
         season.obey(.pause, now: start)
         season.obey(.pause, now: start)
         #expect(!jukebox.isPlaying)
