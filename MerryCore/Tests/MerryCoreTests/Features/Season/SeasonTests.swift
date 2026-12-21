@@ -87,11 +87,21 @@ struct SeasonTests {
         #expect(!audio.isListening)
     }
 
+    @Test func theSoundOfTheMusicBoxIsNotAnotherApp() {
+        jukebox.start()
+        listening.isOn = true
+        tick(after: 0)
+        #expect(audio.isListening)
+        audio.play([0], at: 0)
+        tick(after: 1)
+        #expect(audio.isListening)
+    }
+
     @Test func theMusicBoxGoesBeforeOtherApps() {
         #expect(season.soundingNotes(at: 0) == nil)
         startListening()
-        audio.play([3], at: 1)
-        #expect(season.soundingNotes(at: 1)?.contains { $0.pitch == 3 } == true)
+        audio.play([3], at: ListeningStore.settling)
+        #expect(season.soundingNotes(at: ListeningStore.settling)?.contains { $0.pitch == 3 } == true)
         jukebox.play(.carol(.joyToTheWorld))
         player.begin()
         let expected = jukebox.soundingNotes?.map(\.pitch)
