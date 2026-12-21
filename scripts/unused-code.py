@@ -19,8 +19,8 @@ from swift_code import SWIFT_DECLARATION, SWIFT_WORD, line_of, strip_swift
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["Sources/Merrylights", "MerryCore/Sources/MerryCore"]
 
-# Names that SwiftUI, AppKit or the Swift runtime call through a protocol of theirs, so no code of ours calls them. An override needs no
-# entry, because the check skips every declaration that overrides.
+# Names that SwiftUI, AppKit or the Swift runtime call through a protocol of theirs, so no code of ours calls them. An
+# override needs no entry, because the check skips every declaration that overrides.
 CALLED_BY_THE_SYSTEM = {
     "animatableData",
     "applicationDidFinishLaunching",

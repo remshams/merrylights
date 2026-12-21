@@ -68,6 +68,8 @@ public final class ListeningStore {
     }
 
     private func hear(_ tones: Set<Int>, at time: Double) {
+        // A tone may still arrive between the user's switch and the next update.
+        guard isOn else { return }
         settings.holder = audio.permissionHolder
         for tone in tones { _ = lights.light(tone, at: time) }
     }

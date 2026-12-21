@@ -56,6 +56,13 @@ struct ListeningStoreTests {
         #expect(!makeStore().isOn)
     }
 
+    @Test func aLateToneDoesNotTurnItOnAgain() {
+        let store = makeListeningStore()
+        store.isOn = false
+        audio.play([5], at: 1)
+        #expect(!makeStore().isOn)
+    }
+
     /// macOS would ask again, and that must not happen at launch.
     @Test func theSwitchIsOffAfterMacOSForgotThePermission() {
         _ = makeListeningStore()
