@@ -131,11 +131,7 @@ final class FakeSystemAudio: SystemAudio {
         onFailure = nil
     }
     func play(_ tones: Set<Int>, at time: Double) { onTones?(tones, time) }
-    func fail() {
-        let onFailure = onFailure
-        stop()
-        onFailure?()
-    }
+    func fail() { onFailure?() }
 }
 
 /// Builds a one-track MIDI file from raw track bytes.

@@ -42,7 +42,9 @@ public struct ToneDetector: Sendable {
     public mutating func hear(_ sound: some Sequence<Float>) -> Set<Int> {
         var started: Set<Int> = []
         for sample in sound {
-            sum += sample
+            // Another app may play far too loud samples, or ones that are no number, which would spoil the averages for
+            // good. In this order, `max` also replaces NaN.
+            sum += min(1, max(-1, sample))
             summed += 1
             guard summed == thinning else { continue }
             samples.append(sum / Float(thinning))
