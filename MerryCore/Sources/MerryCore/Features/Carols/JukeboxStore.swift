@@ -231,15 +231,12 @@ public final class JukeboxStore {
 
     /// Plays the song that played before the current one, also one that the playlist skips.
     private func playPlayed() -> Bool {
-        var earlier = played.dropLast()
-        while let song = earlier.last {
-            if songs.contains(song), begin(song) {
-                played = Array(earlier)
-                return true
-            }
-            earlier.removeLast()
-        }
-        return false
+        let earlier = played.dropLast()
+        // Taking a removed file away can leave the current song next to itself.
+        let index = earlier.lastIndex { $0 != current && songs.contains($0) && begin($0) }
+        guard let index else { return false }
+        played = Array(earlier[...index])
+        return true
     }
 
     public func addFile(_ url: URL) {

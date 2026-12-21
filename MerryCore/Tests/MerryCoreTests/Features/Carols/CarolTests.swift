@@ -655,6 +655,7 @@ struct JukeboxStoreTests {
         let store = store()
         store.shuffles = true
         store.play(.carol(.jingleBells))
+        store.play(.carol(.deckTheHalls))
         store.play(.file("Tune.mid"))
         store.play(.carol(.deckTheHalls))
         store.removeFile(.file("Tune.mid"))
