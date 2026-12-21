@@ -97,7 +97,7 @@ class EndToEndTestCase: XCTestCase {
     /// The switch in the row of a form whose name is `name`.
     @MainActor func formSwitch(_ name: String, in window: XCUIElement) -> XCUIElement? {
         let row = control(name, in: window).frame
-        return window.switches.allElementsBoundByIndex.first { abs($0.frame.minY - row.minY) < 4 }
+        return window.switches.allElementsBoundByIndex.first { abs($0.frame.midY - row.midY) < 8 }
     }
 
     /// True for a switch or checkbox that is on.
