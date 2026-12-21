@@ -70,7 +70,7 @@ public final class Season {
     /// lights are off or the top side is bare. The fade preview shows the user's garland while the lights are off.
     /// `time` is on the clock of `GarlandStore.setFadedOpacity`.
     public func shownGarland(at time: Double) -> Garland? {
-        if surprises.performance?.surprise.needsGarland == true {
+        if playsWithLights {
             if !garland.isOn || garland.garland.pattern(on: .top).isEmpty { return GarlandPreset.classic.garland }
         }
         return garland.isOn || garland.isPreviewingFade(at: time) ? garland.garland : nil
@@ -82,9 +82,14 @@ public final class Season {
         jukebox.soundingNotes ?? listening.notes(at: time)
     }
 
-    /// True while lights are on the screen that would follow another app's music.
-    private var needsOtherApps: Bool {
-        twinkle.twinkle.pattern == .singAlong && (garland.isOn || nightShow.isRunning) && !jukebox.isPlaying
+    /// True while a surprise plays that plays with the lights.
+    private var playsWithLights: Bool { surprises.performance?.surprise.needsGarland == true }
+
+    /// True while lights are on the screen that would follow another app's music. The fade preview is too short to
+    /// count.
+    public var needsOtherApps: Bool {
+        twinkle.twinkle.pattern == .singAlong && (garland.isOn || playsWithLights || nightShow.isRunning)
+            && !jukebox.isPlaying
     }
 
     /// Moves everything on. Returns the seconds until the next tick.
@@ -102,7 +107,7 @@ public final class Season {
             }
         }
         // Turning the lights off means now, not after the show.
-        if wasGarlandOn, !garland.isOn, surprises.performance?.surprise.needsGarland == true { surprises.stop() }
+        if wasGarlandOn, !garland.isOn, playsWithLights { surprises.stop() }
         wasGarlandOn = garland.isOn
         playNightMusic(now: now)
         listening.update(isNeeded: needsOtherApps)

@@ -57,12 +57,12 @@ final class HolidayRuntime {
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
         appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
         update()
-        Task { [weak self, nightShow, surprises, garland, snow, jukebox, twinkle, listening] in
+        Task { [weak self, nightShow, surprises, garland, snow, season, listening] in
             // None of this can wait for the next tick, which may be seconds away.
             let changes = Observations {
                 let switches = [
-                    garland.isOn, garland.isPreviewingFade(at: FadeClock.now), snow.isOn, nightShow.isRunning,
-                    jukebox.isPlaying, twinkle.twinkle.pattern == .singAlong, listening.isOn,
+                    garland.isOn, garland.isPreviewingFade(at: UptimeClock.now), snow.isOn, nightShow.isRunning,
+                    season.needsOtherApps, listening.isOn,
                 ]
                 return (switches, nightShow.idleMinutes, surprises.performance?.start)
             }
@@ -108,8 +108,8 @@ final class HolidayRuntime {
         fadeHotKey.noticeModifiers()
         return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
-            notes: season.soundingNotes(at: FadeClock.now)?.map { SungNote(pitch: $0.pitch, age: $0.age) },
-            isFaded: garland.isFaded(at: FadeClock.now), fadedOpacity: garland.fadedOpacity
+            notes: season.soundingNotes(at: UptimeClock.now)?.map { SungNote(pitch: $0.pitch, age: $0.age) },
+            isFaded: garland.isFaded(at: UptimeClock.now), fadedOpacity: garland.fadedOpacity
         )
     }
 
