@@ -33,7 +33,7 @@ ISOLATED_FOLDER = Path.home() / "Library/Application Support/Merrylights Isolate
 PREFERENCES = Path.home() / "Library/Preferences"
 WALLPAPER_LOOK = Path.home() / f"Library/Application Support/Merrylights/Wallpaper/Look {TESTED_DOMAIN}.wallpaper.json"
 QUIT_SECONDS = 10
-# Bringing the wallpaper back restarts a process of macOS up to three times.
+# Bringing the wallpaper back restarts a process of macOS, up to `WallpaperSwap.attempts` times.
 GUARD_SECONDS = 20
 # A Mac where Xcode may not control the screen can wait for an answer forever.
 TEST_SECONDS = 15 * 60
