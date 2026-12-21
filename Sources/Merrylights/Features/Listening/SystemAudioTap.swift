@@ -3,6 +3,9 @@ import Foundation
 import MerryCore
 import Security
 
+/// Takes the tones that start and the system uptime.
+private typealias Report = @Sendable (Set<Int>, Double) -> Void
+
 /// Listens to what all apps play through a Core Audio tap. It keeps no sound, only the tones that start.
 final class SystemAudioTap: SystemAudio {
     private let tap = AudioTap()
@@ -27,7 +30,7 @@ final class SystemAudioTap: SystemAudio {
     func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
         session += 1
         let current = session
-        let report: @Sendable (Set<Int>, Double) -> Void = { [weak self] tones, time in
+        let report: Report = { [weak self] tones, time in
             Task { @MainActor in if self?.session == current { onTones(tones, time) } }
         }
         perform { [weak self] tap in
@@ -57,15 +60,18 @@ private actor AudioTap {
     private var device = AudioObjectID(kAudioObjectUnknown)
     private var callback: AudioDeviceIOProcID?
     private var outputListener: AudioObjectPropertyListenerBlock?
+    /// Nil while the tap is closed.
+    private var report: Report?
     private static let system = AudioObjectID(kAudioObjectSystemObject)
     private static let output = address(of: kAudioHardwarePropertyDefaultOutputDevice)
 
     /// Returns false when Core Audio refuses. Opens the tap again when the user changes the output device, because the
     /// sample rate can change with it.
-    func open(_ report: @escaping @Sendable (Set<Int>, Double) -> Void) -> Bool {
+    func open(_ report: @escaping Report) -> Bool {
         guard connect(report) else { return false }
+        self.report = report
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            Task { await self?.reconnect(report) }
+            Task { await self?.reconnect() }
         }
         var output = Self.output
         AudioObjectAddPropertyListenerBlock(Self.system, &output, queue, listener)
@@ -79,18 +85,19 @@ private actor AudioTap {
             AudioObjectRemovePropertyListenerBlock(Self.system, &output, queue, outputListener)
         }
         outputListener = nil
+        report = nil
         disconnect()
     }
 
-    private func reconnect(_ report: @escaping @Sendable (Set<Int>, Double) -> Void) {
+    private func reconnect() {
         // The change may arrive after the tap was closed.
-        guard outputListener != nil else { return }
+        guard let report else { return }
         disconnect()
         // Without an output device this can fail. The next change of the device tries again.
         _ = connect(report)
     }
 
-    private func connect(_ report: @escaping @Sendable (Set<Int>, Double) -> Void) -> Bool {
+    private func connect(_ report: @escaping Report) -> Bool {
         let description = CATapDescription(monoGlobalTapButExcludeProcesses: [])
         description.isPrivate = true
         let settings: [String: Any] = [
@@ -140,7 +147,7 @@ private actor AudioTap {
     }
 
     private static func listener(
-        _ detector: ToneDetector, _ report: @escaping @Sendable (Set<Int>, Double) -> Void
+        _ detector: ToneDetector, _ report: @escaping Report
     ) -> AudioDeviceIOBlock {
         var detector = detector
         return { _, input, _, _, _ in
