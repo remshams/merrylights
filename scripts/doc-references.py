@@ -8,7 +8,7 @@ or a participant of a sequence diagram names something that is gone:
 - A link, or a name in backticks with a slash or a file extension, must be a file or folder. It may start at the
   document, at the repository root or in the code folder of either target. A file name without a folder, such as
   `check.sh`, may be anywhere.
-- A name in backticks that starts with a capital letter, such as `Score` or `Score.shortestRepeat`, must appear in
+- A name in backticks that starts with a capital letter, such as `Score` or `ToneLights.shortestRepeat`, must appear in
   the Swift code or be a folder. So must each participant of a sequence diagram.
 """
 
