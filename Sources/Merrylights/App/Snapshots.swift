@@ -230,6 +230,7 @@
 
     private final class SameWallpaper: WallpaperKeeper {
         func hold(onFailure: @escaping @MainActor (String) -> Void) {}
+        func recover(onFailure: @escaping @MainActor (String) -> Void) {}
         func release() {}
         func wear(_ look: NightWallpaperLook) {}
     }

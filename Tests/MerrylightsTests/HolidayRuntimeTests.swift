@@ -43,6 +43,7 @@ struct HolidayRuntimeTests {
     private final class Keeper: WallpaperKeeper {
         var looks: [NightWallpaperLook] = []
         func hold(onFailure: @escaping @MainActor (String) -> Void) {}
+        func recover(onFailure: @escaping @MainActor (String) -> Void) {}
         func release() {}
         func wear(_ look: NightWallpaperLook) { looks.append(look) }
     }
@@ -55,19 +56,32 @@ struct HolidayRuntimeTests {
         runtime.snow.isOn = false
         runtime.start()
         runtime.nightWallpaper.isOn = true
-        let changes: [(HolidayRuntime) -> Void] = [
-            { $0.nightShow.greeting = "Ho ho ho" }, { $0.garland.garland = Garland() }, { $0.garland.size = 60 },
-            { $0.garland.isRetro = true }, { $0.twinkle.twinkle.pattern = .chase }, { $0.snow.isCalm = true },
+        var expected = NightWallpaperLook()
+        let changes: [(HolidayRuntime, inout NightWallpaperLook) -> Void] = [
+            { _, _ in },
+            {
+                $0.nightShow.greeting = "Ho ho ho"; $1.greeting = "Ho ho ho"
+            },
+            {
+                $0.garland.garland = Garland(); $1.garland = Garland()
+            },
+            {
+                $0.garland.size = 60; $1.charmSize = 60
+            },
+            {
+                $0.garland.isRetro = true; $1.isRetro = true
+            },
+            {
+                $0.twinkle.twinkle.pattern = .chase; $1.twinkle.pattern = .chase
+            },
+            {
+                $0.snow.isCalm = true; $1.isSnowCalm = true
+            },
         ]
-        for change in changes {
-            change(runtime)
-            try await Task.sleep(for: .seconds(0.1))
+        for (index, change) in changes.enumerated() {
+            change(runtime, &expected)
+            for _ in 0..<50 where keeper.looks.last != expected { try await Task.sleep(for: .seconds(0.1)) }
+            #expect(keeper.looks.last == expected, "Change \(index) didn't arrive")
         }
-        var expected = NightWallpaperLook(greeting: "Ho ho ho", garland: Garland(), charmSize: 60, isRetro: true)
-        expected.twinkle.pattern = .chase
-        expected.isSnowCalm = true
-        #expect(keeper.looks.last == expected)
-        // One for the switch and one for each change.
-        #expect(keeper.looks.count == changes.count + 1)
     }
 }
