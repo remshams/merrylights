@@ -17,6 +17,7 @@ public final class JukeboxStore {
     struct Bookmark: Equatable {
         let song: Song
         let seconds: Double
+        let played: [Song]
     }
 
     private static let key = "jukebox"
@@ -46,7 +47,7 @@ public final class JukeboxStore {
     @ObservationIgnored private var random: SeededRandom
     /// The songs that shuffling leaves out until it has tried every other one.
     @ObservationIgnored private var heard: Set<Song> = []
-    /// The songs that played before the current one, for `previous` while shuffling. The last one is the newest.
+    /// The songs in the order they played, up to the current one, for `previous` while shuffling.
     @ObservationIgnored private var played: [Song] = []
 
     public init(preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer, seed: UInt64) {
@@ -108,7 +109,7 @@ public final class JukeboxStore {
     /// Plays one song, even one the playlist skips. The playlist goes on after it.
     public func play(_ song: Song) {
         problem = nil
-        goOn { begin(song) }
+        if !begin(song) { stop() }
     }
 
     /// Goes on with the paused song, or starts the playlist.
@@ -127,7 +128,7 @@ public final class JukeboxStore {
     /// The paused song and where it goes on, or nil when none is paused.
     var bookmark: Bookmark? {
         guard let current, let pausedAt else { return nil }
-        return Bookmark(song: current, seconds: pausedAt)
+        return Bookmark(song: current, seconds: pausedAt, played: played)
     }
 
     /// Goes back to a song that was paused, and leaves it paused.
@@ -135,6 +136,7 @@ public final class JukeboxStore {
         stop()
         guard load(bookmark.song) else { return }
         pausedAt = bookmark.seconds
+        played = bookmark.played
         isSounding = false
     }
 
@@ -158,6 +160,7 @@ public final class JukeboxStore {
     /// Starts a song. Returns false when that fails.
     private func begin(_ song: Song) -> Bool {
         guard load(song) else { return false }
+        if played.last != song { played.append(song) }
         sound(from: 0)
         return true
     }
@@ -200,7 +203,7 @@ public final class JukeboxStore {
 
     private func playInReverse() -> Bool {
         let index = current.flatMap(songs.firstIndex(of:)) ?? 0
-        return playFirst(of: songs[..<index].reversed() + songs[index...].dropFirst().reversed())
+        return playFirst(of: (songs[index...] + songs[..<index]).reversed())
     }
 
     /// Silences the song and forgets it.
@@ -214,17 +217,7 @@ public final class JukeboxStore {
 
     /// Goes to the next enabled song, in the order of the list and around to the first, or in random order.
     public func next() {
-        goOn { shuffles ? playShuffled() : playInOrder() }
-    }
-
-    /// Leaves the current song for another one, and falls silent when `play` finds none.
-    private func goOn(_ play: () -> Bool) {
-        let left = current
-        if play() {
-            if let left { played.append(left) }
-        } else {
-            stop()
-        }
+        if !(shuffles ? playShuffled() : playInOrder()) { stop() }
     }
 
     /// Starts the song again, or goes to the one before it when the song has only just begun. That is the enabled song
@@ -236,9 +229,15 @@ public final class JukeboxStore {
         sound(from: 0)
     }
 
+    /// Plays the song that played before the current one, also one that the playlist skips.
     private func playPlayed() -> Bool {
-        while let song = played.popLast() {
-            if songs.contains(song), playFirst(of: [song]) { return true }
+        var earlier = played.dropLast()
+        while let song = earlier.last {
+            if songs.contains(song), begin(song) {
+                played = Array(earlier)
+                return true
+            }
+            earlier.removeLast()
         }
         return false
     }
