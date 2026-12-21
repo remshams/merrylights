@@ -25,6 +25,7 @@ struct NightShowPage: View {
                 Text("It waits while a video or a call keeps the display awake.").font(TextRole.caption)
                     .foregroundStyle(.secondary)
             }
+            NightWallpaperSection()
         }
         .formStyle(.grouped)
     }
