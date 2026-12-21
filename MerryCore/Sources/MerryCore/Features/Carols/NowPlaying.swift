@@ -6,8 +6,7 @@ public struct NowPlaying: Equatable, Sendable {
     public let duration: Double
     /// False while the song is paused.
     public let isPlaying: Bool
-    /// False while the song is paused, and for the moment that it takes to render before the first tone, and while the Mac has
-    /// no output device.
+    /// False while the song is paused, until its first tone is rendered, and while the Mac has no output device.
     public let isSounding: Bool
 
     public init(song: Song, elapsed: Double, duration: Double, isPlaying: Bool, isSounding: Bool) {
