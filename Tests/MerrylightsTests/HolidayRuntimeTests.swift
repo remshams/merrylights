@@ -43,8 +43,8 @@ struct HolidayRuntimeTests {
     private final class Keeper: WallpaperKeeper {
         var looks: [NightWallpaperLook] = []
         func hold(onFailure: @escaping @MainActor (String) -> Void) {}
-        func recover(onFailure: @escaping @MainActor (String) -> Void) {}
-        func release() {}
+        func release(onFailure: @escaping @MainActor (String) -> Void) {}
+        func releaseAndWait() {}
         func wear(_ look: NightWallpaperLook) { looks.append(look) }
     }
 

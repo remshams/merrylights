@@ -2,13 +2,6 @@ import MerryCore
 import SwiftUI
 
 @main
-enum Main {
-    static func main() {
-        WallpaperGuard.runIfAsked()
-        MerrylightsApp.main()
-    }
-}
-
 struct MerrylightsApp: App {
     static let mainWindow = "main"
 

@@ -8,8 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pictures = CharmPictureFiles()
         return HolidayRuntime(
             preferences: UserDefaultsPreferences(), pictures: pictures, picture: pictures.picture, songs: SongFolder(),
-            player: SpeakerPlayer(), wallpaper: NightWallpaperExtension.embedded.map { GuardedWallpaper($0) })
+            player: SpeakerPlayer(), wallpaper: NightWallpaperExtension().flatMap { try? SwappedWallpaper($0) })
     }()
+
+    private var quitSignal: (any DispatchSourceSignal)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
@@ -18,11 +20,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         #endif
         runtime.start()
+        quitOnSignal()
         // The app has no Dock icon, so a new user gets the window once to see that something started.
         if !Isolation.defaults.bool(forKey: Self.hasLaunchedKey) {
             Isolation.defaults.set(true, forKey: Self.hasLaunchedKey)
             runtime.showWindow()
         }
+    }
+
+    /// Quitting waits until the user's wallpaper is back, for about a second. Blocking here is on purpose: otherwise the
+    /// user could turn the night on again meanwhile, or quit a second time, which AppKit doesn't let wait.
+    func applicationWillTerminate(_ notification: Notification) { runtime.nightWallpaper.stop() }
+
+    /// Makes `kill`, which scripts use, a normal quit.
+    private func quitOnSignal() {
+        signal(SIGTERM, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler { NSApp.terminate(nil) }
+        source.resume()
+        quitSignal = source
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
