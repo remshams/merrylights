@@ -28,8 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Quitting waits until the user's wallpaper is back, for about a second. Blocking here is on purpose: otherwise the
-    /// user could turn the night on again meanwhile, or quit a second time, which AppKit doesn't let wait.
+    /// Quitting waits until the user's wallpaper is back. That takes a second, or a few when macOS writes its old choices
+    /// back (`WallpaperSwap.attempts`). Blocking here is on purpose: AppKit delivers no clicks meanwhile, so the user
+    /// can't turn the night on again, and it ignores a second quit. Work on the main queue still runs.
     func applicationWillTerminate(_ notification: Notification) { runtime.nightWallpaper.stop() }
 
     /// Makes `kill`, which scripts use, a normal quit.
