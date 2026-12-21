@@ -24,6 +24,8 @@
     <string>public.app-category.entertainment</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>The lights sing along with the music your Mac plays. Merrylights listens for tones and keeps no sound.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

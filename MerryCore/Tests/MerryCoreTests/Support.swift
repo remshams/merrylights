@@ -113,6 +113,31 @@ final class FakePlayer: SongPlayer {
     func finish() { onEnd?() }
 }
 
+final class FakeSystemAudio: SystemAudio {
+    var permissionHolder = "this app"
+    /// How often the store started to listen. Each time, macOS may ask the user.
+    private(set) var starts = 0
+    var isListening: Bool { onTones != nil }
+    private var onTones: (@MainActor ([Int], Double) -> Void)?
+    private var onFailure: (@MainActor () -> Void)?
+
+    func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+        starts += 1
+        self.onTones = onTones
+        self.onFailure = onFailure
+    }
+    func stop() {
+        onTones = nil
+        onFailure = nil
+    }
+    func play(_ tones: [Int], at time: Double) { onTones?(tones, time) }
+    func fail() {
+        let onFailure = onFailure
+        stop()
+        onFailure?()
+    }
+}
+
 /// Builds a one-track MIDI file from raw track bytes.
 func midi(_ track: [UInt8], division: UInt16 = 480) -> Data {
     var bytes = Array("MThd".utf8) + [0, 0, 0, 6, 0, 0, 0, 1, UInt8(division >> 8), UInt8(division & 0xFF)]
