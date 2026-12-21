@@ -289,17 +289,14 @@ public struct Snowfall: Sendable {
         if flake.position.y > size.height + 4 { return true }
         guard weather.settles else { return false }
         for index in drifts.indices where index == Self.ground || settlesOnWindow(flake, index, weather: weather) {
-            guard let height = drifts[index].height(at: flake.position.x) else { continue }
-            let ledge = drifts[index].ledge.y
-            // Only a flake that has just come down to the snow lands. One that is further below passes behind.
-            if flake.position.y >= ledge - height, flake.position.y - flake.descent < ledge + 8 {
-                drifts[index].settle(0.5 + CGFloat(flake.depth) * 0.9, at: flake.position.x)
-                if !weather.isCalm {
-                    loose.land(
-                        flake, at: CGPoint(x: flake.position.x, y: ledge - height), on: drifts[index].ledge.window)
-                }
-                return true
+            let (x, y) = (flake.position.x, flake.position.y)
+            guard let height = drifts[index].reached(at: x, from: y - flake.descent, to: y) else { continue }
+            drifts[index].settle(0.5 + CGFloat(flake.depth) * 0.9, at: x)
+            if !weather.isCalm {
+                let ledge = drifts[index].ledge
+                loose.land(flake, at: CGPoint(x: x, y: ledge.y - height), on: ledge.window)
             }
+            return true
         }
         return false
     }

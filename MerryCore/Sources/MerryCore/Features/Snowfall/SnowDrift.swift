@@ -5,6 +5,8 @@ public struct SnowDrift: Equatable, Sendable {
     static let columnWidth: CGFloat = 6
     /// How much higher than falling snow a lump piles up.
     static let pile: CGFloat = 9
+    /// What starts to fall further below the ledge than this passes behind the window.
+    static let catches: CGFloat = 8
     /// How much higher than its neighbor a column of settled snow stands.
     private static let steepest: CGFloat = 2.5
 
@@ -37,6 +39,17 @@ public struct SnowDrift: Equatable, Sendable {
     /// Nil beside the ledge and where another window covers it.
     func height(at x: CGFloat) -> CGFloat? {
         ledge.shows(x) ? heights[column(at: x)] : nil
+    }
+
+    /// The height of the snow at `x` when something that fell from `start` to `end` has just reached it. Nil while it is
+    /// above the snow, and when it started too far below.
+    func reached(at x: CGFloat, from start: CGFloat, to end: CGFloat) -> CGFloat? {
+        // Every flake asks in every frame, and nearly all are above the highest snow. `height(at:)` costs much more
+        // than this comparison.
+        guard end >= ledge.y - ledge.deepest - Self.pile, start < ledge.y + Self.catches, let height = height(at: x),
+            end >= ledge.y - height
+        else { return nil }
+        return height
     }
 
     func column(at x: CGFloat) -> Int {

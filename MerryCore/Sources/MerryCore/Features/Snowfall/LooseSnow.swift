@@ -210,10 +210,8 @@ struct LooseSnow: Sendable {
     private mutating func settle(_ crumb: SnowCrumb, from start: CGFloat, on drifts: inout [SnowDrift]) -> Bool {
         guard crumb.velocity.dy > 0 else { return false }
         for index in drifts.indices where drifts[index].ledge.window != crumb.window {
-            let ledge = drifts[index].ledge.y
-            guard let height = drifts[index].height(at: crumb.position.x),
-                crumb.position.y + crumb.radius / 2 >= ledge - height, start < ledge + 8
-            else { continue }
+            let end = crumb.position.y + crumb.radius / 2
+            guard let height = drifts[index].reached(at: crumb.position.x, from: start, to: end) else { continue }
             let amount = .pi * crumb.radius * crumb.radius / SnowDrift.columnWidth * 0.8
             guard crumb.kind == .lump else {
                 drifts[index].settle(amount, at: crumb.position.x)
@@ -223,7 +221,7 @@ struct LooseSnow: Sendable {
                 drifts[index].settle(
                     amount / 5, at: crumb.position.x + CGFloat(offset) * crumb.radius * 0.8, extra: SnowDrift.pile)
             }
-            let spot = CGPoint(x: crumb.position.x, y: ledge - height)
+            let spot = CGPoint(x: crumb.position.x, y: drifts[index].ledge.y - height)
             splinter(5, from: spot, speed: 150, off: nil)
             puff(at: spot, radius: crumb.radius)
             return true
