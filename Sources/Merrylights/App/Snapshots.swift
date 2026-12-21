@@ -34,10 +34,10 @@
         }
 
         /// The app as it ships, without the user's settings and files.
-        static func makeRuntime() -> HolidayRuntime {
+        static func makeRuntime(wallpaper: (any WallpaperKeeper)? = nil) -> HolidayRuntime {
             HolidayRuntime(
                 preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
-                player: SilentPlayer())
+                player: SilentPlayer(), wallpaper: wallpaper ?? SameWallpaper())
         }
 
         // MARK: Windows
@@ -57,7 +57,7 @@
                     "page-\(page.rawValue)")
             }
             await window(
-                MenuBarPanel(open: { _ in }).holiday(runtime), CGSize(width: 320, height: 420), folder, "menu-panel")
+                MenuBarPanel(open: { _ in }).holiday(runtime), CGSize(width: 320, height: 460), folder, "menu-panel")
 
             for (name, surprise, time) in stills { still(name, surprise, at: time, runtime, folder) }
             for preset in GarlandPreset.allCases {
@@ -186,6 +186,10 @@
                 if abs(step - 2.2) < 0.01 { write(picture(at: step), folder, "night-show-writes") }
             }
             write(picture(at: 24.5), folder, "night-show")
+            let wallpaper = NightShowScene(sprites: runtime.sprites, greetingPlace: .belowClock)
+            let village = wallpaper.village(
+                size: screen, time: NightShowScene.greeted, greeting: NightShowStore.defaultGreeting)
+            write(SpriteRenderer.shared?.image(of: village, size: screen, scale: 1), folder, "night-wallpaper")
         }
 
         private static func film(_ name: String, to folder: URL) {
@@ -222,6 +226,12 @@
     private final class NoPictures: CharmPictures {
         func add(from source: URL, id: UUID) throws {}
         func remove(_ id: UUID) {}
+    }
+
+    private final class SameWallpaper: WallpaperKeeper {
+        func hold(onFailure: @escaping @MainActor (String) -> Void) {}
+        func release() {}
+        func wear(_ look: NightWallpaperLook) {}
     }
 
     private final class NoSongs: SongFiles {

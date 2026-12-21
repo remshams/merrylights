@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pictures = CharmPictureFiles()
         return HolidayRuntime(
             preferences: UserDefaultsPreferences(), pictures: pictures, picture: pictures.picture, songs: SongFolder(),
-            player: SpeakerPlayer())
+            player: SpeakerPlayer(), wallpaper: NightWallpaperExtension.embedded.map { GuardedWallpaper($0) })
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {

@@ -12,6 +12,7 @@ final class HolidayRuntime {
     let surprises: SurpriseStore
     let advent: AdventStore
     let nightShow: NightShowStore
+    let nightWallpaper: NightWallpaperStore
     let darkMode: DarkModeStore
     let mainWindow = MainWindowState()
     let sprites: CharmSprites
@@ -28,11 +29,11 @@ final class HolidayRuntime {
     private var openWindow: OpenWindowAction?
     private var opensWindowWhenReady = false
 
-    /// `picture` loads a picture that `pictures` keeps.
+    /// `picture` loads a picture that `pictures` keeps. Without a `wallpaper`, the app has no night wallpaper.
     init(
         preferences: any PreferenceStorage, pictures: any CharmPictures,
         picture: @escaping @MainActor (UUID) -> CGImage?,
-        songs: any SongFiles, player: any SongPlayer
+        songs: any SongFiles, player: any SongPlayer, wallpaper: (any WallpaperKeeper)? = nil
     ) {
         garland = GarlandStore(preferences: preferences, pictures: pictures)
         twinkle = TwinkleStore(preferences: preferences)
@@ -41,6 +42,7 @@ final class HolidayRuntime {
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences)
         nightShow = NightShowStore(preferences: preferences, now: .now)
+        nightWallpaper = NightWallpaperStore(preferences: preferences, keeper: wallpaper)
         darkMode = DarkModeStore(preferences: preferences, garland: garland, snow: snow)
         sprites = CharmSprites(picture: picture)
         season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
@@ -51,6 +53,7 @@ final class HolidayRuntime {
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
         fadeHotKey.start(garland)
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
+        nightWallpaper.start()
         appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
         update()
         Task { [weak self, nightShow, surprises, garland, snow] in
@@ -62,6 +65,11 @@ final class HolidayRuntime {
                 return (switches, nightShow.idleMinutes, surprises.performance?.start)
             }
             for await _ in changes { self?.update() }
+        }
+        Task { [weak self, nightWallpaper] in
+            for await look in Observations({ [weak self] in nightWallpaper.isOn ? self?.nightWallpaperLook : nil }) {
+                if let look { nightWallpaper.wear(look) }
+            }
         }
     }
 
@@ -106,6 +114,12 @@ final class HolidayRuntime {
             notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) },
             isFaded: garland.isFaded(at: FadeClock.now), fadedOpacity: garland.fadedOpacity
         )
+    }
+
+    private var nightWallpaperLook: NightWallpaperLook {
+        NightWallpaperLook(
+            greeting: nightShow.greeting, garland: garland.garland, charmSize: garland.size, isRetro: garland.isRetro,
+            twinkle: twinkle.twinkle, isSnowCalm: snow.isCalm)
     }
 
     private func tick() {

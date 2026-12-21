@@ -2,6 +2,13 @@ import MerryCore
 import SwiftUI
 
 @main
+enum Main {
+    static func main() {
+        WallpaperGuard.runIfAsked()
+        MerrylightsApp.main()
+    }
+}
+
 struct MerrylightsApp: App {
     static let mainWindow = "main"
 
@@ -40,7 +47,8 @@ extension View {
     func holiday(_ runtime: HolidayRuntime) -> some View {
         environment(runtime.garland).environment(runtime.twinkle).environment(runtime.snow)
             .environment(runtime.jukebox).environment(runtime.surprises).environment(runtime.advent)
-            .environment(runtime.nightShow).environment(runtime.darkMode).environment(runtime.mainWindow)
+            .environment(runtime.nightShow).environment(runtime.nightWallpaper).environment(runtime.darkMode)
+            .environment(runtime.mainWindow)
             .environment(\.charmSprites, runtime.sprites)
     }
 }
