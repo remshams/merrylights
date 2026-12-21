@@ -50,7 +50,7 @@ final class HolidayRuntime {
         overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
         fadeHotKey.start(garland)
-        nowPlaying.start(jukebox) { [season] in season.letsMediaKeyPlay(now: .now) }
+        nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
         appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
         update()
         Task { [weak self, nightShow, surprises, garland, snow] in

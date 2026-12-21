@@ -7,16 +7,16 @@ import MerryCore
 final class NowPlayingCenter {
     private let info = MPNowPlayingInfoCenter.default()
 
-    /// Follows the jukebox. `mayPlay` tells whether a button may make it sound now.
-    func start(_ jukebox: JukeboxStore, mayPlay: @escaping @MainActor () -> Bool) {
+    /// Follows the jukebox and passes what the user asks for to `obey`.
+    func start(_ jukebox: JukeboxStore, obey: @escaping @MainActor @Sendable (MediaCommand) -> Void) {
         Task { [weak self] in
             var takesCommands = false
             for await song in Observations({ jukebox.nowPlaying }) {
                 guard let self else { return }
-                // Not earlier, because an app that takes commands can get the media keys of the player in use.
-                if song != nil, !takesCommands {
-                    takeCommands(for: jukebox, mayPlay: mayPlay)
-                    takesCommands = true
+                // Only while there is a song, because macOS gives the media keys to an app that takes commands.
+                if (song != nil) != takesCommands {
+                    takesCommands.toggle()
+                    if takesCommands { takeCommands(obey) } else { dropCommands() }
                 }
                 show(song)
             }
@@ -48,25 +48,33 @@ final class NowPlayingCenter {
         return MPMediaItemArtwork(boundsSize: icon.size) { @Sendable _ in icon }
     }()
 
-    private func takeCommands(for jukebox: JukeboxStore, mayPlay: @escaping @MainActor () -> Bool) {
-        let commands = MPRemoteCommandCenter.shared()
-        Self.obey(commands.playCommand) { if mayPlay() { jukebox.start() } }
-        Self.obey(commands.pauseCommand) { jukebox.pause() }
-        Self.obey(commands.togglePlayPauseCommand) { if mayPlay() { jukebox.toggle() } }
-        Self.obey(commands.nextTrackCommand) { if mayPlay() { jukebox.next() } }
-        commands.changePlaybackPositionCommand.addTarget { @Sendable event in
-            guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            let seconds = event.positionTime
-            Task { @MainActor in jukebox.seek(to: seconds) }
-            return .success
+    private func takeCommands(_ obey: @escaping @MainActor @Sendable (MediaCommand) -> Void) {
+        for (command, meaning) in Self.commands {
+            // Apple doesn't say which thread a command arrives on.
+            command.addTarget { @Sendable event in
+                guard let meaning = meaning(event) else { return .commandFailed }
+                Task { @MainActor in obey(meaning) }
+                return .success
+            }
         }
     }
 
-    /// Runs `action` on the main actor. Apple doesn't say which thread a command arrives on.
-    private static func obey(_ command: MPRemoteCommand, _ action: @escaping @MainActor @Sendable () -> Void) {
-        command.addTarget { @Sendable _ in
-            Task { @MainActor in action() }
-            return .success
-        }
+    private func dropCommands() {
+        for (command, _) in Self.commands { command.removeTarget(nil) }
+    }
+
+    /// The commands of macOS and what each one means for the music box.
+    private static var commands: [(MPRemoteCommand, @Sendable (MPRemoteCommandEvent) -> MediaCommand?)] {
+        let center = MPRemoteCommandCenter.shared()
+        return [
+            (center.playCommand, { _ in .play }),
+            (center.pauseCommand, { _ in .pause }),
+            (center.togglePlayPauseCommand, { _ in .toggle }),
+            (center.nextTrackCommand, { _ in .next }),
+            (
+                center.changePlaybackPositionCommand,
+                { ($0 as? MPChangePlaybackPositionCommandEvent).map { .seek($0.positionTime) } }
+            ),
+        ]
     }
 }
