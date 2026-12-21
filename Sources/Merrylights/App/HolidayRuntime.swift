@@ -33,7 +33,7 @@ final class HolidayRuntime {
     init(
         preferences: any PreferenceStorage, pictures: any CharmPictures,
         picture: @escaping @MainActor (UUID) -> CGImage?,
-        songs: any SongFiles, player: any SongPlayer, wallpaper: (any WallpaperKeeper)? = nil
+        songs: any SongFiles, player: any SongPlayer, wallpaper: (any WallpaperKeeper)?
     ) {
         garland = GarlandStore(preferences: preferences, pictures: pictures)
         twinkle = TwinkleStore(preferences: preferences)

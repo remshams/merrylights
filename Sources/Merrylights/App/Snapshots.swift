@@ -34,10 +34,10 @@
         }
 
         /// The app as it ships, without the user's settings and files.
-        static func makeRuntime(wallpaper: (any WallpaperKeeper)? = nil) -> HolidayRuntime {
+        static func makeRuntime(wallpaper: any WallpaperKeeper = SameWallpaper()) -> HolidayRuntime {
             HolidayRuntime(
                 preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
-                player: SilentPlayer(), wallpaper: wallpaper ?? SameWallpaper())
+                player: SilentPlayer(), wallpaper: wallpaper)
         }
 
         // MARK: Windows
