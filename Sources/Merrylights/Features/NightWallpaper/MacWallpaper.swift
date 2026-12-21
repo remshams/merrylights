@@ -16,7 +16,7 @@ nonisolated final class MacWallpaper: WallpaperSystem, Sendable {
     /// Tells whether the extension sent `NightWallpaperFiles.shownSignal` since the last look.
     private let signal: Int32
     private let wanted = Atomic(false)
-    /// The open lock file.
+    /// The open lock file, or -1 when it couldn't be opened.
     private let lock: Int32
 
     init(_ wallpaper: NightWallpaperExtension, files: NightWallpaperFiles) {
@@ -59,8 +59,9 @@ nonisolated final class MacWallpaper: WallpaperSystem, Sendable {
         set { wanted.store(newValue, ordering: .relaxed) }
     }
 
-    /// macOS drops the lock of an app that crashes.
-    func takeLock() -> Bool { flock(lock, LOCK_EX | LOCK_NB) == 0 }
+    /// macOS drops the lock of an app that crashes. Without a lock file this copy works without the lock, because the
+    /// user's wallpaper matters more than a second copy, which is rare.
+    func takeLock() -> Bool { lock < 0 || flock(lock, LOCK_EX | LOCK_NB) == 0 }
     func dropLock() { flock(lock, LOCK_UN) }
 
     func wait(seconds: Double) { Thread.sleep(forTimeInterval: seconds) }

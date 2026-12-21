@@ -30,6 +30,8 @@ final class SwappedWallpaper: WallpaperKeeper {
 
     func releaseAndWait() {
         mac.isNightWanted = false
+        // A request that is still running may fail meanwhile. Its report would turn the switch off for the next launch.
+        newest += 1
         // When it fails, the next launch tries again.
         queue.sync { try? WallpaperSwap(system: mac, provider: provider).restore() }
     }
