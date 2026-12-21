@@ -10,11 +10,12 @@ struct SeasonTests {
     private let snow = SnowStore(preferences: InMemoryPreferences())
     private let surprises: SurpriseStore
     private let nightShow: NightShowStore
-    private let jukebox = JukeboxStore(
-        preferences: InMemoryPreferences(), files: FakeSongFiles(), player: FakePlayer(), seed: 1)
+    private let player = FakePlayer()
+    private let jukebox: JukeboxStore
     private let season: Season
 
     init() {
+        jukebox = JukeboxStore(preferences: InMemoryPreferences(), files: FakeSongFiles(), player: player, seed: 1)
         surprises = SurpriseStore(preferences: InMemoryPreferences(), now: start, seed: 1)
         nightShow = NightShowStore(preferences: InMemoryPreferences(), now: start)
         season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
@@ -62,42 +63,87 @@ struct SeasonTests {
     @Test func aSongPausedBeforeTheShowWaitsAgainAfterIt() {
         jukebox.playsInNightShow = true
         jukebox.play(.carol(.joyToTheWorld))
+        jukebox.seek(to: 20)
         jukebox.pause()
         nightShow.start(now: start)
         tick(after: 1, idle: 1)
         #expect(jukebox.isPlaying)
+        // The show outlasts the song.
+        player.finish()
+        player.begin()
         tick(after: 5, idle: 0)
         #expect(!nightShow.isRunning)
-        #expect(!jukebox.isPlaying)
-        #expect(jukebox.current == .carol(.joyToTheWorld))
-        #expect(!season.letsMediaKeyPlay(now: start.addingTimeInterval(5)))
+        #expect(player.position == nil)
+        let expected = JukeboxStore.Bookmark(song: .carol(.joyToTheWorld), seconds: 20)
+        #expect(jukebox.bookmark == expected)
+        #expect(jukebox.nowPlaying?.isSounding == false)
     }
 
-    @Test func musicPausedDuringTheShowStaysSilent() {
+    @Test(arguments: [false, true])
+    func musicPausedDuringTheShowStaysSilent(startedByUser: Bool) {
         jukebox.playsInNightShow = true
+        if startedByUser { jukebox.start() }
         nightShow.start(now: start)
         tick(after: 1, idle: 1)
-        jukebox.pause()
+        season.obey(.pause, now: start.addingTimeInterval(1))
         tick(after: 2, idle: 2)
         #expect(nightShow.isRunning)
         #expect(!jukebox.isPlaying)
     }
 
-    @Test func theMediaKeyThatEndsTheShowDoesNotBringItsMusicBack() {
-        func letsMediaKey(after seconds: Double) -> Bool {
-            season.letsMediaKeyPlay(now: start.addingTimeInterval(seconds))
+    @Test(arguments: [false, true], [MediaCommand.play, .toggle, .next])
+    func theMediaKeyThatEndsTheShowDoesNotBringItsMusicBack(hadPausedSong: Bool, command: MediaCommand) {
+        func press(after seconds: Double) { season.obey(command, now: start.addingTimeInterval(seconds)) }
+        jukebox.playsInNightShow = true
+        if hadPausedSong {
+            jukebox.start()
+            jukebox.pause()
         }
-        #expect(letsMediaKey(after: 0))
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        tick(after: 5, idle: 0)
+        press(after: 5)
+        #expect(!jukebox.isPlaying)
+        press(after: 5 + Season.mediaKeyDelay)
+        #expect(jukebox.isPlaying)
+    }
+
+    @Test func mediaKeysWorkAfterTheClockWasSetBack() {
         jukebox.playsInNightShow = true
         nightShow.start(now: start)
         tick(after: 1, idle: 1)
-        #expect(letsMediaKey(after: 1))
         tick(after: 5, idle: 0)
-        #expect(!letsMediaKey(after: 5))
-        #expect(letsMediaKey(after: 5 + Season.mediaKeyDelay))
-        // Music that the user started right after the show obeys at once.
-        jukebox.start()
-        #expect(letsMediaKey(after: 5))
+        season.obey(.play, now: start.addingTimeInterval(-600))
+        #expect(jukebox.isPlaying)
+    }
+
+    @Test func theMusicBoxObeysMediaCommands() {
+        season.obey(.play, now: start)
+        #expect(jukebox.current == .carol(.jingleBells))
+        season.obey(.play, now: start)
+        #expect(player.played.count == 1)
+        season.obey(.toggle, now: start)
+        #expect(!jukebox.isPlaying)
+        season.obey(.seek(12), now: start)
+        #expect(jukebox.nowPlaying?.elapsed == 12)
+        season.obey(.toggle, now: start)
+        #expect(jukebox.isPlaying)
+        season.obey(.next, now: start)
+        #expect(jukebox.current == .carol(.silentNight))
+        season.obey(.pause, now: start)
+        season.obey(.pause, now: start)
+        #expect(!jukebox.isPlaying)
+    }
+
+    /// The user can skip a song right after the show when they already started the music again.
+    @Test func playingMusicObeysRightAfterTheShow() {
+        jukebox.playsInNightShow = true
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        tick(after: 5, idle: 0)
+        jukebox.play(.carol(.jingleBells))
+        season.obey(.next, now: start.addingTimeInterval(5))
+        #expect(jukebox.current == .carol(.silentNight))
     }
 
     @Test func theShowIsSilentUntilTheUserWantsMusic() {
