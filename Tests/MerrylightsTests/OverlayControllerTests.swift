@@ -129,6 +129,8 @@ struct OverlayControllerTests {
 private final class OneTone: SystemAudio {
     let permissionHolder = "tests"
     func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+        // The lights rest for a second when music starts.
+        onTones([7], UptimeClock.now - 1.5)
         onTones([7], UptimeClock.now)
     }
     func stop() {}
