@@ -35,7 +35,7 @@ class CopiesTests(unittest.TestCase):
 
     def test_waits_for_the_guard_that_restores_the_wallpaper(self):
         app = f"  101 {INSTALLED}"
-        guard = f"  202 {INSTALLED} {screen.GUARD} /work/Merrylights.app/Contents/Extensions/MerrylightsWallpaper.appex"
+        guard = f"  202 {INSTALLED} {screen.GUARD}"
         self.assertEqual(screen.guards(f"{app}\n{guard}"), [202])
         with (
             mock.patch.object(screen, "processes", side_effect=[guard, app]) as processes,
