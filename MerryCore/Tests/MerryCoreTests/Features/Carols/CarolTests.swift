@@ -281,12 +281,15 @@ struct JukeboxStoreTests {
         #expect(player.position == nil)
     }
 
-    @Test func changingTheInstrumentRestartsTheSong() {
+    @Test func aNewInstrumentGoesOnAtTheSamePlace() {
         let store = store()
         store.instrument = .handbells
         #expect(player.played.isEmpty)
         store.start()
+        player.begin()
+        player.position = 8
         store.instrument = .soundChip
+        #expect(player.startsAt == 8)
         #expect(player.played.count == 2)
         #expect(player.instrument == .soundChip)
         #expect(self.store().instrument == .soundChip)
@@ -364,6 +367,29 @@ struct JukeboxStoreTests {
         store.pause()
         store.start()
         #expect(player.startsAt == 9)
+    }
+
+    /// macOS only hears about a new place when observers do.
+    @Test func observersNoticeASeekBeforeTheSongSounds() async {
+        let store = store()
+        store.start()
+        await confirmation { noticed in
+            withObservationTracking {
+                _ = store.nowPlaying
+            } onChange: {
+                noticed()
+            }
+            store.seek(to: 5)
+        }
+    }
+
+    @Test func aPausedSongWithABrokenFileLeavesSilence() {
+        files.stored["Broken.mid"] = Data("nonsense".utf8)
+        let store = store()
+        store.start()
+        store.pause(at: .init(song: .file("Broken.mid"), seconds: 5))
+        #expect(store.nowPlaying == nil)
+        #expect(player.position == nil)
     }
 
     @Test func anotherSongEndsThePause() {

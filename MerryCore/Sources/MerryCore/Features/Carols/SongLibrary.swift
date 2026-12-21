@@ -37,12 +37,13 @@ public protocol SongFiles: AnyObject {
 @MainActor
 public protocol SongPlayer: AnyObject {
     var volume: Double { get set }
-    /// Seconds since the playing song started, or nil while nothing sounds.
+    /// Seconds into the song that sounds, or nil while nothing does.
     var position: Double? { get }
     /// Where the song is, in seconds, also before it sounds and while the Mac has no output device.
     var place: Double { get }
-    /// Plays from a place in the song, given in seconds. `onSoundChange` gets true with the first tone, which can
-    /// take a moment because the song has to be rendered, and false when the Mac loses its output device. No closure runs after the song was paused, stopped or replaced.
+    /// Plays from a place in the song, given in seconds. `onSoundChange` gets true with the first tone, which can take
+    /// a moment because the song has to be rendered. It gets false when the Mac loses its output device. No closure
+    /// runs after the song was paused, stopped or replaced.
     func play(
         _ score: Score, with instrument: Instrument, from seconds: Double,
         onSoundChange: @escaping @MainActor (Bool) -> Void,
