@@ -1,18 +1,48 @@
 import MerryCore
 import SwiftUI
 
+/// Where the greeting stands in the night show.
+enum GreetingPlace {
+    /// Large across the sky.
+    case sky
+    /// Small between the church and the tree, below the clock of the lock screen.
+    case belowClock
+
+    /// The middle of the greeting, as a share of the screen.
+    fileprivate var center: UnitPoint {
+        switch self {
+        case .sky: UnitPoint(x: 0.42, y: 0.27)
+        case .belowClock: UnitPoint(x: 0.515, y: 0.385)
+        }
+    }
+
+    /// The size of the letters, compared with a greeting in the sky.
+    fileprivate var scale: CGFloat {
+        switch self {
+        case .sky: 1
+        case .belowClock: 0.46
+        }
+    }
+}
+
 /// One screen of the night show.
 final class NightShowScene {
+    /// Seconds into the show, when the greeting is written and before the sleigh takes off.
+    static let greeted = 8.0
     private static let flyby = 34.0
 
     private let garland: GarlandScene
+    private let greetingPlace: GreetingPlace
     private var snow: Snowfall?
     private var clock = FrameClock()
     private let backdrop = VillageBackdrop()
     private lazy var silhouette = Silhouette()
     private var greeting: Greeting?
 
-    init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
+    init(sprites: CharmSprites, greetingPlace: GreetingPlace = .sky) {
+        garland = GarlandScene(sprites: sprites)
+        self.greetingPlace = greetingPlace
+    }
 
     /// Moves the snow and the garland. The show has its own weather, but calm snow stays calm. Call it once per frame
     /// before `sprites`.
@@ -26,17 +56,22 @@ final class NightShowScene {
     }
 
     func sprites(size: CGSize, time: Double, greeting text: String, look: GarlandLook) -> [SpriteBatch] {
+        var front = SpriteBatch()
+        if let snow { SnowArt.addFlakes(snow, to: &front) }
+        garland.add(to: &front, time: time, look: look)
+        return village(size: size, time: time, greeting: text) + [front]
+    }
+
+    /// The show without its snow and garland.
+    func village(size: CGSize, time: Double, greeting text: String) -> [SpriteBatch] {
         var village = SpriteBatch()
         VillageArt.addStars(to: &village, size: size, time: time)
         NorthernLights.add(to: &village, size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1))
         var life = SpriteBatch()
         VillageArt.addLife(to: &life, size: size, time: time)
-        var front = SpriteBatch()
-        if let snow { SnowArt.addFlakes(snow, to: &front) }
-        garland.add(to: &front, time: time, look: look)
         return [
             backdrop.batch(size: size), village, flyPastTheMoon(size: size, time: time), life,
-            write(text, size: size, time: time), front,
+            write(text, size: size, time: time),
         ]
     }
 
@@ -53,7 +88,9 @@ final class NightShowScene {
     /// The greeting writes itself in the first seconds.
     private func write(_ text: String, size: CGSize, time: Double) -> SpriteBatch {
         guard !text.isEmpty else { return SpriteBatch() }
-        if greeting?.text != text || greeting?.size != size { greeting = Greeting(text, size: size) }
+        if greeting?.text != text || greeting?.size != size {
+            greeting = Greeting(text, size: size, place: greetingPlace)
+        }
         return greeting?.batch(time: time) ?? SpriteBatch()
     }
 }
@@ -97,23 +134,23 @@ private struct Greeting {
     private let frame: CGRect
     private let sheet: SpriteSheet?
 
-    init(_ text: String, size: CGSize) {
+    init(_ text: String, size: CGSize, place: GreetingPlace) {
         self.text = text
         self.size = size
-        fontSize = min(size.width * 0.085, size.width * 1.35 / CGFloat(max(text.count, 8)))
+        fontSize = place.scale * min(size.width * 0.085, size.width * 1.35 / CGFloat(max(text.count, 8)))
         let letters = Text(text).font(TextRole.script(fontSize)).fixedSize()
         // Swashes and the glow reach past the box of the text.
         let padded = letters.padding(40 + fontSize * 0.5)
         let glow = padded.foregroundStyle(Paint.gold).blur(radius: fontSize * 0.16)
         let ink = ZStack {
-            padded.foregroundStyle(Paint.wine).offset(x: 2, y: 4)
+            padded.foregroundStyle(Paint.wine).offset(x: 2 * place.scale, y: 4 * place.scale)
             letters.foregroundStyle(.white)
         }
         let image = glow.cgImage()
         let box = CGSize(width: CGFloat(image?.width ?? 0) / 2, height: CGFloat(image?.height ?? 0) / 2)
         frame = CGRect(
-            x: size.width * 0.42 - box.width / 2, y: size.height * 0.27 - box.height / 2, width: box.width,
-            height: box.height)
+            x: size.width * place.center.x - box.width / 2, y: size.height * place.center.y - box.height / 2,
+            width: box.width, height: box.height)
         sheet = SpriteSheet([image, ink.cgImage()])
     }
 
