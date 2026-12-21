@@ -28,16 +28,10 @@ CALLED_BY_THE_SYSTEM = {
     "applicationDidFinishLaunching",
     "applicationShouldHandleReopen",
     "applicationShouldTerminateAfterLastWindowClosed",
+    "configuration",
     "effectValue",
     "errorDescription",
     "makeCoordinator",
-    # Fields that only the encoder of SettingsEntry reads, for macOS.
-    "contentBadge",
-    "isDownloaded",
-    "isModificationDisabled",
-    "refreshPolicy",
-    "shouldHideItemLabels",
-    "showInTopLevel",
 }
 
 
