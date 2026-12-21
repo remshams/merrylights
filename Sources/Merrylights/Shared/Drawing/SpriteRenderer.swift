@@ -7,6 +7,15 @@ final class SpriteRenderer {
     static let shared = SpriteRenderer()
     static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
+    /// A layer that takes what the renderer draws.
+    static func makeLayer() -> CAMetalLayer {
+        let layer = CAMetalLayer()
+        layer.device = shared?.device
+        layer.pixelFormat = .bgra8Unorm
+        layer.colorspace = colorSpace
+        return layer
+    }
+
     let device: any MTLDevice
     private let queue: any MTLCommandQueue
     private let pipeline: any MTLRenderPipelineState

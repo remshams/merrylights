@@ -39,10 +39,7 @@ final class SpriteView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func makeBackingLayer() -> CALayer {
-        let layer = CAMetalLayer()
-        layer.device = SpriteRenderer.shared?.device
-        layer.pixelFormat = .bgra8Unorm
-        layer.colorspace = SpriteRenderer.colorSpace
+        let layer = SpriteRenderer.makeLayer()
         layer.isOpaque = false
         return layer
     }

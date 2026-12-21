@@ -35,10 +35,12 @@ final class SpriteSheet {
 }
 
 extension CGContext {
-    /// A bitmap in the pixel format that sprites use.
-    static func sprite(width: Int, height: Int) -> CGContext? {
+    /// A bitmap in the pixel format that sprites use, in new memory or in `data`.
+    static func sprite(width: Int, height: Int, data: UnsafeMutableRawPointer? = nil, bytesPerRow: Int? = nil)
+        -> CGContext?
+    {
         CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            data: data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: bytesPerRow ?? width * 4,
             space: SpriteRenderer.colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
     }
