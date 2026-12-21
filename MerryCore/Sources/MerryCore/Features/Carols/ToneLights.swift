@@ -1,5 +1,5 @@
 /// When the lights of each tone last lit up. Every octave of a tone shares its lights.
-struct ToneLights: Equatable {
+struct ToneLights {
     /// A light flashes at most twice a second, so a tone that repeats faster lights up only every other time.
     static let shortestRepeat = 0.5
     /// Seconds until a light has forgotten its note.

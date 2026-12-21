@@ -141,7 +141,6 @@ struct ListeningStoreTests {
                 guard let age = store.notes(at: time)?.first(where: { $0.pitch == 5 })?.age else { return false }
                 if age == 0, starts.last != time { starts.append(time) }
             }
-            audio.stop()
             return zip(starts, starts.dropFirst()).allSatisfy { $1 - $0 >= ToneLights.shortestRepeat }
         }
     }

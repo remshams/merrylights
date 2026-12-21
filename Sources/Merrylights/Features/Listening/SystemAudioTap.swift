@@ -6,8 +6,6 @@ import Security
 /// Listens to what all apps play through a Core Audio tap. It keeps no sound, only the tones that start.
 final class SystemAudioTap: SystemAudio {
     private let tap = AudioTap()
-    /// The last call to the tap, so the next one waits for it.
-    private var work: Task<Void, Never>?
     /// Goes up with each start and stop, so what an older start reports is ignored.
     private var session = 0
 
@@ -26,35 +24,33 @@ final class SystemAudioTap: SystemAudio {
         return text as String
     }()
 
-    func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+    func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
         session += 1
         let current = session
-        let report: @Sendable ([Int], Double) -> Void = { [weak self] tones, time in
+        let report: @Sendable (Set<Int>, Double) -> Void = { [weak self] tones, time in
             Task { @MainActor in if self?.session == current { onTones(tones, time) } }
         }
         perform { [weak self] tap in
-            guard await !tap.open(report) else { return }
-            await MainActor.run { if self?.session == current { onFailure() } }
+            guard !tap.open(report) else { return }
+            Task { @MainActor in if self?.session == current { onFailure() } }
         }
     }
 
     func stop() {
         session += 1
-        perform { await $0.close() }
+        perform { $0.close() }
     }
 
-    private func perform(_ action: @escaping @Sendable (AudioTap) async -> Void) {
-        work = Task { [tap, work] in
-            await work?.value
-            await action(tap)
-        }
+    /// Calls reach the tap in the order of `start` and `stop`, also while the question for the permission is open.
+    private func perform(_ action: @escaping @Sendable (isolated AudioTap) -> Void) {
+        tap.queue.async { [tap] in tap.assumeIsolated { action($0) } }
     }
 }
 
 /// The Core Audio objects behind the tap. They have a queue of their own, because Core Audio blocks its caller while
 /// macOS asks the user for the permission.
 private actor AudioTap {
-    private nonisolated let queue = DispatchSerialQueue(label: "Merrylights audio tap")
+    nonisolated let queue = DispatchSerialQueue(label: "Merrylights audio tap")
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
     private var tap = AudioObjectID(kAudioObjectUnknown)
@@ -66,15 +62,14 @@ private actor AudioTap {
 
     /// Returns false when Core Audio refuses. Opens the tap again when the user changes the output device, because the
     /// sample rate can change with it.
-    func open(_ report: @escaping @Sendable ([Int], Double) -> Void) -> Bool {
+    func open(_ report: @escaping @Sendable (Set<Int>, Double) -> Void) -> Bool {
         guard connect(report) else { return false }
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             Task { await self?.reconnect(report) }
         }
         var output = Self.output
-        if AudioObjectAddPropertyListenerBlock(Self.system, &output, queue, listener) == noErr {
-            outputListener = listener
-        }
+        AudioObjectAddPropertyListenerBlock(Self.system, &output, queue, listener)
+        outputListener = listener
         return true
     }
 
@@ -87,7 +82,7 @@ private actor AudioTap {
         disconnect()
     }
 
-    private func reconnect(_ report: @escaping @Sendable ([Int], Double) -> Void) {
+    private func reconnect(_ report: @escaping @Sendable (Set<Int>, Double) -> Void) {
         // The change may arrive after the tap was closed.
         guard outputListener != nil else { return }
         disconnect()
@@ -95,7 +90,7 @@ private actor AudioTap {
         _ = connect(report)
     }
 
-    private func connect(_ report: @escaping @Sendable ([Int], Double) -> Void) -> Bool {
+    private func connect(_ report: @escaping @Sendable (Set<Int>, Double) -> Void) -> Bool {
         let description = CATapDescription(monoGlobalTapButExcludeProcesses: [])
         description.isPrivate = true
         let settings: [String: Any] = [
@@ -145,7 +140,7 @@ private actor AudioTap {
     }
 
     private static func listener(
-        _ detector: ToneDetector, _ report: @escaping @Sendable ([Int], Double) -> Void
+        _ detector: ToneDetector, _ report: @escaping @Sendable (Set<Int>, Double) -> Void
     ) -> AudioDeviceIOBlock {
         var detector = detector
         return { _, input, _, _, _ in
@@ -153,7 +148,7 @@ private actor AudioTap {
             let count = Int(input.pointee.mBuffers.mDataByteSize) / MemoryLayout<Float>.size
             let sound = UnsafeBufferPointer(start: samples.assumingMemoryBound(to: Float.self), count: count)
             let tones = detector.hear(sound)
-            if !tones.isEmpty { report(tones.sorted(), UptimeClock.now) }
+            if !tones.isEmpty { report(tones, UptimeClock.now) }
         }
     }
 }
