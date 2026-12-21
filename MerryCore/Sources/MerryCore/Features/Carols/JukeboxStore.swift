@@ -14,6 +14,11 @@ public final class JukeboxStore {
         var shuffles = false
     }
 
+    struct Bookmark: Equatable {
+        let song: Song
+        let seconds: Double
+    }
+
     private static let key = "jukebox"
 
     private let preferences: any PreferenceStorage
@@ -30,6 +35,9 @@ public final class JukeboxStore {
     private var pausedAt: Double?
     /// False until the player has rendered the song, and while the Mac has no output device.
     private var isSounding = false
+    /// Goes up when the song starts at another place. Observers of `nowPlaying` would miss that, because they can't
+    /// observe the player.
+    private var starts = 0
     /// What went wrong with the last file, in words for the user.
     public var problem: String?
     @ObservationIgnored private var score: Score?
@@ -52,6 +60,7 @@ public final class JukeboxStore {
     /// What macOS shows about the song, or nil without one.
     public var nowPlaying: NowPlaying? {
         guard let current, let score else { return nil }
+        _ = starts
         return NowPlaying(
             song: current, elapsed: min(max(pausedAt ?? player.place, 0), score.duration), duration: score.duration,
             isPlaying: isPlaying, isSounding: isSounding)
@@ -70,8 +79,8 @@ public final class JukeboxStore {
         set {
             guard newValue != settings.instrument else { return }
             settings.instrument = newValue
-            // A paused song stays silent and goes on with the new instrument.
-            if isPlaying, let current { play(current) }
+            // A paused song stays silent and goes on with the new instrument later.
+            if isPlaying { sound(from: player.place) }
         }
     }
 
@@ -111,6 +120,20 @@ public final class JukeboxStore {
         isSounding = false
     }
 
+    /// The paused song and where it goes on, or nil when none is paused.
+    var bookmark: Bookmark? {
+        guard let current, let pausedAt else { return nil }
+        return Bookmark(song: current, seconds: pausedAt)
+    }
+
+    /// Goes back to a song that was paused, and leaves it paused.
+    func pause(at bookmark: Bookmark) {
+        stop()
+        guard load(bookmark.song) else { return }
+        pausedAt = bookmark.seconds
+        isSounding = false
+    }
+
     /// Moves to another place in the song. A paused song stays paused.
     public func seek(to seconds: Double) {
         guard let score else { return }
@@ -120,6 +143,7 @@ public final class JukeboxStore {
 
     private func sound(from seconds: Double) {
         guard let score else { return }
+        starts += 1
         pausedAt = nil
         isSounding = false
         player.play(
@@ -127,8 +151,15 @@ public final class JukeboxStore {
             onEnd: { [weak self] in self?.next() })
     }
 
-    /// Starts a song. Returns false and says why when its file is missing or broken.
+    /// Starts a song. Returns false when that fails.
     private func begin(_ song: Song) -> Bool {
+        guard load(song) else { return false }
+        sound(from: 0)
+        return true
+    }
+
+    /// Makes a song the current one, still silent. Returns false and says why when its file is missing or broken.
+    private func load(_ song: Song) -> Bool {
         heard.insert(song)
         do {
             let score =
@@ -138,7 +169,6 @@ public final class JukeboxStore {
                 }
             self.score = score
             current = song
-            sound(from: 0)
             return true
         } catch {
             problem = "\(song.title) can't be played. \(Self.explain(error))"
