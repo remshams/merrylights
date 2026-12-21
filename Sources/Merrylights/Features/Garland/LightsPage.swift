@@ -5,10 +5,12 @@ import SwiftUI
 struct LightsPage: View {
     @Environment(GarlandStore.self) private var garland
     @Environment(TwinkleStore.self) private var twinkle
+    @Environment(ListeningStore.self) private var listening
 
     var body: some View {
         @Bindable var garland = garland
         @Bindable var twinkle = twinkle
+        @Bindable var listening = listening
         Form {
             Section {
                 PageHeader(
@@ -36,6 +38,11 @@ struct LightsPage: View {
                 } maximumValueLabel: {
                     Image(systemName: "hare")
                 }
+                Toggle(isOn: $listening.isOn) {
+                    Text("Sing along with other apps")
+                    Text(listeningDetail)
+                }
+                .disabled(twinkle.twinkle.pattern != .singAlong)
             }
             Section("On screen") {
                 Toggle("Show the garland", isOn: $garland.isOn)
@@ -91,6 +98,16 @@ struct LightsPage: View {
         } set: {
             garland.setFadedOpacity($0, at: FadeClock.now)
         }
+    }
+
+    private var listeningDetail: String {
+        if listening.hasFailed { return "macOS can't share its sound right now. Turn this on to try again." }
+        if listening.isOn, !listening.hasHeard {
+            return
+                "Play some music. If the lights ignore it, allow Merrylights in System Settings under Privacy & Security, Screen & System Audio Recording, then turn this off and on again."
+        }
+        return
+            "With \"Sing along\", the lights follow whatever your Mac plays while the music box is silent. macOS asks for your permission when you turn this on. Merrylights listens for tones and keeps no sound."
     }
 
     private var fadeShortcutDetail: String {
