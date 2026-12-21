@@ -23,6 +23,15 @@ struct SideFadeTests {
         return fade
     }
 
+    /// `opacity(of:)` is cheap only while nothing is left of old fades.
+    @Test func aFadeThatIsOverLeavesNothingBehind() {
+        var fade = Self.settled(at: CGPoint(x: 1, y: 1))
+        #expect(fade != SideFade())
+        Self.advance(&fade, by: SideFade.linger, pointer: Self.middle)
+        Self.advance(&fade, by: SideFade.transition, pointer: Self.middle)
+        #expect(fade == SideFade())
+    }
+
     // MARK: Which side the pointer is over
 
     private static let reachCases: [(Garland.Side, CGPoint, Bool)] = [
