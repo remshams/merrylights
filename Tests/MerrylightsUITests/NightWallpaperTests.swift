@@ -1,5 +1,6 @@
 import AppKit
 import XCTest
+import notify
 
 /// The night wallpaper replaces the wallpaper of the Mac the tests run on, so this is also what brings it back.
 final class NightWallpaperTests: EndToEndTestCase {
@@ -44,11 +45,33 @@ final class NightWallpaperTests: EndToEndTestCase {
         return try XCTUnwrap(toggle, "The panel has no Night wallpaper switch")
     }
 
+    /// Waits until macOS has the choice and the extension says that macOS asked it for the picture.
     private func expectNight(_ message: String) {
-        XCTAssertTrue(eventually { (try? self.isNight(self.wallpapers())) == true }, message)
+        var isShown = false
+        XCTAssertTrue(
+            eventually {
+                isShown = isShown || self.hasSignal
+                return isShown && (try? self.isNight(self.wallpapers())) == true
+            }, message)
+    }
+
+    /// The signal of the extension, `NightWallpaperFiles.shownSignal`.
+    private var signal: Int32 = NOTIFY_TOKEN_INVALID
+    private var hasSignal: Bool {
+        var isSent: Int32 = 0
+        return notify_check(signal, &isSent) == NOTIFY_STATUS_OK && isSent != 0
+    }
+
+    override func setUp() {
+        super.setUp()
+        notify_register_check("\(Self.provider).shown", &signal)
+        // The first look is always true.
+        _ = hasSignal
     }
 
     private func expectBack(_ own: NSDictionary, after end: String) {
+        // What the extension sent until now is about the night that ends here.
+        _ = hasSignal
         XCTAssertTrue(eventually { (try? self.wallpapers()) == own }, "The own wallpaper didn't come back after \(end)")
     }
 
