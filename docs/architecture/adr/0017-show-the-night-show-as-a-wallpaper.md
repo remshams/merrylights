@@ -36,7 +36,7 @@ The user's own wallpaper must come back when the app is gone.
 ## Consequences
 
 - A macOS update can break the night wallpaper. The declarations in `PrivateWallpaper.h` match macOS 27.
-- The App Store doesn't accept private API. A version for it has to leave out the extension target and the guard. The rest of the app doesn't depend on either.
+- The App Store doesn't accept private API. A version for it has to leave out the extension target and the app's side of it: the guard and `GuardedWallpaper`. Two places in `App` name them: `Main` starts the guard and `AppDelegate` creates the keeper. Everything else goes through `WallpaperKeeper`.
 - If the Mac loses power, the night wallpaper stays until the app starts again. The extension draws it without the app, so the desktop isn't empty.
 - The desktop flickers for a moment when the wallpaper changes, because `WallpaperAgent` restarts.
 - An end-to-end test changes the wallpaper of the Mac it runs on, kills the app and checks that the wallpaper is back. Only the running app shows that ([0012](0012-test-the-running-app-on-the-screen.md)).
