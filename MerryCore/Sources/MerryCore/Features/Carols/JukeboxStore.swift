@@ -196,12 +196,12 @@ public final class JukeboxStore {
         return playFirst(of: others + songs.filter { $0 == current })
     }
 
-    private func playInOrder() -> Bool {
+    private func playNextInList() -> Bool {
         let start = current.flatMap(songs.firstIndex(of:)).map { $0 + 1 } ?? 0
         return playFirst(of: Array(songs[start...] + songs[..<start]))
     }
 
-    private func playInReverse() -> Bool {
+    private func playPreviousInList() -> Bool {
         let index = current.flatMap(songs.firstIndex(of:)) ?? 0
         return playFirst(of: (songs[index...] + songs[..<index]).reversed())
     }
@@ -217,7 +217,7 @@ public final class JukeboxStore {
 
     /// Goes to the next enabled song, in the order of the list and around to the first, or in random order.
     public func next() {
-        if !(shuffles ? playShuffled() : playInOrder()) { stop() }
+        if !(shuffles ? playShuffled() : playNextInList()) { stop() }
     }
 
     /// Starts the song again, or goes to the one before it when the song has only just begun. That is the enabled song
@@ -225,12 +225,12 @@ public final class JukeboxStore {
     public func previous() {
         guard let nowPlaying else { return }
         let goesBack = nowPlaying.elapsed < Self.restartsAfter
-        if goesBack, shuffles ? playPlayed() : playInReverse() { return }
+        if goesBack, shuffles ? playPreviousInHistory() : playPreviousInList() { return }
         sound(from: 0)
     }
 
     /// Plays the song that played before the current one, also one that the playlist skips.
-    private func playPlayed() -> Bool {
+    private func playPreviousInHistory() -> Bool {
         let earlier = played.dropLast()
         // Taking a removed file away can leave the current song next to itself.
         let index = earlier.lastIndex { $0 != current && songs.contains($0) && begin($0) }
