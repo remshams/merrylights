@@ -45,6 +45,7 @@ struct MenuBarPanel: View {
                     }
                     .buttonStyle(.borderedProminent).tint(Paint.pine).controlSize(.large)
                 }
+                NightWallpaperSwitch()
                 Divider()
                 HStack {
                     Button("Workshop…") { open(.workshop) }
