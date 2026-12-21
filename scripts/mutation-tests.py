@@ -21,6 +21,10 @@ MUTER = ROOT / ".build/swift-tools/muter"
 OUTPUT = ROOT / ".build/mutation-tests"
 # Slower than any healthy run of the tests. A mutant that takes longer hangs.
 MUTANT_TIMEOUT_SECONDS = 60
+# Each one runs the tests in its own copy of the package. More would slow down whoever works on the Mac meanwhile.
+WORKERS = 4
+# Named here so that an update of Muter adds no new kinds. SwapRangeOperator makes code that doesn't compile.
+OPERATORS = ["RelationalOperatorReplacement", "RemoveSideEffects", "ChangeLogicalConnector", "SwapTernary"]
 # Muter checks a flag at every place it can change, which makes the snow and the synthesizer slow without this.
 OPTIMIZED = ["-Xswiftc", "-O", "-Xswiftc", "-assert-config", "-Xswiftc", "Debug"]
 # The tests notice a mutant by failing, crashing or hanging.
@@ -119,9 +123,11 @@ def mutate(files: list[str]) -> dict | None:
             "arguments": ["test", "--no-parallel", *OPTIMIZED],
             "exclude": ["/Tests/", "/Package.swift"],
             "mutationTestTimeout": MUTANT_TIMEOUT_SECONDS,
+            "mutationTestWorkers": WORKERS,
         }
         (package / "muter.conf.yml").write_text(json.dumps(configuration))
         command = [str(MUTER), "--skip-update-check", "--skip-coverage", "--format", "json", "--output", str(report)]
+        command += ["--operators", *OPERATORS]
         for file in files:
             command += ["--files-to-mutate", file]
         status = run(command, package, log)
