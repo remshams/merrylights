@@ -1,6 +1,6 @@
 # Merrylights architecture
 
-Merrylights is a macOS menu bar app without a server. It has two helper processes for the night wallpaper ([ADR 0017](adr/0017-show-the-night-show-as-a-wallpaper.md)). A see-through window on each screen shows the decorations. A local Swift package, `MerryCore`, holds the rules and the state ([ADR 0001](adr/0001-keep-the-domain-in-a-package.md)). The app target draws them with Metal ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)) and talks to macOS.
+Merrylights is a macOS menu bar app without a server. It has one helper process for the night wallpaper ([ADR 0017](adr/0017-show-the-night-show-as-a-wallpaper.md)). A see-through window on each screen shows the decorations. A local Swift package, `MerryCore`, holds the rules and the state ([ADR 0001](adr/0001-keep-the-domain-in-a-package.md)). The app target draws them with Metal ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)) and talks to macOS.
 
 ## Domain language
 
@@ -74,27 +74,25 @@ flowchart TD
 
 ```mermaid
 ---
-title: The app and its helpers
+title: The app and its helper
 ---
 flowchart TD
     app["Merrylights<br>menu bar app<br>Decorations, windows, settings"]:::process
-    guard["WallpaperGuard<br>the same program, started by the app<br>Swaps the wallpaper and restores it"]:::process
     extension["MerrylightsWallpaper<br>sandboxed app extension<br>Draws the night wallpaper"]:::process
     agent["WallpaperAgent<br>macOS, private"]:::external
     choices[("Wallpaper choices<br>property list of macOS")]:::store
     look[("Look of the night wallpaper<br>Application Support folder")]:::store
     app -->|"writes"| look
     extension -->|"reads"| look
-    extension -->|"signals that it shows"| guard
-    app -->|"starts it, and ends it by closing a pipe"| guard
-    guard -->|"writes and restores"| choices
-    guard -->|"restarts"| agent
+    extension -->|"signals that it shows"| app
+    app -->|"writes and restores"| choices
+    app -->|"restarts"| agent
     agent -->|"reads"| choices
     agent -->|"asks for layers, tells when the screen locks"| extension
 ```
 
-- The guard runs only while the night wallpaper is on, and at launch when an earlier one couldn't finish. macOS may start the extension at other times, for example to ask what it offers. It then does nothing.
-- macOS closes the pipe when the app ends in any way. So the user's wallpaper comes back after a crash and a force quit too. After a power cut it comes back when the app starts again.
+- macOS starts the extension, not the app. It may do so at other times too, for example to ask what it offers. The extension then does nothing.
+- The app brings the user's wallpaper back when they turn the night off, and quitting waits for that. After a crash, a force quit or a power cut it comes back when the app starts again.
 - The app writes the user's greeting, garland, flashing and snow to a file, and the extension watches it (`NightWallpaperFiles`). The sandbox lets the extension read only the app's folder in Application Support.
 - All copies of the app share one lock, so only one of them changes the wallpaper at a time.
 
@@ -135,7 +133,7 @@ flowchart TD
     carols["Carols<br>Features/Carols<br>Music box page, song files, player, Now Playing"]:::module
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
-    wallpaper["NightWallpaper<br>Features/NightWallpaper<br>Switch, wallpaper guard"]:::module
+    wallpaper["NightWallpaper<br>Features/NightWallpaper<br>Switch, swaps the wallpaper"]:::module
     dark["DarkMode<br>Features/DarkMode<br>Settings page"]:::module
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
@@ -182,8 +180,8 @@ flowchart TD
 | `CharmPictures` | Pictures the user added | `CharmPictureFiles` | `Features/Garland` |
 | `SongFiles` | MIDI files the user added | `SongFolder` | `Features/Carols` |
 | `SongPlayer` | Playing a score | `SpeakerPlayer` | `Features/Carols` |
-| `WallpaperKeeper` | Showing the night wallpaper and restoring the user's | `GuardedWallpaper` | `Features/NightWallpaper` |
-| `WallpaperSystem` | The single steps of that, in the guard | `MacWallpaper` | `Features/NightWallpaper` |
+| `WallpaperKeeper` | Showing the night wallpaper and restoring the user's | `SwappedWallpaper` | `Features/NightWallpaper` |
+| `WallpaperSystem` | The single steps of that | `MacWallpaper` | `Features/NightWallpaper` |
 
 `AppDelegate` passes no `WallpaperKeeper` when the app doesn't contain the extension. The night wallpaper then has no switch.
 
@@ -300,7 +298,7 @@ sequenceDiagram
 - `MerryCoreTests` test the rules without a screen. Each test sits in the folder of the sources it covers. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
 - `MerrylightsTests` run in the app. They limit the CPU instructions that the average and the worst frame cost on the thread that draws them, for the calm overlay, every surprise, a squall, a window that is dragged, shaken or closed, a ground that is swept, a changed garland and the night show. A surprise's first second has a limit of its own. The tests also limit the number of frames, check that the overlay slows down again after a window moved or the pointer swept the ground, check that surprises don't flicker the lights and fail when the sprite shader doesn't compile. Others check how the app puts the parts together: that each setting reaches what the overlay draws, how a point turns into the overlay's coordinates, and what a drag in the Workshop carries and where it lands.
 - [mutation-tests.py](../../scripts/mutation-tests.py) runs at each push on the changed sources and on the sources whose tests changed, and by hand on the whole package. Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
-- `MerrylightsUITests` launch the DebugEndToEnd build configuration, a copy of Debug in which the app has the bundle identifier `dev.remshams.merrylights.e2e`, and click through it on the real screen with XCUITest. They check that starting the app leaves the focus where it was, that the panel and every page have their controls, that the garland shows on the screen and a click on a charm reaches the window behind it, and that the app keeps its settings and shows its window only at the first launch. They also turn on the night wallpaper, crash and quit the app and check that the Mac's own wallpaper is back. They don't check what the settings do, which `MerryCoreTests` cover. [e2e-tests.py](../../scripts/e2e-tests.py) runs them. Each launch starts as a new user with `--isolated`, and the script deletes the tested build's settings and files afterwards. The installed app's settings stay untouched. The wallpaper of the Mac does change during the test, so the script waits until each `WallpaperGuard` has put it back.
+- `MerrylightsUITests` launch the DebugEndToEnd build configuration, a copy of Debug in which the app has the bundle identifier `dev.remshams.merrylights.e2e`, and click through it on the real screen with XCUITest. They check that starting the app leaves the focus where it was, that the panel and every page have their controls, that the garland shows on the screen and a click on a charm reaches the window behind it, and that the app keeps its settings and shows its window only at the first launch. They also turn on the night wallpaper, crash and quit the app and check when the Mac's own wallpaper is back. They don't check what the settings do, which `MerryCoreTests` cover. [e2e-tests.py](../../scripts/e2e-tests.py) runs them. Each launch starts as a new user with `--isolated`, and the script deletes the tested build's settings and files afterwards. The installed app's settings stay untouched. The wallpaper of the Mac does change during the test, and the test puts it back even when it fails.
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: the work of Metal's threads and macOS's window server.
 - Several checkouts share the Mac's screen. `e2e-tests.py`, [install-macos-app.py](../../scripts/install-macos-app.py) and `measure-usage.py` take turns through the lock in [screen.py](../../scripts/screen.py). Before its tests, `e2e-tests.py` waits until no other copy of the app is on the screen and quits the installed one, which it starts again afterwards.
 
