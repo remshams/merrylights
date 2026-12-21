@@ -46,8 +46,8 @@ nonisolated struct WallpaperConnection: AppExtensionConfiguration {
                 "WallpaperIDXPC", "WallpaperCreationRequestXPC", "WallpaperUpdateRequestXPC",
                 "WallpaperRemoteContextXPC", "WallpaperSnapshotXPC", "WallpaperContentTypeSetXPC",
                 "WallpaperChoiceIDXPC", "WallpaperChoiceIDsXPC", "WallpaperExtensionChoiceRequestXPC",
-                "WallpaperChoiceRequestAdditionResultXPC", "WallpaperDebugRequestXPC", "WallpaperDebugResponseXPC",
-                "WallpaperMigrationVersionXPC", "WallpaperSettingsViewModelsXPC", "AuditTokenXPC",
+                "WallpaperDebugRequestXPC",
+                "WallpaperMigrationVersionXPC", "AuditTokenXPC",
             ].compactMap(NSClassFromString) + [
                 NSString.self, NSNumber.self, NSData.self, NSArray.self, NSDictionary.self, NSURL.self, NSError.self,
             ]
@@ -63,10 +63,9 @@ nonisolated struct WallpaperConnection: AppExtensionConfiguration {
         allow(#selector(Service.update(withId:request:reply:)), arguments: 2)
         allow(#selector(Service.invalidate(withId:reply:)), arguments: 1)
         allow(#selector(Service.snapshot(withId:reply:)), arguments: 1, answers: true)
-        allow(#selector(Service.provideSettingsViewModels(withContentTypes:reply:)), arguments: 1, answers: true)
+        allow(#selector(Service.provideSettingsViewModels(withContentTypes:reply:)), arguments: 1)
         allow(
-            #selector(Service.addChoiceRequest(withChoiceRequest:onBehalfOfProcess:reply:)), arguments: 2,
-            answers: true)
+            #selector(Service.addChoiceRequest(withChoiceRequest:onBehalfOfProcess:reply:)), arguments: 2)
         allow(#selector(Service.removeChoiceRequest(withChoiceRequest:reply:)), arguments: 1)
         allow(#selector(Service.selectedChoicesDidChange(for:reply:)), arguments: 1)
         allow(#selector(Service.invokeContextMenuAction(withMenuItemID:groupItemID:reply:)), arguments: 2)
@@ -80,7 +79,7 @@ nonisolated struct WallpaperConnection: AppExtensionConfiguration {
         allow(#selector(Service.migrate(from:to:reply:)), arguments: 2)
         allow(#selector(Service.skipShuffledContent(withId:reply:)), arguments: 1)
         allow(#selector(Service.canSkipShuffledContent(withId:reply:)), arguments: 1)
-        allow(#selector(Service.handleDebugRequest(for:reply:)), arguments: 1, answers: true)
+        allow(#selector(Service.handleDebugRequest(for:reply:)), arguments: 1)
         allow(#selector(Service.handleNotification(withNamed:reply:)), arguments: 1)
         return interface
     }

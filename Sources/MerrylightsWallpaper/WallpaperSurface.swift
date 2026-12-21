@@ -48,6 +48,13 @@ final class WallpaperSurface {
         layOut()
     }
 
+    /// The show takes the new look with its next frame. The still picture shows only the greeting.
+    func wear(_ look: NightWallpaperLook) {
+        let isSamePicture = look.greeting == self.look.greeting
+        self.look = look
+        if !isSamePicture { paintStill() }
+    }
+
     private func layOut() {
         changeLayers {
             picture.frame = CGRect(origin: .zero, size: size)
@@ -56,12 +63,10 @@ final class WallpaperSurface {
             show.contentsScale = scale
             show.drawableSize = CGSize(width: size.width * scale, height: size.height * scale)
         }
-        wear(look)
+        paintStill()
     }
 
-    /// Changes the still picture at once. The show takes the new look with its next frame.
-    func wear(_ look: NightWallpaperLook) {
-        self.look = look
+    private func paintStill() {
         still = SpriteRenderer.shared?.image(
             of: scene.village(size: size, time: NightShowScene.greeted, greeting: look.greeting), size: size,
             scale: scale)
