@@ -21,6 +21,7 @@ final class MenuBarTests: EndToEndTestCase {
         for name in ["Surprise me", "Workshop…", "Night show", "Quit"] {
             XCTAssertTrue(panel.buttons[name].exists, "The panel has no \(name) button")
         }
+        XCTAssertTrue(control("Night wallpaper", in: panel).exists, "The panel has no Night wallpaper switch")
         XCTAssertTrue(panel.staticTexts["Flashing"].exists, "The panel has no Flashing label")
         XCTAssertTrue(panel.popUpButtons.firstMatch.exists, "The panel has no Flashing picker")
     }
