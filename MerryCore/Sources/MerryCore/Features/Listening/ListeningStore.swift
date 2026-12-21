@@ -67,7 +67,7 @@ public final class ListeningStore {
         return lights.starts.map { ($0.key, time - $0.value) }.filter { $0.1 <= ToneLights.fade }
     }
 
-    private func hear(_ tones: [Int], at time: Double) {
+    private func hear(_ tones: Set<Int>, at time: Double) {
         settings.holder = audio.permissionHolder
         for tone in tones { _ = lights.light(tone, at: time) }
     }

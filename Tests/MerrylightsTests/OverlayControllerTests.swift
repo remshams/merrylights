@@ -128,7 +128,7 @@ struct OverlayControllerTests {
 /// Another app that plays a G as soon as somebody listens.
 private final class OneTone: SystemAudio {
     let permissionHolder = "tests"
-    func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+    func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
         onTones([7], UptimeClock.now)
     }
     func stop() {}

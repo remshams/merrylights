@@ -118,10 +118,10 @@ final class FakeSystemAudio: SystemAudio {
     /// How often the store started to listen. Each time, macOS may ask the user.
     private(set) var starts = 0
     var isListening: Bool { onTones != nil }
-    private var onTones: (@MainActor ([Int], Double) -> Void)?
+    private var onTones: (@MainActor (Set<Int>, Double) -> Void)?
     private var onFailure: (@MainActor () -> Void)?
 
-    func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+    func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
         starts += 1
         self.onTones = onTones
         self.onFailure = onFailure
@@ -130,7 +130,7 @@ final class FakeSystemAudio: SystemAudio {
         onTones = nil
         onFailure = nil
     }
-    func play(_ tones: [Int], at time: Double) { onTones?(tones, time) }
+    func play(_ tones: Set<Int>, at time: Double) { onTones?(tones, time) }
     func fail() {
         let onFailure = onFailure
         stop()
