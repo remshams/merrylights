@@ -9,6 +9,7 @@ final class HolidayRuntime {
     let twinkle: TwinkleStore
     let snow: SnowStore
     let jukebox: JukeboxStore
+    let listening: ListeningStore
     let surprises: SurpriseStore
     let advent: AdventStore
     let nightShow: NightShowStore
@@ -32,18 +33,21 @@ final class HolidayRuntime {
     init(
         preferences: any PreferenceStorage, pictures: any CharmPictures,
         picture: @escaping @MainActor (UUID) -> CGImage?,
-        songs: any SongFiles, player: any SongPlayer
+        songs: any SongFiles, player: any SongPlayer, audio: any SystemAudio
     ) {
         garland = GarlandStore(preferences: preferences, pictures: pictures)
         twinkle = TwinkleStore(preferences: preferences)
         snow = SnowStore(preferences: preferences)
         jukebox = JukeboxStore(preferences: preferences, files: songs, player: player, seed: .random(in: .min ... .max))
+        listening = ListeningStore(preferences: preferences, audio: audio)
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences)
         nightShow = NightShowStore(preferences: preferences, now: .now)
         darkMode = DarkModeStore(preferences: preferences, garland: garland, snow: snow)
         sprites = CharmSprites(picture: picture)
-        season = Season(garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox)
+        season = Season(
+            garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox,
+            twinkle: twinkle, listening: listening)
     }
 
     func start() {
@@ -53,11 +57,12 @@ final class HolidayRuntime {
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
         appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
         update()
-        Task { [weak self, nightShow, surprises, garland, snow] in
+        Task { [weak self, nightShow, surprises, garland, snow, jukebox, twinkle, listening] in
             // None of this can wait for the next tick, which may be seconds away.
             let changes = Observations {
                 let switches = [
                     garland.isOn, garland.isPreviewingFade(at: FadeClock.now), snow.isOn, nightShow.isRunning,
+                    jukebox.isPlaying, twinkle.twinkle.pattern == .singAlong, listening.isOn,
                 ]
                 return (switches, nightShow.idleMinutes, surprises.performance?.start)
             }
@@ -103,7 +108,7 @@ final class HolidayRuntime {
         fadeHotKey.noticeModifiers()
         return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
-            notes: jukebox.soundingNotes?.map { SungNote(pitch: $0.pitch, age: $0.age) },
+            notes: season.soundingNotes(at: FadeClock.now)?.map { SungNote(pitch: $0.pitch, age: $0.age) },
             isFaded: garland.isFaded(at: FadeClock.now), fadedOpacity: garland.fadedOpacity
         )
     }

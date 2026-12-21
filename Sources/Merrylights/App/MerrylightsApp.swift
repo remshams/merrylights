@@ -40,7 +40,9 @@ extension View {
     func holiday(_ runtime: HolidayRuntime) -> some View {
         environment(runtime.garland).environment(runtime.twinkle).environment(runtime.snow)
             .environment(runtime.jukebox).environment(runtime.surprises).environment(runtime.advent)
-            .environment(runtime.nightShow).environment(runtime.darkMode).environment(runtime.mainWindow)
+            .environment(runtime.listening).environment(runtime.nightShow).environment(runtime.darkMode).environment(
+                runtime.mainWindow
+            )
             .environment(\.charmSprites, runtime.sprites)
     }
 }

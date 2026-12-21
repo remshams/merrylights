@@ -34,10 +34,10 @@
         }
 
         /// The app as it ships, without the user's settings and files.
-        static func makeRuntime() -> HolidayRuntime {
+        static func makeRuntime(audio: any SystemAudio = NoAudio()) -> HolidayRuntime {
             HolidayRuntime(
                 preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
-                player: SilentPlayer())
+                player: SilentPlayer(), audio: audio)
         }
 
         // MARK: Windows
@@ -229,6 +229,12 @@
         func data(named name: String) throws -> Data { Data() }
         func add(_ source: URL) throws -> String { source.lastPathComponent }
         func remove(_ name: String) {}
+    }
+
+    private final class NoAudio: SystemAudio {
+        let permissionHolder = "snapshots"
+        func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {}
+        func stop() {}
     }
 
     private final class SilentPlayer: SongPlayer {

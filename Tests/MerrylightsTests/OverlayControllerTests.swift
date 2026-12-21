@@ -24,6 +24,17 @@ struct OverlayControllerTests {
         #expect(look.twinkle == Twinkle(pattern: .chase, tempo: 0.9))
     }
 
+    @Test func whatOtherAppsPlayReachesTheGarland() {
+        let audio = OneTone()
+        let runtime = Snapshots.makeRuntime(audio: audio)
+        let overlay = runtime.makeOverlay()
+        #expect(overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.notes == nil)
+        runtime.listening.isOn = true
+        _ = runtime.season.tick(
+            now: date, Surroundings(idleSeconds: 0, pointerX: 0, isPointerAtGround: false, reducesMotion: false))
+        #expect(overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.notes?.map(\.pitch) == [7])
+    }
+
     @Test func theGarlandStepsAsideOnlyWhenAsked() {
         let runtime = Snapshots.makeRuntime()
         let overlay = runtime.makeOverlay()
@@ -112,4 +123,13 @@ struct OverlayControllerTests {
             runtime.makeOverlay().decorations(pointer: nil, pointerOnScreen: nil, at: date).performance?.surprise
                 == .cat)
     }
+}
+
+/// Another app that plays a G as soon as somebody listens.
+private final class OneTone: SystemAudio {
+    let permissionHolder = "tests"
+    func start(onTones: @escaping @MainActor ([Int], Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+        onTones([7], FadeClock.now)
+    }
+    func stop() {}
 }
