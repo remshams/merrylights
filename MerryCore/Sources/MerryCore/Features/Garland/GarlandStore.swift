@@ -42,7 +42,7 @@ public final class GarlandStore {
     struct Settings: Codable, Equatable {
         var garland = GarlandPreset.classic.garland
         var isOn = true
-        var size = 46.0
+        var size = GarlandStore.defaultSize
         var isRetro = false
         var level = GarlandLevel.aboveWindows
         var stepsAside = true
@@ -52,6 +52,7 @@ public final class GarlandStore {
     }
 
     public static let sizes = 28.0...84.0
+    public nonisolated static let defaultSize = 46.0
     /// 0 hides a faded charm. The upper end still looks different from a garland that hasn't faded.
     public nonisolated static let fadedOpacities = 0.0...0.8
     public nonisolated static let defaultFadedOpacity = 0.16
