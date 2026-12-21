@@ -14,6 +14,9 @@ public final class ListeningStore {
     private static let key = "listening"
     /// Seconds without a new tone until the music counts as over.
     static let patience = 3.0
+    /// Seconds until the first light glows after music starts. A light may have twinkled right before, and that counts
+    /// as a flash too.
+    static let settling = 1.0
 
     private let preferences: any PreferenceStorage
     private let audio: any SystemAudio
@@ -30,12 +33,15 @@ public final class ListeningStore {
             hasFailed = false
         }
     }
-    /// True when macOS can't let the app listen, for another reason than the permission.
+    /// True while macOS can't let the app listen, for another reason than the permission.
     public private(set) var hasFailed = false
     /// False until the first tone since the user turned the switch on.
-    public var hasHeard: Bool { !settings.holder.isEmpty }
+    private var hasHeard: Bool { !settings.holder.isEmpty }
 
     @ObservationIgnored private var isListening = false
+    @ObservationIgnored private var isMusicBoxPlaying = false
+    /// When the music started and when its last tone did, or nil before the first tone.
+    @ObservationIgnored private var music: (start: Double, latest: Double)?
     @ObservationIgnored private var lights = ToneLights()
 
     public init(preferences: any PreferenceStorage, audio: any SystemAudio) {
@@ -48,35 +54,40 @@ public final class ListeningStore {
 
     /// Listens while something needs the tones, and until the first tone in any case, so that macOS asks for the
     /// permission as soon as the user turns the switch on.
-    func update(isNeeded: Bool) {
+    ///
+    /// `isMusicBoxPlaying` because the tap hears the music box too, and macOS may allow that without the permission.
+    func update(isNeeded: Bool, isMusicBoxPlaying: Bool = false) {
+        self.isMusicBoxPlaying = isMusicBoxPlaying
         let shouldListen = isOn && (isNeeded || !hasHeard)
         guard shouldListen != isListening else { return }
         isListening = shouldListen
-        lights = ToneLights()
+        music = nil
         guard shouldListen else { return audio.stop() }
         audio.start { [weak self] in
             self?.hear($0, at: $1)
         } onFailure: { [weak self] in
-            self?.fail()
+            self?.hasFailed = true
         }
     }
 
     /// The tones that still glow and how many seconds ago each one started, or nil while no music plays.
     func notes(at time: Double) -> [(pitch: Int, age: Double)]? {
-        guard let latest = lights.starts.values.max(), time - latest < Self.patience else { return nil }
+        guard let music, time - music.latest < Self.patience else { return nil }
         return lights.starts.map { ($0.key, time - $0.value) }.filter { $0.1 <= ToneLights.fade }
     }
 
     private func hear(_ tones: Set<Int>, at time: Double) {
         // A tone may still arrive between the user's switch and the next update.
-        guard isOn else { return }
+        guard isOn, !isMusicBoxPlaying else { return }
         settings.holder = audio.permissionHolder
+        hasFailed = false
+        guard let music, time - music.latest < Self.patience else {
+            self.music = (start: time, latest: time)
+            lights = ToneLights()
+            return
+        }
+        self.music?.latest = time
+        guard time - music.start >= Self.settling else { return }
         for tone in tones { _ = lights.light(tone, at: time) }
-    }
-
-    private func fail() {
-        isOn = false
-        hasFailed = true
-        isListening = false
     }
 }

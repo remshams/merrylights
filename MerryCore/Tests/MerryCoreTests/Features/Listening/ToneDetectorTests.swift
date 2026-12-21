@@ -61,6 +61,19 @@ struct ToneDetectorTests {
         #expect(detector.hear(Self.sound([69], seconds: 0.5, loudness: 0.0005)).isEmpty)
     }
 
+    /// Samples normally stay between -1 and 1, but an app can play louder ones.
+    @Test func aFarTooLoudSoundIsNoLouderThanAFullOne() {
+        func heard(afterNoiseOf loudness: Float) -> Set<Int> {
+            var detector = ToneDetector(sampleRate: Self.rate)
+            _ = detector.hear((0..<4800).map { $0 % 7 < 3 ? loudness : -loudness })
+            _ = detector.hear(Self.silence)
+            return detector.hear(Self.sound([69], seconds: 0.3))
+        }
+        #expect(heard(afterNoiseOf: 1).contains(9))
+        #expect(heard(afterNoiseOf: 1e30) == heard(afterNoiseOf: 1))
+        #expect(heard(afterNoiseOf: .nan).contains(9))
+    }
+
     /// Core Audio delivers a few hundred samples at a time.
     @Test func theSizeOfThePiecesDoesNotMatter() {
         let sound = Self.sound([64, 71], seconds: 0.4)

@@ -33,10 +33,10 @@ final class SystemAudioTap: SystemAudio {
         let report: Report = { [weak self] tones, time in
             Task { @MainActor in if self?.session == current { onTones(tones, time) } }
         }
-        perform { [weak self] tap in
-            guard !tap.open(report) else { return }
+        let reportFailure: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in if self?.session == current { onFailure() } }
         }
+        perform { $0.open(report, reportFailure) }
     }
 
     func stop() {
@@ -60,23 +60,23 @@ private actor AudioTap {
     private var device = AudioObjectID(kAudioObjectUnknown)
     private var callback: AudioDeviceIOProcID?
     private var outputListener: AudioObjectPropertyListenerBlock?
-    /// Nil while the tap is closed.
-    private var report: Report?
+    /// What to call with the tones and after a failure. Nil while the tap is closed.
+    private var listeners: (report: Report, reportFailure: @Sendable () -> Void)?
     private static let system = AudioObjectID(kAudioObjectSystemObject)
     private static let output = address(of: kAudioHardwarePropertyDefaultOutputDevice)
 
-    /// Returns false when Core Audio refuses. Opens the tap again when the user changes the output device, because the
-    /// sample rate can change with it.
-    func open(_ report: @escaping Report) -> Bool {
-        guard connect(report) else { return false }
-        self.report = report
+    /// Connects again when the user changes the output device, because the sample rate can change with it, and because
+    /// Core Audio may refuse without an output device.
+    func open(_ report: @escaping Report, _ reportFailure: @escaping @Sendable () -> Void) {
+        listeners = (report, reportFailure)
+        allowSleep(true)
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             Task { await self?.reconnect() }
         }
         var output = Self.output
         AudioObjectAddPropertyListenerBlock(Self.system, &output, queue, listener)
         outputListener = listener
-        return true
+        connect()
     }
 
     func close() {
@@ -85,39 +85,44 @@ private actor AudioTap {
             AudioObjectRemovePropertyListenerBlock(Self.system, &output, queue, outputListener)
         }
         outputListener = nil
-        report = nil
+        listeners = nil
         disconnect()
+        allowSleep(false)
     }
 
     private func reconnect() {
-        // The change may arrive after the tap was closed.
-        guard let report else { return }
         disconnect()
-        // Without an output device this can fail. The next change of the device tries again.
-        _ = connect(report)
+        connect()
     }
 
-    private func connect(_ report: @escaping Report) -> Bool {
+    private func connect() {
+        // A device change may arrive after the tap was closed.
+        guard let listeners else { return }
         let description = CATapDescription(monoGlobalTapButExcludeProcesses: [])
         description.isPrivate = true
         let settings: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Merrylights",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
-            kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString]],
         ]
         guard AudioHardwareCreateProcessTap(description, &tap) == noErr, let rate = sampleRate,
             AudioHardwareCreateAggregateDevice(settings as CFDictionary, &device) == noErr,
             AudioDeviceCreateIOProcIDWithBlock(
                 &callback, device, DispatchQueue(label: "Merrylights tones", qos: .userInteractive),
-                Self.listener(ToneDetector(sampleRate: rate), report)) == noErr,
+                Self.listener(ToneDetector(sampleRate: rate), listeners.report)) == noErr,
             AudioDeviceStart(device, callback) == noErr
         else {
             disconnect()
-            return false
+            return listeners.reportFailure()
         }
-        return true
+    }
+
+    /// Core Audio keeps the Mac awake while sound flows, also into a tap, unless the app allows it to sleep.
+    private func allowSleep(_ isAllowed: Bool) {
+        var address = Self.address(of: kAudioHardwarePropertySleepingIsAllowed)
+        var value: UInt32 = isAllowed ? 1 : 0
+        AudioObjectSetPropertyData(Self.system, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value)
     }
 
     private func disconnect() {
