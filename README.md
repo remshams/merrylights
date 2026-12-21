@@ -15,6 +15,7 @@ Christmas lights for the edge of your Mac's screen, in the spirit of the blinkin
 - **Surprises.** They turn up by themselves. No list here, that would spoil it.
 - **Advent calendar.** 24 doors, one a day.
 - **Night show.** A snowy village takes over the screen after a few idle minutes. Any key or click ends it. It can play the carols too, which is off at first.
+- **Night wallpaper.** The village as your wallpaper. It comes to life when you lock the screen. Turn it on in the menu bar panel or on the Night show page. Your own wallpaper is back when you turn it off or quit the app. It uses private parts of macOS, so an update can break it.
 - **Dark mode.** The lights, the snow or both can follow it: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
 - **1995 pixels.** Draws every charm as a 32-pixel icon in 216 colors.
 
