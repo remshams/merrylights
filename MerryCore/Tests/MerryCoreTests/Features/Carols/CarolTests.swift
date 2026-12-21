@@ -300,13 +300,146 @@ struct JukeboxStoreTests {
         #expect(player.volume == 0.8)
     }
 
-    @Test func oneButtonStartsAndStops() {
+    @Test func oneButtonStartsAndPauses() {
         let store = store()
         store.toggle()
+        player.begin()
+        player.position = 7
         #expect(store.isPlaying)
         store.toggle()
         #expect(!store.isPlaying)
-        #expect(player.position == nil)
+        #expect(store.current == .carol(.jingleBells))
+        #expect(store.soundingNotes == nil)
+        store.toggle()
+        #expect(store.isPlaying)
+        #expect(store.current == .carol(.jingleBells))
+        #expect(player.startsAt == 7)
+        player.finish()
+        #expect(store.current != .carol(.jingleBells))
+        #expect(player.startsAt == 0)
+    }
+
+    @Test func startingTwiceDoesNotRestartTheSong() {
+        let store = store()
+        store.start()
+        store.start()
+        #expect(player.played.count == 1)
+    }
+
+    /// Pausing again must not lose the place, and there is nothing to pause without a song.
+    @Test func onlyAPlayingSongPauses() {
+        let store = store()
+        store.pause()
+        #expect(store.nowPlaying == nil)
+        store.seek(to: 3)
+        #expect(player.played.isEmpty)
+        store.start()
+        player.begin()
+        player.position = 7
+        store.pause()
+        player.position = 9
+        store.pause()
+        player.position = nil
+        #expect(store.nowPlaying?.elapsed == 7)
+    }
+
+    @Test func aSongPausedBeforeItSoundsKeepsItsPlace() {
+        let store = store()
+        store.start()
+        store.seek(to: 5)
+        store.pause()
+        store.start()
+        #expect(player.startsAt == 5)
+    }
+
+    @Test func anotherSongEndsThePause() {
+        let store = store()
+        store.start()
+        store.pause()
+        store.next()
+        #expect(store.isPlaying)
+        #expect(store.current == .carol(.silentNight))
+        store.pause()
+        store.play(.carol(.joyToTheWorld))
+        #expect(store.isPlaying)
+    }
+
+    @Test func aPausedSongGoesOnWithTheNewInstrument() {
+        let store = store()
+        store.start()
+        store.pause()
+        store.instrument = .soundChip
+        #expect(!store.isPlaying)
+        #expect(player.played.count == 1)
+        store.start()
+        #expect(player.instrument == .soundChip)
+    }
+
+    @Test func seekingStaysInsideTheSong() throws {
+        let store = store()
+        store.start()
+        let duration = try #require(store.nowPlaying).duration
+        store.seek(to: duration + 5)
+        #expect(player.startsAt == duration)
+        store.seek(to: -5)
+        #expect(player.startsAt == 0)
+        #expect(store.isPlaying)
+    }
+
+    @Test func seekingInAPausedSongStaysSilent() {
+        let store = store()
+        store.start()
+        store.pause()
+        store.seek(to: 4)
+        #expect(!store.isPlaying)
+        #expect(player.played.count == 1)
+        #expect(store.nowPlaying?.elapsed == 4)
+        store.start()
+        #expect(player.startsAt == 4)
+    }
+
+    @Test func nowPlayingFollowsTheSong() throws {
+        let store = store()
+        store.start()
+        let duration = Carol.named(.jingleBells).score.duration
+        func expect(_ elapsed: Double, isPlaying: Bool, isSounding: Bool, _ location: SourceLocation = #_sourceLocation)
+        {
+            let expected = NowPlaying(
+                song: .carol(.jingleBells), elapsed: elapsed, duration: duration, isPlaying: isPlaying,
+                isSounding: isSounding)
+            #expect(store.nowPlaying == expected, sourceLocation: location)
+        }
+        expect(0, isPlaying: true, isSounding: false)
+        player.begin()
+        player.position = 2
+        expect(2, isPlaying: true, isSounding: true)
+        // The last tone rings on after the last note.
+        player.position = duration + 1
+        expect(duration, isPlaying: true, isSounding: true)
+        player.position = -0.01
+        expect(0, isPlaying: true, isSounding: true)
+        store.pause()
+        expect(-0.0, isPlaying: false, isSounding: false)
+        store.seek(to: 3)
+        store.start()
+        expect(3, isPlaying: true, isSounding: false)
+        player.begin()
+        store.seek(to: 1)
+        expect(1, isPlaying: true, isSounding: false)
+    }
+
+    @Test func aStoppedSongLeavesNothingBehind() {
+        let store = store()
+        store.start()
+        player.begin()
+        store.stop()
+        #expect(store.nowPlaying == nil)
+        store.play(.carol(.joyToTheWorld))
+        store.pause()
+        store.stop()
+        store.start()
+        #expect(store.isPlaying)
+        #expect(player.startsAt == 0)
     }
 
     @Test func addsAndRemovesAMidiFile() {
@@ -416,6 +549,7 @@ struct JukeboxStoreTests {
         let store = store()
         #expect(store.soundingNotes == nil)
         store.play(.carol(.jingleBells))
+        player.begin()
         player.position = 0.1
         // D4 in the book, an octave higher in the box.
         #expect(store.soundingNotes?.map(\.pitch) == [74])

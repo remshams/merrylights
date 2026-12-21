@@ -39,6 +39,13 @@ public protocol SongPlayer: AnyObject {
     var volume: Double { get set }
     /// Seconds since the playing song started, or nil while nothing sounds.
     var position: Double? { get }
-    func play(_ score: Score, with instrument: Instrument, onEnd: @escaping @MainActor () -> Void)
+    /// Plays from a place in the song, given in seconds. `onStart` runs with the first tone, which can take a moment
+    /// because the song has to be rendered. Neither closure runs after the song was paused, stopped or replaced.
+    func play(
+        _ score: Score, with instrument: Instrument, from seconds: Double, onStart: @escaping @MainActor () -> Void,
+        onEnd: @escaping @MainActor () -> Void)
+    /// Falls silent but keeps the rendered song, so it can go on at once.
+    func pause()
+    /// Falls silent and forgets the song.
     func stop()
 }
