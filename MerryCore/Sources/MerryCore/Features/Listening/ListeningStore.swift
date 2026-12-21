@@ -36,8 +36,7 @@ public final class ListeningStore {
     public var hasHeard: Bool { !settings.holder.isEmpty }
 
     @ObservationIgnored private var isListening = false
-    /// When each tone last lit its lights.
-    @ObservationIgnored private var starts: [Int: Double] = [:]
+    @ObservationIgnored private var lights = ToneLights()
 
     public init(preferences: any PreferenceStorage, audio: any SystemAudio) {
         self.preferences = preferences
@@ -53,7 +52,7 @@ public final class ListeningStore {
         let shouldListen = isOn && (isNeeded || !hasHeard)
         guard shouldListen != isListening else { return }
         isListening = shouldListen
-        starts = [:]
+        lights = ToneLights()
         guard shouldListen else { return audio.stop() }
         audio.start { [weak self] in
             self?.hear($0, at: $1)
@@ -64,14 +63,13 @@ public final class ListeningStore {
 
     /// The tones that still glow and how many seconds ago each one started, or nil while no music plays.
     func notes(at time: Double) -> [(pitch: Int, age: Double)]? {
-        guard let latest = starts.values.max(), time - latest < Self.patience else { return nil }
-        return starts.map { ($0.key, time - $0.value) }.filter { $0.1 <= Score.fade }
+        guard let latest = lights.starts.values.max(), time - latest < Self.patience else { return nil }
+        return lights.starts.map { ($0.key, time - $0.value) }.filter { $0.1 <= ToneLights.fade }
     }
 
     private func hear(_ tones: [Int], at time: Double) {
         settings.holder = audio.permissionHolder
-        // A light flashes at most twice a second, whatever plays.
-        for tone in tones where time - (starts[tone] ?? -.infinity) >= Score.shortestRepeat { starts[tone] = time }
+        for tone in tones { _ = lights.light(tone, at: time) }
     }
 
     private func fail() {

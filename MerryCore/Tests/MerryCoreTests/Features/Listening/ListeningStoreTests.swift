@@ -104,8 +104,8 @@ struct ListeningStoreTests {
         let notes = try #require(store.notes(at: 12)).sorted { $0.pitch < $1.pitch }
         #expect(notes.map(\.pitch) == [4, 9])
         #expect(notes.map(\.age) == [0, 2])
-        #expect(store.notes(at: 10 + Score.fade)?.map(\.pitch).contains(9) == true)
-        #expect(store.notes(at: 10 + Score.fade + 0.1)?.map(\.pitch) == [4])
+        #expect(store.notes(at: 10 + ToneLights.fade)?.map(\.pitch).contains(9) == true)
+        #expect(store.notes(at: 10 + ToneLights.fade + 0.1)?.map(\.pitch) == [4])
     }
 
     /// The lights twinkle again when the notes are nil.
@@ -122,7 +122,7 @@ struct ListeningStoreTests {
     private static func restlessMusic(_ random: inout SeededRandom) -> [Double] {
         var time = 1.0
         return (0..<40).map { _ in
-            time += random.pick([0, 0.02, Score.shortestRepeat, random.double(0...0.7)])
+            time += random.pick([0, 0.02, ToneLights.shortestRepeat, random.double(0...0.7)])
             return time
         }
     }
@@ -130,7 +130,8 @@ struct ListeningStoreTests {
     /// Photosensitive users can have seizures above three flashes a second.
     @Test func noMusicStartsAToneMoreThanTwiceASecond() {
         let edges = [
-            (0..<60).map { 1 + Double($0) / 50 }, [1, 1 + Score.shortestRepeat, 1 + 2 * Score.shortestRepeat],
+            (0..<60).map { 1 + Double($0) / 50 },
+            [1, 1 + ToneLights.shortestRepeat, 1 + 2 * ToneLights.shortestRepeat],
         ]
         forAll(seed: 3, edges: edges, Self.restlessMusic) { times in
             let store = makeListeningStore()
@@ -141,13 +142,13 @@ struct ListeningStoreTests {
                 if age == 0, starts.last != time { starts.append(time) }
             }
             audio.stop()
-            return zip(starts, starts.dropFirst()).allSatisfy { $1 - $0 >= Score.shortestRepeat }
+            return zip(starts, starts.dropFirst()).allSatisfy { $1 - $0 >= ToneLights.shortestRepeat }
         }
     }
 
     @Test func aToneThatRepeatsSlowlyEnoughFlashesEachTime() {
         let store = makeListeningStore()
-        for time in [1, 1 + Score.shortestRepeat] {
+        for time in [1, 1 + ToneLights.shortestRepeat] {
             audio.play([5], at: time)
             #expect(store.notes(at: time)?.first { $0.pitch == 5 }?.age == 0)
         }

@@ -82,9 +82,9 @@ struct CarolTests {
             Self.gridTune
         ) { tune in
             let score = Score(notes: tune)
-            let probes = score.cues.flatMap { [$0.start - 0.01, $0.start, $0.start + Score.fade] }
-            return ([-1, score.duration + Score.fade] + probes).allSatisfy { time in
-                let glowing = score.cues.filter { $0.start <= time && time - $0.start <= Score.fade }
+            let probes = score.cues.flatMap { [$0.start - 0.01, $0.start, $0.start + ToneLights.fade] }
+            return ([-1, score.duration + ToneLights.fade] + probes).allSatisfy { time in
+                let glowing = score.cues.filter { $0.start <= time && time - $0.start <= ToneLights.fade }
                 return score.sounding(at: time) == glowing.reversed()
             }
         }
