@@ -96,7 +96,7 @@ final class OverlayController {
     }
 
     private func hasContent(_ overlay: Overlay) -> Bool {
-        season.shownGarland(at: FadeClock.now) != nil || snow.isOn || surprises.performance != nil
+        season.shownGarland(at: UptimeClock.now) != nil || snow.isOn || surprises.performance != nil
             || !overlay.scene.isSnowClear
     }
 
@@ -153,7 +153,7 @@ final class OverlayController {
     func decorations(pointer: CGPoint?, pointerOnScreen: CGPoint?, at date: Date) -> Decorations {
         // The look comes first. When the fade preview ends in between, the garland goes while its look is still faded.
         var look = look()
-        let shownGarland = season.shownGarland(at: FadeClock.now)
+        let shownGarland = season.shownGarland(at: UptimeClock.now)
         if let shownGarland { look.garland = shownGarland }
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
