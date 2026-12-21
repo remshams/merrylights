@@ -12,13 +12,15 @@ https://github.com/user-attachments/assets/c1f1953b-4337-45a1-b85b-72cb9aefaec7
 
 - **Lights.** 24 kinds of charms hang on a cable around every screen, inside the menu bar and the Dock. Eight flashing patterns, none faster than two flashes a second. When the pointer is over a side of the garland, that side fades so you can see what's behind it. Hold ⌃⌥⌘G in any app to fade every charm, or tap it twice to keep them faded until the next press. The Lights page lets you record other keys and set how faint a faded charm gets.
 - **Workshop.** Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Six garlands come ready-made.
-- **Music box.** Public-domain carols, English and German, played note by note on a music box, handbells or a 1995 sound card. With the "Sing along" pattern each light has a note and glows when the carol plays it. You can add your own MIDI files, up to ten minutes long, and shuffle the playlist. The song shows up as Now Playing in the menu bar and in Control Center, and the media keys and headphone buttons pause it, skip it or go back.
+- **Music box.** Public-domain carols, English and German, played note by note on a music box, handbells or a 1995 sound card. With the "Sing along" pattern each light has a note and glows when the carol plays it. Turn on "Sing along with other apps" on the Lights page and the lights also follow Apple Music, Spotify or a video in the browser. You can add your own MIDI files, up to ten minutes long, and shuffle the playlist. The song shows up as Now Playing in the menu bar and in Control Center, and the media keys and headphone buttons pause it, skip it or go back.
 - **Snow.** It settles on your windows and on the ground, and rides along when you move one. Shake a window to knock the snow off, like your boots at the door. Sweep the ground with a fast pointer, or dive onto it, and the snow there flies. Shake the pointer for a blizzard. If falling snow makes you motion sick, "Calm snow" keeps a few slow flakes at the sides of the screen.
 - **Surprises.** They turn up by themselves. No list here, that would spoil it.
 - **Advent calendar.** 24 doors, one a day.
 - **Night show.** A snowy village takes over the screen after a few idle minutes. Any key or click ends it. It can play the carols too, which is off at first.
 - **Dark mode.** The lights, the snow or both can follow it: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
 - **1995 pixels.** Draws every charm as a 32-pixel icon in 216 colors.
+
+The app needs no privacy permission, with one exception: "Sing along with other apps" is off at first, and macOS asks whether Merrylights may record the system's sound when you turn it on. The app only looks for tones and keeps no sound. An app without a signing certificate is a new app to macOS after each update, so the switch is off again then.
 
 ![A garland of bulbs, baubles, trees and snowmen around the screen, with snow falling and settled on a window and on the ground](docs/screenshots/lights-and-snow.png)
 

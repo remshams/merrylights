@@ -5,6 +5,7 @@ Merrylights is a macOS menu bar app that decorates the screen for Christmas. It 
 ## Project context
 
 - One person uses the app on their own Mac. It has no accounts, network access or telemetry.
+- It asks for a privacy permission only when the user turns on what needs it, never at launch.
 - It runs all day on top of other work. It must never take a click, steal the focus or use much CPU.
 - It is a toy. Jokes in the text are welcome, but a joke never hides what a control does.
 
@@ -30,9 +31,10 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 | Production code uses every declaration. Delete what a change leaves behind. | `scripts/unused-code.py` |
 | The docs name only code and files that exist. ADRs are left out, because they record what was true when they were written. | `scripts/doc-references.py` |
 | A test of `MerryCore` sits in the folder of the sources it covers, such as `Tests/MerryCoreTests/Features/Carols` ([ADR 0010](docs/architecture/adr/0010-mutate-the-sources-whose-tests-changed.md)). | `scripts/pre-push.py` mutates the whole package for a test outside such a folder, which is slow |
-| No light flashes more than twice a second ([ADR 0005](docs/architecture/adr/0005-never-flash-faster-than-twice-a-second.md)). | `TwinkleTests` in `MerryCore` for patterns and carols, `SideFadeTests` in `MerryCore` for the fade of a side under the pointer, `SurpriseTests` in `Tests/MerrylightsTests` for surprises that dim the lights |
+| No light flashes more than twice a second ([ADR 0005](docs/architecture/adr/0005-never-flash-faster-than-twice-a-second.md)). | `TwinkleTests` in `MerryCore` for patterns and carols, `ListeningStoreTests` in `MerryCore` for the music of other apps, `SideFadeTests` in `MerryCore` for the fade of a side under the pointer, `SurpriseTests` in `Tests/MerrylightsTests` for surprises that dim the lights |
 | An average frame of what shows for a long time stays below a fixed cost, and the overlay draws at `FrameRate.smooth` or not at all unless something that shows moves fast. Don't go lower to save power, because then the motion jumps ([ADR 0006](docs/architecture/adr/0006-draw-the-decorations-with-metal.md)). | `PerformanceTests` in `Tests/MerrylightsTests`. Find out what made the frames more expensive before you raise a limit. For surprises and other short changes, review. |
 | The sprite shader compiles and has a case for every `Sprite.Kind`. | Every test in `Tests/MerrylightsTests` that draws. The build doesn't notice. |
+| macOS asks for the audio permission only after the user turned on "Sing along with other apps". | `ListeningStoreTests` and `SeasonTests` in `MerryCore` |
 | A setting is never nil, because nil isn't saved. | An assertion in `PreferenceStorage.load` |
 | A view that shows something about today changes at midnight. | SwiftLint, `today_in_a_view` |
 | `View.cgImage` is the only way to turn a view into an image. | SwiftLint, `image_of_a_view` |

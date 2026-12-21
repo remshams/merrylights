@@ -26,10 +26,11 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. A paused song keeps its place. Going back starts the song again, or the one before it when the song has just begun. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
+| Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
-| Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
@@ -44,14 +45,14 @@ flowchart TD
     user(["User<br>works on the Mac"]):::person
     merry["Merrylights<br>Decorates the screen for Christmas"]:::system
     desktop["macOS desktop<br>windows, pointer, idle time, dark mode, hot keys"]:::external
-    audio["macOS audio<br>AVAudioEngine"]:::external
+    audio["macOS audio<br>AVAudioEngine, Core Audio"]:::external
     media["macOS Now Playing<br>MediaPlayer framework"]:::external
     login["macOS login items<br>SMAppService"]:::external
     settings[("Settings<br>UserDefaults")]:::store
     files[("Pictures and songs<br>Application Support folder")]:::store
     user -->|"chooses lights, snow and songs"| merry
     merry -->|"reads windows, input and dark mode, registers a hot key, shows overlays"| desktop
-    merry -->|"plays songs"| audio
+    merry -->|"plays songs, listens to other apps when the user wants it"| audio
     merry -->|"shows the song, takes play, pause, skip and seek"| media
     merry -->|"registers itself"| login
     merry -->|"loads and saves"| settings
@@ -62,6 +63,7 @@ flowchart TD
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `DarkModeStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the chosen effects on and light mode turns them off.
 - `FadeHotKey` registers the fade shortcut as a Carbon hot key and passes each press and release, with its time, to the `FadeSwitch` in `GarlandStore`. When the modifier keys are up, it lets the switch end a hold whose release got lost. The hot key reports the press and the release in any app without a privacy permission ([ADR 0013](adr/0013-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
 - `NowPlayingCenter` shows the song in macOS's Now Playing and passes the commands of its buttons, the media keys and headphones to `Season`, which obeys them. It takes commands only while there is a song, so the app doesn't keep the media keys from another player ([ADR 0016](adr/0016-show-the-music-box-in-now-playing.md)).
+- `SystemAudioTap` listens to all apps through a Core Audio tap. It is the only part of the app that needs a privacy permission, so it starts only after the user turned on "Sing along with other apps". It runs only while lights are on the screen that sing along and the music box is silent. The sound stays in memory for a moment and only the tones leave the tap.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
@@ -75,7 +77,7 @@ title: The app and the MerryCore package
 ---
 flowchart TD
     app["App<br>start, HolidayRuntime, snapshots"]:::group
-    features["App features<br>11 folders: views, drawing, their own macOS adapters"]:::group
+    features["App features<br>12 folders: views, drawing, their own macOS adapters"]:::group
     infra["Infrastructure<br>4 folders: macOS access that features share"]:::group
     shared["App shared code<br>drawing, components, design tokens"]:::group
     core["MerryCore<br>package: rules, state, protocols"]:::group
@@ -113,7 +115,7 @@ flowchart TD
     carols & garland --> infra
 ```
 
-Every feature may also use the app's `Shared` folder and `MerryCore`.
+Every feature may also use the app's `Shared` folder and `MerryCore`. `Listening` holds the tap on the sound of other apps. The diagram leaves it out, because only `App` uses it.
 
 ```mermaid
 ---
@@ -123,6 +125,7 @@ flowchart TD
     season["Season<br>Features/Season<br>Rules between the stores"]:::module
     advent["Advent<br>Features/Advent<br>Doors, facts and gifts"]:::module
     carols["Carols<br>Features/Carols<br>Scores, synthesizer, jukebox"]:::module
+    listening["Listening<br>Features/Listening<br>Tones that other apps play"]:::module
     garland["Garland<br>Features/Garland<br>Charms and their layout"]:::module
     surprises["Surprises<br>Features/Surprises<br>Which scene plays when"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
@@ -130,13 +133,14 @@ flowchart TD
     dark["DarkMode<br>Features/DarkMode<br>What follows dark mode"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
-    season --> carols & garland & surprises & snow & night
+    season --> carols & listening & twinkle & garland & surprises & snow & night
+    listening --> carols
     advent --> carols & garland & surprises
     dark --> garland & snow
     carols & garland & surprises & snow & night & twinkle --> shared
 ```
 
-`Season`, `Advent` and `DarkMode` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
+`Season`, `Listening`, `Advent` and `DarkMode` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
 
 | Protocol in `MerryCore` | What it is for | Adapter in the app | Folder |
 |---|---|---|---|
@@ -144,6 +148,7 @@ flowchart TD
 | `CharmPictures` | Pictures the user added | `CharmPictureFiles` | `Features/Garland` |
 | `SongFiles` | MIDI files the user added | `SongFolder` | `Features/Carols` |
 | `SongPlayer` | Playing a score | `SpeakerPlayer` | `Features/Carols` |
+| `SystemAudio` | The tones that other apps play | `SystemAudioTap` | `Features/Listening` |
 
 ## Runtime flow
 
@@ -239,7 +244,7 @@ sequenceDiagram
     Player-->>Jukebox: the first tone sounds
     Jukebox-->>Media: nowPlaying changed
     loop every frame
-        Overlay->>Jukebox: soundingNotes
+        Overlay->>Jukebox: soundingNotes, through Season
         Jukebox->>Player: position
         Player-->>Jukebox: seconds into the song
         Jukebox-->>Overlay: notes and their age
@@ -248,6 +253,13 @@ sequenceDiagram
 ```
 
 `CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)). A paused song keeps its samples, so it goes on at once. `NowPlayingCenter` hears about each change and macOS moves the progress bar by itself in between. When a file is missing or broken, the page says why and the playlist goes on with the next song.
+
+### Singing along with other apps
+
+1. The user turns on the switch on the "Lights" page. `ListeningStore` starts `SystemAudioTap` at the next tick, and macOS asks for the permission. Core Audio blocks its caller meanwhile, so the tap has a queue of its own.
+2. `ToneDetector` measures how loud each of the 12 tones is and reports the ones that start. `ListeningStore` drops repeats that come faster than `Score.shortestRepeat`, so no light flashes too fast ([ADR 0005](adr/0005-never-flash-faster-than-twice-a-second.md)).
+3. `Season` hands the lights the notes of the music box, or else those of other apps. After `ListeningStore.patience` without a tone, the lights twinkle again.
+4. macOS reports no error without the permission, only silence. So `ListeningStore` saves the switch after the first tone, together with the identity that macOS gave the permission to. After an update that macOS takes for another app, the switch is off, and no question comes at launch.
 
 ## Tests and quality gates
 
