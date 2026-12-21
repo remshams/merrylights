@@ -22,7 +22,8 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Weather | How much snow falls at a moment, the wind, whether snow settles, and whether it is calm, for people who get motion sick. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one, unless the snow is calm or the pointer sweeps the ground. | `Features/Snowfall` |
 | Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
-| Jukebox | The playlist and its order, the instrument and the song that plays now. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
+| Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. A paused song keeps its place. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
+| Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
@@ -43,12 +44,14 @@ flowchart TD
     merry["Merrylights<br>Decorates the screen for Christmas"]:::system
     desktop["macOS desktop<br>windows, pointer, idle time, dark mode, hot keys"]:::external
     audio["macOS audio<br>AVAudioEngine"]:::external
+    media["macOS Now Playing<br>MediaPlayer framework"]:::external
     login["macOS login items<br>SMAppService"]:::external
     settings[("Settings<br>UserDefaults")]:::store
     files[("Pictures and songs<br>Application Support folder")]:::store
     user -->|"chooses lights, snow and songs"| merry
     merry -->|"reads windows, input and dark mode, registers a hot key, shows overlays"| desktop
     merry -->|"plays songs"| audio
+    merry -->|"shows the song, takes play, pause, next and seek"| media
     merry -->|"registers itself"| login
     merry -->|"loads and saves"| settings
     merry -->|"copies and reads files"| files
@@ -57,6 +60,7 @@ flowchart TD
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `DarkModeStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the chosen effects on and light mode turns them off.
 - `FadeHotKey` registers the fade shortcut as a Carbon hot key and passes each press and release, with its time, to the `FadeSwitch` in `GarlandStore`. When the modifier keys are up, it lets the switch end a hold whose release got lost. The hot key reports the press and the release in any app without a privacy permission ([ADR 0013](adr/0013-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
+- `NowPlayingCenter` shows the song in macOS's Now Playing and passes the commands of its buttons, the media keys and headphones to `JukeboxStore`. It registers with the first song and not at launch, so the app doesn't take the media keys from another player ([ADR 0016](adr/0016-show-the-music-box-in-now-playing.md)). `Season` decides whether a media key may start the music, because the key that ends the night show would bring its music back.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
@@ -90,7 +94,7 @@ flowchart TD
     main["MainWindow<br>Features/MainWindow<br>Window with one page per topic, login item"]:::module
     overlay["Overlay<br>Features/Overlay<br>Decorations on every screen"]:::module
     advent["Advent<br>Features/Advent<br>Calendar page"]:::module
-    carols["Carols<br>Features/Carols<br>Music box page, song files, player"]:::module
+    carols["Carols<br>Features/Carols<br>Music box page, song files, player, Now Playing"]:::module
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
     dark["DarkMode<br>Features/DarkMode<br>Settings page"]:::module
@@ -221,6 +225,7 @@ sequenceDiagram
     participant Files as SongFolder
     participant Player as SpeakerPlayer
     participant Synth as MusicBox
+    participant Media as NowPlayingCenter
     participant Overlay as OverlayController
     User->>Jukebox: play(song)
     opt a file the user added
@@ -230,6 +235,8 @@ sequenceDiagram
     Jukebox->>Player: play(score, instrument)
     Player->>Synth: play(score), in the background
     Synth-->>Player: samples
+    Player-->>Jukebox: the first tone sounds
+    Jukebox-->>Media: nowPlaying changed
     loop every frame
         Overlay->>Jukebox: soundingNotes
         Jukebox->>Player: position
@@ -239,7 +246,7 @@ sequenceDiagram
     Player-->>Jukebox: the song ended, play the next
 ```
 
-`CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)). When a file is missing or broken, the page says why and the playlist goes on with the next song.
+`CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)). A paused song keeps its samples, so it goes on at once. `NowPlayingCenter` hears about each change and macOS moves the progress bar by itself in between. When a file is missing or broken, the page says why and the playlist goes on with the next song.
 
 ## Tests and quality gates
 
