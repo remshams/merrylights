@@ -25,7 +25,7 @@ The user's own wallpaper must come back when they turn the night off or quit the
 ## Decision
 
 - The extension `MerrylightsWallpaper` draws the village. It is a still picture while the user works and plays the night show while the screen is locked.
-- The app swaps the wallpaper itself, on a queue of its own (`SwappedWallpaper`). It saves the user's choices first. Quitting blocks the app until they are back, which takes about a second. `kill` counts as quitting.
+- The app swaps the wallpaper itself, on a queue of its own (`SwappedWallpaper`). It saves the user's choices first. Quitting blocks the app until they are back, which takes a second, or a few when macOS writes its old choices back. `kill` counts as quitting.
 - A second process could bring the wallpaper back after a crash too. A first version had one. It was dropped, because the next launch does the same, and the user found that good enough.
 - Only the places that still show the night wallpaper are restored. What the user chose in System Settings meanwhile stays. The switch stays on, so the village covers the new wallpaper at the next launch, and quitting brings the new one back.
 - `WallpaperSwap` in `MerryCore` holds the steps of the swap, and `MacWallpaper` in the app does them. So the tests can let any step fail or cut the swap off there. The choices are saved before anything changes. They are deleted only after `WallpaperAgent` has restarted with them, because it can otherwise save the village over the restored file. At every launch the app looks for saved choices and finishes what an earlier one didn't.
