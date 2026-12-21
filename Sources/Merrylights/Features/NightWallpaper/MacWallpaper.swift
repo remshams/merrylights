@@ -1,24 +1,31 @@
 import Foundation
 import MerryCore
+import Synchronization
 import notify
 
 /// The wallpaper of this Mac.
 ///
 /// macOS has no public way to choose a wallpaper that isn't a picture, so this edits the file in which macOS stores the
 /// choices and restarts the agent that reads it.
-final class MacWallpaper: WallpaperSystem {
+nonisolated final class MacWallpaper: WallpaperSystem, Sendable {
     private static let store = URL.libraryDirectory.appending(
         path: "Application Support/com.apple.wallpaper/Store/Index.plist")
 
     private let wallpaper: NightWallpaperExtension
     private let files: NightWallpaperFiles
     /// Tells whether the extension sent `NightWallpaperFiles.shownSignal` since the last look.
-    private var signal: Int32 = NOTIFY_TOKEN_INVALID
+    private let signal: Int32
+    private let wanted = Atomic(false)
+    /// The open lock file.
+    private let lock: Int32
 
     init(_ wallpaper: NightWallpaperExtension, files: NightWallpaperFiles) {
         self.wallpaper = wallpaper
         self.files = files
+        lock = open(files.lock.path(percentEncoded: false), O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        var signal = NOTIFY_TOKEN_INVALID
         notify_register_check(files.shownSignal, &signal)
+        self.signal = signal
     }
 
     func readChoices() throws -> Data { try Data(contentsOf: Self.store) }
@@ -34,7 +41,10 @@ final class MacWallpaper: WallpaperSystem {
         try run("/usr/bin/killall", "-KILL", "-u", NSUserName(), "WallpaperAgent")
     }
 
-    func readBackup() throws -> Data? { files.hasBackup ? try Data(contentsOf: files.backup) : nil }
+    func readBackup() throws -> Data? {
+        guard FileManager.default.fileExists(atPath: files.backup.path(percentEncoded: false)) else { return nil }
+        return try Data(contentsOf: files.backup)
+    }
     func writeBackup(_ data: Data) throws { try data.write(to: files.backup, options: .atomic) }
     func removeBackup() throws { try FileManager.default.removeItem(at: files.backup) }
 
@@ -43,11 +53,15 @@ final class MacWallpaper: WallpaperSystem {
         return notify_check(signal, &isSent) == NOTIFY_STATUS_OK && isSent != 0
     }
 
-    /// The app closes the pipe to this process when it wants the user's wallpaper back, and macOS does when it ends.
-    var isAppDone: Bool {
-        var input = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
-        return poll(&input, 1, 0) > 0
+    /// False from the moment the user turns the night off or quits, even while a swap still waits for it.
+    var isNightWanted: Bool {
+        get { wanted.load(ordering: .relaxed) }
+        set { wanted.store(newValue, ordering: .relaxed) }
     }
+
+    /// macOS drops the lock of an app that crashes.
+    func takeLock() -> Bool { flock(lock, LOCK_EX | LOCK_NB) == 0 }
+    func dropLock() { flock(lock, LOCK_UN) }
 
     func wait(seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
 

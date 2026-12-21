@@ -4,13 +4,12 @@ import Observation
 /// Shows the night wallpaper instead of the user's own, and brings that one back.
 @MainActor
 public protocol WallpaperKeeper: AnyObject {
-    /// Shows the night wallpaper until `release` or until the app is gone, even if it crashes. `onFailure` gets the
-    /// reason when that doesn't work, or when the user's wallpaper doesn't come back later.
+    /// Shows the night wallpaper until `release`. `onFailure` gets the reason when that doesn't work.
     func hold(onFailure: @escaping @MainActor (String) -> Void)
-    /// Brings the user's wallpaper back when an earlier launch couldn't, for example because the Mac lost power.
-    func recover(onFailure: @escaping @MainActor (String) -> Void)
-    /// Brings the user's wallpaper back.
-    func release()
+    /// Brings the user's wallpaper back, also when an earlier launch couldn't because it crashed.
+    func release(onFailure: @escaping @MainActor (String) -> Void)
+    /// Does the same before the app quits, and returns when it's done.
+    func releaseAndWait()
     /// Dresses the night wallpaper, now or when it shows up.
     func wear(_ look: NightWallpaperLook)
 }
@@ -49,17 +48,18 @@ public final class NightWallpaperStore {
             guard newValue != settings.isOn else { return }
             settings.isOn = newValue
             problem = nil
-            if newValue { hold() } else { keeper?.release() }
+            start()
         }
     }
 
-    /// Shows the wallpaper at launch when the switch was left on. Otherwise makes sure that the user's own is back.
-    public func start() { if isOn { hold() } else { keeper?.recover(onFailure: fail) } }
+    /// Makes the wallpaper match the switch. At launch that also brings back what a crash left behind.
+    public func start() { if isOn { keeper?.hold(onFailure: fail) } else { keeper?.release(onFailure: fail) } }
+
+    /// Brings the user's wallpaper back before the app quits. The switch stays on for the next launch.
+    public func stop() { keeper?.releaseAndWait() }
 
     /// Passes the user's look on, unless nobody would see it.
     public func wear(_ look: NightWallpaperLook) { if isOn { keeper?.wear(look) } }
-
-    private func hold() { keeper?.hold(onFailure: fail) }
 
     private var fail: @MainActor (String) -> Void {
         { [weak self] problem in

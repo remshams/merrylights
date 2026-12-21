@@ -225,7 +225,7 @@ struct WallpaperChoicesTests {
         }
     }
 
-    /// The guard asks again until nothing is left to restore, so one step must always be enough. The spaces and displays
+    /// `WallpaperSwap` asks again until nothing is left to restore, so one step must always be enough. The spaces and displays
     /// from before may be gone by then, and new ones there.
     @Test func theNightNeverStaysBehind() {
         forAll(seed: 34) { random in

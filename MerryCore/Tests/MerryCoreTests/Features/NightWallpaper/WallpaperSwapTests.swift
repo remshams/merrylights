@@ -5,7 +5,6 @@ import Testing
 
 /// A Mac whose files, agent and power can fail at any step. Its agent reads the file only when it starts, like the one of
 /// macOS, so what it shows can differ from the file.
-@MainActor
 private final class FakeMac: WallpaperSystem {
     enum Trouble {
         /// The step throws once.
@@ -25,7 +24,7 @@ private final class FakeMac: WallpaperSystem {
     var troubles: [Int: Trouble] = [:]
     /// False when macOS doesn't start the extension.
     var showsExtension = true
-    var isAppDone = false
+    var isNightWanted = true
     /// How many times it looks until the extension is up.
     var delay = 0
     private(set) var step = 0
@@ -73,9 +72,16 @@ private final class FakeMac: WallpaperSystem {
         return showsExtension && looks > delay && (try? WallpaperChoices(shown).showsNight) == true
     }
     func wait(seconds: Double) { waited += seconds }
+    /// Two copies of the app on one Mac share it.
+    var isLockTaken = false
+    private(set) var hasLock = false
+    func takeLock() -> Bool {
+        hasLock = hasLock || !isLockTaken
+        return hasLock
+    }
+    func dropLock() { hasLock = false }
 }
 
-@MainActor
 struct WallpaperSwapTests {
     private static let ours = "\(WallpaperChoices.nights)test"
 
@@ -145,10 +151,10 @@ struct WallpaperSwapTests {
     }
 
     /// Nobody waits for the night any more, so the user's wallpaper can come back at once.
-    @Test func stopsWaitingWhenTheAppIsGone() throws {
+    @Test func stopsWaitingWhenTheUserTurnsItOff() throws {
         let mac = FakeMac(try list(["aerial"]))
         mac.showsExtension = false
-        mac.isAppDone = true
+        mac.isNightWanted = false
         try swap(on: mac).show()
         #expect(mac.waited == 0)
         #expect(mac.uses == 1)
@@ -195,7 +201,7 @@ struct WallpaperSwapTests {
         #expect(isSame(mac.shown, mac.store))
     }
 
-    /// The file has the user's choices again, but the agent hasn't read them when the guard dies.
+    /// The file has the user's choices again, but the agent hasn't read them when the app dies.
     @Test func theFileAloneDoesntProveThatTheWallpaperIsBack() throws {
         let own = try list(["aerial"])
         for trouble in [FakeMac.Trouble.dies, .fails] {
@@ -228,9 +234,38 @@ struct WallpaperSwapTests {
         #expect(isSame(mac.store, own))
     }
 
+    /// It would take the other copy's night for the user's own wallpaper.
+    @Test func leavesTheWallpaperOfAnotherCopyAlone() throws {
+        let mac = FakeMac(try list(["aerial"]))
+        try swap(on: mac).show()
+        #expect(mac.hasLock)
+        let (night, steps) = (mac.store, mac.step)
+        mac.dropLock()
+        mac.isLockTaken = true
+        #expect(throws: WallpaperSwap.Failure.isTaken) { try swap(on: mac).show() }
+        try swap(on: mac).restore()
+        #expect(mac.step == steps)
+        #expect(mac.store == night)
+    }
+
+    /// Another copy can have its turn once the user's wallpaper is back, and after a failure.
+    @Test func givesTheLockBack() throws {
+        let mac = FakeMac(try list(["aerial"]))
+        try swap(on: mac).show()
+        try swap(on: mac).restore()
+        #expect(!mac.hasLock)
+        mac.showsExtension = false
+        #expect(throws: WallpaperSwap.Failure.notShown) { try swap(on: mac).show() }
+        #expect(!mac.hasLock)
+        mac.backup = Data("broken".utf8)
+        mac.troubles = [mac.step + 2: .fails]
+        #expect(throws: FakeMac.Stopped.self) { try swap(on: mac).restore() }
+        #expect(!mac.hasLock)
+    }
+
     @Test func everyFailureSaysWhatToExpect() {
         expectDistinctWording(
-            [WallpaperSwap.Failure.notShown, .notRestored, .backupLost].map(\.localizedDescription))
+            [WallpaperSwap.Failure.isTaken, .notShown, .notRestored, .backupLost].map(\.localizedDescription))
     }
 
     /// The promise that matters most: whatever fails, and wherever the program or the Mac dies, the next launch brings

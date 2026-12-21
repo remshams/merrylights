@@ -13,11 +13,11 @@ struct NightWallpaperStoreTests {
             calls.append("hold")
             fail = onFailure
         }
-        func recover(onFailure: @escaping @MainActor (String) -> Void) {
-            calls.append("recover")
+        func release(onFailure: @escaping @MainActor (String) -> Void) {
+            calls.append("release")
             fail = onFailure
         }
-        func release() { calls.append("release") }
+        func releaseAndWait() { calls.append("release and wait") }
         func wear(_ look: NightWallpaperLook) { looks.append(look) }
     }
 
@@ -33,11 +33,11 @@ struct NightWallpaperStoreTests {
         #expect(!keeper.calls.contains("hold"))
     }
 
-    /// Switching off can fail, or the Mac loses power before the user's wallpaper is back.
+    /// The app crashed, or the Mac lost power.
     @Test func looksAtLaunchForAWallpaperThatIsntBack() {
         let store = store()
         store.start()
-        #expect(keeper.calls == ["recover"])
+        #expect(keeper.calls == ["release"])
         keeper.fail?("Still not back")
         #expect(store.problem == "Still not back")
     }
@@ -70,6 +70,15 @@ struct NightWallpaperStoreTests {
         #expect(keeper.calls.isEmpty)
         next.start()
         #expect(keeper.calls == ["hold"])
+    }
+
+    /// The night comes on again at the next launch.
+    @Test func quittingLeavesTheSwitchOn() {
+        let store = store()
+        store.isOn = true
+        store.stop()
+        #expect(keeper.calls == ["hold", "release and wait"])
+        #expect(self.store().isOn)
     }
 
     @Test func aFailureTurnsTheSwitchOffAndSaysWhy() {

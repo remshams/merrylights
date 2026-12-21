@@ -26,6 +26,6 @@ final class UserLook {
         self.watcher = watcher
     }
 
-    /// Tells the `WallpaperGuard` that macOS shows the night.
+    /// Tells the app that macOS shows the night.
     func reportShown() { if let files { notify_post(files.shownSignal) } }
 }

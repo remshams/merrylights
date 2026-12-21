@@ -1,7 +1,6 @@
 import Foundation
 
-/// What the swap needs from macOS and from the app that asked for it.
-@MainActor
+/// What the swap needs from macOS and from the app.
 public protocol WallpaperSystem: AnyObject {
     func readChoices() throws -> Data
     /// Makes macOS use these choices. It may still save its own old ones over them.
@@ -12,8 +11,11 @@ public protocol WallpaperSystem: AnyObject {
     func removeBackup() throws
     /// True once macOS shows the night after the last `useChoices`.
     var isNightShown: Bool { get }
-    /// True when the app that asked for the night has ended or no longer wants it.
-    var isAppDone: Bool { get }
+    /// False when the user has turned the night off or quits the app meanwhile.
+    var isNightWanted: Bool { get }
+    /// Returns false while another copy of the app has the lock. Taking it twice is fine.
+    func takeLock() -> Bool
+    func dropLock()
     func wait(seconds: Double)
 }
 
@@ -21,13 +23,13 @@ public protocol WallpaperSystem: AnyObject {
 ///
 /// It can be cut off at any point, by a power cut for example. The user's choices are saved before anything changes and
 /// deleted only after they are back, so the next `restore` finishes the job, in any copy of the app.
-@MainActor
 public struct WallpaperSwap {
     enum Failure: LocalizedError {
-        case notShown, notRestored, backupLost
+        case isTaken, notShown, notRestored, backupLost
 
         var errorDescription: String? {
             switch self {
+            case .isTaken: "Another copy of Merrylights shows the night wallpaper. Quit that one first."
             case .notShown: "macOS didn't show the night wallpaper, so yours is back."
             case .notRestored:
                 "macOS didn't take your wallpaper back. Merrylights tries again when it starts the next time."
@@ -54,13 +56,30 @@ public struct WallpaperSwap {
     }
 
     /// Shows the night. When that fails, the user's wallpaper is back before this throws, if macOS takes it.
+    ///
+    /// It keeps the lock until `restore`, because a second copy of the app would take this night for the user's own
+    /// wallpaper and save that.
     public func show() throws {
-        // Something may be left from a night that was cut off. Its backup knows the user's own wallpaper.
-        try restore()
-        do { try replace() } catch {
-            try restore()
+        guard system.takeLock() else { throw Failure.isTaken }
+        do {
+            // Something may be left from a night that was cut off. Its backup knows the user's own wallpaper.
+            try bringBack()
+            do { try replace() } catch {
+                try bringBack()
+                throw error
+            }
+        } catch {
+            system.dropLock()
             throw error
         }
+    }
+
+    /// Brings the user's wallpaper back where the night still shows. Does nothing when no choices are saved, or when
+    /// another copy of the app shows its night, because that one brings the wallpaper back itself.
+    public func restore() throws {
+        guard system.takeLock() else { return }
+        defer { system.dropLock() }
+        try bringBack()
     }
 
     private func replace() throws {
@@ -71,15 +90,14 @@ public struct WallpaperSwap {
             // Written again each time, because macOS may have saved its old choices over them.
             try system.useChoices(night)
             for _ in 0..<Self.looks {
-                if system.isNightShown || system.isAppDone { return }
+                if system.isNightShown || !system.isNightWanted { return }
                 system.wait(seconds: Self.pause)
             }
         }
         throw Failure.notShown
     }
 
-    /// Brings the user's wallpaper back where the night still shows. Does nothing when no choices are saved.
-    public func restore() throws {
+    private func bringBack() throws {
         guard let own = try readBackup() else { return }
         // The file alone proves nothing. A swap that was cut off may have written it without restarting the agent, which
         // then still shows the night and can save it over the file.

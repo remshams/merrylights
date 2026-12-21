@@ -7,9 +7,7 @@ struct NightWallpaperExtension {
     let identifier: String
 
     /// Nil in a build without the extension.
-    static let embedded = NightWallpaperExtension()
-
-    private init?() {
+    init?() {
         bundle = Bundle.main.bundleURL.appending(path: "Contents/Extensions/MerrylightsWallpaper.appex")
         guard let identifier = Bundle(url: bundle)?.bundleIdentifier else { return nil }
         self.identifier = identifier
