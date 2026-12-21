@@ -234,9 +234,10 @@
     private final class SilentPlayer: SongPlayer {
         var volume = 0.0
         var position: Double?
+        var place = 0.0
         func play(
             _ score: Score, with instrument: Instrument, from seconds: Double,
-            onStart: @escaping @MainActor () -> Void, onEnd: @escaping @MainActor () -> Void
+            onSoundChange: @escaping @MainActor (Bool) -> Void, onEnd: @escaping @MainActor () -> Void
         ) {}
         func pause() {}
         func stop() {}

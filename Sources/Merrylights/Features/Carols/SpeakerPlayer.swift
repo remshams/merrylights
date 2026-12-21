@@ -9,10 +9,10 @@ final class SpeakerPlayer: SongPlayer {
     private var rendering: Task<Void, Never>?
     /// The rendered song and what it was rendered from. A paused song keeps it, so it can go on at once.
     private var sound: (buffer: AVAudioPCMBuffer, score: Score, instrument: Instrument)?
-    private var onStart: (@MainActor () -> Void)?
+    private var onSoundChange: (@MainActor (Bool) -> Void)?
     /// Nil while the player is paused or stopped.
     private var onEnd: (@MainActor () -> Void)?
-    /// Where in the song the node started, in seconds.
+    /// Where in the song the node started or will start, in seconds.
     private var offset = 0.0
     /// When the node started. The engine forgets its position as soon as the output device changes.
     private var startedAt: SuspendingClock.Instant?
@@ -38,12 +38,15 @@ final class SpeakerPlayer: SongPlayer {
         return offset + Double(time.sampleTime) / time.sampleRate
     }
 
+    var place: Double { position ?? offset }
+
     func play(
-        _ score: Score, with instrument: Instrument, from seconds: Double, onStart: @escaping @MainActor () -> Void,
-        onEnd: @escaping @MainActor () -> Void
+        _ score: Score, with instrument: Instrument, from seconds: Double,
+        onSoundChange: @escaping @MainActor (Bool) -> Void, onEnd: @escaping @MainActor () -> Void
     ) {
         pause()
-        self.onStart = onStart
+        offset = seconds
+        self.onSoundChange = onSoundChange
         self.onEnd = onEnd
         reverb.wetDryMix = instrument == .soundChip ? 0 : 24
         if let sound, sound.score == score, sound.instrument == instrument {
@@ -67,7 +70,7 @@ final class SpeakerPlayer: SongPlayer {
     func pause() {
         rendering?.cancel()
         rendering = nil
-        onStart = nil
+        onSoundChange = nil
         onEnd = nil
         startedAt = nil
         offset = 0
@@ -100,6 +103,7 @@ final class SpeakerPlayer: SongPlayer {
         let first = AVAudioFramePosition(seconds * buffer.format.sampleRate)
         let remaining = AVAudioFramePosition(buffer.frameLength) - first
         guard remaining > 0, let part = Self.tail(of: buffer, from: Int(first)) else { return finish() }
+        offset = seconds
         do {
             try engine.connectNode(node, to: reverb, format: buffer.format)
             try engine.connectNode(reverb, to: engine.mainMixerNode, format: buffer.format)
@@ -109,7 +113,6 @@ final class SpeakerPlayer: SongPlayer {
             // appears. Ending it instead would race through the whole playlist.
             return
         }
-        offset = seconds
         playback += 1
         let current = playback
         node.scheduleBuffer(part, completionCallbackType: .dataPlayedBack) { [weak self] _ in
@@ -120,7 +123,7 @@ final class SpeakerPlayer: SongPlayer {
         }
         do { try node.playAudio() } catch { return }
         startedAt = .now
-        onStart?()
+        onSoundChange?(true)
     }
 
     private static func tail(of buffer: AVAudioPCMBuffer, from first: Int) -> AVAudioPCMBuffer? {
@@ -150,6 +153,7 @@ final class SpeakerPlayer: SongPlayer {
         startedAt = nil
         playback += 1
         node.stop()
+        onSoundChange?(false)
         schedule(sound.buffer, from: offset)
     }
 }

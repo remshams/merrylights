@@ -352,6 +352,20 @@ struct JukeboxStoreTests {
         #expect(player.startsAt == 5)
     }
 
+    @Test func aSongWithoutAnOutputDeviceKeepsItsPlace() throws {
+        let store = store()
+        store.start()
+        player.begin()
+        player.loseDevice(at: 9)
+        let waiting = try #require(store.nowPlaying)
+        #expect(waiting.isPlaying)
+        #expect(!waiting.isSounding)
+        #expect(waiting.elapsed == 9)
+        store.pause()
+        store.start()
+        #expect(player.startsAt == 9)
+    }
+
     @Test func anotherSongEndsThePause() {
         let store = store()
         store.start()
@@ -419,7 +433,7 @@ struct JukeboxStoreTests {
         player.position = -0.01
         expect(0, isPlaying: true, isSounding: true)
         store.pause()
-        expect(-0.0, isPlaying: false, isSounding: false)
+        expect(0, isPlaying: false, isSounding: false)
         store.seek(to: 3)
         store.start()
         expect(3, isPlaying: true, isSounding: false)
