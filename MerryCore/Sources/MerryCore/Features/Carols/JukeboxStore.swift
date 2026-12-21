@@ -26,11 +26,10 @@ public final class JukeboxStore {
     public private(set) var songs: [Song]
     /// The song that plays or is paused.
     public private(set) var current: Song?
-    private var isPaused = false
-    /// False until the player has rendered the song and the first tone sounds.
+    /// Where the song goes on, in seconds. Nil unless it is paused.
+    private var pausedAt: Double?
+    /// False until the player has rendered the song, and while the Mac has no output device.
     private var isSounding = false
-    /// Where the song last started or was paused, in seconds.
-    private var place = 0.0
     /// What went wrong with the last file, in words for the user.
     public var problem: String?
     @ObservationIgnored private var score: Score?
@@ -48,13 +47,13 @@ public final class JukeboxStore {
         player.volume = settings.volume
     }
 
-    public var isPlaying: Bool { current != nil && !isPaused }
+    public var isPlaying: Bool { current != nil && pausedAt == nil }
 
     /// What macOS shows about the song, or nil without one.
     public var nowPlaying: NowPlaying? {
         guard let current, let score else { return nil }
         return NowPlaying(
-            song: current, elapsed: min(max(player.position ?? place, 0), score.duration), duration: score.duration,
+            song: current, elapsed: min(max(pausedAt ?? player.place, 0), score.duration), duration: score.duration,
             isPlaying: isPlaying, isSounding: isSounding)
     }
 
@@ -101,15 +100,14 @@ public final class JukeboxStore {
 
     /// Goes on with the paused song, or starts the playlist.
     public func start() {
-        if current == nil { next() } else if isPaused { sound(from: place) }
+        if current == nil { next() } else if let pausedAt { sound(from: pausedAt) }
     }
 
     /// Silences the song and remembers the place for `start`.
     public func pause() {
         guard isPlaying else { return }
-        place = player.position ?? place
+        pausedAt = player.place
         player.pause()
-        isPaused = true
         isSounding = false
     }
 
@@ -117,16 +115,15 @@ public final class JukeboxStore {
     public func seek(to seconds: Double) {
         guard let score else { return }
         let target = min(max(seconds, 0), score.duration)
-        if isPaused { place = target } else { sound(from: target) }
+        if pausedAt != nil { pausedAt = target } else { sound(from: target) }
     }
 
     private func sound(from seconds: Double) {
         guard let score else { return }
-        place = seconds
-        isPaused = false
+        pausedAt = nil
         isSounding = false
         player.play(
-            score, with: instrument, from: seconds, onStart: { [weak self] in self?.isSounding = true },
+            score, with: instrument, from: seconds, onSoundChange: { [weak self] in self?.isSounding = $0 },
             onEnd: { [weak self] in self?.next() })
     }
 
@@ -172,8 +169,6 @@ public final class JukeboxStore {
         player.stop()
         current = nil
         score = nil
-        isPaused = false
-        isSounding = false
     }
 
     public func toggle() { if isPlaying { pause() } else { start() } }

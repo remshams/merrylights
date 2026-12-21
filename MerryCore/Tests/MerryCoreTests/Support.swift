@@ -76,32 +76,39 @@ final class FakePlayer: SongPlayer {
     var position: Double?
     var played: [Score] = []
     /// Where the last song starts, in seconds.
-    private(set) var startsAt: Double?
+    private(set) var startsAt = 0.0
+    var place: Double { position ?? startsAt }
     var instrument: Instrument?
-    private var onStart: (@MainActor () -> Void)?
+    private var onSoundChange: (@MainActor (Bool) -> Void)?
     private var onEnd: (@MainActor () -> Void)?
 
     func play(
-        _ score: Score, with instrument: Instrument, from seconds: Double, onStart: @escaping @MainActor () -> Void,
-        onEnd: @escaping @MainActor () -> Void
+        _ score: Score, with instrument: Instrument, from seconds: Double,
+        onSoundChange: @escaping @MainActor (Bool) -> Void, onEnd: @escaping @MainActor () -> Void
     ) {
         played.append(score)
         self.instrument = instrument
         position = nil
         startsAt = seconds
-        self.onStart = onStart
+        self.onSoundChange = onSoundChange
         self.onEnd = onEnd
     }
     func pause() {
         position = nil
-        onStart = nil
+        onSoundChange = nil
         onEnd = nil
     }
     func stop() { pause() }
     /// The song is rendered and its first tone sounds.
     func begin() {
         position = startsAt
-        onStart?()
+        onSoundChange?(true)
+    }
+    /// The Mac has no output device any more.
+    func loseDevice(at seconds: Double) {
+        position = nil
+        startsAt = seconds
+        onSoundChange?(false)
     }
     func finish() { onEnd?() }
 }
