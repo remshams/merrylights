@@ -27,7 +27,9 @@ The user's own wallpaper must come back when the app is gone.
 - The extension `MerrylightsWallpaper` draws the village. It is a still picture while the user works and plays the night show while the screen is locked.
 - The app never touches the wallpaper itself. It starts its own program a second time as the `WallpaperGuard`, which saves the user's choices, swaps them, and waits for a pipe from the app to close. macOS closes the pipe however the app ends.
 - The guard restores only the places that still show the night wallpaper. What the user chose in System Settings meanwhile stays.
-- If the format of the choices is unknown, the guard changes nothing. If the extension doesn't start, the guard restores the choices, and the app says so and turns the switch off.
+- `WallpaperSwap` in `MerryCore` holds the steps of the swap, and `MacWallpaper` in the app does them. So the tests can let any step fail or cut the swap off there. The choices are saved before anything changes and deleted only after they are back. At every launch the app looks for saved choices and finishes what an earlier guard didn't.
+- If the format of the choices is unknown, the guard changes nothing. The extension sends a Darwin notification when macOS asks it for a picture. Without it, the guard restores the choices, and the app says so and turns the switch off. That the extension runs proves nothing, because macOS starts it for other reasons too.
+- System Settings doesn't list the night wallpaper. The format it wants for that is private and changed with macOS 27.3, and the switch is enough.
 - Only one guard at a time changes the wallpaper, whichever copy of the app started it. Two at once could each take the other's village for the user's own wallpaper and save that. The lock and the saved choices are in the same folder for every copy, also for the isolated ones of the end-to-end tests.
 - The app writes the user's greeting, garland, flashing and snow to a file, the `NightWallpaperLook`. The extension watches it. The sandbox lets the extension read the app's folder in Application Support and nothing else of the user's.
 - The switch is off at first.
@@ -37,7 +39,7 @@ The user's own wallpaper must come back when the app is gone.
 
 - A macOS update can break the night wallpaper. The declarations in `PrivateWallpaper.h` match macOS 27.
 - The App Store doesn't accept private API. A version for it has to leave out the extension target and the app's side of it: the guard and `GuardedWallpaper`. Two places in `App` name them: `Main` starts the guard and `AppDelegate` creates the keeper. Everything else goes through `WallpaperKeeper`.
-- If the Mac loses power, the night wallpaper stays until the app starts again. The extension draws it without the app, so the desktop isn't empty.
+- If the Mac loses power or someone kills the guard and the app, the night wallpaper stays until the app starts again. The extension draws it without the app, so the desktop isn't empty.
 - The desktop flickers for a moment when the wallpaper changes, because `WallpaperAgent` restarts.
 - An end-to-end test changes the wallpaper of the Mac it runs on, kills the app and checks that the wallpaper is back. Only the running app shows that ([0012](0012-test-the-running-app-on-the-screen.md)).
 - The lock screen puts its clock where the night show writes its greeting. The wallpaper writes it smaller, below the clock.

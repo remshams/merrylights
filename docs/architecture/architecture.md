@@ -85,6 +85,7 @@ flowchart TD
     look[("Look of the night wallpaper<br>Application Support folder")]:::store
     app -->|"writes"| look
     extension -->|"reads"| look
+    extension -->|"signals that it shows"| guard
     app -->|"starts it, and ends it by closing a pipe"| guard
     guard -->|"writes and restores"| choices
     guard -->|"restarts"| agent
@@ -92,7 +93,7 @@ flowchart TD
     agent -->|"asks for layers, tells when the screen locks"| extension
 ```
 
-- The guard and the extension run only while the night wallpaper is on.
+- The guard runs only while the night wallpaper is on, and at launch when an earlier one couldn't finish. macOS may start the extension at other times, for example to ask what it offers. It then does nothing.
 - macOS closes the pipe when the app ends in any way. So the user's wallpaper comes back after a crash and a force quit too. After a power cut it comes back when the app starts again.
 - The app writes the user's greeting, garland, flashing and snow to a file, and the extension watches it (`NightWallpaperFiles`). The sandbox lets the extension read only the app's folder in Application Support.
 - All copies of the app share one lock, so only one of them changes the wallpaper at a time.
@@ -182,6 +183,7 @@ flowchart TD
 | `SongFiles` | MIDI files the user added | `SongFolder` | `Features/Carols` |
 | `SongPlayer` | Playing a score | `SpeakerPlayer` | `Features/Carols` |
 | `WallpaperKeeper` | Showing the night wallpaper and restoring the user's | `GuardedWallpaper` | `Features/NightWallpaper` |
+| `WallpaperSystem` | The single steps of that, in the guard | `MacWallpaper` | `Features/NightWallpaper` |
 
 `AppDelegate` passes no `WallpaperKeeper` when the app doesn't contain the extension. The night wallpaper then has no switch.
 
