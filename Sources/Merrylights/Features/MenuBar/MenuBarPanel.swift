@@ -74,8 +74,11 @@ struct MenuBarPanel: View {
             Image(systemName: "music.note").foregroundStyle(Paint.cranberry)
             Text(song.title).font(TextRole.detail).lineLimit(1)
             Spacer()
-            Button("Next song", systemImage: "forward.fill") { jukebox.next() }.labelStyle(.iconOnly).buttonStyle(
-                .borderless)
+            Group {
+                Button("Previous song", systemImage: "backward.fill") { jukebox.previous() }
+                Button("Next song", systemImage: "forward.fill") { jukebox.next() }
+            }
+            .labelStyle(.iconOnly).buttonStyle(.borderless)
         }
     }
 }
