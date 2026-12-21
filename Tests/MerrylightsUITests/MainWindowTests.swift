@@ -9,7 +9,8 @@ final class MainWindowTests: EndToEndTestCase {
         (
             "Lights",
             [
-                "Sing along", "Always on", "Tempo", "Show the garland", "Size", "Hang the garland",
+                "Sing along", "Always on", "Tempo", "Sing along with other apps", "Show the garland", "Size",
+                "Hang the garland",
                 "Step aside for the pointer", "Hold to fade the garland", "Opacity when faded", "1995 pixels",
             ]
         ),
