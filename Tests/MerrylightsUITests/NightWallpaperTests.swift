@@ -2,25 +2,35 @@ import AppKit
 import XCTest
 import notify
 
-/// The night wallpaper replaces the wallpaper of the Mac the tests run on, so this is also what brings it back.
+/// The night wallpaper replaces the wallpaper of the Mac the tests run on. It brings it back even when it fails.
 final class NightWallpaperTests: EndToEndTestCase {
     /// The bundle identifier of the wallpaper extension in the tested build.
     private static let provider = "\(tested).wallpaper"
     private static let tested = "dev.remshams.merrylights.e2e"
 
-    /// Whatever ends the app, the user's own wallpaper comes back. The switch stays on for the next launch.
-    @MainActor func testTheOwnWallpaperComesBackHoweverTheAppEnds() throws {
+    /// The user's own wallpaper comes back when they turn the night off or quit, and after a crash with the next launch.
+    /// The switch stays on for that launch.
+    @MainActor func testTheOwnWallpaperComesBack() throws {
         let own = try wallpapers()
         XCTAssertFalse(isNight(own), "The night wallpaper was there before the test")
         let name = UUID().uuidString
+        addTeardownBlock { @MainActor in
+            guard try self.wallpapers() != own else { return }
+            _ = self.launch()
+            self.expectBack(own, after: "a failed test")
+        }
         var app = launch(name)
         try nightSwitch(of: app).click()
         expectNight("No night wallpaper")
 
         // A crash gives the app no chance to clean up.
-        let process = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: Self.tested).first)
-        XCTAssertEqual(kill(process.processIdentifier, SIGKILL), 0, "The app couldn't be killed")
-        expectBack(own, after: "a crash")
+        XCTAssertEqual(kill(try processOfTheApp(), SIGKILL), 0, "The app couldn't be killed")
+        XCTAssertTrue(isNight(try wallpapers()), "The night went with the app, so the next launch has nothing to fix")
+
+        // Another copy finds it at launch, although its own switch is off.
+        app = launch()
+        expectBack(own, after: "a crash and the next launch")
+        app.terminate()
 
         app = launch(name)
         XCTAssertTrue(isOn(try nightSwitch(of: app)), "The switch didn't stay on")
@@ -32,7 +42,19 @@ final class NightWallpaperTests: EndToEndTestCase {
         try nightSwitch(of: app, opening: false).click()
         expectNight("It didn't come on again")
         app.dialogs.buttons["Quit"].click()
-        expectBack(own, after: "quitting")
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: Self.patience), "The app didn't quit")
+        XCTAssertEqual(try wallpapers(), own, "The app quit before the own wallpaper was back")
+
+        app = launch(name)
+        expectNight("No night wallpaper after quitting")
+        XCTAssertEqual(kill(try processOfTheApp(), SIGTERM), 0, "The app got no signal")
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: Self.patience), "The signal didn't quit the app")
+        XCTAssertEqual(try wallpapers(), own, "The signal ended the app before the own wallpaper was back")
+    }
+
+    private func processOfTheApp() throws -> pid_t {
+        try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: Self.tested).first)
+            .processIdentifier
     }
 
     @MainActor private func nightSwitch(of app: XCUIApplication, opening: Bool = true) throws -> XCUIElement {
