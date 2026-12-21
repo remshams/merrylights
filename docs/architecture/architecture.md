@@ -28,7 +28,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
-| Season | The rules between stores: input ends the night show, the show brings its music, a shaken pointer starts a squall unless it is at the ground, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music and leaves a song the user had paused as it was, the media key that ends the show doesn't bring that music back, a shaken pointer starts a squall unless it is at the ground, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
