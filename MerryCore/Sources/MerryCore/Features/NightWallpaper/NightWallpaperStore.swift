@@ -5,8 +5,10 @@ import Observation
 @MainActor
 public protocol WallpaperKeeper: AnyObject {
     /// Shows the night wallpaper until `release` or until the app is gone, even if it crashes. `onFailure` gets the
-    /// reason when that doesn't work. The user's own wallpaper is back by then.
+    /// reason when that doesn't work, or when the user's wallpaper doesn't come back later.
     func hold(onFailure: @escaping @MainActor (String) -> Void)
+    /// Brings the user's wallpaper back when an earlier launch couldn't, for example because the Mac lost power.
+    func recover(onFailure: @escaping @MainActor (String) -> Void)
     /// Brings the user's wallpaper back.
     func release()
     /// Dresses the night wallpaper, now or when it shows up.
@@ -51,14 +53,16 @@ public final class NightWallpaperStore {
         }
     }
 
-    /// Shows the wallpaper at launch when the switch was left on.
-    public func start() { if isOn { hold() } }
+    /// Shows the wallpaper at launch when the switch was left on. Otherwise makes sure that the user's own is back.
+    public func start() { if isOn { hold() } else { keeper?.recover(onFailure: fail) } }
 
     /// Passes the user's look on, unless nobody would see it.
     public func wear(_ look: NightWallpaperLook) { if isOn { keeper?.wear(look) } }
 
-    private func hold() {
-        keeper?.hold { [weak self] problem in
+    private func hold() { keeper?.hold(onFailure: fail) }
+
+    private var fail: @MainActor (String) -> Void {
+        { [weak self] problem in
             self?.settings.isOn = false
             self?.problem = problem
         }

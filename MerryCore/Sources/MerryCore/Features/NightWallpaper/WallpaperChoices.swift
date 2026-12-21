@@ -5,11 +5,11 @@ import Foundation
 /// A section of the list holds the choices for one place, such as a space. Its desktop and its screen saver either
 /// have a choice each, or share a linked one. Only the parts that name a wallpaper matter here. Everything else, such
 /// as the options of an aerial, is copied without looking at it.
-public struct WallpaperChoices {
-    public enum Failure: LocalizedError {
+struct WallpaperChoices {
+    enum Failure: LocalizedError {
         case unknownFormat
 
-        public var errorDescription: String? {
+        var errorDescription: String? {
             "This version of macOS stores the wallpaper in a way Merrylights doesn't know, so it left yours alone."
         }
     }
@@ -20,7 +20,7 @@ public struct WallpaperChoices {
 
     private let root: [String: Any]
 
-    public init(_ data: Data) throws {
+    init(_ data: Data) throws {
         guard let root = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
             // Without one of these, a space the user adds later would have no wallpaper to go back to.
             Self.general.contains(where: { (root[$0] as? Section)?["Type"] is String })
@@ -30,12 +30,22 @@ public struct WallpaperChoices {
 
     private init(root: [String: Any]) { self.root = root }
 
-    public func data() throws -> Data {
+    func data() throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0)
     }
 
+    /// True when `provider` draws any desktop or screen saver.
+    func shows(_ provider: String) -> Bool {
+        var isShown = false
+        _ = Self.mapSections(of: root, at: []) { section, _ in
+            isShown = isShown || ["Desktop", "Idle", "Linked"].contains { Self.isChoice(section[$0], of: provider) }
+            return section
+        }
+        return isShown
+    }
+
     /// The same choices with `provider`, the bundle identifier of a wallpaper extension, on every desktop. A screen saver changes only where it is linked to the desktop.
-    public func showing(_ provider: String, at date: Date) throws -> WallpaperChoices {
+    func showing(_ provider: String, at date: Date) throws -> WallpaperChoices {
         let options = try PropertyListSerialization.data(
             fromPropertyList: ["values": [String: Any]()], format: .binary, options: 0)
         let choice: [String: Any] = [
@@ -55,11 +65,11 @@ public struct WallpaperChoices {
 
     /// Puts back what `original` had wherever `provider` is shown now. A wallpaper the user chose in the meantime stays,
     /// and so does `provider` where the user had chosen it before. Returns nil when nothing is left to put back.
-    public func restoring(_ original: WallpaperChoices, insteadOf provider: String) -> WallpaperChoices? {
+    func restoring(_ original: WallpaperChoices, insteadOf provider: String) -> WallpaperChoices? {
         var isChanged = false
         // A space that is new since then gets the wallpaper that covered all spaces.
         let fallback = Self.general.lazy.compactMap { original.root[$0] as? Section }.first ?? [:]
-        let restored = Self.mapSections(of: root, at: []) { section, path in
+        var restored = Self.mapSections(of: root, at: []) { section, path in
             let old = original.section(at: path) ?? fallback
             if Self.isChoice(section["Linked"], of: provider) {
                 guard !Self.isChoice(old["Linked"], of: provider) else { return section }
@@ -75,7 +85,13 @@ public struct WallpaperChoices {
             }
             return section
         }
-        return isChanged ? WallpaperChoices(root: restored) : nil
+        guard isChanged else { return nil }
+        // A display that is unplugged right now gets its wallpaper back with the others.
+        let displays = original.root["Displays"] as? [String: Any] ?? [:]
+        if let current = restored["Displays"] as? [String: Any] {
+            restored["Displays"] = current.merging(displays) { current, _ in current }
+        }
+        return WallpaperChoices(root: restored)
     }
 
     private func section(at path: [String]) -> Section? {

@@ -1,8 +1,8 @@
 import Foundation
 import MerryCore
 
-/// The files through which the app, the `WallpaperGuard` and the wallpaper extension work together.
-nonisolated struct NightWallpaperFiles {
+/// The files and the signal through which the app, the `WallpaperGuard` and the wallpaper extension work together.
+struct NightWallpaperFiles {
     let folder: URL
     /// The extension's bundle identifier. Each build of the app has another one.
     private let provider: String
@@ -17,6 +17,9 @@ nonisolated struct NightWallpaperFiles {
     var lock: URL { folder.appending(path: "lock") }
     /// The user's choices from before the night wallpaper, until they are back.
     var backup: URL { folder.appending(path: "Wallpaper before \(provider).plist") }
+    var hasBackup: Bool { FileManager.default.fileExists(atPath: backup.path(percentEncoded: false)) }
+    /// The Darwin notification that the extension sends when macOS asks it for the picture of a desktop and gets one.
+    var shownSignal: String { "\(provider).shown" }
     private var look: URL { folder.appending(path: "Look \(provider).json") }
 
     func write(_ look: NightWallpaperLook) throws {

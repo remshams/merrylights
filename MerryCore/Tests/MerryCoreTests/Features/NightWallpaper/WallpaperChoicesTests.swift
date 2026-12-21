@@ -105,6 +105,28 @@ struct WallpaperChoicesTests {
         try expect(choices(now).restoring(before, insteadOf: Self.ours), toBe: expected)
     }
 
+    /// macOS may forget a display that isn't there. Its wallpaper still belongs to the user.
+    @Test func aDisplayThatIsUnpluggedGetsItsWallpaperBackToo() throws {
+        let before = try choices(own)
+        var now = try root(before.showing(Self.ours, at: date))
+        now["Displays"] = ["other": linked("photo")]
+        let after = try root(#require(choices(now).restoring(before, insteadOf: Self.ours)))
+        let displays = try #require(after["Displays"] as? [String: Any])
+        #expect(provider(displays["screen"], "Desktop") == "photo")
+        #expect(provider(displays["other"], "Linked") == "photo")
+    }
+
+    @Test func knowsWhereTheNightShows() throws {
+        let before = try choices(own)
+        #expect(!before.shows(Self.ours))
+        for section in [individual(Self.ours, "clock"), individual("photo", Self.ours), linked(Self.ours)] {
+            #expect(try choices(["SystemDefault": linked("a"), "Displays": ["b": section]]).shows(Self.ours))
+        }
+        // The section that shows it isn't the last one.
+        #expect(try choices(["SystemDefault": linked(Self.ours), "Other": linked("a")]).shows(Self.ours))
+        #expect(try choices(["AllSpacesAndDisplays": linked(Self.ours), "Z": linked("a")]).shows(Self.ours))
+    }
+
     @Test func keepsAScreenSaverTheUserChoseMeanwhile() throws {
         let before = try choices(["SystemDefault": linked("aerial")])
         let now = try choices(["SystemDefault": individual(Self.ours, "new clock")])
