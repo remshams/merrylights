@@ -62,6 +62,7 @@ struct SeasonTests {
 
     @Test func aSongPausedBeforeTheShowWaitsAgainAfterIt() {
         jukebox.playsInNightShow = true
+        jukebox.play(.carol(.silentNight))
         jukebox.play(.carol(.joyToTheWorld))
         jukebox.seek(to: 20)
         jukebox.pause()
@@ -74,7 +75,8 @@ struct SeasonTests {
         tick(after: 5, idle: 0)
         #expect(!nightShow.isRunning)
         #expect(player.position == nil)
-        let expected = JukeboxStore.Bookmark(song: .carol(.joyToTheWorld), seconds: 20)
+        let expected = JukeboxStore.Bookmark(
+            song: .carol(.joyToTheWorld), seconds: 20, played: [.carol(.silentNight), .carol(.joyToTheWorld)])
         #expect(jukebox.bookmark == expected)
         #expect(jukebox.nowPlaying?.isSounding == false)
     }
