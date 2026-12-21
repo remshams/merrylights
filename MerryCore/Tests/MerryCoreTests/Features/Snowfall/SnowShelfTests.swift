@@ -128,7 +128,8 @@ struct SnowShelfTests {
         leave(&snow, to: [DesktopWindow(id: Self.window.id, frame: CGRect(origin: .zero, size: Self.screen))])
         leave(&snow, to: [Self.other])
         leave(&snow, to: [Self.window])
-        #expect(height(on: Self.window, in: snow) == before)
+        // Stretching the snow to the full screen and back smooths it a little.
+        #expect(abs(height(on: Self.window, in: snow) - before) < 0.01 * before)
         Self.pass(600, in: Self.snowy, &snow)
         leave(&snow, to: [Self.other])
         #expect(height(on: Self.other, in: snow) > 2)
@@ -240,7 +241,7 @@ struct SnowShelfTests {
     /// Windows that closed on another Space never come back.
     @Test func theOldestSnowMakesRoom() {
         func ledge(_ window: Int) -> SnowLedge {
-            SnowLedge(window: window, left: 0, right: 300, y: 200, deepest: 13, open: [0...300])
+            SnowLedge(window: window, left: 0, right: 300, y: 200, bottom: 300, deepest: 13, open: [0...300])
         }
         var shelf = SnowShelf()
         for window in 0...SnowShelf.most { shelf.keep(SnowDrift(ledge: ledge(window))) }

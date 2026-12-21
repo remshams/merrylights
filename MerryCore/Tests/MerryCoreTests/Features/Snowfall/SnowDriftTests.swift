@@ -5,9 +5,11 @@ import Testing
 
 struct SnowDriftTests {
     private static func ledge(
-        _ left: CGFloat, _ right: CGFloat, y: CGFloat = 300, deepest: CGFloat = 13, open: [ClosedRange<CGFloat>]? = nil
+        _ left: CGFloat, _ right: CGFloat, y: CGFloat = 300, bottom: CGFloat = 500, deepest: CGFloat = 13,
+        open: [ClosedRange<CGFloat>]? = nil
     ) -> SnowLedge {
-        SnowLedge(window: 1, left: left, right: right, y: y, deepest: deepest, open: open ?? [left...right])
+        SnowLedge(
+            window: 1, left: left, right: right, y: y, bottom: bottom, deepest: deepest, open: open ?? [left...right])
     }
 
     /// A drift from 100 to 400 with a small heap at 160 and a big one at 340.
@@ -43,6 +45,75 @@ struct SnowDriftTests {
         }
         if left < 100 { #expect(drift.height(at: left + 12) == 0) }
         if right > 400 { #expect(drift.height(at: right - 12) == 0) }
+    }
+
+    /// The user pulls a corner, so the snow stays in place there too.
+    @Test(arguments: [
+        ledge(100, 370, bottom: 440), ledge(130, 400, bottom: 440), ledge(100, 370, y: 260), ledge(130, 400, y: 260),
+    ])
+    func snowStaysInPlaceWhenTheUserPullsACorner(new: SnowLedge) throws {
+        var drift = drift()
+        let before = drift
+        _ = drift.follow(new)
+        for x in [160.0, 340] { #expect(try #require(drift.height(at: x)) == before.height(at: x)) }
+    }
+
+    /// Mission Control draws each window smaller at another place and puts it back afterwards. The long list is
+    /// measured. In the others, a side or an edge of the small window lies where it lay before.
+    @Test(arguments: [
+        [ledge(16, 246, y: 366, bottom: 542)],
+        [ledge(300, 530, y: 366, bottom: 542)],
+        [ledge(570, 800, y: 366, bottom: 542)],
+        [ledge(16, 246, y: 398, bottom: 574)],
+        [ledge(16, 246, y: 604, bottom: 780)],
+        [
+            (281, 764, 395, 765), (242, 687, 391, 732), (158, 524, 382, 661), (97, 404, 375, 610), (60, 331, 371, 578),
+            (39, 290, 369, 561), (28, 268, 367, 551), (22, 257, 367, 546), (18, 250, 366, 543), (17, 248, 366, 543),
+            (17, 247, 366, 542), (16, 246, 366, 542), (35, 283, 368, 558), (118, 444, 377, 627), (192, 589, 386, 690),
+            (240, 684, 391, 730), (268, 740, 394, 754), (284, 769, 396, 767), (292, 785, 397, 774),
+            (296, 793, 397, 776), (298, 797, 397, 778), (299, 799, 397, 780),
+        ].map { ledge($0, $1, y: $2, bottom: $3) },
+    ])
+    func snowCoversAWindowThatMissionControlShrankAndPutBack(steps: [SnowLedge]) throws {
+        var drift = SnowDrift(ledge: Self.ledge(300, 800, y: 398, bottom: 780))
+        for x in stride(from: 330.0, to: 780, by: 6) { drift.settle(5, at: x) }
+        for _ in 0..<10 { drift.settle(3, at: 700) }
+        let before = drift
+        #expect(try #require(before.height(at: 700)) > 2 * #require(before.height(at: 400)))
+        for step in steps { _ = drift.follow(step) }
+        _ = drift.follow(before.ledge)
+        for x in stride(from: 330.0, to: 780, by: 30) {
+            #expect(abs(try #require(drift.height(at: x)) - #require(before.height(at: x))) < 2.5)
+        }
+    }
+
+    /// A heap at three quarters of the wide window lies at three quarters of the narrow one.
+    @Test func snowKeepsItsPlaceOnAWindowThatShrinks() throws {
+        var drift = SnowDrift(ledge: Self.ledge(100, 700))
+        for _ in 0..<20 { drift.settle(1, at: 550) }
+        let highest = try #require(drift.heights.max())
+        _ = drift.follow(Self.ledge(200, 400, y: 350, bottom: 420))
+        #expect(try #require(drift.height(at: 350)) > highest * 0.6)
+        #expect(drift.height(at: 250) == 0)
+    }
+
+    /// Snow that changes its width covers the new ledge and gets neither higher nor lower than it was anywhere.
+    @Test func stretchedSnowStaysBetweenItsHeights() {
+        let narrow = (from: CGFloat(300), to: CGFloat(0), flakes: [CGFloat(10), 200])
+        let wide = (from: CGFloat(0), to: CGFloat(300), flakes: [CGFloat(3)])
+        forAll(seed: 12, edges: [narrow, wide]) { random in
+            (
+                from: CGFloat(random.int(0...900)), to: CGFloat(random.int(0...900)),
+                flakes: (0..<random.int(1...60)).map { _ in CGFloat(random.double(0...900)) }
+            )
+        } holds: { resize in
+            var drift = SnowDrift(ledge: Self.ledge(100, 100 + resize.from))
+            for x in resize.flakes { drift.settle(2, at: 100 + x) }
+            let (lowest, highest) = (drift.heights.min() ?? 0, drift.heights.max() ?? 0)
+            _ = drift.follow(Self.ledge(50, 50 + resize.to, y: 350, bottom: 420))
+            return drift.heights.count == SnowDrift(ledge: drift.ledge).heights.count
+                && drift.heights.allSatisfy { $0 >= lowest - 0.000_001 && $0 <= highest + 0.000_001 }
+        }
     }
 
     @Test func columnsBetweenTwoPlaces() {

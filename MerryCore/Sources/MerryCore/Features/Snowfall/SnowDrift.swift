@@ -45,19 +45,32 @@ public struct SnowDrift: Equatable, Sendable {
 
     /// Takes the snow along to where its window is now. Returns how far that is.
     mutating func follow(_ new: SnowLedge) -> CGVector {
-        // A window that changes its size keeps one side in place.
+        // A window that the user resizes keeps one side in place.
         let shift = CGVector(dx: keepsRightSide(new) ? 0 : new.left - ledge.left, dy: new.y - ledge.y)
         motion.move(by: shift)
         fit(new)
         return shift
     }
 
-    /// Lies on a ledge of another size, with as much of its snow as fits.
+    /// Lies on a ledge of another size. When a user resizes a window, one corner stays in place, and so does as much of
+    /// the snow as fits. Mission Control draws the whole window smaller, and the snow changes its width with it.
     mutating func fit(_ new: SnowLedge) {
         let count = Self.columns(of: new)
-        let bare = Array(repeating: CGFloat(0), count: max(0, count - heights.count))
-        heights = keepsRightSide(new) ? bare + heights.suffix(count) : heights.prefix(count) + bare
+        if new.keepsCorner(of: ledge) {
+            let bare = Array(repeating: CGFloat(0), count: max(0, count - heights.count))
+            heights = keepsRightSide(new) ? bare + heights.suffix(count) : heights.prefix(count) + bare
+        } else {
+            heights = stretched(to: count)
+        }
         ledge = new
+    }
+
+    private func stretched(to count: Int) -> [CGFloat] {
+        (0..<count).map { column in
+            let place = CGFloat(column * (heights.count - 1)) / CGFloat(count - 1)
+            let (before, after) = (Int(place), Int(place.rounded(.up)))
+            return heights[before] + (heights[after] - heights[before]) * (place - CGFloat(before))
+        }
     }
 
     private func keepsRightSide(_ new: SnowLedge) -> Bool { new.right == ledge.right }
