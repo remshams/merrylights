@@ -9,12 +9,9 @@ enum WallpaperGuard {
 
     /// Never returns when the app was started as the guard.
     static func runIfAsked() {
-        let arguments = CommandLine.arguments
-        guard let index = arguments.firstIndex(of: flag) else { return }
+        guard CommandLine.arguments.contains(flag) else { return }
         // Without its extension it must not go on as a second copy of the app.
-        guard arguments.count > index + 1,
-            let wallpaper = NightWallpaperExtension(at: URL(filePath: arguments[index + 1]))
-        else { exit(1) }
+        guard let wallpaper = NightWallpaperExtension.embedded else { exit(1) }
         // Closing the pipe ends the guard. A signal, for example at logout, must not end it before it restored.
         for number in [SIGTERM, SIGINT, SIGHUP, SIGPIPE] { signal(number, SIG_IGN) }
         do { try run(wallpaper) } catch {

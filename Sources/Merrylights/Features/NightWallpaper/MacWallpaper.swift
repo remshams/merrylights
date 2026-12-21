@@ -30,6 +30,7 @@ final class MacWallpaper: WallpaperSystem {
         // Forgets what the extension showed before.
         _ = isNightShown
         // macOS starts the agent again at once. It gets no chance to save the choices it has in memory.
+        // An exit status that isn't 0 means that no agent runs. The next one reads the new file.
         try run("/usr/bin/killall", "-KILL", "-u", NSUserName(), "WallpaperAgent")
     }
 

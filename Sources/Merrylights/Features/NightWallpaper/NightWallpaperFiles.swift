@@ -15,8 +15,9 @@ struct NightWallpaperFiles {
     /// Held by the guard that changes the wallpaper. All copies of the app share it, because two guards at once could
     /// each take the other's night wallpaper for the user's own.
     var lock: URL { folder.appending(path: "lock") }
-    /// The user's choices from before the night wallpaper, until they are back.
-    var backup: URL { folder.appending(path: "Wallpaper before \(provider).plist") }
+    /// The user's choices from before the night wallpaper, until they are back. All copies of the app share them too, so
+    /// the next one that starts can finish what another one left behind.
+    var backup: URL { folder.appending(path: "Wallpaper before the night.plist") }
     var hasBackup: Bool { FileManager.default.fileExists(atPath: backup.path(percentEncoded: false)) }
     /// The Darwin notification that the extension sends when macOS asks it for the picture of a desktop and gets one.
     var shownSignal: String { "\(provider).shown" }

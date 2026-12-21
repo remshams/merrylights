@@ -41,7 +41,7 @@ final class GuardedWallpaper: WallpaperKeeper {
         let errors = Pipe()
         let process = Process()
         process.executableURL = Bundle.main.executableURL
-        process.arguments = [WallpaperGuard.flag, wallpaper.bundle.path(percentEncoded: false)]
+        process.arguments = [WallpaperGuard.flag]
         process.standardInput = input
         process.standardError = errors
         process.terminationHandler = { [weak self] process in

@@ -3,7 +3,8 @@ import Testing
 
 @testable import MerryCore
 
-/// A Mac whose files, agent and power can fail at any step.
+/// A Mac whose files, agent and power can fail at any step. Its agent reads the file only when it starts, like the one of
+/// macOS, so what it shows can differ from the file.
 @MainActor
 private final class FakeMac: WallpaperSystem {
     enum Trouble {
@@ -16,7 +17,10 @@ private final class FakeMac: WallpaperSystem {
     }
     struct Stopped: Error {}
 
+    /// The file with the choices.
     var store: Data
+    /// What the agent shows.
+    private(set) var shown: Data
     var backup: Data?
     var troubles: [Int: Trouble] = [:]
     /// False when macOS doesn't start the extension.
@@ -30,7 +34,7 @@ private final class FakeMac: WallpaperSystem {
     private var looks = 0
     private var isDead = false
 
-    init(_ store: Data) { self.store = store }
+    init(_ store: Data) { (self.store, shown) = (store, store) }
 
     func reboot() {
         isDead = false
@@ -51,11 +55,12 @@ private final class FakeMac: WallpaperSystem {
         return store
     }
     func useChoices(_ data: Data) throws {
-        let old = store
         try take { store = data }
         uses += 1
         looks = 0
-        if troubles[step] == .isOverwritten { store = old }
+        // The restart of the agent is a step of its own.
+        try take {}
+        if troubles[step] == .isOverwritten { store = shown } else { shown = store }
     }
     func readBackup() throws -> Data? {
         try take {}
@@ -65,14 +70,14 @@ private final class FakeMac: WallpaperSystem {
     func removeBackup() throws { try take { backup = nil } }
     var isNightShown: Bool {
         looks += 1
-        return showsExtension && looks > delay && "\(String(decoding: store, as: UTF8.self))".contains("test.night")
+        return showsExtension && looks > delay && (try? WallpaperChoices(shown).showsNight) == true
     }
     func wait(seconds: Double) { waited += seconds }
 }
 
 @MainActor
 struct WallpaperSwapTests {
-    private static let ours = "test.night"
+    private static let ours = "\(WallpaperChoices.nights)test"
 
     private func list(_ providers: [String]) throws -> Data {
         func linked(_ provider: String) -> [String: Any] {
@@ -96,7 +101,7 @@ struct WallpaperSwapTests {
         let own = try list(["aerial", "photo"])
         let mac = FakeMac(own)
         try swap(on: mac).show()
-        #expect(try WallpaperChoices(mac.store).shows(Self.ours))
+        #expect(try WallpaperChoices(mac.store).showsNight)
         #expect(isSame(try #require(mac.backup), own))
         #expect(mac.waited == 0)
         try swap(on: mac).restore()
@@ -122,9 +127,9 @@ struct WallpaperSwapTests {
         let own = try list(["aerial"])
         let mac = FakeMac(own)
         // Reading the backup and the choices and writing the backup come first.
-        mac.troubles = [4: .isOverwritten]
+        mac.troubles = [5: .isOverwritten]
         try swap(on: mac).show()
-        #expect(try WallpaperChoices(mac.store).shows(Self.ours))
+        #expect(try WallpaperChoices(mac.store).showsNight)
         #expect(mac.uses == 2)
     }
 
@@ -168,8 +173,8 @@ struct WallpaperSwapTests {
         let mac = FakeMac(own)
         try swap(on: mac).show()
         let start = mac.step
-        // One step reads the backup. Each attempt then reads the choices and writes them.
-        mac.troubles = [start + 3: .isOverwritten, start + 5: .isOverwritten]
+        // One step reads the backup. Each attempt then reads the choices, writes them and restarts the agent.
+        mac.troubles = [start + 4: .isOverwritten, start + 7: .isOverwritten]
         try swap(on: mac).restore()
         #expect(isSame(mac.store, own))
         #expect(mac.backup == nil)
@@ -187,6 +192,40 @@ struct WallpaperSwapTests {
         try swap(on: mac).restore()
         #expect(mac.backup == nil)
         #expect(isSame(mac.store, try list(["photo"])))
+        #expect(isSame(mac.shown, mac.store))
+    }
+
+    /// The file has the user's choices again, but the agent hasn't read them when the guard dies.
+    @Test func theFileAloneDoesntProveThatTheWallpaperIsBack() throws {
+        let own = try list(["aerial"])
+        for trouble in [FakeMac.Trouble.dies, .fails] {
+            let mac = FakeMac(own)
+            try swap(on: mac).show()
+            // After the backup and the choices are read and the choices are written.
+            mac.troubles = [mac.step + 4: trouble]
+            if trouble == .dies {
+                #expect(throws: FakeMac.Stopped.self) { try swap(on: mac).restore() }
+                #expect(isSame(mac.store, own))
+                #expect(mac.backup != nil)
+                mac.reboot()
+            }
+            try swap(on: mac).restore()
+            #expect(isSame(mac.shown, own))
+            #expect(mac.backup == nil)
+        }
+    }
+
+    /// Two builds have an extension each, and each is cut off once.
+    @Test func anyCopyOfTheAppFinishesWhatAnotherLeftBehind() throws {
+        let own = try list(["aerial", "photo"])
+        let mac = FakeMac(own)
+        try swap(on: mac).show()
+        let other = WallpaperSwap(system: mac, provider: "\(WallpaperChoices.nights)other")
+        try other.show()
+        #expect(isSame(try #require(mac.backup), own))
+        try swap(on: mac).restore()
+        #expect(isSame(mac.shown, own))
+        #expect(isSame(mac.store, own))
     }
 
     @Test func everyFailureSaysWhatToExpect() {
@@ -198,11 +237,11 @@ struct WallpaperSwapTests {
     /// the user's wallpaper back.
     @Test func nothingLosesTheWallpaper() {
         typealias Plan = (providers: [String], troubles: [Int: FakeMac.Trouble], showsExtension: Bool)
-        let everyDeath: [Plan] = (1...14).map { (["aerial", "photo"], [$0: .dies], true) }
+        let everyDeath: [Plan] = (1...20).map { (["aerial", "photo"], [$0: .dies], true) }
         forAll(seed: 37, count: 400, edges: everyDeath) { random -> Plan in
             let providers = (0...random.int(0...3)).map { _ in random.pick(["aerial", "photo", "color"]) }
             let troubles = (0..<random.int(0...4)).map { _ in
-                (random.int(1...16), random.pick([FakeMac.Trouble.fails, .dies, .isOverwritten]))
+                (random.int(1...22), random.pick([FakeMac.Trouble.fails, .dies, .isOverwritten]))
             }
             return (providers, Dictionary(troubles) { first, _ in first }, random.bool(0.8))
         } holds: { plan in
@@ -214,7 +253,7 @@ struct WallpaperSwapTests {
             try? swap(on: mac).restore()
             mac.reboot()
             guard (try? swap(on: mac).restore()) != nil else { return false }
-            return isSame(mac.store, own) && mac.backup == nil
+            return isSame(mac.store, own) && isSame(mac.shown, own) && mac.backup == nil
         }
     }
 }

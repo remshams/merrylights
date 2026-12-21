@@ -20,13 +20,13 @@ public protocol WallpaperSystem: AnyObject {
 /// Swaps the user's wallpaper for the night and brings it back.
 ///
 /// It can be cut off at any point, by a power cut for example. The user's choices are saved before anything changes and
-/// deleted only after they are back, so the next `restore` finishes the job.
+/// deleted only after they are back, so the next `restore` finishes the job, in any copy of the app.
 @MainActor
 public struct WallpaperSwap {
-    public enum Failure: LocalizedError {
+    enum Failure: LocalizedError {
         case notShown, notRestored, backupLost
 
-        public var errorDescription: String? {
+        var errorDescription: String? {
             switch self {
             case .notShown: "macOS didn't show the night wallpaper, so yours is back."
             case .notRestored:
@@ -45,7 +45,7 @@ public struct WallpaperSwap {
     static let settling = 1.0
 
     private let system: any WallpaperSystem
-    /// The bundle identifier of the extension that draws the night.
+    /// The bundle identifier of the extension that draws the night, which starts with `WallpaperChoices.nights`.
     private let provider: String
 
     public init(system: any WallpaperSystem, provider: String) {
@@ -81,28 +81,35 @@ public struct WallpaperSwap {
     /// Brings the user's wallpaper back where the night still shows. Does nothing when no choices are saved.
     public func restore() throws {
         guard let own = try readBackup() else { return }
-        for _ in 0..<Self.attempts {
-            // A file that can't be read or written now may work a moment later.
-            if (try? restoreOnce(own)) == true { return }
+        // The file alone proves nothing. A swap that was cut off may have written it without restarting the agent, which
+        // then still shows the night and can save it over the file.
+        var isUsed = false
+        var problem: any Error = Failure.notRestored
+        for attempt in 0...Self.attempts {
+            do {
+                let now = try WallpaperChoices(system.readChoices())
+                let restored = now.restoring(own)
+                if restored == nil, isUsed { return try system.removeBackup() }
+                // The last look only checks whether the last attempt worked.
+                if attempt == Self.attempts { break }
+                try system.useChoices((restored ?? now).data())
+                isUsed = true
+                problem = Failure.notRestored
+            } catch {
+                // What can't be read or written now may work a moment later.
+                problem = error
+            }
             system.wait(seconds: Self.settling)
         }
-        guard try restoreOnce(own) else { throw Failure.notRestored }
-    }
-
-    /// Returns true when macOS has the user's choices and nothing is left to do.
-    private func restoreOnce(_ own: WallpaperChoices) throws -> Bool {
-        guard let restored = try WallpaperChoices(system.readChoices()).restoring(own, insteadOf: provider) else {
-            try system.removeBackup()
-            return true
-        }
-        try system.useChoices(restored.data())
-        return false
+        throw problem
     }
 
     private func readBackup() throws -> WallpaperChoices? {
         do { return try system.readBackup().map { try WallpaperChoices($0) } } catch {
             // Nothing to bring back. Saving the night over the broken backup would lose the user's wallpaper for good.
-            guard try !WallpaperChoices(system.readChoices()).shows(provider) else { throw Failure.backupLost }
+            let now = try WallpaperChoices(system.readChoices())
+            guard !now.showsNight else { throw Failure.backupLost }
+            try system.useChoices(now.data())
             try system.removeBackup()
             return nil
         }

@@ -6,13 +6,12 @@ struct NightWallpaperExtension {
     /// The name macOS knows the extension by.
     let identifier: String
 
-    init?(at url: URL) {
-        guard let identifier = Bundle(url: url)?.bundleIdentifier else { return nil }
-        bundle = url
+    /// Nil in a build without the extension.
+    static let embedded = NightWallpaperExtension()
+
+    private init?() {
+        bundle = Bundle.main.bundleURL.appending(path: "Contents/Extensions/MerrylightsWallpaper.appex")
+        guard let identifier = Bundle(url: bundle)?.bundleIdentifier else { return nil }
         self.identifier = identifier
     }
-
-    /// Nil in a build without the extension.
-    static let embedded = NightWallpaperExtension(
-        at: Bundle.main.bundleURL.appending(path: "Contents/Extensions/MerrylightsWallpaper.appex"))
 }

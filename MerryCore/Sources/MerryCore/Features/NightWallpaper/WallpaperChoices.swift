@@ -17,6 +17,9 @@ struct WallpaperChoices {
     private typealias Section = [String: Any]
     /// The sections that cover every space and display without a choice of its own.
     private static let general = ["AllSpacesAndDisplays", "SystemDefault"]
+    /// How the bundle identifiers of all wallpaper extensions of Merrylights start. Each build has its own extension,
+    /// and any copy of the app can finish what another one left behind.
+    static let nights = "dev.remshams.merrylights."
 
     private let root: [String: Any]
 
@@ -34,11 +37,11 @@ struct WallpaperChoices {
         try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0)
     }
 
-    /// True when `provider` draws any desktop or screen saver.
-    func shows(_ provider: String) -> Bool {
+    /// True when the night is on any desktop or screen saver.
+    var showsNight: Bool {
         var isShown = false
         _ = Self.mapSections(of: root, at: []) { section, _ in
-            isShown = isShown || ["Desktop", "Idle", "Linked"].contains { Self.isChoice(section[$0], of: provider) }
+            isShown = isShown || Self.showsNight(section)
             return section
         }
         return isShown
@@ -63,34 +66,30 @@ struct WallpaperChoices {
             })
     }
 
-    /// Puts back what `original` had wherever `provider` is shown now. A wallpaper the user chose in the meantime stays,
-    /// and so does `provider` where the user had chosen it before. Returns nil when nothing is left to put back.
-    func restoring(_ original: WallpaperChoices, insteadOf provider: String) -> WallpaperChoices? {
+    /// Puts back what `original` had wherever the night is shown now. A wallpaper the user chose in the meantime stays,
+    /// and so does the night where `original` had it. Returns nil when nothing is left to put back.
+    func restoring(_ original: WallpaperChoices) -> WallpaperChoices? {
         var isChanged = false
         // A space that is new since then gets the wallpaper that covered all spaces.
         let fallback = Self.general.lazy.compactMap { original.root[$0] as? Section }.first ?? [:]
-        var restored = Self.mapSections(of: root, at: []) { section, path in
+        let restored = Self.mapSections(of: Self.withForgottenDisplays(root, from: original.root), at: []) {
+            section, path in
             let old = original.section(at: path) ?? fallback
-            if Self.isChoice(section["Linked"], of: provider) {
-                guard !Self.isChoice(old["Linked"], of: provider) else { return section }
+            if Self.isNight(section["Linked"]) {
+                guard !Self.isNight(old["Linked"]) else { return section }
                 isChanged = true
                 return old
             }
             var section = section
-            for role in ["Desktop", "Idle"] where Self.isChoice(section[role], of: provider) {
+            for role in ["Desktop", "Idle"] where Self.isNight(section[role]) {
                 let choice = old[role] ?? old["Linked"]
-                guard !Self.isChoice(choice, of: provider) else { continue }
+                guard !Self.isNight(choice) else { continue }
                 isChanged = true
                 section[role] = choice
             }
             return section
         }
         guard isChanged else { return nil }
-        // A display that is unplugged right now gets its wallpaper back with the others.
-        let displays = original.root["Displays"] as? [String: Any] ?? [:]
-        if let current = restored["Displays"] as? [String: Any] {
-            restored["Displays"] = current.merging(displays) { current, _ in current }
-        }
         return WallpaperChoices(root: restored)
     }
 
@@ -109,9 +108,35 @@ struct WallpaperChoices {
             })
     }
 
-    private static func isChoice(_ value: Any?, of provider: String) -> Bool {
+    /// The same list with the displays that only `original` has, in general and for each space, because macOS may forget
+    /// one that is unplugged. They stay away where the user chose a new wallpaper for all displays.
+    private static func withForgottenDisplays(_ root: [String: Any], from original: [String: Any]) -> [String: Any] {
+        func add(to node: [String: Any], from old: Any?, unlessChosen covering: [String]) -> [String: Any] {
+            guard let displays = (old as? [String: Any])?["Displays"] as? [String: Any],
+                covering.compactMap({ node[$0] as? Section }).allSatisfy(showsNight)
+            else { return node }
+            var node = node
+            node["Displays"] = (node["Displays"] as? [String: Any] ?? [:]).merging(displays) { current, _ in current }
+            return node
+        }
+        var root = add(to: root, from: original, unlessChosen: general)
+        if let spaces = root["Spaces"] as? [String: Any] {
+            let old = original["Spaces"] as? [String: Any]
+            root["Spaces"] = spaces.reduce(into: spaces) { all, space in
+                guard let node = space.value as? [String: Any] else { return }
+                all[space.key] = add(to: node, from: old?[space.key], unlessChosen: ["Default"])
+            }
+        }
+        return root
+    }
+
+    private static func showsNight(_ section: Section) -> Bool {
+        ["Desktop", "Idle", "Linked"].contains { isNight(section[$0]) }
+    }
+
+    private static func isNight(_ value: Any?) -> Bool {
         let content = (value as? [String: Any])?["Content"] as? [String: Any]
         let choices = content?["Choices"] as? [[String: Any]] ?? []
-        return choices.contains { $0["Provider"] as? String == provider }
+        return choices.contains { ($0["Provider"] as? String)?.hasPrefix(nights) == true }
     }
 }
