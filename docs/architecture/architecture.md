@@ -1,6 +1,6 @@
 # Merrylights architecture
 
-Merrylights is a macOS menu bar app with one process and no server. A see-through window on each screen shows the decorations. A local Swift package, `MerryCore`, holds the rules and the state ([ADR 0001](adr/0001-keep-the-domain-in-a-package.md)). The app target draws them with Metal ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)) and talks to macOS.
+Merrylights is a macOS menu bar app without a server. It has two helper processes for the night wallpaper ([ADR 0017](adr/0017-show-the-night-show-as-a-wallpaper.md)). A see-through window on each screen shows the decorations. A local Swift package, `MerryCore`, holds the rules and the state ([ADR 0001](adr/0001-keep-the-domain-in-a-package.md)). The app target draws them with Metal ([ADR 0006](adr/0006-draw-the-decorations-with-metal.md)) and talks to macOS.
 
 ## Domain language
 
@@ -31,6 +31,8 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
 | Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. | `Features/NightShow` |
+| Night wallpaper | The village as the desktop picture. It stands still until the user locks the screen, and then the night show plays. | `Features/NightWallpaper` |
+| Wallpaper choices | Which wallpaper macOS shows on each space and display. The app changes them for the night wallpaper and puts the user's own back. | `Features/NightWallpaper/WallpaperChoices.swift` |
 
 The "Lights" page sets both the garland's place and the twinkle. The owners are folders in `MerryCore/Sources/MerryCore`.
 
@@ -47,6 +49,7 @@ flowchart TD
     audio["macOS audio<br>AVAudioEngine"]:::external
     media["macOS Now Playing<br>MediaPlayer framework"]:::external
     login["macOS login items<br>SMAppService"]:::external
+    wallpaper["macOS wallpaper<br>WallpaperAgent, private"]:::external
     settings[("Settings<br>UserDefaults")]:::store
     files[("Pictures and songs<br>Application Support folder")]:::store
     user -->|"chooses lights, snow and songs"| merry
@@ -54,6 +57,7 @@ flowchart TD
     merry -->|"plays songs"| audio
     merry -->|"shows the song, takes play, pause, skip and seek"| media
     merry -->|"registers itself"| login
+    merry -->|"swaps and draws the wallpaper"| wallpaper
     merry -->|"loads and saves"| settings
     merry -->|"copies and reads files"| files
 ```
@@ -65,6 +69,33 @@ flowchart TD
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
 - The app has no network access.
 
+## Processes
+
+```mermaid
+---
+title: The app and its helpers
+---
+flowchart TD
+    app["Merrylights<br>menu bar app<br>Decorations, windows, settings"]:::process
+    guard["WallpaperGuard<br>the same program, started by the app<br>Swaps the wallpaper and restores it"]:::process
+    extension["MerrylightsWallpaper<br>sandboxed app extension<br>Draws the night wallpaper"]:::process
+    agent["WallpaperAgent<br>macOS, private"]:::external
+    choices[("Wallpaper choices<br>property list of macOS")]:::store
+    look[("Look of the night wallpaper<br>Application Support folder")]:::store
+    app -->|"writes"| look
+    extension -->|"reads"| look
+    app -->|"starts it, and ends it by closing a pipe"| guard
+    guard -->|"writes and restores"| choices
+    guard -->|"restarts"| agent
+    agent -->|"reads"| choices
+    agent -->|"asks for layers, tells when the screen locks"| extension
+```
+
+- The guard and the extension run only while the night wallpaper is on.
+- macOS closes the pipe when the app ends in any way. So the user's wallpaper comes back after a crash and a force quit too. After a power cut it comes back when the app starts again.
+- The app writes the user's greeting, garland, flashing and snow to a file, and the extension watches it (`NightWallpaperFiles`). The sandbox lets the extension read only the app's folder in Application Support.
+- All copies of the app share one lock, so only one of them changes the wallpaper at a time.
+
 ## Modules and dependencies
 
 Arrows show the dependencies that a folder may have. [feature-dependencies.py](../../scripts/feature-dependencies.py) compares the code with [feature-dependencies.toml](../../feature-dependencies.toml) and refuses cycles between the folders of a target ([ADR 0002](adr/0002-check-the-dependencies-between-features.md)). The package boundary keeps `MerryCore` from using the app. `MerryCore` imports only Foundation, CoreGraphics and Observation, never SwiftUI or AppKit. Review enforces that, not the build.
@@ -75,14 +106,18 @@ title: The app and the MerryCore package
 ---
 flowchart TD
     app["App<br>start, HolidayRuntime, snapshots"]:::group
-    features["App features<br>11 folders: views, drawing, their own macOS adapters"]:::group
+    features["App features<br>12 folders: views, drawing, their own macOS adapters"]:::group
     infra["Infrastructure<br>4 folders: macOS access that features share"]:::group
     shared["App shared code<br>drawing, components, design tokens"]:::group
     core["MerryCore<br>package: rules, state, protocols"]:::group
+    extension["MerrylightsWallpaper<br>app extension: the night wallpaper"]:::group
+    extension --> features & shared & core
     app --> features & infra & shared & core
     features --> infra & shared & core
     infra --> shared & core
 ```
+
+`Sources/MerrylightsWallpaper` is a target of its own. It compiles the files that draw the night show a second time. The Xcode project lists them, and a new drawing file that the night show needs must join that list. The build fails without it.
 
 `HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. The stores reach macOS only through the protocols of `MerryCore`.
 
@@ -98,22 +133,21 @@ flowchart TD
     carols["Carols<br>Features/Carols<br>Music box page, song files, player, Now Playing"]:::module
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
+    wallpaper["NightWallpaper<br>Features/NightWallpaper<br>Switch, wallpaper guard"]:::module
     dark["DarkMode<br>Features/DarkMode<br>Settings page"]:::module
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
     garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files, fade hot key"]:::module
-    infra["Infrastructure<br>desktop, settings, app folders, isolation"]:::group
-    menu --> main & night & garland
+    menu --> main & night & wallpaper & garland
     main --> advent & carols & workshop & night & dark & surprises & snow & garland
-    overlay --> surprises & snow & garland & infra
+    overlay --> surprises & snow & garland
     advent --> night & garland
     workshop --> garland
-    night --> surprises & snow & garland
+    night --> wallpaper & surprises & snow & garland
     surprises --> garland
-    carols & garland --> infra
 ```
 
-Every feature may also use the app's `Shared` folder and `MerryCore`.
+Every feature may also use the app's `Shared` folder and `MerryCore`. `Overlay`, `Carols`, `Garland` and `NightWallpaper` use `Infrastructure` too.
 
 ```mermaid
 ---
@@ -127,13 +161,15 @@ flowchart TD
     surprises["Surprises<br>Features/Surprises<br>Which scene plays when"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
     night["NightShow<br>Features/NightShow<br>When the show runs"]:::module
+    wallpaper["NightWallpaper<br>Features/NightWallpaper<br>Whose wallpaper shows where"]:::module
     dark["DarkMode<br>Features/DarkMode<br>What follows dark mode"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
     season --> carols & garland & surprises & snow & night
     advent --> carols & garland & surprises
     dark --> garland & snow
-    carols & garland & surprises & snow & night & twinkle --> shared
+    wallpaper --> garland & night & twinkle
+    carols & garland & surprises & snow & night & wallpaper & twinkle --> shared
 ```
 
 `Season`, `Advent` and `DarkMode` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
@@ -144,6 +180,9 @@ flowchart TD
 | `CharmPictures` | Pictures the user added | `CharmPictureFiles` | `Features/Garland` |
 | `SongFiles` | MIDI files the user added | `SongFolder` | `Features/Carols` |
 | `SongPlayer` | Playing a score | `SpeakerPlayer` | `Features/Carols` |
+| `WallpaperKeeper` | Showing the night wallpaper and restoring the user's | `GuardedWallpaper` | `Features/NightWallpaper` |
+
+`AppDelegate` passes no `WallpaperKeeper` when the app doesn't contain the extension. The night wallpaper then has no switch.
 
 ## Runtime flow
 

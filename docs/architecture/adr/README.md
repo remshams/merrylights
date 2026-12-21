@@ -20,3 +20,4 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0014](0014-follow-a-moving-window-in-every-frame.md) | Follow a moving window in every frame | Proposed |
 | [0015](0015-sweep-the-ground-with-a-fast-pointer.md) | Sweep the ground with a fast pointer | Proposed |
 | [0016](0016-show-the-music-box-in-now-playing.md) | Show the music box in Now Playing | Proposed |
+| [0017](0017-show-the-night-show-as-a-wallpaper.md) | Show the night show as a wallpaper | Proposed |
