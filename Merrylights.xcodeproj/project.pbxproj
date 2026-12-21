@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* MerryCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000002 /* MerryCore */; };
+		A1000000000000000000010B /* MerryCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000010A /* MerryCore */; };
+		A1000000000000000000010D /* MerrylightsWallpaper.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000101 /* MerrylightsWallpaper.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,19 +27,100 @@
 			remoteGlobalIDString = A10000000000000000000009;
 			remoteInfo = Merrylights;
 		};
+		A1000000000000000000010F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000000D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000100;
+			remoteInfo = MerrylightsWallpaper;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1000000000000000000010C /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				A1000000000000000000010D /* MerrylightsWallpaper.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000003 /* Merrylights.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Merrylights.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000020 /* MerrylightsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MerrylightsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000002B /* MerrylightsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MerrylightsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000101 /* MerrylightsWallpaper.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = MerrylightsWallpaper.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A10000000000000000000110 /* Exceptions for "Merrylights" folder in "MerrylightsWallpaper" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Features/Garland/CharmArt.swift,
+				Features/Garland/CharmPictureFiles.swift,
+				Features/Garland/CharmSprites.swift,
+				Features/Garland/GarlandScene.swift,
+				Features/NightShow/NightShowScene.swift,
+				Features/NightShow/VillageArt.swift,
+				Features/NightShow/VillagePicture.swift,
+				Features/NightWallpaper/NightWallpaperFiles.swift,
+				Features/Snowfall/SnowArt.swift,
+				Features/Surprises/Shows/AdventWreathShow.swift,
+				Features/Surprises/Shows/BurnedOutBulbShow.swift,
+				Features/Surprises/Shows/CandleArchShow.swift,
+				Features/Surprises/Shows/CandlePyramidShow.swift,
+				Features/Surprises/Shows/CatShow.swift,
+				Features/Surprises/Shows/ChimneyShow.swift,
+				Features/Surprises/Shows/ChristkindShow.swift,
+				Features/Surprises/Shows/ChristmasPickleShow.swift,
+				Features/Surprises/Shows/DroneShow.swift,
+				Features/Surprises/Shows/GingerbreadShow.swift,
+				Features/Surprises/Shows/NikolausBootsShow.swift,
+				Features/Surprises/Shows/NutcrackerShow.swift,
+				Features/Surprises/Shows/PenguinRaceShow.swift,
+				Features/Surprises/Shows/ReindeerShow.swift,
+				Features/Surprises/Shows/SkyShows.swift,
+				Features/Surprises/Shows/SleighShow.swift,
+				Features/Surprises/Shows/SmokerManShow.swift,
+				Features/Surprises/Shows/SnowballShow.swift,
+				Features/Surprises/Shows/TrainShow.swift,
+				Features/Surprises/Shows/YetiShow.swift,
+				Features/Surprises/StageSet.swift,
+				Features/Surprises/SurpriseShow.swift,
+				Infrastructure/Files/AppFolder.swift,
+				Infrastructure/Isolation/Isolation.swift,
+				Shared/DesignTokens/DesignTokens.swift,
+				Shared/Drawing/Drawing.swift,
+				Shared/Drawing/FrameClock.swift,
+				Shared/Drawing/Sprite.swift,
+				Shared/Drawing/SpriteBatch.swift,
+				Shared/Drawing/SpriteRenderer.swift,
+				Shared/Drawing/SpriteShader.swift,
+				Shared/Drawing/SpriteSheet.swift,
+				Shared/Drawing/SpriteView.swift,
+			);
+			target = A10000000000000000000100 /* MerrylightsWallpaper */;
+		};
+		A10000000000000000000111 /* Exceptions for "MerrylightsWallpaper" folder in "MerrylightsWallpaper" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A10000000000000000000100 /* MerrylightsWallpaper */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000005 /* Merrylights */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Merrylights; path = Sources/Merrylights; sourceTree = "<group>"; };
+		A10000000000000000000005 /* Merrylights */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000110 /* Exceptions for "Merrylights" folder in "MerrylightsWallpaper" target */, ); name = Merrylights; path = Sources/Merrylights; sourceTree = "<group>"; };
 		A10000000000000000000021 /* MerrylightsTests */ = {isa = PBXFileSystemSynchronizedRootGroup; name = MerrylightsTests; path = Tests/MerrylightsTests; sourceTree = "<group>"; };
 		A1000000000000000000002C /* MerrylightsUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; name = MerrylightsUITests; path = Tests/MerrylightsUITests; sourceTree = "<group>"; };
+		A10000000000000000000102 /* MerrylightsWallpaper */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000111 /* Exceptions for "MerrylightsWallpaper" folder in "MerrylightsWallpaper" target */, ); name = MerrylightsWallpaper; path = Sources/MerrylightsWallpaper; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,6 +132,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000104 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000000000000000000010B /* MerryCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -56,6 +147,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000005 /* Merrylights */,
+				A10000000000000000000102 /* MerrylightsWallpaper */,
 				A10000000000000000000021 /* MerrylightsTests */,
 				A1000000000000000000002C /* MerrylightsUITests */,
 				A10000000000000000000004 /* Info.plist */,
@@ -67,6 +159,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000003 /* Merrylights.app */,
+				A10000000000000000000101 /* MerrylightsWallpaper.appex */,
 				A10000000000000000000020 /* MerrylightsTests.xctest */,
 				A1000000000000000000002B /* MerrylightsUITests.xctest */,
 			);
@@ -83,10 +176,12 @@
 				A1000000000000000000000B /* Sources */,
 				A10000000000000000000006 /* Frameworks */,
 				A1000000000000000000000C /* Resources */,
+				A1000000000000000000010C /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A1000000000000000000010E /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000005 /* Merrylights */,
@@ -137,6 +232,29 @@
 			productReference = A1000000000000000000002B /* MerrylightsUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A10000000000000000000100 /* MerrylightsWallpaper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000106 /* Build configuration list for PBXNativeTarget "MerrylightsWallpaper" */;
+			buildPhases = (
+				A10000000000000000000103 /* Sources */,
+				A10000000000000000000104 /* Frameworks */,
+				A10000000000000000000105 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000102 /* MerrylightsWallpaper */,
+			);
+			name = MerrylightsWallpaper;
+			packageProductDependencies = (
+				A1000000000000000000010A /* MerryCore */,
+			);
+			productName = MerrylightsWallpaper;
+			productReference = A10000000000000000000101 /* MerrylightsWallpaper.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -164,6 +282,7 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000009 /* Merrylights */,
+				A10000000000000000000100 /* MerrylightsWallpaper */,
 				A10000000000000000000022 /* MerrylightsTests */,
 				A1000000000000000000002D /* MerrylightsUITests */,
 			);
@@ -172,6 +291,13 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		A1000000000000000000000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000105 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -202,6 +328,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000103 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -214,6 +347,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000009 /* Merrylights */;
 			targetProxy = A1000000000000000000002A /* PBXContainerItemProxy */;
+		};
+		A1000000000000000000010E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000100 /* MerrylightsWallpaper */;
+			targetProxy = A1000000000000000000010F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -413,6 +551,75 @@
 			};
 			name = DebugEndToEnd;
 		};
+		A10000000000000000000107 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/MerrylightsWallpaper/MerrylightsWallpaper.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/MerrylightsWallpaper/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Merrylights;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.remshams.merrylights.wallpaper-debug";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/MerrylightsWallpaper/PrivateWallpaper.h;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000108 /* DebugEndToEnd */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/MerrylightsWallpaper/MerrylightsWallpaper.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/MerrylightsWallpaper/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Merrylights;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.remshams.merrylights.e2e.wallpaper";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/MerrylightsWallpaper/PrivateWallpaper.h;
+				SWIFT_VERSION = 6.0;
+			};
+			name = DebugEndToEnd;
+		};
+		A10000000000000000000109 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/MerrylightsWallpaper/MerrylightsWallpaper.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/MerrylightsWallpaper/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Merrylights;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.remshams.merrylights.wallpaper";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/MerrylightsWallpaper/PrivateWallpaper.h;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -456,6 +663,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A10000000000000000000106 /* Build configuration list for PBXNativeTarget "MerrylightsWallpaper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000107 /* Debug */,
+				A10000000000000000000108 /* DebugEndToEnd */,
+				A10000000000000000000109 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -467,6 +684,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		A10000000000000000000002 /* MerryCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MerryCore;
+		};
+		A1000000000000000000010A /* MerryCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MerryCore;
 		};
