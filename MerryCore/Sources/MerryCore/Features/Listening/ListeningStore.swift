@@ -39,8 +39,8 @@ public final class ListeningStore {
     @ObservationIgnored private var isListening = false
     /// True once the user turned the switch on and the app listened, so that macOS asked.
     @ObservationIgnored private var hasAsked = false
-    /// The tap hears the music box until the next update stops it.
-    @ObservationIgnored private var isMusicBoxPlaying = false
+    /// The tap hears the music box until the next update stops it, and the box may start between two updates.
+    @ObservationIgnored var isMusicBoxPlaying: @MainActor () -> Bool = { false }
     @ObservationIgnored private var lights = ToneLights()
 
     public init(preferences: any PreferenceStorage, audio: any SystemAudio) {
@@ -54,9 +54,8 @@ public final class ListeningStore {
     /// Listens while something needs the tones, and until the first tone in any case, so that macOS asks for the
     /// permission as soon as the user turns the switch on. After that question it leaves the music box alone. The tap
     /// hears the box too, which proves nothing, and the Mac may sleep while the tap runs, which would end the song.
-    func update(isNeeded: Bool, isMusicBoxPlaying: Bool = false) {
-        self.isMusicBoxPlaying = isMusicBoxPlaying
-        let isUnproven = !hasHeard && !(hasAsked && isMusicBoxPlaying)
+    func update(isNeeded: Bool) {
+        let isUnproven = !hasHeard && !(hasAsked && isMusicBoxPlaying())
         let shouldListen = isOn && (isNeeded || isUnproven)
         guard shouldListen != isListening else { return }
         isListening = shouldListen
@@ -78,7 +77,7 @@ public final class ListeningStore {
 
     private func hear(_ tones: Set<Int>, at time: Double) {
         // A tone may still arrive between the user's switch and the next update.
-        guard isOn, !isMusicBoxPlaying else { return }
+        guard isOn, !isMusicBoxPlaying() else { return }
         settings.holder = audio.permissionHolder
         hasFailed = false
         for tone in tones { _ = lights.light(tone, at: time) }
