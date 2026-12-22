@@ -251,7 +251,7 @@ sequenceDiagram
 
 ## Tests and quality gates
 
-[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit. Each push runs `check.sh`, then the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed, then the end-to-end tests ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](adr/0010-mutate-the-sources-whose-tests-changed.md), [ADR 0012](adr/0012-test-the-running-app-on-the-screen.md)).
+[check.sh](../../scripts/check.sh) runs on the developer's Mac. There is no CI. Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit. Each push runs `check.sh`, then the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md), [ADR 0010](adr/0010-mutate-the-sources-whose-tests-changed.md)). A scheduled T3 task runs the end-to-end tests every night on `main` ([ADR 0018](adr/0018-run-the-end-to-end-tests-at-night.md)).
 
 - `swift format`, SwiftLint and the folder dependencies. The folder check also refuses a type in `Infrastructure` that serves one feature.
 - [unused-code.py](../../scripts/unused-code.py) refuses a declaration that no production code uses. [doc-references.py](../../scripts/doc-references.py) refuses a name or link in this document, `AGENTS.md`, the README or the ADR index that points at code or a file that is gone ([ADR 0011](adr/0011-check-what-agents-leave-behind.md)).

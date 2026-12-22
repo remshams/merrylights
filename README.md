@@ -39,7 +39,7 @@ brew install lefthook
 lefthook install
 ```
 
-A commit then checks the format, the lint rules, the folder dependencies, unused code and the names in the docs. A push runs `scripts/check.sh`, the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed, and the end-to-end tests, which takes minutes. Push one branch at a time, from a clean checkout of that branch.
+A commit then checks the format, the lint rules, the folder dependencies, unused code and the names in the docs. A push runs `scripts/check.sh` and the mutation tests of the changed `MerryCore` sources and of the sources whose tests changed, which takes minutes. The end-to-end tests run every night on `main`. Push one branch at a time, from a clean checkout of that branch.
 
 ```sh
 scripts/check.sh              # format, lint, folder dependencies, unused code, names in the docs, tests with coverage and a Debug build

@@ -123,7 +123,7 @@ def stop_tested_copies() -> None:
 
 
 def stop(signal_number: int, _frame) -> None:
-    """Ends the script through its clean-up when the hook is stopped."""
+    """Ends the script through its clean-up when it is stopped."""
     sys.exit(128 + signal_number)
 
 

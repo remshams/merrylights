@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Run every check before a push. lefthook calls it with the remote's name, and git lists the pushed refs on stdin.
+"""Run check.sh and the mutation tests before a push. lefthook calls it with the remote's name, and git lists the
+pushed refs on stdin.
 
 It tests the checkout, so the pushed branch must be checked out without changes. Mutation tests run on the MerryCore
 sources that changed since the remote last had the branch, or since the branch left main, and on the sources whose
@@ -128,7 +129,6 @@ def main() -> int:
             run(sys.executable, "scripts/mutation-tests.py", *files)
         else:
             print("pre-push: no MerryCore source or test changed, so no mutation tests.")
-        run(sys.executable, "scripts/e2e-tests.py")
     except subprocess.CalledProcessError as error:
         print(f"pre-push: git {' '.join(error.cmd[1:])} failed: {error.stderr.strip()} Nothing was pushed.", file=sys.stderr)
         return 1
