@@ -110,12 +110,13 @@ final class FadeTests: EndToEndTestCase {
         let window = openLightsPage(of: app)
         try XCTUnwrap(formSwitch("Show the garland", in: window), "No switch for the garland").click()
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
-        // The window may cover the edges, so it belongs in the picture without the garland.
-        let screen = GarlandScreen(area: garland.area, dark: try screenshot("Lights off"), panel: .zero)
+        let slider = try XCTUnwrap(window.sliders.allElementsBoundByIndex.last, "No slider")
+        // The window may cover the edges, so it belongs in the picture without the garland. On a small screen the slider
+        // lies where the bottom charms hang, and its color moves with it.
+        let screen = GarlandScreen(area: garland.area, dark: try screenshot("Lights off"), ignored: slider.frame)
 
-        let slider = window.sliders.allElementsBoundByIndex.last
-        let start = try XCTUnwrap(slider, "No slider").coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
-        let end = start.withOffset(CGVector(dx: try XCTUnwrap(slider).frame.width * 0.75, dy: 0))
+        let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        let end = start.withOffset(CGVector(dx: slider.frame.width * 0.75, dy: 0))
         // The drag blocks this thread until it lets go, so another one takes the picture. The pointer has rested for
         // longer than `GarlandStore.fadePreview` by then.
         let held = PictureLater(after: Self.holdSeconds)
@@ -192,7 +193,8 @@ final class FadeTests: EndToEndTestCase {
     private struct GarlandScreen {
         let area: CGRect
         let dark: Screenshot
-        let panel: CGRect
+        /// Where something else than the garland changes its colors, such as the panel with charms of its own.
+        let ignored: CGRect
 
         /// The strip a side's charms hang in, without the corners, which belong to two sides.
         func strip(_ side: Side) -> CGRect {
@@ -209,10 +211,9 @@ final class FadeTests: EndToEndTestCase {
             }
         }
 
-        /// How many colorful points of the side the garland adds in `shot`, outside where the panel was, which shows
-        /// charms of its own.
+        /// How many colorful points of the side the garland adds in `shot`, outside of `ignored`.
         func changes(_ shot: Screenshot, on side: Side) -> Int {
-            shot.colorfulChanges(from: dark, in: strip(side)).count { !panel.contains($0) }
+            shot.colorfulChanges(from: dark, in: strip(side)).count { !ignored.contains($0) }
         }
     }
 
@@ -234,7 +235,7 @@ final class FadeTests: EndToEndTestCase {
         // The pointer on the panel is near the top, whose charms would fade.
         try movePointerToTheMiddle(of: app, wait: 2)
         let area = try XCTUnwrap(overlay(of: app), "No decorations on the screen").frame
-        return GarlandScreen(area: area, dark: dark, panel: panelFrame)
+        return GarlandScreen(area: area, dark: dark, ignored: panelFrame)
     }
 
     /// Moves the pointer to the middle of the screen, far from every side, and waits `seconds` for the sides it left.
