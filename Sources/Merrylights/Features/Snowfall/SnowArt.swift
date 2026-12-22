@@ -31,12 +31,14 @@ enum SnowArt {
                 for index in first...last {
                     let bend = Bend(of: heights, at: index)
                     let start = ledge.left + (CGFloat(index) - 0.5) * step
-                    let (from, to) = (max(lower, start), min(upper, start + step))
+                    let end = start + step
+                    let (from, to) = (max(lower, start), min(upper, end))
                     // A bare column would leave a thin line.
                     guard from < to, max(bend.left, bend.middle, bend.right) > barely else { continue }
                     // Nearly every column shows as a whole, and this runs in every frame.
+                    let isCut = from > start || to < end
                     let part =
-                        to - from < step ? bend.part(from: (from - start) / step, to: (to - start) / step) : bend
+                        isCut ? bend.part(from: (from - start) / step, to: (to - start) / step) : bend
                     batch.sprites.append(
                         .drift(
                             from: from + lead.dx, to: to + lead.dx, y: ledge.y + lead.dy,
