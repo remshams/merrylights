@@ -14,7 +14,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Faded opacity | How much of a charm shows while it is faded. The user sets one value for the side fade, the charms at the pointer and the fade shortcut. | `Features/Garland/GarlandStore.swift` |
 | Fade preview | The time the whole garland shows the faded opacity: while the user holds its slider, and for a moment after they let go or change it. It shows the garland while the lights are off too. `ShortcutFade` eases it too. | `Features/Garland/GarlandStore.swift` |
 | Twinkle | A flashing pattern and its tempo. It answers how bright light *n* is at time *t*. | `Features/Twinkle` |
-| Ledge | A level stretch snow can settle on: a window's top edge, or the ground. It knows which parts of the edge show. | `Features/Snowfall/SnowLedge.swift` |
+| Ledge | A stretch snow can settle on: a window's top edge with its round corners, or the level ground. It knows which parts of the edge show. | `Features/Snowfall/SnowLedge.swift` |
 | Drift | The snow that settled on one ledge. It goes along when its window moves. | `Features/Snowfall/SnowDrift.swift` |
 | Snow shelf | Where the drifts of windows on other Spaces wait. Snow piles up and melts there too, so a window has the right amount when its Space shows again. | `Features/Snowfall/SnowShelf.swift` |
 | Window shake | A window that turns around quickly, again and again. Each turn knocks more snow off it. Calm snow fades instead. | `Features/Snowfall/WindowMotion.swift` |
