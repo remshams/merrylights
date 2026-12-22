@@ -166,6 +166,8 @@ struct SnowDriftTests {
         let y = drift.ledge.y
         let highest = drift.ledge.deepest + SnowDrift.pile
         #expect(try #require(drift.heights.max()) == highest)
+        let low = drift.ledge.drop(at: 103)
+        #expect(low > 5)
         let edges: [(x: Double, start: Double, end: Double)] = [
             // The top of the pile, and just above it.
             (250, y - 50, y - highest), (250, y - 50, y - highest - 0.01),
@@ -173,13 +175,21 @@ struct SnowDriftTests {
             (250, y + SnowDrift.catches, y + 9), (250, y + SnowDrift.catches - 0.01, y + 9),
             // Beside the ledge.
             (99, y - 5, y + 5), (401, y - 5, y + 5),
+            // Down at the side of the window, where the edge is too steep.
+            (100, y + 5, y + 30), (400, y + 5, y + 30),
+            // On the round corner, and just before the snow there.
+            (103, y - 5, y + low), (103, y - 5, y + low - drift.heights[0] - 0.01),
+            // As far below the round corner as something may start, and just before that.
+            (103, y + low + SnowDrift.catches, y + 30), (103, y + low + SnowDrift.catches - 0.01, y + 30),
         ]
         forAll(seed: 41, count: 2000, edges: edges) { random in
             let start = random.double((y - 60)...(y + 20))
             return (x: random.double(90...410), start: start, end: start + random.double(0...30))
         } holds: { fall in
+            let edge = y + drift.ledge.drop(at: fall.x)
             let expected = drift.height(at: fall.x).flatMap { height in
-                fall.end >= y - height && fall.start < y + SnowDrift.catches ? height : nil
+                let isThere = fall.end >= edge - height && fall.start < edge + SnowDrift.catches
+                return isThere && drift.ledge.holds(fall.x) ? edge - height : nil
             }
             return drift.reached(at: fall.x, from: fall.start, to: fall.end) == expected
         }
@@ -195,6 +205,14 @@ struct SnowDriftTests {
         }
         #expect(drift.lead.dx > 5 && drift.lead.dy > 5)
         #expect(drift.surface(40) == CGPoint(x: 400 + drift.lead.dx, y: 360 - drift.heights[40] + drift.lead.dy))
+    }
+
+    /// Lumps break off where the snow on a round corner shows, not above it.
+    @Test func theSurfaceBendsDownAtTheCorners() {
+        let drift = SnowDrift(ledge: Self.ledge(100, 400))
+        #expect(drift.surface(0) == CGPoint(x: 100, y: 300 + SnowLedge.windowCorner))
+        #expect(drift.surface(3) == CGPoint(x: 118, y: 300))
+        #expect(drift.surface(50) == CGPoint(x: 400, y: 300 + SnowLedge.windowCorner))
     }
 
     @Test func whatIsTakenIsGone() {

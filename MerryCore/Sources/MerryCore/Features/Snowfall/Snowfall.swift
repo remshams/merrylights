@@ -290,11 +290,10 @@ public struct Snowfall: Sendable {
         guard weather.settles else { return false }
         for index in drifts.indices where index == Self.ground || settlesOnWindow(flake, index, weather: weather) {
             let (x, y) = (flake.position.x, flake.position.y)
-            guard let height = drifts[index].reached(at: x, from: y - flake.descent, to: y) else { continue }
+            guard let surface = drifts[index].reached(at: x, from: y - flake.descent, to: y) else { continue }
             drifts[index].settle(0.5 + CGFloat(flake.depth) * 0.9, at: x)
             if !weather.isCalm {
-                let ledge = drifts[index].ledge
-                loose.land(flake, at: CGPoint(x: x, y: ledge.y - height), on: ledge.window)
+                loose.land(flake, at: CGPoint(x: x, y: surface), on: drifts[index].ledge.window)
             }
             return true
         }

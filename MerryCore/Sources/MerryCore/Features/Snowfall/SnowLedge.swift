@@ -11,11 +11,18 @@ public struct DesktopWindow: Equatable, Sendable {
     }
 }
 
-/// A level stretch that snow settles on: a window's top edge, or the ground.
+/// A stretch that snow settles on: a window's top edge, which bends down at both ends, or the level ground.
 public struct SnowLedge: Equatable, Sendable {
     static let shortest: CGFloat = 40
     /// Snow on a window this close to the top would cover the menu bar and the garland.
     static let topClearance: CGFloat = 60
+    /// The radius of a window's round corners. macOS 27 gives it to every window, whatever its style, and has no public
+    /// way to ask for it.
+    public static let windowCorner: CGFloat = 16
+    /// How far down a round corner snow holds, as an angle from the top. Below, the edge is too steep.
+    public static let steepestAngle: CGFloat = 1.08
+    /// The part of a corner's radius, measured from the side of the window, where the edge is too steep.
+    private static let steepPart = 1 - sin(steepestAngle)
     /// Stands for the ground, which is no window.
     static let ground = -1
 
@@ -34,6 +41,18 @@ public struct SnowLedge: Equatable, Sendable {
             window: ground, left: 0, right: size.width, y: size.height, bottom: size.height, deepest: 30,
             open: [0...size.width])
     }
+
+    /// The radius of the round corners at both ends.
+    public var corner: CGFloat { window == Self.ground ? 0 : Self.windowCorner }
+
+    /// How far below `y` the edge is at `x`, because it bends down at a round corner.
+    func drop(at x: CGFloat) -> CGFloat {
+        let beyond = corner - min(corner, max(0, min(x - left, right - x)))
+        return corner - (corner * corner - beyond * beyond).squareRoot()
+    }
+
+    /// False beside the ledge and at the ends of a window's edge, where snow slides off.
+    func holds(_ x: CGFloat) -> Bool { min(x - left, right - x) >= corner * Self.steepPart }
 
     func shows(_ x: CGFloat) -> Bool { open.contains { $0.contains(x) } }
 
