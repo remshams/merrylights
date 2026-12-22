@@ -5,7 +5,7 @@ import Foundation
 struct Sprite {
     /// The shader gets this list too, see `SpriteShader`.
     enum Kind: UInt32, CaseIterable {
-        case disc, flake, image, glow, wire, drift, ray, sparkle
+        case disc, flake, image, glow, wire, drift, driftCorner, ray, sparkle
     }
 
     /// The middle and half of the size, in points from the top left of the screen.
@@ -17,7 +17,7 @@ struct Sprite {
     private var data = SIMD2<Float>()
     private var color: SIMD4<Float>
     private let kind: UInt32
-    /// The number of an image on the sheet, or the second color of a ray.
+    /// The number of an image on the sheet, the second color of a ray, or two halves for a corner.
     private var slice: UInt32 = 0
 
     private init(_ kind: Kind, in frame: CGRect, color: SIMD4<Float> = SIMD4()) {
@@ -95,17 +95,36 @@ struct Sprite {
         return sprite.turned(by: atan2(end.y - start.y, end.x - start.x), around: start)
     }
 
+    /// The room that the rim of settled snow needs above it.
+    static let driftRim: CGFloat = 2
+
     /// A piece of settled snow on a ledge at `y`. Its surface bends from `heights.0` to `heights.2`, pulled toward
     /// `heights.1`. `top` is the highest snow on the ledge, where the shading starts.
     static func drift(
         from left: CGFloat, to right: CGFloat, y: CGFloat, heights: (CGFloat, CGFloat, CGFloat), top: CGFloat
     ) -> Sprite {
-        let highest = max(heights.0, heights.1, heights.2) + 2
+        let highest = max(heights.0, heights.1, heights.2) + driftRim
         let lowest: CGFloat = -2.5
         var sprite = Sprite(
             .drift, in: CGRect(x: left, y: y - highest, width: right - left, height: highest - lowest),
             color: SIMD4(Float(heights.0), Float(heights.1), Float(heights.2), 0))
         sprite.data = SIMD2(Float(highest + lowest) / 2, Float(top))
+        return sprite
+    }
+
+    /// The settled snow around a window's round corner, which bends around `center`. `heights` are at equal steps from
+    /// the side of the window to the level part of the edge. The snow ends `steepest` radians down from there. `reach` is
+    /// what to draw, all on one side of `center`.
+    static func driftCorner(
+        around center: CGPoint, radius: CGFloat, steepest: CGFloat, reach: ClosedRange<CGFloat>, heights: SIMD4<Float>,
+        top: CGFloat
+    ) -> Sprite {
+        let height = radius + CGFloat(heights.max()) + driftRim
+        let frame = CGRect(
+            x: reach.lowerBound, y: center.y - height, width: reach.upperBound - reach.lowerBound, height: height)
+        var sprite = Sprite(.driftCorner, in: frame, color: heights)
+        sprite.data = SIMD2(Float(frame.midX - center.x), Float(top))
+        sprite.slice = UInt32(Float16(radius).bitPattern) | UInt32(Float16(steepest).bitPattern) << 16
         return sprite
     }
 }

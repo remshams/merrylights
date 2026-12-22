@@ -59,14 +59,29 @@ enum SpriteShader {
 
         static float4 over(float4 top, float4 bottom) { return top + bottom * (1 - top.a); }
         static float4 paint(float3 color, float opacity) { return float4(color * opacity, opacity); }
+        // How much of a pixel lies inside an edge that is `depth` points away.
+        static float inside(float depth, float scale) { return saturate(depth * scale + 0.5); }
+
+        // How far settled snow reaches below the edge it lies on.
+        constant float overlap = 1.5;
+
+        // Settled snow `above` the edge it lies on, between `floor` and `height`. `top` is where the shading starts.
+        static float4 settled(float above, float height, float floor, float top, float scale) {
+            float deep = saturate((top - above) / (top + overlap)) * 2;
+            float3 light = float3(1), middle = float3(0.894, 0.937, 0.98), dark = float3(0.769, 0.851, 0.933);
+            float3 snow = deep < 1 ? mix(light, middle, deep) : mix(middle, dark, deep - 1);
+            float bottom = inside(above - floor, scale);
+            // A blue rim keeps the snow visible on white windows.
+            return over(paint(snow, inside(height - above, scale) * bottom),
+                        paint(float3(0.486, 0.612, 0.761), 0.5 * inside(height + 0.8 - above, scale) * bottom));
+        }
 
         fragment Paint paintSprite(Corner in [[stage_in]], constant float4 &screen [[buffer(1)]],
                                    texture2d_array<float> sheet [[texture(0)]]) {
             constexpr sampler smooth(filter::linear, address::clamp_to_edge);
             constexpr sampler hard(filter::nearest, address::clamp_to_edge);
             float scale = screen.z;
-            // How much of a pixel lies inside an edge that is `depth` points away.
-            auto inside = [scale](float depth) { return saturate(depth * scale + 0.5); };
+            auto inside = [scale](float depth) { return ::inside(depth, scale); };
             float4 color = 0;
 
             switch (Kind(in.kind)) {
@@ -126,14 +141,25 @@ enum SpriteShader {
             case Kind::drift: {
                 float across = in.place.x / in.halfSize.x * 0.5 + 0.5;
                 float height = mix(mix(in.color.x, in.color.y, across), mix(in.color.y, in.color.z, across), across);
-                float above = in.data.x - in.place.y;
-                float deep = saturate((in.data.y - above) / (in.data.y + 1.5)) * 2;
-                float3 light = float3(1), middle = float3(0.894, 0.937, 0.98), dark = float3(0.769, 0.851, 0.933);
-                float3 snow = deep < 1 ? mix(light, middle, deep) : mix(middle, dark, deep - 1);
-                float floor = inside(above + 1.5);
-                // A blue rim keeps the snow visible on white windows.
-                color = over(paint(snow, inside(height - above) * floor),
-                             paint(float3(0.486, 0.612, 0.761), 0.5 * inside(height + 0.8 - above) * floor));
+                color = settled(in.data.x - in.place.y, height, -overlap, in.data.y, scale);
+                break;
+            }
+            case Kind::driftCorner: {
+                // The snow lies at a right angle to the edge, so it is measured from the middle of the arc.
+                float2 shape = float2(as_type<half2>(in.slice));
+                float radius = shape.x, steepest = shape.y;
+                float2 arm = float2(abs(in.data.x + in.place.x), in.halfSize.y - in.place.y);
+                float angle = atan2(arm.x, arm.y);
+                // A curve through the four heights. `along` is 0 at the side of the window and 3 where the edge is level.
+                float along = 3 - 3 * sin(angle);
+                float4 away = along - float4(0, 1, 2, 3);
+                float height = dot(in.color, float4(away.y * away.z * away.w / -6, away.x * away.z * away.w / 2,
+                                                    away.x * away.y * away.w / -2, away.x * away.y * away.z / 6));
+                // Where the edge gets too steep, the snow ends in a round nose 3 points long.
+                float nose = saturate((steepest - angle) * radius / 3);
+                nose = sqrt(nose * (2 - nose));
+                color = settled(length(arm) - radius, mix(-0.4, height, nose), mix(-0.4, -overlap, nose), in.data.y, scale)
+                    * step(angle, steepest);
             }
             }
             return {color, float4(color.a)};
