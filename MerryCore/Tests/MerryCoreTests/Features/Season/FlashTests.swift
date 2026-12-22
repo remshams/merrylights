@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct FlashTests {
     enum Cue: Equatable {
-        case tone(Int), carolStarts, carolSounds, carolPauses, switchTurns
+        case tone(Int), carolStarts, carolSounds, carolPauses, carolRestarts, switchTurns
     }
 
     typealias Event = (time: Double, cue: Cue)
@@ -41,6 +41,11 @@ struct FlashTests {
             case .carolStarts: jukebox.start()
             case .carolSounds: if jukebox.isPlaying, player.position == nil { player.begin() }
             case .carolPauses: jukebox.pause()
+            // The player keeps a rendered song, so it sounds again at once.
+            case .carolRestarts:
+                guard player.position != nil else { return }
+                jukebox.seek(to: 0)
+                player.begin()
             case .switchTurns: listening.isOn.toggle()
             }
         }
@@ -96,7 +101,10 @@ struct FlashTests {
                 0.02, ToneLights.shortestRepeat, random.double(0...0.7), ListeningStore.patience + random.double(0...1),
             ])
             let tone = Cue.tone(random.pick([0, 5]))
-            return (time, random.pick([tone, tone, tone, .carolStarts, .carolSounds, .carolPauses, .switchTurns]))
+            return (
+                time,
+                random.pick([tone, tone, tone, .carolStarts, .carolSounds, .carolPauses, .carolRestarts, .switchTurns])
+            )
         }
     }
 
@@ -112,7 +120,8 @@ struct FlashTests {
             let turns: [Event] = [(time, .switchTurns)]
             let carol: [Event] = [(0.1, .carolStarts), (0.2, .carolSounds), (time, .carolPauses)]
             let again: [Event] = [(time + 0.1, .carolStarts), (time + 0.3, .carolSounds)]
-            return [before + starts, before + turns, carol + after, carol + again]
+            let restart: [Event] = [(0.1, .carolStarts), (0.2, .carolSounds), (time, .carolRestarts)]
+            return [before + starts, before + turns, carol + after, carol + again, restart]
         }
         forAll(seed: 3, count: 40, edges: [tones, repeats, pause] + handovers, Self.restlessEvening) { events in
             flashes(during: events).allSatisfy { times in

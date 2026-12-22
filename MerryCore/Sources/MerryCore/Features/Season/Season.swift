@@ -58,8 +58,9 @@ public final class Season {
     /// When the lights rested enough to follow the lead, as system uptime.
     private var leadStart = -Double.infinity
 
-    /// What the lights follow. They twinkle by themselves in silence.
-    private enum Lead { case silence, musicBox, otherApps }
+    /// What the lights follow. They twinkle by themselves in silence. A song that starts at another place, after a
+    /// seek or going back, counts as another lead too.
+    private enum Lead: Equatable { case silence, musicBox(start: Int), otherApps }
 
     public init(
         garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, nightShow: NightShowStore,
@@ -72,6 +73,7 @@ public final class Season {
         self.jukebox = jukebox
         self.twinkle = twinkle
         self.listening = listening
+        listening.isMusicBoxPlaying = { [unowned jukebox] in jukebox.isPlaying }
         wasGarlandOn = garland.isOn
     }
 
@@ -90,7 +92,7 @@ public final class Season {
     public func soundingNotes(at time: Double) -> [(pitch: Int, age: Double)]? {
         let carol = jukebox.soundingNotes
         let notes = carol ?? listening.notes(at: time)
-        let newLead: Lead = carol != nil ? .musicBox : notes != nil ? .otherApps : .silence
+        let newLead: Lead = carol != nil ? .musicBox(start: jukebox.starts) : notes != nil ? .otherApps : .silence
         if newLead != lead {
             lead = newLead
             leadStart = time + Self.settling
@@ -127,7 +129,7 @@ public final class Season {
         if wasGarlandOn, !garland.isOn, playsWithLights { surprises.stop() }
         wasGarlandOn = garland.isOn
         playNightMusic(now: now)
-        listening.update(isNeeded: needsOtherApps, isMusicBoxPlaying: jukebox.isPlaying)
+        listening.update(isNeeded: needsOtherApps)
         // A surprise stands still behind the night show.
         if nightShow.isRunning { return Self.restingBeat }
         if surroundings.isUserActive || surprises.performance != nil { return Self.beat }
