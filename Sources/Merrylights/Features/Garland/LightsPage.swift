@@ -111,7 +111,7 @@ struct LightsPage: View {
                 "Play some music. If the lights ignore it, allow Merrylights in System Settings under Privacy & Security, Screen & System Audio Recording, then turn this off and on again."
         }
         return
-            "With \"Sing along\", the lights follow whatever your Mac plays while the music box is silent. macOS asks for your permission when you turn this on. Merrylights listens for tones and keeps no sound."
+            "With \"Sing along\", the lights follow whatever your Mac plays while the music box is silent. macOS asks for your permission when you turn this on. Merrylights only listens for musical notes. It doesn't record, save or send any sound, music or speech."
     }
 
     private var fadeShortcutDetail: String {
