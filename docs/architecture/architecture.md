@@ -257,7 +257,7 @@ sequenceDiagram
 ### Singing along with other apps
 
 1. The user turns on the switch on the "Lights" page. `ListeningStore` starts `SystemAudioTap` at the next tick, and macOS asks for the permission. Core Audio blocks its caller meanwhile, so the tap has a queue of its own.
-2. `ToneDetector` measures how loud each of the 12 tones is and reports the ones that start. `ListeningStore` drops repeats that come faster than `ToneLights.shortestRepeat`. When the lights start to follow something else, the music box, another app or nothing, `Season` lets them rest for `Season.settling`. Together this keeps any light from flashing too fast ([ADR 0005](adr/0005-never-flash-faster-than-twice-a-second.md)).
+2. `ToneDetector` measures how loud each of the 12 tones is and reports the ones that start. `ListeningStore` drops repeats that come faster than `ToneLights.shortestRepeat`. When the lights start to follow something else, the music box, another app or nothing, or the music box starts its song at another place, `Season` lets them rest for `Season.settling`. Together this keeps any light from flashing too fast ([ADR 0005](adr/0005-never-flash-faster-than-twice-a-second.md)).
 3. `Season` hands the lights the notes of the music box, or else those of other apps. After `ListeningStore.patience` without a tone, the lights twinkle again.
 4. macOS reports no error without the permission, only silence. So `ListeningStore` saves the switch after the first tone, together with the identity that macOS gave the permission to. After an update that macOS takes for another app, the switch is off, and no question comes at launch.
 
