@@ -1,8 +1,7 @@
 #!/bin/sh
 # Runs every check: format, lint, folder dependencies, unused code, names in the docs, and the tests with a Debug
 # build.
-# scripts/mutation-tests.py takes too long for this. The pre-push hook runs it on the changed sources
-# and on the sources whose tests changed.
+# scripts/mutation-tests.py takes too long for this. GitHub runs it every night.
 set -eu
 cd "$(dirname "$0")/.."
 scripts/lint.sh
