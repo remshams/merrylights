@@ -6,6 +6,9 @@ enum SnowArt {
     /// Far flakes are fainter.
     private static let opacities = [0.55, 0.78, 0.95]
 
+    /// Snow that is lower than this doesn't show.
+    private static let barely: CGFloat = 0.5
+
     static func addFlakes(_ snow: Snowfall, to batch: inout SpriteBatch) {
         for flake in snow.flakes {
             let opacity = opacities[flake.depth < 0.25 ? 0 : (flake.depth < 0.6 ? 1 : 2)]
@@ -18,23 +21,83 @@ enum SnowArt {
             let (heights, ledge, step, lead) = (drift.heights, drift.ledge, drift.step, drift.lead)
             let top = heights.max() ?? 0
             for open in ledge.open {
-                let first = Int((open.lowerBound - ledge.left) / step)
-                let last = min(heights.count - 1, Int((open.upperBound - ledge.left) / step) + 1)
+                addCorners(of: drift, in: open, top: top, to: &batch)
+                // The snow around the corners bends, so the columns leave it out.
+                let lower = max(open.lowerBound, ledge.left + ledge.corner)
+                let upper = min(open.upperBound, ledge.right - ledge.corner)
+                guard lower < upper else { continue }
+                let first = Int((lower - ledge.left) / step)
+                let last = min(heights.count - 1, Int((upper - ledge.left) / step) + 1)
                 for index in first...last {
-                    let height = heights[index]
-                    // Each column bends between the points halfway to its neighbors, which rounds the surface.
-                    let x = ledge.left + CGFloat(index) * step
-                    let left = index == 0 ? height : (heights[index - 1] + height) / 2
-                    let right = index == heights.count - 1 ? height : (heights[index + 1] + height) / 2
-                    let (from, to) = (max(open.lowerBound, x - step / 2), min(open.upperBound, x + step / 2))
+                    let bend = Bend(of: heights, at: index)
+                    let start = ledge.left + (CGFloat(index) - 0.5) * step
+                    let (from, to) = (max(lower, start), min(upper, start + step))
                     // A bare column would leave a thin line.
-                    guard from < to, max(left, height, right) > 0.5 else { continue }
+                    guard from < to, max(bend.left, bend.middle, bend.right) > barely else { continue }
+                    // Nearly every column shows as a whole, and this runs in every frame.
+                    let part =
+                        to - from < step ? bend.part(from: (from - start) / step, to: (to - start) / step) : bend
                     batch.sprites.append(
                         .drift(
                             from: from + lead.dx, to: to + lead.dx, y: ledge.y + lead.dy,
-                            heights: (left, height, right), top: top))
+                            heights: (part.left, part.middle, part.right), top: top))
                 }
             }
+        }
+    }
+
+    /// Adds the snow around the round corners of a window, as far as they show in `open`.
+    private static func addCorners(
+        of drift: SnowDrift, in open: ClosedRange<CGFloat>, top: CGFloat, to batch: inout SpriteBatch
+    ) {
+        let (ledge, lead) = (drift.ledge, drift.lead)
+        guard ledge.corner > 0 else { return }
+        for (side, inward) in [(ledge.left, CGFloat(1)), (ledge.right, -1)] {
+            let heights = SIMD4<Float>(
+                (0...3).map { Float(height(of: drift, at: side + inward * ledge.corner * CGFloat($0) / 3)) })
+            let highest = CGFloat(heights.max())
+            // Deep snow bulges out past the side of the window, unless another window covers the corner.
+            let bulge = open.contains(side) ? highest + Sprite.driftRim : 0
+            let (middle, outer) = (side + inward * ledge.corner, side - inward * bulge)
+            let from = max(min(outer, middle), open.lowerBound - bulge)
+            let to = min(max(outer, middle), open.upperBound + bulge)
+            guard from < to, highest > barely else { continue }
+            batch.sprites.append(
+                .driftCorner(
+                    around: CGPoint(x: middle + lead.dx, y: ledge.y + ledge.corner + lead.dy), radius: ledge.corner,
+                    steepest: SnowLedge.steepestAngle, reach: (from + lead.dx)...(to + lead.dx), heights: heights,
+                    top: top))
+        }
+    }
+
+    /// How high the surface that the columns draw is at `x`.
+    private static func height(of drift: SnowDrift, at x: CGFloat) -> CGFloat {
+        let place = (x - drift.ledge.left) / drift.step
+        let index = min(drift.heights.count - 1, max(0, Int(place.rounded())))
+        let across = place - CGFloat(index) + 0.5
+        return Bend(of: drift.heights, at: index).part(from: across, to: across).left
+    }
+
+    /// The surface of one column. It bends between the points halfway to the neighbors, pulled toward the column's own
+    /// height.
+    private struct Bend {
+        var left, middle, right: CGFloat
+
+        init(of heights: [CGFloat], at index: Int) {
+            middle = heights[index]
+            left = index == 0 ? middle : (heights[index - 1] + middle) / 2
+            right = index == heights.count - 1 ? middle : (heights[index + 1] + middle) / 2
+        }
+
+        /// The same surface between two places, where 0 is the left end of the column and 1 the right one.
+        func part(from start: CGFloat, to end: CGFloat) -> Bend {
+            func pull(_ first: CGFloat, _ second: CGFloat) -> CGFloat {
+                let (before, after) = (left + (middle - left) * first, middle + (right - middle) * first)
+                return before + (after - before) * second
+            }
+            var part = self
+            (part.left, part.middle, part.right) = (pull(start, start), pull(start, end), pull(end, end))
+            return part
         }
     }
 
