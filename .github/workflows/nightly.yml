@@ -1,0 +1,60 @@
+name: Nightly tests
+
+on:
+  schedule:
+    # Time Tracker's nightly UI tests start an hour later and need four of the five Macs GitHub runs at once.
+    - cron: '17 2 * * *'
+  # Runs the tests for a branch: gh workflow run nightly.yml --ref <branch>
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  end-to-end:
+    name: End-to-end tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Click through the app on the screen
+        run: scripts/e2e-tests.py
+      - name: Upload the log, results and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: end-to-end-tests
+          path: |
+            .build/e2e-tests.log
+            .build/e2e-tests.xcresult
+            .build/e2e-tests
+          include-hidden-files: true
+          retention-days: 7
+
+  mutations:
+    name: Mutation tests
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Break MerryCore and see whether the tests notice
+        run: scripts/mutation-tests.py
+      - name: Upload Muter's log and report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-tests
+          path: .build/mutation-tests
+          include-hidden-files: true
+          retention-days: 7
