@@ -25,7 +25,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>The lights sing along with the music your Mac plays. Merrylights listens for tones and keeps no sound.</string>
+    <string>The lights sing along with the music your Mac plays. Merrylights only listens for musical notes. It doesn't record, save or send any sound, music or speech.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
