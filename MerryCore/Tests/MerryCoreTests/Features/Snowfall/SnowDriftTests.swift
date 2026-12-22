@@ -58,6 +58,19 @@ struct SnowDriftTests {
         for x in [160.0, 340] { #expect(try #require(drift.height(at: x)) == before.height(at: x)) }
     }
 
+    /// The snow at the new end was in the middle before. Deep snow there would stick out past the side of the window.
+    @Test(arguments: [(100.0, 250.0), (250, 400)])
+    func snowThinsOutTowardTheEndsOfANarrowerWindow(left: Double, right: Double) throws {
+        var drift = SnowDrift(ledge: Self.ledge(100, 400))
+        for _ in 0..<40 { drift.pile(1) }
+        let slope = Array(drift.heights.prefix(6))
+        #expect(slope == slope.sorted() && slope[0] < 2 && slope[5] > 10)
+        _ = drift.follow(Self.ledge(left, right))
+        #expect(Array(drift.heights.prefix(6)) == slope)
+        #expect(Array(drift.heights.reversed().prefix(6)) == slope)
+        #expect(try #require(drift.height(at: (left + right) / 2)) == 13)
+    }
+
     /// Mission Control draws each window smaller at another place and puts it back afterwards. The long list is
     /// measured. In the others, a side or an edge of the small window lies where it lay before.
     @Test(arguments: [
