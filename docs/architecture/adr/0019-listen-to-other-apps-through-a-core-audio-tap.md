@@ -18,6 +18,8 @@ macOS offers three ways to hear other apps:
 - ScreenCaptureKit can capture the sound as well, but it needs the screen recording permission and shows the screen recording indicator.
 - A virtual audio device, such as BlackHole, needs a driver and makes the user route their sound through it.
 
+While a tap runs, macOS shows a recording indicator in the menu bar, and no setting or API hides it. An indicator that never goes away looks like spying, and it can hide the one of another app. Nobody wants the app to listen to a call either.
+
 macOS doesn't tell the app whether the user gave the permission. Without it, the tap starts without an error and delivers silence. While the question is on the screen, `AudioDeviceStart` blocks its caller.
 
 ## Decision
@@ -26,7 +28,10 @@ macOS doesn't tell the app whether the user gave the permission. Without it, the
 - `ListeningStore` starts the tap only after the user turned on "Sing along with other apps". Nothing at launch, in the snapshots or in the tests starts it unless the switch is on.
 - Only a tone proves the permission. `ListeningStore` saves the switch after the first tone, together with the identity that macOS gave the permission to, the designated requirement of the app's code signature. When the identity differs at launch, for example after an update of an ad-hoc signed build, the switch is off. So the question never comes at launch for a new identity.
 - Until the first tone, the tap runs so that macOS asks at once. After the question it stops while the music box plays, and it ignores tones while the box plays. The tap would hear the box, which proves nothing, and the app lets the Mac sleep while the tap runs, which also covers the music box.
-- After the first tone, the tap runs only while lights on the screen sing along and the music box is silent.
+- After the question, it also stops while another app uses a microphone.
+- After the first tone, the tap runs only while lights on the screen sing along, the music box is silent, another app plays sound and none uses a microphone. `AudioProcesses` reads this from the process objects of Core Audio, which needs no permission. A list of music apps would be simpler, but it would leave out videos and music in the browser.
+- `ListeningStore` checks the other apps every `ListeningStore.checkInterval` instead of following a listener for each process, because processes come and go. The check runs on the queue of the tap, because Core Audio may block it while the question is open.
+- Siri doesn't count as an app that uses a microphone, because it may wait for its name all day.
 - `ToneDetector` turns the sound into the 12 tones with the Goertzel algorithm, in plain Swift in `MerryCore`. The sound stays in memory for a fraction of a second, and only tone numbers leave the tap.
 - The lights rest for `Season.settling` whenever they start to follow something else: the music box, another app or nothing. A song that starts at another place, after a seek or going back, counts as something else. With `ToneLights.shortestRepeat`, no light flashes more than twice a second ([ADR 0005](0005-never-flash-faster-than-twice-a-second.md)).
 
@@ -35,5 +40,8 @@ macOS doesn't tell the app whether the user gave the permission. Without it, the
 - The app now asks for a privacy permission, but only after the user's switch.
 - A build with another code signature identity starts with the switch off, and the user turns it on again. A build signed with the same identity keeps it.
 - If the user removes the permission in System Settings or resets it with `tccutil` while the switch is saved, the app has no way to notice. macOS may ask again at the next launch. The hint under the switch explains how to allow the app.
+- The indicator goes away in silence and in most calls. It stays for a few seconds after the sound ends, and longer for an app that keeps its output open. Chrome closed it about 13 seconds after a video was paused.
+- The lights join up to a second late, or a few seconds late while the user is away, because the season then ticks more slowly.
+- An app that closes the microphone while the user is muted looks like any other app that plays, so the tap hears that call. An app that records all day keeps the lights from singing along.
 - The tap can't be tested automatically without the question appearing. The rules around it live in `MerryCore` and are tested there. A one-off end-to-end probe showed that the question waits for the switch.
 - Detecting tones costs about a third of a percent of one core while music plays.
