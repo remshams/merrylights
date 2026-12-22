@@ -108,7 +108,7 @@ struct LightsPage: View {
         if listening.hasFailed { return "macOS can't share its sound right now. Turn this off and on to try again." }
         if listening.isOn {
             return
-                "Play some music. If the lights ignore it, allow Merrylights in System Settings under Privacy & Security, Screen & System Audio Recording, then turn this off and on again."
+                "Play some music. Merrylights listens only while another app plays sound and none uses a microphone, and macOS shows its recording indicator meanwhile. If the lights ignore the music, allow Merrylights in System Settings under Privacy & Security, Screen & System Audio Recording, then turn this off and on again."
         }
         return
             "With \"Sing along\", the lights follow whatever your Mac plays while the music box is silent. macOS asks for your permission when you turn this on. Merrylights only listens for musical notes. It doesn't record, save or send any sound, music or speech."
