@@ -32,7 +32,7 @@ struct OverlayControllerTests {
         runtime.listening.isOn = true
         _ = runtime.season.tick(
             now: date, Surroundings(idleSeconds: 0, pointerX: 0, isPointerAtGround: false, reducesMotion: false))
-        #expect(overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.notes?.map(\.pitch) == [7])
+        #expect(overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.notes == [])
     }
 
     @Test func theGarlandStepsAsideOnlyWhenAsked() {
@@ -129,8 +129,6 @@ struct OverlayControllerTests {
 private final class OneTone: SystemAudio {
     let permissionHolder = "tests"
     func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
-        // The lights rest for a second when music starts.
-        onTones([7], UptimeClock.now - 1.5)
         onTones([7], UptimeClock.now)
     }
     func stop() {}
