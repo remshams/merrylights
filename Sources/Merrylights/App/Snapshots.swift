@@ -158,7 +158,9 @@
                     startPoint: .zero, endPoint: CGPoint(x: size.width * 0.4, y: size.height)))
             for window in windows.reversed() {
                 let frame = window.frame
-                context.fill(Path(roundedRect: frame, cornerRadius: 12), with: .color(Color(hex: 0xF6F7FA)))
+                context.fill(
+                    Path(roundedRect: frame, cornerRadius: SnowLedge.windowCorner),
+                    with: .color(Color(hex: 0xF6F7FA)))
                 for (index, color) in [0xFF5F57, 0xFEBC2E, 0x28C840].enumerated() {
                     context.fill(
                         .circle(frame.minX + 20 + CGFloat(index) * 20, frame.minY + 20, 6),
