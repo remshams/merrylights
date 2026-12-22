@@ -33,7 +33,8 @@ public struct SnowDrift: Equatable, Sendable {
 
     /// Where the surface of a column shows on the screen.
     func surface(_ column: Int) -> CGPoint {
-        CGPoint(x: ledge.left + CGFloat(column) * step + lead.dx, y: ledge.y - heights[column] + lead.dy)
+        let x = ledge.left + CGFloat(column) * step
+        return CGPoint(x: x + lead.dx, y: ledge.y + ledge.drop(at: x) - heights[column] + lead.dy)
     }
 
     /// Nil beside the ledge and where another window covers it.
@@ -41,15 +42,16 @@ public struct SnowDrift: Equatable, Sendable {
         ledge.shows(x) ? heights[column(at: x)] : nil
     }
 
-    /// The height of the snow at `x` when something that fell from `start` to `end` has just reached it. Nil while it is
-    /// above the snow, and when it started too far below.
+    /// Where the surface of the snow at `x` is when something that fell from `start` to `end` has just reached it. Nil
+    /// while it is above the snow, when it started too far below, and where the edge is too steep for snow.
     func reached(at x: CGFloat, from start: CGFloat, to end: CGFloat) -> CGFloat? {
         // Every flake asks in every frame, and nearly all are above the highest snow. `height(at:)` costs much more
         // than this comparison.
-        guard end >= ledge.y - ledge.deepest - Self.pile, start < ledge.y + Self.catches, let height = height(at: x),
-            end >= ledge.y - height
+        guard end >= ledge.y - ledge.deepest - Self.pile, start < ledge.y + ledge.corner + Self.catches,
+            ledge.holds(x), let height = height(at: x)
         else { return nil }
-        return height
+        let edge = ledge.y + ledge.drop(at: x)
+        return start < edge + Self.catches && end >= edge - height ? edge - height : nil
     }
 
     func column(at x: CGFloat) -> Int {

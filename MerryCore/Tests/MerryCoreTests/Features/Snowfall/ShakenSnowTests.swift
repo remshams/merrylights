@@ -325,9 +325,9 @@ struct ShakenSnowTests {
         let place = CGPoint(x: landed.position.x + 30, y: landed.position.y + 10)
         #expect(snow.crumbs.contains { $0.kind == .flake && $0.position == place })
         #expect(snow.crumbs.filter { $0.window != Self.shaken.id } == others)
-        // A shake throws it off.
+        // A shake throws it off. A flake that lands after the last turn stays.
         move(&snow, seconds: 0.3, along: shake)
-        #expect(!snow.crumbs.contains { $0.kind == .flake && $0.window == Self.shaken.id })
+        #expect(!snow.crumbs.contains { $0.kind == .flake && $0.window == Self.shaken.id && $0.age > 0.29 })
         // It sinks in after a moment.
         move(&snow, seconds: 60, along: rest)
         #expect(snow.crumbs.isEmpty)
