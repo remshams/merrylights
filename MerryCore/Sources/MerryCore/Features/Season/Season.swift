@@ -129,7 +129,7 @@ public final class Season {
         if wasGarlandOn, !garland.isOn, playsWithLights { surprises.stop() }
         wasGarlandOn = garland.isOn
         playNightMusic(now: now)
-        listening.update(isNeeded: needsOtherApps)
+        listening.update(isNeeded: needsOtherApps, now: now)
         // A surprise stands still behind the night show.
         if nightShow.isRunning { return Self.restingBeat }
         if surroundings.isUserActive || surprises.performance != nil { return Self.beat }

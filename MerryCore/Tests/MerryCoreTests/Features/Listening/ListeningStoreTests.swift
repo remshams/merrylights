@@ -1,6 +1,15 @@
+import Foundation
 import Testing
 
 @testable import MerryCore
+
+extension ListeningStore {
+    /// An update at a moment that doesn't matter.
+    fileprivate func update(isNeeded: Bool) { update(isNeeded: isNeeded, at: 0) }
+    fileprivate func update(isNeeded: Bool = true, at seconds: Double) {
+        update(isNeeded: isNeeded, now: day(2026, 12, 16).addingTimeInterval(seconds))
+    }
+}
 
 @MainActor
 struct ListeningStoreTests {
@@ -156,6 +165,126 @@ struct ListeningStoreTests {
             store.update(isNeeded: false)
         }
         #expect(audio.starts == 2)
+    }
+
+    /// macOS shows an indicator while the tap runs.
+    @Test func itListensOnlyWhileAnotherAppPlays() {
+        _ = makeListeningStore()
+        audio.stop()
+        audio.otherApps.arePlaying = false
+        let store = makeStore()
+        store.update(at: 0)
+        #expect(!audio.isListening)
+        audio.otherApps.arePlaying = true
+        store.update(at: ListeningStore.checkInterval)
+        #expect(audio.isListening)
+    }
+
+    /// The indicator would flicker between two songs.
+    @Test func aShortPauseDoesNotStopIt() {
+        let store = makeListeningStore()
+        audio.otherApps.arePlaying = false
+        store.update(at: 10)
+        #expect(audio.isListening)
+        store.update(at: 10 + ListeningStore.patience - 0.1)
+        #expect(audio.isListening)
+        audio.otherApps.arePlaying = true
+        store.update(at: 10 + ListeningStore.patience + 1)
+        audio.otherApps.arePlaying = false
+        store.update(at: 20)
+        #expect(audio.isListening)
+        store.update(at: 20 + ListeningStore.patience)
+        #expect(!audio.isListening)
+    }
+
+    @Test func aCallStopsItAtOnce() {
+        let store = makeListeningStore()
+        audio.otherApps.useMicrophone = true
+        store.update(at: 1)
+        #expect(!audio.isListening)
+        audio.otherApps.useMicrophone = false
+        store.update(at: 2)
+        #expect(audio.isListening)
+    }
+
+    /// Otherwise nothing would happen when the user turns the switch on.
+    @Test func macOSIsAskedInSilenceAndDuringACall() {
+        audio.otherApps.arePlaying = false
+        let silent = makeStore()
+        silent.isOn = true
+        silent.update(at: 0)
+        silent.update(at: 100)
+        #expect(audio.isListening)
+        audio.stop()
+        audio.otherApps.useMicrophone = true
+        audio.delaysReports = true
+        let store = makeStore()
+        store.isOn = true
+        store.update(at: 0)
+        #expect(audio.isListening)
+        audio.report()
+        #expect(!audio.isListening)
+        #expect(audio.starts == 2)
+    }
+
+    @Test func theOtherAppsAreCheckedOnlyNowAndThen() {
+        let store = makeStore()
+        store.update(at: 0)
+        #expect(audio.checks == 0)
+        store.isOn = true
+        store.update(at: 0)
+        store.update(at: ListeningStore.checkInterval - 0.1)
+        #expect(audio.checks == 1)
+        store.update(at: ListeningStore.checkInterval)
+        #expect(audio.checks == 2)
+        audio.play([0], at: 0)
+        store.update(isNeeded: false, at: 10)
+        #expect(audio.checks == 2)
+        // The lights don't wait when they are back.
+        store.update(at: 10)
+        #expect(audio.checks == 3)
+    }
+
+    /// macOS may take minutes to report, while the user thinks about the permission.
+    @Test func onlyOneCheckWaits() {
+        let store = makeStore()
+        audio.delaysReports = true
+        store.isOn = true
+        store.update(at: 0)
+        store.update(at: 10)
+        #expect(audio.checks == 1)
+        audio.report()
+        store.update(at: 10)
+        #expect(audio.checks == 2)
+    }
+
+    @Test func aReportThatComesTooLateCountsForNothing() {
+        let store = makeListeningStore()
+        audio.delaysReports = true
+        store.update(at: 1)
+        store.update(isNeeded: false, at: 2)
+        audio.report()
+        #expect(!audio.isListening)
+        store.update(at: 1000)
+        #expect(!audio.isListening)
+        audio.report()
+        #expect(audio.isListening)
+    }
+
+    @Test func musicFromBeforeTheLightsWereOffCountsForNothing() {
+        let store = makeListeningStore()
+        store.update(isNeeded: false, at: 1)
+        audio.delaysReports = true
+        store.update(at: 1000)
+        #expect(!audio.isListening)
+    }
+
+    @Test func aClockThatWasSetBackDoesNotStopTheChecks() {
+        let store = makeListeningStore()
+        audio.otherApps.arePlaying = false
+        store.update(at: -1000)
+        store.update(at: -2000)
+        #expect(!audio.isListening)
     }
 
     @Test func aToneGlowsAndIsForgotten() throws {

@@ -1,3 +1,15 @@
+/// What the other apps do with the sound of the Mac.
+public struct OtherApps: Equatable, Sendable {
+    public var arePlaying: Bool
+    /// True during most calls, and while the user records or dictates.
+    public var useMicrophone: Bool
+
+    public init(arePlaying: Bool, useMicrophone: Bool) {
+        self.arePlaying = arePlaying
+        self.useMicrophone = useMicrophone
+    }
+}
+
 /// The sound that the Mac plays.
 @MainActor
 public protocol SystemAudio: AnyObject {
@@ -9,4 +21,7 @@ public protocol SystemAudio: AnyObject {
     /// change later without another start. No closure runs after `stop`.
     func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void)
     func stop()
+    /// Reports once what the other apps do. This needs no permission and works without `start`. While macOS asks for the
+    /// permission, the report waits for the user's answer.
+    func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void)
 }

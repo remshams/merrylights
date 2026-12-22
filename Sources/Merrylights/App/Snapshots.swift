@@ -236,6 +236,7 @@
         func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void)
         {}
         func stop() {}
+        func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void) {}
     }
 
     private final class SilentPlayer: SongPlayer {
