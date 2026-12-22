@@ -62,9 +62,10 @@ public final class ListeningStore {
     }
 
     /// Listens while something needs the tones and another app plays, because macOS shows an indicator while the tap
-    /// runs. It also listens until the first tone in any case, so that macOS asks for the permission as soon as the user
-    /// turns the switch on. After that question it leaves the music box, calls and a muted Mac alone. The tap hears
-    /// the box too, which proves nothing, and the Mac may sleep while the tap runs, which would end the song.
+    /// runs. It also starts as soon as the user turns the switch on, so that macOS asks for the permission at once.
+    /// From then until the first tone, any app that plays will do. The tap leaves the music box alone, which proves
+    /// nothing, and the Mac may sleep while the tap runs, which would end the song. It leaves calls and a muted Mac
+    /// alone too.
     func update(isNeeded: Bool, now: Date) {
         self.isNeeded = isNeeded
         if isOn, isNeeded || !hasHeard && !isMusicBoxPlaying() {
@@ -88,16 +89,17 @@ public final class ListeningStore {
         isChecking = false
         // Nothing needs the tones anymore. What the apps do now would be out of date when something does.
         guard lastCheck == now else { return }
-        isOffLimits = otherApps.useMicrophone || otherApps.areMuted
+        isOffLimits = otherApps.useMicrophone || otherApps.isMacMuted
         quietSince = otherApps.arePlaying ? nil : quietSince ?? now
         // The next update may be seconds away.
         startOrStop(now: now)
     }
 
     private func startOrStop(now: Date) {
-        let isUnproven = !hasHeard && !(hasAsked && (isMusicBoxPlaying() || isOffLimits))
+        let mustAsk = !hasHeard && !hasAsked
         let isMusicOn = quietSince.map { abs(now.timeIntervalSince($0)) < Self.patience } ?? true
-        let shouldListen = isOn && (isUnproven || isNeeded && isMusicOn && !isOffLimits)
+        let mayListen = isMusicOn && !isOffLimits && !isMusicBoxPlaying()
+        let shouldListen = isOn && (mustAsk || mayListen && (isNeeded || !hasHeard))
         guard shouldListen != isListening else { return }
         isListening = shouldListen
         lights = ToneLights()

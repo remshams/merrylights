@@ -147,6 +147,7 @@ struct ListeningStoreTests {
             #expect(!makeStore().isOn)
             #expect(store.notes(at: 0) == nil)
             isMusicBoxPlaying = false
+            store.update(isNeeded: true)
             audio.play([5], at: 1)
             #expect(makeStore().isOn)
             store.isOn = false
@@ -210,32 +211,34 @@ struct ListeningStoreTests {
     /// The tap hears the apps before macOS mutes them, and the lights would dance to silence.
     @Test func mutingTheMacStopsItAtOnce() {
         let store = makeListeningStore()
-        audio.otherApps.areMuted = true
+        audio.otherApps.isMacMuted = true
         store.update(at: 1)
         #expect(!audio.isListening)
-        audio.otherApps.areMuted = false
+        audio.otherApps.isMacMuted = false
         store.update(at: 2)
         #expect(audio.isListening)
     }
 
     /// Otherwise nothing would happen when the user turns the switch on.
-    @Test func macOSIsAskedInSilenceAndDuringACall() {
-        audio.otherApps.arePlaying = false
-        let silent = makeStore()
-        silent.isOn = true
-        silent.update(at: 0)
-        silent.update(at: 100)
-        #expect(audio.isListening)
-        audio.stop()
-        audio.otherApps.useMicrophone = true
+    @Test(arguments: [
+        OtherApps(arePlaying: false, useMicrophone: false, isMacMuted: false),
+        OtherApps(arePlaying: true, useMicrophone: true, isMacMuted: false),
+    ])
+    func macOSIsAskedAtOnceAndThenTheTapWaitsForMusic(otherApps: OtherApps) {
+        audio.otherApps = otherApps
         audio.delaysReports = true
         let store = makeStore()
         store.isOn = true
-        store.update(at: 0)
+        store.update(isNeeded: false, at: 0)
         #expect(audio.isListening)
         audio.report()
         #expect(!audio.isListening)
-        #expect(audio.starts == 2)
+        audio.delaysReports = false
+        audio.otherApps = OtherApps(arePlaying: true, useMicrophone: false, isMacMuted: false)
+        store.update(isNeeded: false, at: ListeningStore.checkInterval)
+        #expect(audio.isListening)
+        audio.play([0], at: 0)
+        #expect(makeStore().isOn)
     }
 
     @Test func theOtherAppsAreCheckedOnlyNowAndThen() {
