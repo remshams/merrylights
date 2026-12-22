@@ -111,38 +111,49 @@ struct ListeningStoreTests {
     /// The tap would hear the music box as well, and let the Mac sleep during a carol.
     @Test func macOSIsAskedDuringACarolAndThenTheMusicBoxIsLeftAlone() {
         let store = makeStore()
+        var isMusicBoxPlaying = true
+        store.isMusicBoxPlaying = { isMusicBoxPlaying }
         store.isOn = true
-        store.update(isNeeded: false, isMusicBoxPlaying: true)
+        store.update(isNeeded: false)
         #expect(audio.isListening)
-        store.update(isNeeded: false, isMusicBoxPlaying: true)
+        store.update(isNeeded: false)
         #expect(!audio.isListening)
+        isMusicBoxPlaying = false
         store.update(isNeeded: false)
         #expect(audio.isListening)
         audio.play([5], at: 1)
         #expect(makeStore().isOn)
     }
 
-    /// Between the switch and the next update, the tap runs during the carol.
+    /// The tap runs during a carol until the next update stops it, also when the carol starts after the switch.
     @Test func theMusicBoxDoesNotProveThePermission() {
-        let store = makeStore()
-        store.isOn = true
-        store.update(isNeeded: true, isMusicBoxPlaying: true)
-        audio.play([5], at: 0)
-        #expect(!makeStore().isOn)
-        #expect(store.notes(at: 0) == nil)
-        store.update(isNeeded: true)
-        audio.play([5], at: 1)
-        #expect(makeStore().isOn)
+        for startsFirst in [true, false] {
+            let store = makeStore()
+            var isMusicBoxPlaying = startsFirst
+            store.isMusicBoxPlaying = { isMusicBoxPlaying }
+            store.isOn = true
+            store.update(isNeeded: true)
+            isMusicBoxPlaying = true
+            audio.play([5], at: 0)
+            #expect(!makeStore().isOn)
+            #expect(store.notes(at: 0) == nil)
+            isMusicBoxPlaying = false
+            audio.play([5], at: 1)
+            #expect(makeStore().isOn)
+            store.isOn = false
+            store.update(isNeeded: true)
+        }
     }
 
     @Test func turningItOnAgainAsksAgainDuringACarol() {
         let store = makeStore()
+        store.isMusicBoxPlaying = { true }
         for _ in 0..<2 {
             store.isOn = true
-            store.update(isNeeded: false, isMusicBoxPlaying: true)
-            store.update(isNeeded: false, isMusicBoxPlaying: true)
+            store.update(isNeeded: false)
+            store.update(isNeeded: false)
             store.isOn = false
-            store.update(isNeeded: false, isMusicBoxPlaying: true)
+            store.update(isNeeded: false)
         }
         #expect(audio.starts == 2)
     }
