@@ -73,9 +73,10 @@ public struct SnowDrift: Equatable, Sendable {
         let count = Self.columns(of: new)
         if new.keepsCorner(of: ledge) {
             let bare = Array(repeating: CGFloat(0), count: max(0, count - heights.count))
+            let isCut = count < heights.count
             heights = keepsRightSide(new) ? bare + heights.suffix(count) : heights.prefix(count) + bare
             // Where the window ends now, the snow may have been as deep as in the middle.
-            for column in heights.indices { heights[column] = min(heights[column], mostToEnd(column)) }
+            if isCut { for column in heights.indices { heights[column] = min(heights[column], mostToEnd(column)) } }
         } else {
             heights = stretched(to: count)
         }

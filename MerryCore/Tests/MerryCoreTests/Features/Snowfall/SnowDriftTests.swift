@@ -100,6 +100,20 @@ struct SnowDriftTests {
         }
     }
 
+    /// The small window stands still for a while. Its snow is steep at the ends, because the slopes shrank with it.
+    @Test func snowKeepsItsSlopesWhileMissionControlShowsTheWindow() {
+        var drift = SnowDrift(ledge: Self.ledge(300, 800, y: 398, bottom: 780))
+        for _ in 0..<40 { drift.pile(1) }
+        let before = drift
+        let small = Self.ledge(16, 246, y: 366, bottom: 542)
+        _ = drift.follow(small)
+        let shrunk = drift.heights
+        for _ in 0..<3 { _ = drift.follow(small) }
+        #expect(drift.heights == shrunk)
+        _ = drift.follow(before.ledge)
+        #expect(zip(drift.heights, before.heights).allSatisfy { abs($0 - $1) < 1 })
+    }
+
     /// A heap at three quarters of the wide window lies at three quarters of the narrow one.
     @Test func snowKeepsItsPlaceOnAWindowThatShrinks() throws {
         var drift = SnowDrift(ledge: Self.ledge(100, 700))
