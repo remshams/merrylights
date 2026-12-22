@@ -49,4 +49,4 @@ This adds a third rate to the two of 0006. The rest of that record still holds.
 - Snow stands still while the overlay draws nothing, for example behind a full-screen app. That includes the snow on the shelf. Until it draws again, a window that closes counts as one on another Space.
 - The shelf doesn't know which windows cover others, so snow piles up on all of them.
 - The prediction is wrong for a moment when a window stops or turns around. On the video the snow was then up to 6 points off.
-- `PerformanceTests` limits the cost of a frame while a window is dragged, shaken or closed, and fails when the overlay stays at the high rate afterwards.
+- `PerformanceTests` fails when the overlay stays at the high rate after a window was dragged or shaken. It limits the cost of a frame with snow on windows that stand still, not while one moves.

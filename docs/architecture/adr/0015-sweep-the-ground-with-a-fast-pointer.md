@@ -40,4 +40,4 @@ Snow piles up on the ground until it covers the feet of the figures there. The u
   | Nothing moves | 1.8 | 1.8 | 4.4 | 4.3 |
   | The pointer sweeps | 4.7 | 6.6 | 13.9 | 17.2 |
 
-- `PerformanceTests` limits the cost of a frame during a stroke and a dive, and fails when the overlay stays at the high rate afterwards.
+- `PerformanceTests` fails when the overlay stays at the high rate after a stroke or a dive. It doesn't limit the cost of a frame during one.
