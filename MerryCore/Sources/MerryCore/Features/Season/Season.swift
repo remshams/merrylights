@@ -35,6 +35,9 @@ public final class Season {
     static let awayAfter = 120.0
     /// A media key that ends the night show reaches the music box within this many seconds.
     static let mediaKeyDelay = 1.0
+    /// Seconds that the lights rest when they start to follow something else, such as the music box after another app.
+    /// A light may have flashed right before, and flashes of both must not add up.
+    static let settling = 1.0
 
     private let garland: GarlandStore
     private let snow: SnowStore
@@ -51,6 +54,12 @@ public final class Season {
     private var songBeforeShow: JukeboxStore.Bookmark?
     private var showMusicEnd = Date.distantPast
     private var lastIdleSeconds = 0.0
+    private var lead = Lead.silence
+    /// When the lights rested enough to follow the lead, as system uptime.
+    private var leadStart = -Double.infinity
+
+    /// What the lights follow. They twinkle by themselves in silence.
+    private enum Lead { case silence, musicBox, otherApps }
 
     public init(
         garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, nightShow: NightShowStore,
@@ -77,9 +86,17 @@ public final class Season {
     }
 
     /// The notes the lights glow with now and how many seconds ago each one started, or nil while no music plays. The
-    /// music box goes before other apps. `time` is the system uptime.
+    /// music box goes before other apps. `time` is the system uptime and never goes back.
     public func soundingNotes(at time: Double) -> [(pitch: Int, age: Double)]? {
-        jukebox.soundingNotes ?? listening.notes(at: time)
+        let carol = jukebox.soundingNotes
+        let notes = carol ?? listening.notes(at: time)
+        let newLead: Lead = carol != nil ? .musicBox : notes != nil ? .otherApps : .silence
+        if newLead != lead {
+            lead = newLead
+            leadStart = time + Self.settling
+        }
+        guard let notes else { return time < leadStart ? [] : nil }
+        return notes.filter { time - $0.age >= leadStart }
     }
 
     /// True while a surprise plays that plays with the lights.

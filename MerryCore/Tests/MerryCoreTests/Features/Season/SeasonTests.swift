@@ -87,26 +87,38 @@ struct SeasonTests {
         #expect(!audio.isListening)
     }
 
-    @Test func theSoundOfTheMusicBoxIsNotAnotherApp() {
+    @Test func theAppAsksDuringACarolButThenLeavesTheMusicBoxAlone() {
         jukebox.start()
         listening.isOn = true
         tick(after: 0)
         #expect(audio.isListening)
-        audio.play([0], at: 0)
         tick(after: 1)
-        #expect(audio.isListening)
+        #expect(!audio.isListening)
     }
 
     @Test func theMusicBoxGoesBeforeOtherApps() {
         #expect(season.soundingNotes(at: 0) == nil)
         startListening()
-        audio.play([3], at: ListeningStore.settling)
-        #expect(season.soundingNotes(at: ListeningStore.settling)?.contains { $0.pitch == 3 } == true)
+        #expect(season.soundingNotes(at: 0)?.isEmpty == true)
+        audio.play([3], at: Season.settling)
+        #expect(season.soundingNotes(at: Season.settling)?.map(\.pitch) == [3])
         jukebox.play(.carol(.joyToTheWorld))
         player.begin()
-        let expected = jukebox.soundingNotes?.map(\.pitch)
-        #expect(expected != nil)
-        #expect(season.soundingNotes(at: 1)?.map(\.pitch) == expected)
+        #expect(season.soundingNotes(at: 2)?.isEmpty == true)
+        player.position = 2 * Season.settling
+        let expected = jukebox.soundingNotes?.filter { $0.age <= Season.settling }.map(\.pitch)
+        #expect(expected?.isEmpty == false)
+        #expect(season.soundingNotes(at: 2 + 2 * Season.settling)?.map(\.pitch) == expected)
+    }
+
+    @Test func theLightsRestBeforeTheyTwinkleAgain() {
+        jukebox.play(.carol(.joyToTheWorld))
+        player.begin()
+        #expect(season.soundingNotes(at: 5) != nil)
+        jukebox.pause()
+        #expect(season.soundingNotes(at: 10)?.isEmpty == true)
+        #expect(season.soundingNotes(at: 10 + Season.settling - 0.1)?.isEmpty == true)
+        #expect(season.soundingNotes(at: 10 + Season.settling) == nil)
     }
 
     @Test func theShowBringsItsMusicAndTakesItAway() {
