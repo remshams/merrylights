@@ -34,4 +34,4 @@ custom_rules:
     included: MerryCore/Tests
     regex: '[\w)\]}]!(?![=])'
     excluded_match_kinds: [string, comment, doccomment]
-    message: "A crash makes Muter count the mutant as a build error, so the push fails. Use try #require(...)."
+    message: "A crash makes Muter count the mutant as a build error, so the mutation tests fail. Use try #require(...)."
