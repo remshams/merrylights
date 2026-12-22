@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/c1f1953b-4337-45a1-b85b-72cb9aefaec7
 - **Dark mode.** The lights, the snow or both can follow it: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
 - **1995 pixels.** Draws every charm as a 32-pixel icon in 216 colors.
 
-![A garland of bulbs around the screen, with snow falling and settled on a window and on the ground](docs/screenshots/lights-and-snow.png)
+![A garland of bulbs, baubles, trees and snowmen around the screen, with snow falling and settled on a window and on the ground](docs/screenshots/lights-and-snow.png)
 
 ![A shaken window throws its snow off](docs/screenshots/shake-off-the-snow.png)
 
