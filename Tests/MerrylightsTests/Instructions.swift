@@ -2,13 +2,13 @@ import Darwin
 
 /// Instructions the CPU runs on this thread while `work` runs.
 ///
-/// Unlike seconds, the count stays within a few percent when the Mac is busy, so a test can hold it to a fixed limit.
-/// Only this thread counts. Metal's own threads poll while they wait for the GPU, and how much they poll depends on
-/// what else the Mac does: the count of the whole process moved by half in either direction with the load.
+/// Unlike seconds, the count of plain code stays within three percent when the Mac is busy, so a test can hold it to a
+/// fixed limit. Only this thread counts. Metal's own threads poll while they wait for the GPU, and how much they poll
+/// depends on what else the Mac does: the count of the whole process moved by half in either direction with the load.
 func instructions(_ work: () -> Void) -> Double {
     let before = instructionsSoFar()
     work()
-    // A counter that stops between the two reads gives 0, which `PerformanceTests` notices, instead of a crash.
+    // A counter that stops between the two reads gives 0 instead of a crash.
     let after = instructionsSoFar()
     return after > before ? Double(after - before) : 0
 }
