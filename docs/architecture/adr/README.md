@@ -21,3 +21,4 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0015](0015-sweep-the-ground-with-a-fast-pointer.md) | Sweep the ground with a fast pointer | Proposed |
 | [0016](0016-show-the-music-box-in-now-playing.md) | Show the music box in Now Playing | Proposed |
 | [0018](0018-run-the-end-to-end-tests-at-night.md) | Run the end-to-end tests at night | Proposed |
+| [0019](0019-listen-to-other-apps-through-a-core-audio-tap.md) | Listen to other apps through a Core Audio tap | Proposed |
