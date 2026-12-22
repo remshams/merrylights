@@ -28,5 +28,7 @@ The step stopped three pushes, each time for a mutant that didn't compile and no
 
 - A test that notices nothing can reach `main` and turns up the next morning, if nobody ran the mutation tests before.
 - GitHub gives this account five Macs at once, and Time Tracker's nightly UI tests need four of them. The nightly run starts an hour earlier. A pull request may wait for a free Mac.
+- GitHub's Macs are virtual and don't count CPU instructions, so `PerformanceTests` checks the cost of a frame only in the hook.
+- GitHub drops a job when no Mac is free for 15 minutes. That happened several times on 22 December, so the T3 task needs its way to run the tests on the Mac.
 - No required check depends on the nightly run. It is useful only while someone acts on its issues.
 - A branch from before this change locks the old path and doesn't take turns with the others.
