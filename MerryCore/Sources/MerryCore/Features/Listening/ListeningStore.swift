@@ -75,7 +75,6 @@ public final class ListeningStore {
         } else {
             lastCheck = .distantPast
             isMusicOn = false
-            quietSince = nil
         }
         startOrStop()
     }
@@ -92,15 +91,14 @@ public final class ListeningStore {
         isChecking = false
         // Nothing needs the tones anymore. What the apps do now would be out of date when something does.
         guard lastCheck == now else { return }
-        let isQuiet = !otherApps.arePlaying
         let isOffLimits = otherApps.useMicrophone || otherApps.isMacMuted
-        if isQuiet, !isOffLimits, isMusicOn {
+        if otherApps.arePlaying || isOffLimits || !isMusicOn {
+            quietSince = nil
+            isMusicOn = otherApps.arePlaying && !isOffLimits
+        } else {
             let start = quietSince ?? now
             quietSince = start
             isMusicOn = abs(now.timeIntervalSince(start)) < Self.patience
-        } else {
-            quietSince = nil
-            isMusicOn = !isQuiet && !isOffLimits
         }
         // The next update may be seconds away.
         startOrStop()
