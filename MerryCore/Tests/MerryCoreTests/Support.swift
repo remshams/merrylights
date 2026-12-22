@@ -118,10 +118,10 @@ final class FakeSystemAudio: SystemAudio {
     /// How often the store started to listen. Each time, macOS may ask the user.
     private(set) var starts = 0
     private(set) var checks = 0
-    var otherApps = OtherApps(arePlaying: true, useMicrophone: false, areMuted: false)
-    /// True while reports wait for `report()`, as they do while macOS asks for the permission.
+    var otherApps = OtherApps(arePlaying: true, useMicrophone: false, isMacMuted: false)
+    /// True while a report waits for `report()`, as it does while macOS asks for the permission.
     var delaysReports = false
-    private var reports: [@MainActor (OtherApps) -> Void] = []
+    private var waitingReport: (@MainActor (OtherApps) -> Void)?
     var isListening: Bool { onTones != nil }
     private var onTones: (@MainActor (Set<Int>, Double) -> Void)?
     private var onFailure: (@MainActor () -> Void)?
@@ -137,13 +137,13 @@ final class FakeSystemAudio: SystemAudio {
     }
     func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void) {
         checks += 1
-        if delaysReports { reports.append(report) } else { report(otherApps) }
+        if delaysReports { waitingReport = report } else { report(otherApps) }
     }
-    /// Hands over the reports that waited.
+    /// Hands over the report that waited.
     func report() {
-        let waiting = reports
-        reports = []
-        for report in waiting { report(otherApps) }
+        let report = waitingReport
+        waitingReport = nil
+        report?(otherApps)
     }
     func play(_ tones: Set<Int>, at time: Double) { onTones?(tones, time) }
     func fail() { onFailure?() }
