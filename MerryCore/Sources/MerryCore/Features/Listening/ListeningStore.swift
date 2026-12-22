@@ -48,10 +48,12 @@ public final class ListeningStore {
     @ObservationIgnored private var isNeeded = false
     @ObservationIgnored private var isChecking = false
     @ObservationIgnored private var lastCheck = Date.distantPast
-    /// True while another app uses a microphone or the Mac is muted. The lights then leave the sound alone at once.
-    @ObservationIgnored private var isOffLimits = false
-    /// When the other apps stopped playing, or nil while one plays.
-    @ObservationIgnored private var quietSince: Date? = .distantPast
+    /// Whether another app plays that the lights may follow. Only a report changes it to true.
+    @ObservationIgnored private var isMusicOn = false
+    /// When the other apps stopped playing, while the music may still go on.
+    @ObservationIgnored private var quietSince: Date?
+    /// True while the tones would be of use, for the lights or to prove the permission.
+    private var wantsTones: Bool { isOn && (isNeeded || !hasHeard) && !isMusicBoxPlaying() }
 
     public init(preferences: any PreferenceStorage, audio: any SystemAudio) {
         self.preferences = preferences
@@ -68,13 +70,14 @@ public final class ListeningStore {
     /// alone too.
     func update(isNeeded: Bool, now: Date) {
         self.isNeeded = isNeeded
-        if isOn, isNeeded || !hasHeard && !isMusicBoxPlaying() {
+        if wantsTones {
             checkOtherApps(now: now)
         } else {
             lastCheck = .distantPast
-            quietSince = .distantPast
+            isMusicOn = false
+            quietSince = nil
         }
-        startOrStop(now: now)
+        startOrStop()
     }
 
     private func checkOtherApps(now: Date) {
@@ -89,22 +92,28 @@ public final class ListeningStore {
         isChecking = false
         // Nothing needs the tones anymore. What the apps do now would be out of date when something does.
         guard lastCheck == now else { return }
-        isOffLimits = otherApps.useMicrophone || otherApps.isMacMuted
-        quietSince = otherApps.arePlaying ? nil : quietSince ?? now
+        let isQuiet = !otherApps.arePlaying
+        let isOffLimits = otherApps.useMicrophone || otherApps.isMacMuted
+        if isQuiet, !isOffLimits, isMusicOn {
+            let start = quietSince ?? now
+            quietSince = start
+            isMusicOn = abs(now.timeIntervalSince(start)) < Self.patience
+        } else {
+            quietSince = nil
+            isMusicOn = !isQuiet && !isOffLimits
+        }
         // The next update may be seconds away.
-        startOrStop(now: now)
+        startOrStop()
     }
 
-    private func startOrStop(now: Date) {
-        let mustAsk = !hasHeard && !hasAsked
-        let isMusicOn = quietSince.map { abs(now.timeIntervalSince($0)) < Self.patience } ?? true
-        let mayListen = isMusicOn && !isOffLimits && !isMusicBoxPlaying()
-        let shouldListen = isOn && (mustAsk || mayListen && (isNeeded || !hasHeard))
+    private func startOrStop() {
+        let mustAsk = isOn && !hasHeard && !hasAsked
+        let shouldListen = mustAsk || wantsTones && isMusicOn
+        if shouldListen { hasAsked = true }
         guard shouldListen != isListening else { return }
         isListening = shouldListen
         lights = ToneLights()
         guard shouldListen else { return audio.stop() }
-        hasAsked = true
         audio.start { [weak self] in
             self?.hear($0, at: $1)
         } onFailure: { [weak self] in

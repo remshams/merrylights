@@ -4,9 +4,8 @@ import Testing
 @testable import MerryCore
 
 extension ListeningStore {
-    /// An update at a moment that doesn't matter.
-    fileprivate func update(isNeeded: Bool) { update(isNeeded: isNeeded, at: 0) }
-    fileprivate func update(isNeeded: Bool = true, at seconds: Double) {
+    /// An update, by default at a moment that doesn't matter.
+    fileprivate func update(isNeeded: Bool = true, at seconds: Double = 0) {
         update(isNeeded: isNeeded, now: day(2026, 12, 16).addingTimeInterval(seconds))
     }
 }
@@ -93,6 +92,16 @@ struct ListeningStoreTests {
         store.update(isNeeded: true)
         #expect(!audio.isListening)
         #expect(store.notes(at: 0) == nil)
+    }
+
+    @Test func turningItOffAndOnBetweenTwoUpdatesDoesNotKeepItOpen() {
+        let store = makeListeningStore()
+        store.isOn = false
+        store.isOn = true
+        audio.otherApps.arePlaying = false
+        store.update(at: 10)
+        store.update(at: 10 + ListeningStore.patience)
+        #expect(!audio.isListening)
     }
 
     /// Core Audio can fail for a moment, for example without an output device.
@@ -198,6 +207,20 @@ struct ListeningStoreTests {
         #expect(!audio.isListening)
     }
 
+    /// Reports come after the update that asked for them. Between slow updates, a pause must not look longer than it is.
+    @Test func aShortPauseBetweenSlowUpdatesDoesNotStopIt() {
+        let store = makeListeningStore()
+        audio.otherApps.arePlaying = false
+        store.update(at: 10)
+        audio.otherApps.arePlaying = true
+        audio.delaysReports = true
+        store.update(at: 10 + Season.awayBeat)
+        #expect(audio.isListening)
+        audio.report()
+        #expect(audio.isListening)
+        #expect(audio.starts == 1)
+    }
+
     @Test func aCallStopsItAtOnce() {
         let store = makeListeningStore()
         audio.otherApps.useMicrophone = true
@@ -298,6 +321,9 @@ struct ListeningStoreTests {
         audio.otherApps.arePlaying = false
         store.update(at: -1000)
         store.update(at: -2000)
+        #expect(!audio.isListening)
+        // The clock reaches the time when the music stopped once more.
+        store.update(at: -1000)
         #expect(!audio.isListening)
     }
 
