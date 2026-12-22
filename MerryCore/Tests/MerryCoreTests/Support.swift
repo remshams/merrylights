@@ -118,7 +118,7 @@ final class FakeSystemAudio: SystemAudio {
     /// How often the store started to listen. Each time, macOS may ask the user.
     private(set) var starts = 0
     private(set) var checks = 0
-    var otherApps = OtherApps(arePlaying: true, useMicrophone: false)
+    var otherApps = OtherApps(arePlaying: true, useMicrophone: false, areMuted: false)
     /// True while reports wait for `report()`, as they do while macOS asks for the permission.
     var delaysReports = false
     private var reports: [@MainActor (OtherApps) -> Void] = []
