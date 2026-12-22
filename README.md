@@ -2,6 +2,8 @@
 
 Christmas lights for the edge of your Mac's screen, in the spirit of the blinking bulbs that hung around Mac desktops in the 1990s.
 
+![A garland of bulbs around the screen, with snow falling and settled on a window and on the ground](docs/screenshots/lights-and-snow.png)
+
 ![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
 
 ![The workshop, where you build a garland](docs/screenshots/workshop.png)
@@ -17,6 +19,8 @@ Christmas lights for the edge of your Mac's screen, in the spirit of the blinkin
 - **Night show.** A snowy village takes over the screen after a few idle minutes. Any key or click ends it. It can play the carols too, which is off at first.
 - **Dark mode.** The lights, the snow or both can follow it: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
 - **1995 pixels.** Draws every charm as a 32-pixel icon in 216 colors.
+
+![A shaken window throws its snow off](docs/screenshots/shake-off-the-snow.png)
 
 Clicks always go through the decorations to what is behind them. With Reduce Motion turned on, surprises only play when you ask for one. Full-screen apps stay undecorated.
 
