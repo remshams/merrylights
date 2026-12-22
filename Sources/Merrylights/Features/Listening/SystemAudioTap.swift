@@ -44,6 +44,14 @@ final class SystemAudioTap: SystemAudio {
         perform { $0.close() }
     }
 
+    func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void) {
+        // Core Audio may block this caller too while macOS asks for the permission.
+        tap.queue.async {
+            let otherApps = AudioProcesses.otherApps
+            Task { @MainActor in report(otherApps) }
+        }
+    }
+
     /// Calls reach the tap in the order of `start` and `stop`, also while the question for the permission is open.
     private func perform(_ action: @escaping @Sendable (isolated AudioTap) -> Void) {
         tap.queue.async { [tap] in tap.assumeIsolated { action($0) } }
@@ -63,7 +71,7 @@ private actor AudioTap {
     /// What to call with the tones and after a failure. Nil while the tap is closed.
     private var listeners: (report: Report, reportFailure: @Sendable () -> Void)?
     private static let system = AudioObjectID(kAudioObjectSystemObject)
-    private static let output = address(of: kAudioHardwarePropertyDefaultOutputDevice)
+    private static let output = AudioObjectPropertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
 
     /// Connects again when the user changes the output device, because the sample rate can change with it, and because
     /// Core Audio may refuse without an output device.
@@ -120,7 +128,7 @@ private actor AudioTap {
 
     /// Core Audio keeps the Mac awake while sound flows, also into a tap, unless the app allows it to sleep.
     private func allowSleep(_ isAllowed: Bool) {
-        var address = Self.address(of: kAudioHardwarePropertySleepingIsAllowed)
+        var address = AudioObjectPropertyAddress(kAudioHardwarePropertySleepingIsAllowed)
         var value: UInt32 = isAllowed ? 1 : 0
         AudioObjectSetPropertyData(Self.system, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value)
     }
@@ -138,17 +146,12 @@ private actor AudioTap {
     }
 
     private var sampleRate: Double? {
-        var address = Self.address(of: kAudioTapPropertyFormat)
+        var address = AudioObjectPropertyAddress(kAudioTapPropertyFormat)
         var format = AudioStreamBasicDescription()
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         guard AudioObjectGetPropertyData(tap, &address, 0, nil, &size, &format) == noErr, format.mSampleRate > 0
         else { return nil }
         return format.mSampleRate
-    }
-
-    private static func address(of selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
-        AudioObjectPropertyAddress(
-            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
     }
 
     private static func listener(

@@ -132,4 +132,5 @@ private final class OneTone: SystemAudio {
         onTones([7], UptimeClock.now)
     }
     func stop() {}
+    func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void) {}
 }

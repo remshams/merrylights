@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct FlashTests {
     enum Cue: Equatable {
-        case tone(Int), carolStarts, carolSounds, carolPauses, carolRestarts, switchTurns
+        case tone(Int), carolStarts, carolSounds, carolPauses, carolRestarts, switchTurns, microphoneTurns
     }
 
     typealias Event = (time: Double, cue: Cue)
@@ -47,6 +47,7 @@ struct FlashTests {
                 jukebox.seek(to: 0)
                 player.begin()
             case .switchTurns: listening.isOn.toggle()
+            case .microphoneTurns: audio.otherApps.useMicrophone.toggle()
             }
         }
 
@@ -103,7 +104,10 @@ struct FlashTests {
             let tone = Cue.tone(random.pick([0, 5]))
             return (
                 time,
-                random.pick([tone, tone, tone, .carolStarts, .carolSounds, .carolPauses, .carolRestarts, .switchTurns])
+                random.pick([
+                    tone, tone, tone, .carolStarts, .carolSounds, .carolPauses, .carolRestarts, .switchTurns,
+                    .microphoneTurns,
+                ])
             )
         }
     }
@@ -121,7 +125,9 @@ struct FlashTests {
             let carol: [Event] = [(0.1, .carolStarts), (0.2, .carolSounds), (time, .carolPauses)]
             let again: [Event] = [(time + 0.1, .carolStarts), (time + 0.3, .carolSounds)]
             let restart: [Event] = [(0.1, .carolStarts), (0.2, .carolSounds), (time, .carolRestarts)]
-            return [before + starts, before + turns, carol + after, carol + again, restart]
+            // The tap closes for a call and opens again right after it.
+            let call: [Event] = [(time, .microphoneTurns), (time + 0.2, .microphoneTurns)]
+            return [before + starts, before + turns, before + call + after, carol + after, carol + again, restart]
         }
         forAll(seed: 3, count: 40, edges: [tones, repeats, pause] + handovers, Self.restlessEvening) { events in
             flashes(during: events).allSatisfy { times in

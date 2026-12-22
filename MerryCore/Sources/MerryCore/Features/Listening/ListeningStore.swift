@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// Lets the lights sing along with other apps. It listens only after the user asked for it, because macOS then wants
@@ -12,8 +13,10 @@ public final class ListeningStore {
     }
 
     private static let key = "listening"
-    /// Seconds without a new tone until the music counts as over.
+    /// Seconds without a new tone, or without another app that plays, until the music counts as over.
     static let patience = 3.0
+    /// Seconds between two looks at the other apps. Each look costs a few milliseconds.
+    static let checkInterval = 1.0
 
     private let preferences: any PreferenceStorage
     private let audio: any SystemAudio
@@ -42,6 +45,12 @@ public final class ListeningStore {
     /// The tap hears the music box until the next update stops it, and the box may start between two updates.
     @ObservationIgnored var isMusicBoxPlaying: @MainActor () -> Bool = { false }
     @ObservationIgnored private var lights = ToneLights()
+    @ObservationIgnored private var isNeeded = false
+    @ObservationIgnored private var isChecking = false
+    @ObservationIgnored private var lastCheck = Date.distantPast
+    @ObservationIgnored private var isMicrophoneInUse = false
+    /// When the other apps stopped playing, or nil while one plays.
+    @ObservationIgnored private var quietSince: Date? = .distantPast
 
     public init(preferences: any PreferenceStorage, audio: any SystemAudio) {
         self.preferences = preferences
@@ -51,12 +60,43 @@ public final class ListeningStore {
         isOn = !settings.holder.isEmpty && settings.holder == audio.permissionHolder
     }
 
-    /// Listens while something needs the tones, and until the first tone in any case, so that macOS asks for the
-    /// permission as soon as the user turns the switch on. After that question it leaves the music box alone. The tap
-    /// hears the box too, which proves nothing, and the Mac may sleep while the tap runs, which would end the song.
-    func update(isNeeded: Bool) {
-        let isUnproven = !hasHeard && !(hasAsked && isMusicBoxPlaying())
-        let shouldListen = isOn && (isNeeded || isUnproven)
+    /// Listens while something needs the tones and another app plays, because macOS shows an indicator while the tap
+    /// runs. It also listens until the first tone in any case, so that macOS asks for the permission as soon as the user
+    /// turns the switch on. After that question it leaves the music box and calls alone. The tap hears the box too,
+    /// which proves nothing, and the Mac may sleep while the tap runs, which would end the song.
+    func update(isNeeded: Bool, now: Date) {
+        self.isNeeded = isNeeded
+        if isOn, isNeeded || !hasHeard && !isMusicBoxPlaying() {
+            checkOtherApps(now: now)
+        } else {
+            lastCheck = .distantPast
+            quietSince = .distantPast
+        }
+        startOrStop(now: now)
+    }
+
+    private func checkOtherApps(now: Date) {
+        // A clock that was set back makes the time negative.
+        guard !isChecking, abs(now.timeIntervalSince(lastCheck)) >= Self.checkInterval else { return }
+        isChecking = true
+        lastCheck = now
+        audio.checkOtherApps { [weak self] in self?.notice($0, now: now) }
+    }
+
+    private func notice(_ otherApps: OtherApps, now: Date) {
+        isChecking = false
+        // Nothing needs the tones anymore. What the apps do now would be out of date when something does.
+        guard lastCheck == now else { return }
+        isMicrophoneInUse = otherApps.useMicrophone
+        quietSince = otherApps.arePlaying ? nil : quietSince ?? now
+        // The next update may be seconds away.
+        startOrStop(now: now)
+    }
+
+    private func startOrStop(now: Date) {
+        let isUnproven = !hasHeard && !(hasAsked && (isMusicBoxPlaying() || isMicrophoneInUse))
+        let isMusicOn = quietSince.map { abs(now.timeIntervalSince($0)) < Self.patience } ?? true
+        let shouldListen = isOn && (isUnproven || isNeeded && isMusicOn && !isMicrophoneInUse)
         guard shouldListen != isListening else { return }
         isListening = shouldListen
         lights = ToneLights()
