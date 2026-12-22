@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Partly replaced by [0018](0018-run-the-end-to-end-tests-at-night.md)
 
 ## Date
 
