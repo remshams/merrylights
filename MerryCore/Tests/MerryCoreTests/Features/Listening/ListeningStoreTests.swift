@@ -122,6 +122,19 @@ struct ListeningStoreTests {
         #expect(makeStore().isOn)
     }
 
+    /// Between the switch and the next update, the tap runs during the carol.
+    @Test func theMusicBoxDoesNotProveThePermission() {
+        let store = makeStore()
+        store.isOn = true
+        store.update(isNeeded: true, isMusicBoxPlaying: true)
+        audio.play([5], at: 0)
+        #expect(!makeStore().isOn)
+        #expect(store.notes(at: 0) == nil)
+        store.update(isNeeded: true)
+        audio.play([5], at: 1)
+        #expect(makeStore().isOn)
+    }
+
     @Test func turningItOnAgainAsksAgainDuringACarol() {
         let store = makeStore()
         for _ in 0..<2 {
