@@ -40,7 +40,7 @@ public final class JukeboxStore {
     private var isSounding = false
     /// Goes up when the song starts at another place. Observers of `nowPlaying` would miss that, because they can't
     /// observe the player.
-    private var starts = 0
+    private(set) var starts = 0
     /// What went wrong with the last file, in words for the user.
     public var problem: String?
     @ObservationIgnored private var score: Score?
