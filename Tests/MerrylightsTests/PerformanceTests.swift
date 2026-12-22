@@ -70,6 +70,10 @@ import Testing
         _ cost: (instructions: Double, drawCalls: Int), of name: String, limit: Double, drawCalls: Int,
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
+        #expect(cost.drawCalls == drawCalls, sourceLocation: sourceLocation)
+        guard !isVirtualMac else {
+            return print("No cost of \(name), because a virtual Mac doesn't count instructions.")
+        }
         let summary = "A frame of \(name) costs \(String(format: "%.2f", cost.instructions)) million instructions."
         print(summary)
         #expect(cost.instructions < limit, "\(summary)", sourceLocation: sourceLocation)
@@ -77,7 +81,6 @@ import Testing
         #expect(
             cost.instructions > limit * 0.8, "\(summary) Lower the limit if that's right.",
             sourceLocation: sourceLocation)
-        #expect(cost.drawCalls == drawCalls, sourceLocation: sourceLocation)
     }
 
     /// What the overlay shows all day.
