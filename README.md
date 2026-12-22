@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/c1f1953b-4337-45a1-b85b-72cb9aefaec7
 - **Dark mode.** The lights, the snow or both can follow it: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
 - **1995 pixels.** Draws every charm as a 32-pixel icon in 216 colors.
 
-The app needs no privacy permission, with one exception: "Sing along with other apps" is off at first, and macOS asks whether Merrylights may record the system's sound when you turn it on. The app only listens for musical notes. It doesn't record, save or send any sound, music or speech. It listens only while another app plays sound and stops when an app uses a microphone, for example in a call. macOS shows its recording indicator in the menu bar meanwhile. An app without a signing certificate is a new app to macOS after each update, so the switch is off again then.
+The app needs no privacy permission, with one exception: "Sing along with other apps" is off at first, and macOS asks whether Merrylights may record the system's sound when you turn it on. The app only listens for musical notes. It doesn't record, save or send any sound, music or speech. It listens only while another app plays sound and stops when an app uses a microphone, for example in a call, or when you mute the Mac. macOS shows its recording indicator in the menu bar meanwhile. An app without a signing certificate is a new app to macOS after each update, so the switch is off again then.
 
 ![A garland of bulbs, baubles, trees and snowmen around the screen, with snow falling and settled on a window and on the ground](docs/screenshots/lights-and-snow.png)
 
