@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Partly replaced by [0020](0020-run-the-slow-tests-on-github-at-night.md)
 
 ## Date
 
