@@ -207,6 +207,17 @@ struct ListeningStoreTests {
         #expect(audio.isListening)
     }
 
+    /// The tap hears the apps before macOS mutes them, and the lights would dance to silence.
+    @Test func mutingTheMacStopsItAtOnce() {
+        let store = makeListeningStore()
+        audio.otherApps.areMuted = true
+        store.update(at: 1)
+        #expect(!audio.isListening)
+        audio.otherApps.areMuted = false
+        store.update(at: 2)
+        #expect(audio.isListening)
+    }
+
     /// Otherwise nothing would happen when the user turns the switch on.
     @Test func macOSIsAskedInSilenceAndDuringACall() {
         audio.otherApps.arePlaying = false

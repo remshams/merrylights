@@ -2,7 +2,7 @@ import CoreAudio
 import Darwin
 import MerryCore
 
-/// Asks Core Audio which processes play sound or use a microphone. It hears none of it, so it needs no permission.
+/// Asks Core Audio which processes play sound or use a microphone, and whether the Mac is muted. It hears none of it, so it needs no permission.
 nonisolated enum AudioProcesses {
     /// Siri may wait for its name all day. That is no call.
     private static let siri = "com.apple.CoreSpeech"
@@ -14,7 +14,14 @@ nonisolated enum AudioProcesses {
             arePlaying: others.contains { $0.number(kAudioProcessPropertyIsRunningOutput) == 1 },
             useMicrophone: others.contains {
                 $0.number(kAudioProcessPropertyIsRunningInput) == 1 && $0.bundleIdentifier != siri
-            })
+            }, areMuted: isMuted)
+    }
+
+    /// macOS also mutes an output whose volume is zero. An output without a mute switch, such as many displays, never
+    /// counts as muted.
+    private static var isMuted: Bool {
+        AudioObjectID(kAudioObjectSystemObject).number(kAudioHardwarePropertyDefaultOutputDevice)?
+            .number(kAudioDevicePropertyMute, scope: kAudioDevicePropertyScopeOutput) == 1
     }
 
     private static var processes: [AudioObjectID] {
@@ -30,16 +37,17 @@ nonisolated enum AudioProcesses {
 }
 
 nonisolated extension AudioObjectPropertyAddress {
-    init(_ selector: AudioObjectPropertySelector) {
-        self.init(
-            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    init(_ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) {
+        self.init(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 }
 
 nonisolated extension AudioObjectID {
-    /// Nil when the process has ended meanwhile.
-    fileprivate func number(_ selector: AudioObjectPropertySelector) -> UInt32? {
-        var address = AudioObjectPropertyAddress(selector)
+    /// Nil when the object is gone or doesn't have this property.
+    fileprivate func number(
+        _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> UInt32? {
+        var address = AudioObjectPropertyAddress(selector, scope: scope)
         var number: UInt32 = 0
         var size = UInt32(MemoryLayout<UInt32>.size)
         return AudioObjectGetPropertyData(self, &address, 0, nil, &size, &number) == noErr ? number : nil

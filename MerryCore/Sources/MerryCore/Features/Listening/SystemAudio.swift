@@ -3,10 +3,13 @@ public struct OtherApps: Equatable, Sendable {
     public var arePlaying: Bool
     /// True during most calls, and while the user records or dictates.
     public var useMicrophone: Bool
+    /// True while the user has muted the Mac. The tap would still hear the apps.
+    public var areMuted: Bool
 
-    public init(arePlaying: Bool, useMicrophone: Bool) {
+    public init(arePlaying: Bool, useMicrophone: Bool, areMuted: Bool) {
         self.arePlaying = arePlaying
         self.useMicrophone = useMicrophone
+        self.areMuted = areMuted
     }
 }
 
