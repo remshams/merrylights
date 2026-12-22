@@ -1,7 +1,7 @@
 /// What the other apps do with the sound of the Mac.
 public struct OtherApps: Sendable {
     public var arePlaying: Bool
-    /// True during most calls, and while the user records or dictates.
+    /// True during most calls, and while the user records.
     public var useMicrophone: Bool
     /// The tap would still hear the apps.
     public var isMacMuted: Bool

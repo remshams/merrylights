@@ -126,8 +126,9 @@ struct FlashTests {
             let again: [Event] = [(time + 0.1, .carolStarts), (time + 0.3, .carolSounds)]
             let restart: [Event] = [(0.1, .carolStarts), (0.2, .carolSounds), (time, .carolRestarts)]
             // The tap closes for a call and opens again right after it.
-            let call: [Event] = [(time, .microphoneTurns), (time + 0.2, .microphoneTurns)]
-            return [before + starts, before + turns, before + call + after, carol + after, carol + again, restart]
+            let music: [Event] = after.map { (time: $0.time + ListeningStore.checkInterval, cue: $0.cue) }
+            let call: [Event] = [(time, .microphoneTurns), (music[0].time, .microphoneTurns)] + music
+            return [before + starts, before + turns, before + call, carol + after, carol + again, restart]
         }
         forAll(seed: 3, count: 40, edges: [tones, repeats, pause] + handovers, Self.restlessEvening) { events in
             flashes(during: events).allSatisfy { times in
