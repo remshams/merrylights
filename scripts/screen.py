@@ -1,4 +1,4 @@
-"""The one screen of the Mac, which every checkout on it shares.
+"""The one screen of the Mac, which every checkout and every project on it shares.
 
 The end-to-end tests click, drag and take pictures of the screen, so another copy of Merrylights on it gets in their
 way. Scripts that show the app or measure it take `lock()` first, so they take turns."""
@@ -12,7 +12,8 @@ import subprocess
 import time
 from pathlib import Path
 
-LOCK = Path.home() / "Library/Caches/dev.remshams.merrylights/screen.lock"
+# Belongs to no project. Time Tracker's UI tests take the same lock, so the path must stay the same in both.
+LOCK = Path.home() / "Library/Caches/agent-screen/screen.lock"
 INSTALLED_APP = Path.home() / "Applications/Merrylights.app"
 EXECUTABLE = "Merrylights.app/Contents/MacOS/Merrylights"
 # A copy started with one of these draws pictures off the screen and quits.
