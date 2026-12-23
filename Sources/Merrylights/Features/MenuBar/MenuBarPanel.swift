@@ -61,7 +61,7 @@ struct MenuBarPanel: View {
 
     private func header(on date: Date) -> some View {
         ZStack(alignment: .top) {
-            VillagePicture()
+            VillagePicture(village: nightShow.village(on: date))
             LightStrip(size: 20)
             Text(occasions.countdown(on: date))
                 .font(TextRole.script(24)).foregroundStyle(Paint.warm)
