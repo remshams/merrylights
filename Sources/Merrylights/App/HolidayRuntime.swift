@@ -19,6 +19,7 @@ final class HolidayRuntime {
     let sprites: CharmSprites
     let season: Season
 
+    private let desktop: DesktopReader
     private let fadeHotKey = FadeHotKey()
     private let nowPlaying = NowPlayingCenter()
     private var overlay: OverlayController?
@@ -34,8 +35,9 @@ final class HolidayRuntime {
     init(
         preferences: any PreferenceStorage, pictures: any CharmPictures,
         picture: @escaping @MainActor (UUID) -> CGImage?,
-        songs: any SongFiles, player: any SongPlayer, audio: any SystemAudio
+        songs: any SongFiles, player: any SongPlayer, audio: any SystemAudio, desktop: DesktopReader
     ) {
+        self.desktop = desktop
         occasions = OccasionStore(preferences: preferences)
         garland = GarlandStore(preferences: preferences, pictures: pictures, occasions: occasions, now: .now)
         twinkle = TwinkleStore(preferences: preferences)
@@ -54,7 +56,7 @@ final class HolidayRuntime {
     }
 
     func start() {
-        overlay = makeOverlay(.real)
+        overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
         fadeHotKey.start(garland)
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
@@ -99,10 +101,10 @@ final class HolidayRuntime {
     }
 
     /// The overlay, without windows until its first update.
-    func makeOverlay(_ surroundings: OverlaySurroundings) -> OverlayController {
+    func makeOverlay() -> OverlayController {
         OverlayController(
             garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites,
-            surroundings: surroundings, look: lookNow)
+            desktop: desktop, look: lookNow)
     }
 
     /// Reads the look of the garland when a frame asks for it.
@@ -119,9 +121,9 @@ final class HolidayRuntime {
     }
 
     private func tick() {
+        let pointer = desktop.pointer()
         let surroundings = Surroundings(
-            idleSeconds: Desktop.idleSeconds, pointerX: NSEvent.mouseLocation.x,
-            isPointerAtGround: Desktop.isPointerAtGround,
+            idleSeconds: Desktop.idleSeconds, pointerX: pointer.x, isPointerAtGround: Desktop.isAtGround(pointer),
             reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         let wait = season.tick(now: .now, surroundings)
         nightShowWindows?.update()
