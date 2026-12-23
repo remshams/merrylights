@@ -28,6 +28,7 @@ Keep the rule only in the sources, as we did at first. Each of them was calm, bu
 ## Consequences
 
 - The limit looks like a second copy of the rules in the sources. It isn't, because no source knows what the others do. Don't remove either.
+- The limit covers the light of a charm. A fade still makes the picture of the charm see-through as often as the pointer or the shortcut asks for it, and most of a picture that the user added is no light.
 - The limit only knows what it saw. When the user switches the lights off and on, it starts again.
 - The fastest tempo is calmer than in the original.
 - Tests in `TwinkleTests` count the flashes of every pattern and of every carol, and of random tempos and random songs ([0009](0009-check-rules-with-seeded-random-inputs.md)). A new pattern is covered without extra work.
