@@ -44,7 +44,7 @@ A snowy village takes over the screen after a few idle minutes. Set how many on 
 
 ## Christmas and New Year
 
-From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away, lets the Christmas surprises rest and writes "Happy New Year!" in the night show. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
+From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away, lets the Christmas surprises rest and writes "Happy New Year!" in the night show. In its village, the coming year stands in lights with a lucky pig on top, and Santa stays at home. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
 
 ## Dark mode
 
