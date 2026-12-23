@@ -17,7 +17,7 @@ pre-commit:
     - name: unused code
       glob: "*.swift"
       run: python3 scripts/unused-code.py
-    # A renamed script breaks a link too, and the check takes a fraction of a second, so it runs on every commit.
+    # It also refuses counts of what the code lists. A renamed script breaks a link too, and the check takes a fraction of a second, so it runs on every commit.
     - name: names in the docs
       run: python3 scripts/doc-references.py
 
