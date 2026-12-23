@@ -32,7 +32,7 @@ Snow settles on your windows and on the ground, and rides along when you move on
 
 ## Surprises
 
-Surprises turn up by themselves. With Reduce Motion turned on, they only play when you ask for one. No list here, that would spoil it.
+Surprises turn up by themselves. The Christmas ones rest from 27 December to 1 January, unless you keep them on the Surprises page. With Reduce Motion turned on, they only play when you ask for one. No list here, that would spoil it.
 
 ## Advent calendar
 
@@ -44,7 +44,7 @@ A snowy village takes over the screen after a few idle minutes. Set how many on 
 
 ## Christmas and New Year
 
-From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January and puts the advent calendar away. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
+From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away and lets the Christmas surprises rest. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
 
 ## Dark mode
 
