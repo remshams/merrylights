@@ -134,7 +134,7 @@ uses = [
 uses = []
 
 [targets.MerryCore.nodes."Features/Surprises"]
-uses = []
+uses = ["Features/Occasion"]
 
 [targets.MerryCore.nodes."Features/Twinkle"]
 uses = []

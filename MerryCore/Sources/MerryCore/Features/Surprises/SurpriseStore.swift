@@ -6,10 +6,13 @@ import Observation
 @Observable
 public final class SurpriseStore {
     private static let key = "surprises"
+    /// The pace is saved as a single value, so the switch needs a key of its own.
+    private static let christmasKey = "keepsChristmasSurprises"
     /// The first surprise comes soon after the start, so a new user sees one.
     private static let firstWait = 45.0
 
     private let preferences: any PreferenceStorage
+    private let occasions: OccasionStore
     private let calendar: Calendar
     @ObservationIgnored private var random: SeededRandom
     @ObservationIgnored private var deck = SurpriseDeck()
@@ -23,21 +26,35 @@ public final class SurpriseStore {
             next = nil
         }
     }
+    /// Lets the Christmas surprises turn up by themselves at New Year too.
+    public var keepsChristmas: Bool {
+        didSet { if keepsChristmas != oldValue { preferences.save(keepsChristmas, for: Self.christmasKey) } }
+    }
 
     public init(
-        preferences: any PreferenceStorage, now: Date, seed: UInt64, calendar: Calendar = .autoupdatingCurrent
+        preferences: any PreferenceStorage, occasions: OccasionStore, now: Date, seed: UInt64,
+        calendar: Calendar = .autoupdatingCurrent
     ) {
         self.preferences = preferences
+        self.occasions = occasions
         self.calendar = calendar
         random = SeededRandom(seed: seed)
         pace = preferences.load(Self.key, fallback: .sometimes)
+        keepsChristmas = preferences.load(Self.christmasKey, fallback: false)
         next = now.addingTimeInterval(Self.firstWait)
     }
 
-    /// Starts a surprise now, in place of one that is running. Without a choice, the deck picks.
+    /// Whether the surprises of a category can turn up by themselves on a day.
+    public func turnsUp(_ category: SurpriseCategory, on date: Date) -> Bool {
+        guard let occasion = category.occasion else { return true }
+        return occasion == occasions.occasion(on: date) || occasion == .christmas && keepsChristmas
+    }
+
+    /// Starts a surprise now, in place of one that is running. Without a choice, the deck picks one that can turn up.
     public func play(_ surprise: Surprise? = nil, now: Date) {
         if let surprise { deck.discard(surprise) }
-        let chosen = surprise ?? deck.deal(using: &random)
+        let chosen =
+            surprise ?? deck.deal(from: Surprise.allCases.filter { turnsUp($0.category, on: now) }, using: &random)
         performance = Performance(
             surprise: chosen, start: now, seed: Int(random.next() % 1000), calendar: calendar)
         next = nil
