@@ -1,0 +1,37 @@
+import Foundation
+import Observation
+
+/// Knows what the app celebrates on a day. Who asks passes the date, so midnight needs no timer.
+@MainActor
+@Observable
+public final class OccasionStore {
+    private static let key = "occasion"
+
+    private let preferences: any PreferenceStorage
+    private let calendar: Calendar
+    public var choice: OccasionChoice {
+        didSet { if choice != oldValue { preferences.save(choice, for: Self.key) } }
+    }
+
+    public init(preferences: any PreferenceStorage, calendar: Calendar = .autoupdatingCurrent) {
+        self.preferences = preferences
+        self.calendar = calendar
+        choice = preferences.load(Self.key, fallback: .automatic)
+    }
+
+    public func occasion(on date: Date) -> Occasion {
+        switch choice {
+        case .automatic: Occasion(on: date, calendar: calendar)
+        case .christmas: .christmas
+        case .newYear: .newYear
+        }
+    }
+
+    /// One line about how far away the holiday is.
+    public func countdown(on date: Date) -> String {
+        switch occasion(on: date) {
+        case .christmas: ChristmasCountdown(on: date, calendar: calendar).headline
+        case .newYear: NewYearCountdown(on: date, calendar: calendar).headline
+        }
+    }
+}

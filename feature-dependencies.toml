@@ -39,9 +39,9 @@ uses = []
 uses = [
     "Features/Advent",
     "Features/Carols",
-    "Features/DarkMode",
     "Features/Garland",
     "Features/NightShow",
+    "Features/Settings",
     "Features/Snowfall",
     "Features/Surprises",
     "Features/Workshop",
@@ -53,6 +53,9 @@ uses = ["Features/Garland", "Features/MainWindow", "Features/NightShow"]
 [targets.Merrylights.nodes."Features/NightShow"]
 uses = ["Features/Garland", "Features/Snowfall", "Features/Surprises"]
 
+[targets.Merrylights.nodes."Features/Occasion"]
+uses = []
+
 [targets.Merrylights.nodes."Features/Overlay"]
 uses = [
     "Features/Garland",
@@ -60,6 +63,9 @@ uses = [
     "Features/Surprises",
     "Infrastructure/Desktop",
 ]
+
+[targets.Merrylights.nodes."Features/Settings"]
+uses = ["Features/DarkMode", "Features/Occasion"]
 
 [targets.Merrylights.nodes."Features/Snowfall"]
 uses = []
@@ -108,6 +114,9 @@ uses = []
 uses = ["Features/Carols"]
 
 [targets.MerryCore.nodes."Features/NightShow"]
+uses = []
+
+[targets.MerryCore.nodes."Features/Occasion"]
 uses = []
 
 [targets.MerryCore.nodes."Features/Season"]
