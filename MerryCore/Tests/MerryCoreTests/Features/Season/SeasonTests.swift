@@ -6,7 +6,8 @@ import Testing
 @MainActor
 struct SeasonTests {
     private let start = day(2026, 12, 16)
-    private let garland = GarlandStore(preferences: InMemoryPreferences(), pictures: FakePictures())
+    private let occasions = OccasionStore(preferences: InMemoryPreferences(), calendar: utc)
+    private let garland: GarlandStore
     private let snow = SnowStore(preferences: InMemoryPreferences())
     private let surprises: SurpriseStore
     private let nightShow: NightShowStore
@@ -19,7 +20,9 @@ struct SeasonTests {
 
     init() {
         jukebox = JukeboxStore(preferences: InMemoryPreferences(), files: FakeSongFiles(), player: player, seed: 1)
-        let occasions = OccasionStore(preferences: InMemoryPreferences())
+        garland = GarlandStore(
+            preferences: InMemoryPreferences(), pictures: FakePictures(), occasions: occasions, now: start,
+            calendar: utc)
         surprises = SurpriseStore(preferences: InMemoryPreferences(), occasions: occasions, now: start, seed: 1)
         nightShow = NightShowStore(preferences: InMemoryPreferences(), occasions: occasions, now: start)
         listening = ListeningStore(preferences: InMemoryPreferences(), audio: audio)
@@ -368,6 +371,44 @@ struct SeasonTests {
         #expect(season.shownGarland(at: 0) == bareTop)
         surprises.play(.cat, now: start)
         #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
+    }
+
+    /// The bulb needs a string of lights, and these are off.
+    @Test func aSurpriseBringsTheStringOfTheOccasion() {
+        garland.isOn = false
+        occasions.choice = .newYear
+        surprises.play(.burnedOutBulb, now: start)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.standard(for: .newYear).garland)
+        occasions.choice = .christmas
+        #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
+    }
+
+    @Test func aTickAfterMidnightHangsTheGarlandOfTheNextOccasion() {
+        let newYear = day(2026, 12, 27, hour: 0).timeIntervalSince(start)
+        let christmas = day(2027, 1, 2, hour: 0).timeIntervalSince(start)
+        tick(after: newYear - 1)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
+        tick(after: newYear)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.standard(for: .newYear).garland)
+        tick(after: christmas - 1)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.standard(for: .newYear).garland)
+        // The night show runs over midnight.
+        nightShow.start(now: start.addingTimeInterval(christmas - 1))
+        tick(after: christmas, idle: 100)
+        #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
+    }
+
+    @Test func theGarlandOfAnotherOccasionHangsDarkThenLightsUpThenFlashes() throws {
+        #expect(season.takeoverBrightness(at: 0) == nil)
+        occasions.choice = .newYear
+        let lit = 10 + Season.takeoverDark
+        #expect(season.takeoverBrightness(at: 10) == 0)
+        #expect(season.takeoverBrightness(at: lit - 0.01) == 0)
+        let halfway = try #require(season.takeoverBrightness(at: lit + Season.takeoverFade / 2))
+        #expect(abs(halfway - 0.5) < 1e-9)
+        #expect(season.takeoverBrightness(at: lit + Season.takeoverFade + 0.01) == 1)
+        #expect(season.takeoverBrightness(at: lit + Season.takeoverLit - 0.01) == 1)
+        #expect(season.takeoverBrightness(at: lit + Season.takeoverLit + 0.01) == nil)
     }
 
     @Test func theFadePreviewShowsTheGarlandWhileTheLightsAreOff() {

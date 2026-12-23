@@ -38,6 +38,12 @@ public final class Season {
     /// Seconds that the lights rest when they start to follow something else, such as the music box after another app.
     /// A light may have flashed right before, and flashes of both must not add up.
     static let settling = 1.0
+    /// Seconds that the garland of another occasion hangs dark, and that it is lit before its lights start to flash.
+    /// Each is longer than one flash at `Twinkle.fastestFlashesPerSecond`.
+    static let takeoverDark = 0.6
+    static let takeoverLit = 0.8
+    /// Seconds in which the lit garland comes up.
+    static let takeoverFade = 0.3
 
     private let garland: GarlandStore
     private let snow: SnowStore
@@ -57,6 +63,9 @@ public final class Season {
     private var lead = Lead.silence
     /// When the lights rested enough to follow the lead, as system uptime.
     private var leadStart = -Double.infinity
+    private var lastOccasion: Occasion
+    /// When the garland of another occasion took over, as system uptime.
+    private var takeoverStart = -Double.infinity
 
     /// What the lights follow. They twinkle by themselves in silence. A song that starts at another place, after a
     /// seek or going back, counts as another lead too.
@@ -75,14 +84,17 @@ public final class Season {
         self.listening = listening
         listening.isMusicBoxPlaying = { [unowned jukebox] in jukebox.isPlaying }
         wasGarlandOn = garland.isOn
+        lastOccasion = garland.occasion
     }
 
     /// What hangs on the screen now, or nil. A surprise that plays with the lights brings a string of its own when the
-    /// lights are off or the top side is bare. The fade preview shows the user's garland while the lights are off.
-    /// `time` is on the clock of `GarlandStore.setFadedOpacity`.
+    /// lights are off or the top side is bare, the standard one of the occasion. The fade preview shows the user's
+    /// garland while the lights are off. `time` is on the clock of `GarlandStore.setFadedOpacity`.
     public func shownGarland(at time: Double) -> Garland? {
         if playsWithLights {
-            if !garland.isOn || garland.garland.pattern(on: .top).isEmpty { return GarlandPreset.classic.garland }
+            if !garland.isOn || garland.garland.pattern(on: .top).isEmpty {
+                return GarlandPreset.standard(for: garland.occasion).garland
+            }
         }
         return garland.isOn || garland.isPreviewingFade(at: time) ? garland.garland : nil
     }
@@ -101,6 +113,19 @@ public final class Season {
         return notes.filter { time - $0.age >= leadStart }
     }
 
+    /// The brightness that every light has while the garland of another occasion takes over, or nil while each light
+    /// follows the pattern. The new garland hangs dark, lights up as a whole and then starts to flash. Its lights are
+    /// in other places and flash at other times, and the flashes of both garlands must not add up. `time` is the
+    /// system uptime and never goes back.
+    public func takeoverBrightness(at time: Double) -> Double? {
+        if garland.occasion != lastOccasion {
+            lastOccasion = garland.occasion
+            takeoverStart = time
+        }
+        let lit = time - takeoverStart - Self.takeoverDark
+        return lit < Self.takeoverLit ? min(max(lit / Self.takeoverFade, 0), 1) : nil
+    }
+
     /// True while a surprise plays that plays with the lights.
     private var playsWithLights: Bool { surprises.performance?.surprise.needsGarland == true }
 
@@ -113,6 +138,7 @@ public final class Season {
 
     /// Moves everything on. Returns the seconds until the next tick.
     public func tick(now: Date, _ surroundings: Surroundings) -> Double {
+        garland.noticeDate(now)
         // The idle time only falls when there was input.
         let hadInput = surroundings.idleSeconds < lastIdleSeconds
         lastIdleSeconds = surroundings.idleSeconds
