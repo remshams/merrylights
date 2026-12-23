@@ -5,8 +5,12 @@ struct NightShowPage: View {
     @Environment(NightShowStore.self) private var show
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in page(on: timeline.date) }
+    }
+
+    private func page(on date: Date) -> some View {
         @Bindable var show = show
-        Form {
+        return Form {
             Section {
                 PageHeader(
                     title: "Night show",
@@ -16,7 +20,7 @@ struct NightShowPage: View {
                     .clipShape(.rect(cornerRadius: CornerRadius.medium))
                 Button("Start the show", systemImage: "moon.stars.fill") { show.start(now: .now) }
                     .buttonStyle(.borderedProminent).tint(Paint.cranberry).controlSize(.large)
-                TextField("Greeting", text: $show.greeting)
+                TextField("Greeting", text: $show[greetingOn: date])
                 Picker("Start by itself", selection: $show.idleMinutes) {
                     ForEach(NightShowStore.idleChoices, id: \.self) { minutes in
                         Text(minutes.map { "After \($0) minutes" } ?? "Never").tag(minutes)

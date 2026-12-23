@@ -11,6 +11,10 @@ final class NightShowScene {
     private let backdrop = VillageBackdrop()
     private lazy var silhouette = Silhouette()
     private var greeting: Greeting?
+    /// What `write` last got, also when it was empty.
+    private var greetingText: String?
+    /// When the greeting started to write itself, in seconds of the show.
+    private var greetingStart = 0.0
 
     init(sprites: CharmSprites) { garland = GarlandScene(sprites: sprites) }
 
@@ -50,11 +54,13 @@ final class NightShowScene {
         return silhouette.batch(at: center, angle: -0.06 + cos(progress * 9) * 0.05, time: time)
     }
 
-    /// The greeting writes itself in the first seconds.
+    /// The greeting writes itself in the first seconds, and so does the next one when the occasion changes.
     private func write(_ text: String, size: CGSize, time: Double) -> SpriteBatch {
+        if let greetingText, greetingText != text { greetingStart = time }
+        greetingText = text
         guard !text.isEmpty else { return SpriteBatch() }
         if greeting?.text != text || greeting?.size != size { greeting = Greeting(text, size: size) }
-        return greeting?.batch(time: time) ?? SpriteBatch()
+        return greeting?.batch(time: time - greetingStart) ?? SpriteBatch()
     }
 }
 

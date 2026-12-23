@@ -7,9 +7,14 @@ import Testing
 struct NightShowStoreTests {
     private let start = day(2026, 12, 16)
 
+    private func store(_ preferences: InMemoryPreferences) -> NightShowStore {
+        NightShowStore(
+            preferences: preferences, occasions: OccasionStore(preferences: preferences, calendar: utc), now: start)
+    }
+
     /// A store that waits two minutes.
     private func store() -> NightShowStore {
-        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
+        let store = store(InMemoryPreferences())
         store.idleMinutes = 2
         return store
     }
@@ -58,19 +63,52 @@ struct NightShowStoreTests {
 
     @Test func neverStartsByItselfWhenTurnedOff() {
         let preferences = InMemoryPreferences()
-        NightShowStore(preferences: preferences, now: start).idleMinutes = nil
-        let store = NightShowStore(preferences: preferences, now: start)
+        store(preferences).idleMinutes = nil
+        let store = store(preferences)
         let later = start.addingTimeInterval(100_000)
         #expect(store.startWhenIdle(now: later, idleSeconds: 100_000, isDisplayInUse: false) == nil)
         #expect(!store.isRunning)
     }
 
     @Test func inputEndsTheShowAfterAMoment() {
-        let store = NightShowStore(preferences: InMemoryPreferences(), now: start)
+        let store = store(InMemoryPreferences())
         store.start(now: start)
         store.noticeInput(now: start.addingTimeInterval(0.5))
         #expect(store.isRunning)
         store.noticeInput(now: start.addingTimeInterval(2))
         #expect(!store.isRunning)
+    }
+
+    @Test func eachOccasionHasItsOwnGreeting() {
+        let preferences = InMemoryPreferences()
+        let store = store(preferences)
+        let newYear = day(2026, 12, 27)
+        #expect(store[greetingOn: day(2026, 12, 26)] == "Merry Christmas!")
+        #expect(store[greetingOn: newYear] == "Happy New Year!")
+        store[greetingOn: newYear] = "Guten Rutsch!"
+        #expect(store[greetingOn: start] == "Merry Christmas!")
+        store[greetingOn: start] = "Frohe Weihnachten!"
+        #expect(store[greetingOn: newYear] == "Guten Rutsch!")
+        let next = self.store(preferences)
+        #expect(next[greetingOn: start] == "Frohe Weihnachten!")
+        #expect(next[greetingOn: day(2027, 1, 1)] == "Guten Rutsch!")
+    }
+
+    @Test func theGreetingFollowsTheChosenOccasion() {
+        let preferences = InMemoryPreferences()
+        let occasions = OccasionStore(preferences: preferences, calendar: utc)
+        let store = NightShowStore(preferences: preferences, occasions: occasions, now: start)
+        occasions.choice = .newYear
+        #expect(store[greetingOn: start] == "Happy New Year!")
+    }
+
+    /// Settings from before there was a greeting for New Year.
+    @Test func aGreetingFromBeforeStaysTheChristmasGreeting() {
+        let preferences = InMemoryPreferences()
+        preferences.set(Data(#"{"idleMinutes":5,"greeting":"Ho ho ho"}"#.utf8), for: "nightShow")
+        let store = store(preferences)
+        #expect(store[greetingOn: start] == "Ho ho ho")
+        #expect(store[greetingOn: day(2026, 12, 31)] == "Happy New Year!")
+        #expect(store.idleMinutes == 5)
     }
 }
