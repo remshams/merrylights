@@ -49,12 +49,13 @@ PARTICIPANT = re.compile(r"^\s*participant \w+ as ([A-Za-z0-9]+)\s*$", re.MULTIL
 # `Type`, `Type.member` or `Type.member(label:)`.
 SWIFT_NAME = re.compile(r"^([A-Z][A-Za-z0-9]*)(?:\.([A-Za-z][A-Za-z0-9]*))?(?:\([A-Za-z0-9_:]*\))?$")
 PATH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
-# What the app has a list of. The words between the number and the noun may be on the next line. Garlands count only
-# as ready-made ones, because "two garlands, one for each occasion" is a rule and not the length of a list.
-NUMBER = r"\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty)\s+"
+# What the app has a list of, such as "24 different kinds of charms". The words may be on two lines. A number below four
+# is a rule and not the length of a list, as in "two garlands, one for each occasion", and one before a month is a date.
+MONTH = r"(?:january|february|march|april|may|june|july|august|september|october|november|december)\b"
 COUNT = re.compile(
-    NUMBER + r"(?:(?:[\w-]+\s+){0,2}(?:charms|patterns|surprises|carols|instruments|folders)|ready-made\s+garlands"
-    r"|garlands\s+come\s+ready-made)\b",
+    r"\b(?:[4-9]|\d{2,}|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|dozen)\s+"
+    rf"(?!{MONTH})(?:different\s+)?(?:[a-z][\w-]*\s+){{0,2}}"
+    r"(?:charms?|patterns|surprises|carols|instruments|garlands|folders)\b",
     re.IGNORECASE,
 )
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
