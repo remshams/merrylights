@@ -40,7 +40,8 @@ Start with [the architecture document](docs/architecture/architecture.md). Use t
 | `View.cgImage` is the only way to turn a view into an image. | SwiftLint, `image_of_a_view` |
 | A test of `MerryCore` fails without crashing, because Muter counts a crash in a test as a build error. Use `try #require` instead of `!`. | SwiftLint, `crash_in_a_test`, for force unwraps. Review for other crashes, such as an index out of range. |
 | The tests of `MerryCore` run enough of its lines. The minimum is in `scripts/core-coverage.py`. | `scripts/check.sh` |
-| Every push passes `scripts/check.sh` ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md)). | `lefthook.yml` and `scripts/pre-push.py`. `--no-verify` skips them, so don't use it. `.github/workflows/checks.yml` runs `check.sh` again for each pull request and on `main`. |
+| Every push passes `scripts/check.sh` ([ADR 0008](docs/architecture/adr/0008-check-every-push-with-git-hooks.md)). | `lefthook.yml` and `scripts/pre-push.py`. `--no-verify` skips them, so don't use it. |
+| A pull request merges only when its newest commit has the status `Mac checks`, and only `scripts/mac-checks.py` posts it ([ADR 0021](docs/architecture/adr/0021-report-the-checks-from-a-mac-of-our-own.md)). | The branch protection of `main` requires the status. It can't tell who posted it, so never post it by hand. |
 | A test of `MerryCore` fails when the code it covers breaks ([ADR 0007](docs/architecture/adr/0007-test-the-tests-with-mutants.md)). | `scripts/mutation-tests.py`. You run it on what you changed, and `.github/workflows/nightly.yml` runs it on the whole package every night ([ADR 0020](docs/architecture/adr/0020-run-the-slow-tests-on-github-at-night.md)). |
 | A test fails when it has nothing to measure. | Review. Break the code once and watch the new test fail. |
 | The end-to-end tests in `Tests/MerrylightsUITests` check what only the running app shows: focus, windows, clicks, controls and what survives a relaunch. What a setting does belongs in the tests of `MerryCore` ([ADR 0012](docs/architecture/adr/0012-test-the-running-app-on-the-screen.md)). | Review |
@@ -61,4 +62,18 @@ An exception to a SwiftLint rule goes on its line with a reason, an expiry date 
 - For a change to drawing or timing, install the app before and after and compare `scripts/measure-usage.py`. The tests can't see what drawing with Metal and the window server cost, or the cost of the windows.
 - Always apply the `unslop` skill to text, including comments and commit messages.
 - For a change to a window, a page or its controls, the panel, how the garland fades or lets clicks through, how settings are saved, or what the app does at launch, run `scripts/e2e-tests.py`. The hook doesn't, and otherwise the tests run only at night on `main` ([ADR 0020](docs/architecture/adr/0020-run-the-slow-tests-on-github-at-night.md)). The script takes over the pointer for about two minutes and waits while another copy of the app is on the screen. To run them on GitHub instead, push the branch and start `gh workflow run nightly.yml --ref <branch>`.
+- To merge a pull request, follow [the merge steps](#merge-a-pull-request).
 - To install the current version on this machine, run `python3 scripts/install-macos-app.py`.
+
+## Merge a pull request
+
+GitHub runs no checks on a pull request or on `main`. A Mac of ours runs them and reports the result as the commit status `Mac checks` ([ADR 0021](docs/architecture/adr/0021-report-the-checks-from-a-mac-of-our-own.md)).
+
+1. Rebase the branch onto origin's newest `main`.
+2. Push it with the hooks installed. The pre-push hook runs `scripts/check.sh` and records the commit when it passes.
+3. Run `scripts/mac-checks.py`. It posts the status for the recorded commit. Without a record it runs `check.sh` first.
+4. Merge when `Mac checks` is green on the newest commit and the branch is still up to date with `main`.
+
+- A new commit needs a new status, and so does a rebase. When another pull request merges first, start again at step 1.
+- A branch that changes only `README.md` and images in `docs/screenshots` that it shows needs no `check.sh`. `mac-checks.py` then checks only the names in the docs, so it also works on Linux. Push from a clone without the hooks there, because `check.sh` needs macOS.
+- Never run code from an outside contributor on a Mac of ours before somebody has read all of it. That includes `check.sh`, the hooks and `mac-checks.py` in a checkout of their branch, because the branch can change those too. Read it again after each new commit.
