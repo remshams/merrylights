@@ -61,7 +61,8 @@ class DocReferenceTests(unittest.TestCase):
         self.assertIn("architecture.md:3 shows ScreenWatch", errors)
 
     def test_rejects_a_count_of_what_the_code_lists(self):
-        for count in ("24 kinds of charms", "Eight flashing patterns", "one of six ready-made garlands", "Six garlands come\nready-made"):
+        for count in ("24 kinds of charms", "Eight flashing patterns", "one of six ready-made garlands", "Six garlands come\nready-made",
+            "29 different kinds of charm", "a dozen carols"):
             with self.subTest(count):
                 code, errors = self.run_check(f"The user has {count}.\n")
                 self.assertEqual(code, 1)
@@ -73,7 +74,11 @@ class DocReferenceTests(unittest.TestCase):
         self.assertIn('architecture.md:3 says "4 folders"', errors)
 
     def test_accepts_numbers_that_are_rules(self):
-        doc = "You have two garlands, one for each occasion. No pattern has more than two flashes a second. It has 24 doors.\n"
+        doc = (
+            "You have two garlands, one for each occasion. No pattern has more than two flashes a second. It has 24\n"
+            "doors. On 27 December the surprises rest. A feature can have two folders. The first one is from 1995:\n\n"
+            "- Carols\n"
+        )
         self.assertEqual(self.run_check(doc), (0, ""))
 
     def test_ignores_other_code_in_a_fence(self):
