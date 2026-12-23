@@ -14,7 +14,7 @@ More than three flashes a second can trigger seizures in people with photosensit
 
 ## Decision
 
-- One place keeps the rule: `FlashLimit`, one for each light, right before the light is drawn. A light that wants to flash too early stays dark until it may. When the garland changes, a light goes on with the flashes of the one that hung nearest to its place. The limit sees everything that changes a light: the pattern, the music, a takeover, a surprise, the fades and a setting that the user drags.
+- One place keeps the rule: `FlashLimit`, one for each light, right before the light is drawn. A light that wants to flash too early stays about as dark as it is until it may. When the garland changes, a light goes on with the flashes of the one that hung nearest to its place. The limit sees everything that changes a light: the pattern, the music, a takeover, a surprise, the fades and a setting that the user drags.
 - The sources stay calm by themselves too, because a light that the limit holds back stutters:
   - No pattern and tempo turns a light on more than twice a second.
   - In "Sing along" a light answers a repeated note only when at least half a second has passed. It misses some notes of a fast tune.
