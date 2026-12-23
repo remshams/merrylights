@@ -7,6 +7,11 @@ enum MainPage: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    /// The pages in the sidebar.
+    static func pages(during occasion: Occasion) -> [MainPage] {
+        allCases.filter { $0 != .advent || occasion.hasAdventCalendar }
+    }
+
     var title: String {
         switch self {
         case .workshop: "Workshop"
@@ -42,11 +47,17 @@ final class MainWindowState {
 
 struct MainWindowView: View {
     @Environment(MainWindowState.self) private var state
+    @Environment(OccasionStore.self) private var occasions
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in window(during: occasions.occasion(on: timeline.date)) }
+    }
+
+    private func window(during occasion: Occasion) -> some View {
         @Bindable var state = state
-        NavigationSplitView {
-            List(MainPage.allCases, selection: $state.page) { page in
+        let pages = MainPage.pages(during: occasion)
+        return NavigationSplitView {
+            List(pages, selection: $state.page) { page in
                 HStack(spacing: Spacing.small) {
                     CharmView(charm: .builtIn(page.emblem), size: 22)
                     Text(page.title)
@@ -68,6 +79,10 @@ struct MainWindowView: View {
         }
         .navigationTitle("Merrylights")
         .frame(minWidth: 900, minHeight: 680)
+        // The calendar can be open when New Year begins.
+        .onChange(of: occasion, initial: true) {
+            if let page = state.page, !pages.contains(page) { state.page = .workshop }
+        }
     }
 }
 
