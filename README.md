@@ -10,7 +10,7 @@ Merrylights is a menu bar app that hangs a garland around the edge of your scree
 
 https://github.com/user-attachments/assets/1fc7414b-eb08-4857-98e9-9bf60f4d6de9
 
-**Garlands.** Choose one of eight ready-made garlands, or build your own from 29 kinds of charms and your own pictures.
+**Garlands.** Choose a ready-made garland, or build your own from all kinds of charms and your own pictures.
 
 ![The workshop, where you build a garland](docs/screenshots/workshop.png)
 
