@@ -45,7 +45,7 @@ final class HolidayRuntime {
         surprises = SurpriseStore(
             preferences: preferences, occasions: occasions, now: .now, seed: .random(in: .min ... .max))
         advent = AdventStore(preferences: preferences, occasions: occasions)
-        nightShow = NightShowStore(preferences: preferences, now: .now)
+        nightShow = NightShowStore(preferences: preferences, occasions: occasions, now: .now)
         darkMode = DarkModeStore(preferences: preferences, garland: garland, snow: snow)
         sprites = CharmSprites(picture: picture)
         season = Season(
