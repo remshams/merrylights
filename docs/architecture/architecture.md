@@ -27,8 +27,8 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
-| Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
-| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown and whether there is an advent calendar. Not to be confused with the season. | `Features/Occasion` |
+| Surprise | A short animated scene from a category: Christmas, German Christmas or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
+| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar and which surprises turn up by themselves. Not to be confused with the season. | `Features/Occasion` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
 | Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
@@ -139,6 +139,7 @@ flowchart TD
     listening --> carols
     advent --> carols & garland & surprises & occasion
     dark --> garland & snow
+    surprises --> occasion
     carols & garland & surprises & snow & night & twinkle & occasion --> shared
 ```
 
