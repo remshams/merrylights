@@ -29,7 +29,9 @@ struct FlashTests {
             season = Season(
                 garland: GarlandStore(preferences: preferences, pictures: FakePictures()),
                 snow: SnowStore(preferences: preferences),
-                surprises: SurpriseStore(preferences: preferences, now: .distantPast, seed: 1),
+                surprises: SurpriseStore(
+                    preferences: preferences, occasions: OccasionStore(preferences: preferences), now: .distantPast,
+                    seed: 1),
                 nightShow: NightShowStore(preferences: preferences, now: .distantPast), jukebox: jukebox,
                 twinkle: TwinkleStore(preferences: preferences), listening: listening)
             listening.isOn = true
