@@ -4,11 +4,12 @@ import Testing
 @testable import MerryCore
 
 /// Photosensitive users can have seizures above three flashes a second. The lights follow the music box, other apps or
-/// nothing, and the flashes of all three count.
+/// nothing, and the flashes of all three count. So do those of the garlands of both occasions.
 @MainActor
 struct FlashTests {
     enum Cue: Equatable {
         case tone(Int), carolStarts, carolSounds, carolPauses, carolRestarts, switchTurns, microphoneTurns
+        case occasionTurns
     }
 
     typealias Event = (time: Double, cue: Cue)
@@ -21,19 +22,24 @@ struct FlashTests {
         private let jukebox: JukeboxStore
         private let listening: ListeningStore
         private let season: Season
+        private let occasions: OccasionStore
 
         init() {
             let preferences = InMemoryPreferences()
             jukebox = JukeboxStore(preferences: preferences, files: FakeSongFiles(), player: player, seed: 1)
             listening = ListeningStore(preferences: preferences, audio: audio)
+            let occasions = OccasionStore(preferences: preferences)
+            occasions.choice = .christmas
+            self.occasions = occasions
             season = Season(
-                garland: GarlandStore(preferences: preferences, pictures: FakePictures()),
+                garland: GarlandStore(
+                    preferences: preferences, pictures: FakePictures(), occasions: occasions, now: .distantPast),
                 snow: SnowStore(preferences: preferences),
                 surprises: SurpriseStore(
-                    preferences: preferences, occasions: OccasionStore(preferences: preferences), now: .distantPast,
+                    preferences: preferences, occasions: occasions, now: .distantPast,
                     seed: 1),
                 nightShow: NightShowStore(
-                    preferences: preferences, occasions: OccasionStore(preferences: preferences), now: .distantPast),
+                    preferences: preferences, occasions: occasions, now: .distantPast),
                 jukebox: jukebox,
                 twinkle: TwinkleStore(preferences: preferences), listening: listening)
             listening.isOn = true
@@ -52,6 +58,7 @@ struct FlashTests {
                 player.begin()
             case .switchTurns: listening.isOn.toggle()
             case .microphoneTurns: audio.otherApps.useMicrophone.toggle()
+            case .occasionTurns: occasions.choice = occasions.choice == .christmas ? .newYear : .christmas
             }
         }
 
@@ -64,13 +71,22 @@ struct FlashTests {
             season.soundingNotes(at: time)?.map { SungNote(pitch: $0.pitch, age: $0.age) }
         }
 
+        /// How bright a light is. The light at the same place of the other garland counts from another corner and has
+        /// another color.
+        func brightness(of light: Int, _ twinkle: Twinkle, at time: Double, notes: [SungNote]?) -> Double {
+            let shift = occasions.choice == .christmas ? 0 : 1
+            return season.takeoverBrightness(at: time)
+                ?? twinkle.brightness(order: light + shift, of: 12 + shift, variant: shift, at: time, notes: notes)
+        }
+
         func moveOn(by seconds: Double) { player.position = player.position.map { $0 + seconds } }
     }
 
     /// The times when each light gets visibly brighter, by a tenth of the full brightness.
-    private func flashes(during events: [Event]) -> [[Double]] {
+    private func flashes(
+        during events: [Event], _ twinkle: Twinkle = Twinkle(pattern: .singAlong, tempo: 1)
+    ) -> [[Double]] {
         let stage = Stage()
-        let twinkle = Twinkle(pattern: .singAlong, tempo: 1)
         var coming = events[...]
         var lights = Array(repeating: (low: 1.0, high: 1.0, isRising: true, flashes: [Double]()), count: 12)
         for frame in 0..<Int(((events.last?.time ?? 0) + 5) * 60) {
@@ -83,7 +99,7 @@ struct FlashTests {
             let notes = stage.notes(at: time)
             stage.moveOn(by: 1.0 / 60)
             for order in lights.indices {
-                let level = twinkle.brightness(order: order, of: 12, variant: 0, at: time, notes: notes)
+                let level = stage.brightness(of: order, twinkle, at: time, notes: notes)
                 lights[order].low = min(lights[order].low, level)
                 lights[order].high = max(lights[order].high, level)
                 if lights[order].isRising, level < lights[order].high - 0.1 {
@@ -110,7 +126,7 @@ struct FlashTests {
                 time,
                 random.pick([
                     tone, tone, tone, .carolStarts, .carolSounds, .carolPauses, .carolRestarts, .switchTurns,
-                    .microphoneTurns,
+                    .microphoneTurns, .occasionTurns,
                 ])
             )
         }
@@ -135,9 +151,30 @@ struct FlashTests {
             return [before + starts, before + turns, before + call, carol + after, carol + again, restart]
         }
         forAll(seed: 3, count: 40, edges: [tones, repeats, pause] + handovers, Self.restlessEvening) { events in
-            flashes(during: events).allSatisfy { times in
-                zip(times, times.dropFirst(2)).allSatisfy { $1 - $0 > 0.95 }
+            isCalm(flashes(during: events), within: 0.95)
+        }
+    }
+
+    /// At most two flashes in any second. `seconds` is a little shorter, because a flash counts only after the light
+    /// gained a tenth of its brightness.
+    private func isCalm(_ flashes: [[Double]], within seconds: Double) -> Bool {
+        flashes.allSatisfy { times in zip(times, times.dropFirst(2)).allSatisfy { $1 - $0 > seconds } }
+    }
+
+    /// The occasion changes at midnight, or whenever the user picks another one, at any moment of the pattern. When the
+    /// pattern goes on in the middle of a rise, that flash counts later than the others.
+    @Test(arguments: TwinklePattern.allCases)
+    func theGarlandOfAnotherOccasionAddsNoFlashes(pattern: TwinklePattern) {
+        let edges = stride(from: 3.0, to: 5, by: 0.1).map { [$0] } + [[3, 3.1, 3.2, 3.3], [3, 4.2, 5.4, 6.6]]
+        forAll(seed: 44, count: 20, edges: edges) { random in
+            var time = 0.0
+            return (0..<6).map { _ in
+                time += random.double(0...2.5)
+                return time
             }
+        } holds: { times in
+            let events: [Event] = times.map { ($0, .occasionTurns) }
+            return isCalm(flashes(during: events, Twinkle(pattern: pattern, tempo: 1)), within: 0.9)
         }
     }
 
