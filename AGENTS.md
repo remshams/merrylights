@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Merrylights is a macOS menu bar app that decorates the screen for Christmas. It is written in Swift and SwiftUI and has no third-party dependencies.
+Merrylights is a macOS menu bar app that decorates the screen for Christmas and New Year. It is written in Swift and SwiftUI and has no third-party dependencies.
 
 ## Project context
 
