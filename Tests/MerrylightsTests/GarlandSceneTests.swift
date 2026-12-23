@@ -76,7 +76,8 @@ struct GarlandSceneTests {
             var look = look
             look.twinkle = Twinkle(pattern: pattern)
             look.takeover = takeover.map { LightSignal($0) }
-            scene.advance(by: Self.frame, time: 0, look: look, size: Self.size)
+            // Far enough apart that the flash limit holds nothing back.
+            scene.advance(by: 1, time: 0, look: look, size: Self.size)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
             return batch.sprites.count
@@ -172,23 +173,27 @@ struct GarlandSceneTests {
         #expect(most == 2)
     }
 
-    /// A retro bulb is on or off, so the drawing shows whether the limit held the third flash back.
-    @Test(arguments: [1, GarlandStore.defaultFadedOpacity])
-    func aLightThatIsHeldBackIsDrawnDark(opacity: Double) {
-        func spritesDrawn(power: Double) -> Int {
-            var look = look
-            look.isRetro = true
-            look.twinkle = Twinkle(pattern: .steady)
-            look.effects.power = power
-            look.isFaded = true
-            look.fadedOpacity = opacity
-            scene.advance(by: 0.01, time: 0, look: look, size: Self.size)
+    /// The tests above look at `lights`, so the drawing must not make something else of them while a fade moves.
+    @Test func aRetroBulbIsDrawnAsBrightAsItsLight() {
+        var look = look
+        look.garland = Self.bulbs
+        look.isRetro = true
+        look.twinkle = Twinkle(pattern: .steady)
+        look.fadedOpacity = GarlandStore.defaultFadedOpacity
+        var heldBack = 0
+        for frame in 0..<200 {
+            look.effects.power = frame == 0 ? 0 : 1
+            look.isFaded = frame % 5 > 2
+            scene.advance(by: Self.frame, time: 0, look: look, size: Self.size)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
-            return batch.sprites.count
+            // The dark bulbs have the opacity that the fades leave, and the lit ones on top have the light.
+            let drawn = batch.sprites.reduce(0) { $0 + Double($1.color.w) }
+            let bulbs = scene.poses.reduce(0) { $0 + $1.opacity }
+            let light = scene.lights.reduce(0) { $0 + $1.brightness }
+            #expect(abs(drawn - bulbs - light) < 0.01, "frame \(frame)")
+            if light > 0, light < bulbs - 0.01 { heldBack += 1 }
         }
-        let (dark, lit) = (spritesDrawn(power: 0), spritesDrawn(power: 1))
-        #expect(dark < lit)
-        #expect([0, 1].map(spritesDrawn) == [dark, dark])
+        #expect(heldBack > 0)
     }
 }
