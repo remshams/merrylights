@@ -1,6 +1,7 @@
 /// A ready-made garland.
 public enum GarlandPreset: String, CaseIterable, Sendable {
     case classic, northPole, candyLane, bakery, silentNight, warmWhite
+    case midnight, luckyCharms
 
     public var name: String {
         switch self {
@@ -10,6 +11,24 @@ public enum GarlandPreset: String, CaseIterable, Sendable {
         case .bakery: "Gingerbread bakery"
         case .silentNight: "Silent night"
         case .warmWhite: "Warm and quiet"
+        case .midnight: "Midnight"
+        case .luckyCharms: "Lucky charms"
+        }
+    }
+
+    /// What the garland is made for. The user can hang it on every day.
+    public var occasion: Occasion {
+        switch self {
+        case .classic, .northPole, .candyLane, .bakery, .silentNight, .warmWhite: .christmas
+        case .midnight, .luckyCharms: .newYear
+        }
+    }
+
+    /// The garland that hangs before the user chooses one, and that a surprise brings along when it needs lights.
+    static func standard(for occasion: Occasion) -> GarlandPreset {
+        switch occasion {
+        case .christmas: .classic
+        case .newYear: .midnight
         }
     }
 
@@ -37,6 +56,15 @@ public enum GarlandPreset: String, CaseIterable, Sendable {
                 bottom: [.tree, .penguin, .tree, .snowman], left: [.snowflake, .lantern], corner: .snowflake)
         case .warmWhite:
             Self.make(top: [.fairyLight], right: [.fairyLight], bottom: [], left: [.fairyLight], corner: nil)
+        case .midnight:
+            Self.make(
+                top: [.midnightClock, .standardBulb, .rocket, .standardBulb], right: [.rocket, .star],
+                bottom: [.rocket, .star, .rocket, .midnightClock], left: [.rocket, .star], corner: .star)
+        case .luckyCharms:
+            Self.make(
+                top: [.clover, .standardBulb, .standardBulb], right: [.rocket, .standardBulb, .clover, .standardBulb],
+                bottom: [.luckyPig, .rocket, .luckyPig, .clover],
+                left: [.rocket, .standardBulb, .clover, .standardBulb], corner: .star)
         }
     }
 

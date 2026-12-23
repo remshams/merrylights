@@ -8,6 +8,9 @@ struct GarlandLook: Equatable {
     var isRetro = false
     var twinkle = Twinkle()
     var notes: [SungNote]?
+    /// The brightness of every light, or nil while each one follows the twinkle. Characters keep their pose, which
+    /// changes only every few seconds. See `Season.takeoverBrightness`.
+    var takeoverBrightness: Double?
     /// Charms near this point turn see-through, and the side it is over fades. See `SideFade`.
     var pointer: CGPoint?
     /// True while every charm is faded, by the fade shortcut or the fade preview.
@@ -148,8 +151,10 @@ final class GarlandScene {
         batch.sheet = sheet
         batch.sprites += wires
         for (index, charm) in layout.charms.enumerated() {
-            let level = look.twinkle.brightness(
-                order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
+            let level =
+                look.takeoverBrightness
+                ?? look.twinkle.brightness(
+                    order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
             let power = look.effects.power(of: charm)
             add(
                 charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time,

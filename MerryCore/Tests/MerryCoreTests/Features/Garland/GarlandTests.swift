@@ -315,7 +315,12 @@ struct GarlandStoreTests {
     private let preferences = InMemoryPreferences()
     private let pictures = FakePictures()
 
-    private func store() -> GarlandStore { GarlandStore(preferences: preferences, pictures: pictures) }
+    private func store(on date: Date = day(2026, 12, 16), choice: OccasionChoice = .automatic) -> GarlandStore {
+        let occasions = OccasionStore(preferences: InMemoryPreferences(), calendar: utc)
+        occasions.choice = choice
+        return GarlandStore(
+            preferences: preferences, pictures: pictures, occasions: occasions, now: date, calendar: utc)
+    }
 
     @Test func startsWithTheClassicGarlandAndRemembersChanges() {
         let first = store()
@@ -456,6 +461,104 @@ struct GarlandStoreTests {
         #expect(store.garland.charm(in: .topLeft) == nil)
         #expect(pictures.stored.isEmpty)
         #expect(store.customCharms.isEmpty)
+    }
+
+    @Test func deletingAPictureTakesItDownFromTheGarlandOfTheOtherOccasion() throws {
+        let store = store()
+        try store.addPicture(from: URL(filePath: "/tmp/Grandma.png"))
+        let custom = try #require(store.customCharms.first)
+        store.garland.hang(custom.charm, at: .side(.top))
+        store.noticeDate(day(2026, 12, 27))
+        store.garland.hang(custom.charm, at: .side(.top))
+        store.removePicture(custom)
+        #expect(!store.garland.pattern(on: .top).contains(custom.charm))
+        store.noticeDate(day(2027, 1, 2))
+        #expect(!store.garland.pattern(on: .top).contains(custom.charm))
+    }
+
+    @Test func eachOccasionHasAGarlandOfItsOwn() {
+        store(choice: .christmas).apply(.bakery)
+        #expect(store(choice: .newYear).preset == .standard(for: .newYear))
+        store(choice: .newYear).garland = Garland(top: [.builtIn(.bell)])
+        #expect(store(choice: .christmas).preset == .bakery)
+        #expect(store(choice: .newYear).garland == Garland(top: [.builtIn(.bell)]))
+        store(choice: .christmas).apply(.candyLane)
+        #expect(store(choice: .newYear).garland == Garland(top: [.builtIn(.bell)]))
+    }
+
+    /// The data that a version without a New Year garland saved, with every setting changed.
+    @Test func aGarlandFromBeforeNewYearStaysTheChristmasGarland() throws {
+        let old = store()
+        old.apply(.silentNight)
+        old.size = 60
+        let saved = try #require(preferences.data(for: "garland"))
+        #expect(preferences.data(for: "newYearGarland") == nil)
+        let atNewYear = store(on: day(2026, 12, 28))
+        #expect(atNewYear.preset == .standard(for: .newYear))
+        #expect(atNewYear.size == 60)
+        atNewYear.apply(.warmWhite)
+        #expect(preferences.data(for: "garland") == saved)
+        #expect(store(on: day(2027, 1, 2)).preset == .silentNight)
+    }
+
+    /// A newer version may have saved a charm that this one doesn't know.
+    @Test func anUnreadableNewYearGarlandLeavesTheChristmasGarlandAlone() {
+        store().apply(.bakery)
+        preferences.set(Data("nonsense".utf8), for: "newYearGarland")
+        #expect(store(choice: .newYear).preset == .standard(for: .newYear))
+        #expect(store(choice: .christmas).preset == .bakery)
+    }
+
+    @Test func theOccasionsShareTheOtherSettings() {
+        let store = store()
+        store.size = 60
+        store.isRetro = true
+        store.noticeDate(day(2026, 12, 27))
+        #expect(store.size == 60 && store.isRetro)
+        store.size = 30
+        store.noticeDate(day(2027, 1, 2))
+        #expect(store.size == 30)
+    }
+
+    /// 27 December and 2 January, to the second, and the user's choice in between.
+    @Test func theGarlandSwitchesAtMidnightAndWithTheChoice() {
+        let occasions = OccasionStore(preferences: InMemoryPreferences(), calendar: utc)
+        let newYear = day(2026, 12, 27, hour: 0)
+        let christmas = day(2027, 1, 2, hour: 0)
+        let store = GarlandStore(
+            preferences: preferences, pictures: pictures, occasions: occasions, now: newYear.addingTimeInterval(-60),
+            calendar: utc)
+        #expect(store.preset == .classic)
+        store.noticeDate(newYear.addingTimeInterval(-1))
+        #expect(store.preset == .classic)
+        store.noticeDate(newYear)
+        #expect(store.preset == .standard(for: .newYear))
+        occasions.choice = .christmas
+        #expect(store.preset == .classic)
+        occasions.choice = .automatic
+        #expect(store.preset == .standard(for: .newYear))
+        store.noticeDate(christmas.addingTimeInterval(-1))
+        #expect(store.preset == .standard(for: .newYear))
+        store.noticeDate(christmas)
+        #expect(store.preset == .classic)
+        // Somebody set the clock back.
+        store.noticeDate(newYear)
+        #expect(store.preset == .standard(for: .newYear))
+    }
+
+    /// Every view that shows the garland would draw again with each tick.
+    @Test func aTickOnTheSameDayChangesNothing() {
+        let store = store()
+        var changes = 0
+        withObservationTracking {
+            _ = store.garland
+        } onChange: {
+            MainActor.assumeIsolated { changes += 1 }
+        }
+        store.noticeDate(day(2026, 12, 16, hour: 13))
+        #expect(changes == 0)
+        store.noticeDate(day(2026, 12, 17))
+        #expect(changes == 1)
     }
 
     @Test func deletingAPictureKeepsTheOthers() throws {

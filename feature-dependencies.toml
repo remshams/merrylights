@@ -108,7 +108,7 @@ uses = []
 uses = ["Features/Garland", "Features/Snowfall"]
 
 [targets.MerryCore.nodes."Features/Garland"]
-uses = []
+uses = ["Features/Occasion"]
 
 [targets.MerryCore.nodes."Features/Listening"]
 uses = ["Features/Carols"]
@@ -125,6 +125,7 @@ uses = [
     "Features/Garland",
     "Features/Listening",
     "Features/NightShow",
+    "Features/Occasion",
     "Features/Snowfall",
     "Features/Surprises",
     "Features/Twinkle",

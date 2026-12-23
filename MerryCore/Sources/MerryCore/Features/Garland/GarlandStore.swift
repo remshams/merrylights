@@ -35,12 +35,13 @@ public enum GarlandLevel: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// The user's garland and how it looks on screen.
+/// The user's garlands, one for each occasion, and how they look on screen. Both share every setting except the charms.
 @MainActor
 @Observable
 public final class GarlandStore {
     struct Settings: Codable, Equatable {
-        var garland = GarlandPreset.classic.garland
+        /// The Christmas garland. It has this name since before there was one for New Year.
+        var garland = GarlandPreset.standard(for: .christmas).garland
         var isOn = true
         var size = 46.0
         var isRetro = false
@@ -59,23 +60,58 @@ public final class GarlandStore {
     /// at `Twinkle.fastestFlashesPerSecond`, so a preview that starts and ends again and again can't flash faster.
     static let fadePreview = 1.5
     private static let key = "garland"
+    /// The New Year garland isn't in `Settings`. An older version that finds a charm it doesn't know there drops every
+    /// setting, and the Christmas garland with them. That still happens when the user hangs such a charm at Christmas.
+    private static let newYearKey = "newYearGarland"
 
     private var settings: Settings {
         didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
     }
+    private var newYearGarland: Garland {
+        didSet { if newYearGarland != oldValue { preferences.save(newYearGarland, for: Self.newYearKey) } }
+    }
     private let preferences: any PreferenceStorage
     private let pictures: any CharmPictures
+    private let occasions: OccasionStore
+    private let calendar: Calendar
+    /// The last time the date changed, as far as the store knows. See `noticeDate`.
+    private var today: Date
 
-    public init(preferences: any PreferenceStorage, pictures: any CharmPictures) {
+    public init(
+        preferences: any PreferenceStorage, pictures: any CharmPictures, occasions: OccasionStore, now: Date,
+        calendar: Calendar = .autoupdatingCurrent
+    ) {
         self.preferences = preferences
         self.pictures = pictures
+        self.occasions = occasions
+        self.calendar = calendar
+        today = now
         settings = preferences.load(Self.key, fallback: Settings())
+        newYearGarland = preferences.load(Self.newYearKey, fallback: GarlandPreset.standard(for: .newYear).garland)
     }
 
-    public var garland: Garland {
-        get { settings.garland }
-        set { settings.garland = newValue }
+    /// The occasion whose garland hangs. It follows the user's choice at once, and the date through `noticeDate`.
+    public var occasion: Occasion { occasions.occasion(on: today) }
+
+    /// Tells the store what time it is, so the other garland hangs up at midnight. `Season` calls it with every tick,
+    /// because who changes the garland has no date to ask with. The views that show the garland draw again after a
+    /// change, so the store keeps the time only when a new day begins.
+    func noticeDate(_ now: Date) {
+        if !calendar.isDate(now, inSameDayAs: today) { today = now }
     }
+
+    /// The garland of the occasion. Changing it leaves the other one alone.
+    public var garland: Garland {
+        get { self[keyPath: hanging] }
+        set { self[keyPath: hanging] = newValue }
+    }
+    private var hanging: ReferenceWritableKeyPath<GarlandStore, Garland> {
+        switch occasion {
+        case .christmas: \.settings.garland
+        case .newYear: \.newYearGarland
+        }
+    }
+
     /// Turning the lights off also ends a locked fade, for the reason `pressFadeShortcut` gives, and the last moment of
     /// a fade preview, so the garland goes at once.
     public var isOn: Bool {
@@ -184,6 +220,7 @@ public final class GarlandStore {
 
     public func removePicture(_ custom: CustomCharm) {
         settings.garland.takeDownAll(custom.charm)
+        newYearGarland.takeDownAll(custom.charm)
         settings.customCharms.removeAll { $0.id == custom.id }
         pictures.remove(custom.id)
     }
