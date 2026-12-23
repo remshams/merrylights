@@ -39,7 +39,7 @@ final class NightShowScene {
         VillageArt.addLife(to: &life, of: village, size: size, time: time)
         var front = SpriteBatch()
         if let snow { SnowArt.addFlakes(snow, to: &front) }
-        garland.add(to: &front, time: time, look: look)
+        garland.add(to: &front, look: look)
         return [
             backdrop.batch(of: village, size: size), sky,
             village == .christmas ? flyPastTheMoon(size: size, time: time) : SpriteBatch(), life,

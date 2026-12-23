@@ -39,8 +39,23 @@ struct GarlandEffects: Equatable {
     func power(of charm: HungCharm) -> Double { charm.order == brokenOrder ? 0 : power }
 }
 
+/// How a charm shows that it is lit.
+private enum Lamp {
+    /// It glows as strong as its light.
+    case glows
+    /// A retro bulb is on or off, with the lit icon on top of the dark one.
+    case blinks
+    /// A charm without a glow is on or off, with a picture for each.
+    case switches
+    /// A character that changes its pose.
+    case poses
+    /// The user's own picture, which only gets a little darker.
+    case dims
+}
+
 /// What one hung charm is put together from, worked out once per layout.
 private struct CharmParts {
+    var lamp = Lamp.dims
     /// Numbers in the sprite sheet. Nil when the picture is missing.
     var dark: Int?
     var lit: Int?
@@ -63,6 +78,8 @@ final class GarlandScene {
     private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
     private var swings: [Swing] = []
+    /// One per charm, in the order of the layout.
+    private(set) var lights: [FlashLimit] = []
     private var sideFade = SideFade()
     private var lastPointer: CGPoint?
     private var shortcutFade = ShortcutFade()
@@ -72,7 +89,7 @@ final class GarlandScene {
     /// True while the pointer or a surprise has set a charm swinging.
     var isSwinging: Bool { swings.contains { abs($0.angle) > Self.calmAngle } }
 
-    /// Moves the charms. Call it once per frame before `add`.
+    /// Moves the charms and their lights. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
         // The first frame of a garland that shows up faded, as in the fade preview while the lights are off.
         if layout == nil, look.isFaded { shortcutFade = ShortcutFade(isFaded: true) }
@@ -84,7 +101,15 @@ final class GarlandScene {
         lastPointer = look.pointer
         sideFade.advance(
             by: seconds, pointer: look.pointer, size: size, charmSize: look.size, faded: look.fadedOpacity)
+        // Lights keep their flashes when the number of charms changes, as it does while the user moves the size slider.
+        lights.removeLast(max(0, lights.count - layout.charms.count))
         for (index, charm) in layout.charms.enumerated() {
+            let signal = signal(for: charm, parts[index].lamp, time: time, look: look)
+            if index < lights.count {
+                lights[index].follow(signal, after: seconds)
+            } else {
+                lights.append(FlashLimit(signal))
+            }
             guard charm.dangles else { continue }
             let center = charm.center(size: look.size)
             if let pointer = look.pointer, let pointerSpeed, abs(pointerSpeed) > 20,
@@ -102,6 +127,28 @@ final class GarlandScene {
                 look.wind * (0.6 + 0.4 * sin(time * 0.7 + Double(index) * 0.35)) + sin(time * 1.1 + Double(index)) * 0.5
             swings[index].advance(by: seconds, wind: -breeze)
         }
+    }
+
+    /// What the garland wants from a light. `lights` decides how much of it shows.
+    private func signal(for charm: HungCharm, _ lamp: Lamp, time: Double, look: GarlandLook) -> LightSignal {
+        if lamp == .poses, look.notes == nil { return LightSignal(isPosing(charm, time: time) ? 1 : 0) }
+        let wanted =
+            look.takeoverBrightness.map { LightSignal($0) }
+            ?? look.twinkle.signal(
+                order: charm.order, of: parts.count, variant: charm.variant, at: time, notes: look.notes)
+        let signal = wanted.dimmed(to: look.effects.power(of: charm))
+        switch lamp {
+        case .glows, .dims: return signal
+        case .blinks, .switches: return signal.switched(above: 0.5)
+        // Characters dance to the music.
+        case .poses: return signal.switched(above: 0.45)
+        }
+    }
+
+    /// Without music, characters change their pose every few seconds.
+    private func isPosing(_ charm: HungCharm, time: Double) -> Bool {
+        let period = 3 + 3 * scatter(charm.order, 3)
+        return (time / period + scatter(charm.order, 4)).truncatingRemainder(dividingBy: 1) < 0.35
     }
 
     private func updatedLayout(_ look: GarlandLook, size: CGSize) -> GarlandLayout {
@@ -136,9 +183,11 @@ final class GarlandScene {
         parts = layout.charms.map { charm in
             guard case .builtIn(let kind) = charm.charm else { return CharmParts(lit: slice(charm, isLit: true)) }
             let place = CharmArt.glowCenter(kind)
+            let glow = CharmArt.glow(kind, variant: charm.variant)?.components
             return CharmParts(
+                lamp: kind.changesPose ? .poses : glow == nil ? .switches : look.isRetro ? .blinks : .glows,
                 dark: slice(charm, isLit: false), lit: slice(charm, isLit: true),
-                glow: CharmArt.glow(kind, variant: charm.variant)?.components,
+                glow: glow,
                 glowOffset: CGPoint(x: (place.x - 32) / 64 * look.size, y: (place.y - 32) / 64 * look.size),
                 glowReach: look.size * (kind == .fairyLight || kind == .reindeer ? 0.75 : 1.15))
         }
@@ -146,24 +195,19 @@ final class GarlandScene {
     }
 
     /// Adds the cable, the charms and their light to a frame.
-    func add(to batch: inout SpriteBatch, time: Double, look: GarlandLook) {
+    func add(to batch: inout SpriteBatch, look: GarlandLook) {
         guard let layout else { return }
         batch.sheet = sheet
         batch.sprites += wires
         for (index, charm) in layout.charms.enumerated() {
-            let level =
-                look.takeoverBrightness
-                ?? look.twinkle.brightness(
-                    order: charm.order, of: layout.charms.count, variant: charm.variant, at: time, notes: look.notes)
-            let power = look.effects.power(of: charm)
             add(
-                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: level * power, time: time,
+                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: lights[index].brightness,
                 look: look, to: &batch)
         }
     }
 
     private func add(
-        _ charm: HungCharm, _ parts: CharmParts, swing: Double, level: Double, time: Double, look: GarlandLook,
+        _ charm: HungCharm, _ parts: CharmParts, swing: Double, level: Double, look: GarlandLook,
         to batch: inout SpriteBatch
     ) {
         let center = charm.center(size: look.size, swing: swing)
@@ -184,32 +228,22 @@ final class GarlandScene {
                     .turned(by: angle, around: center))
         }
 
-        guard case .builtIn(let kind) = charm.charm else {
+        switch parts.lamp {
+        case .dims:
             image(parts.lit, 0.8 + 0.2 * level)
-            return
-        }
-        if kind.changesPose {
-            let isLit = pose(charm, level: level, time: time, isSinging: look.notes != nil)
-            if isLit { glow(0.7) }
-            image(isLit ? parts.lit : parts.dark)
-        } else if parts.glow == nil {
-            image(level > 0.5 ? parts.lit : parts.dark)
-        } else if look.isRetro {
-            // Retro bulbs are either on or off, like two icons that take turns.
-            image(parts.dark)
-            if level > 0.5 { image(parts.lit) }
-        } else {
+        case .glows:
             image(parts.dark)
             image(parts.lit, level)
             glow(level)
+        case .blinks:
+            image(parts.dark)
+            if level > 0.5 { image(parts.lit) }
+        case .switches:
+            image(level > 0.5 ? parts.lit : parts.dark)
+        case .poses:
+            if level > 0.5 { glow(0.7) }
+            image(level > 0.5 ? parts.lit : parts.dark)
         }
-    }
-
-    /// Characters dance to the music. Without it they change their pose every few seconds.
-    private func pose(_ charm: HungCharm, level: Double, time: Double, isSinging: Bool) -> Bool {
-        if isSinging { return level > 0.45 }
-        let period = 3 + 3 * scatter(charm.order, 3)
-        return (time / period + scatter(charm.order, 4)).truncatingRemainder(dividingBy: 1) < 0.35
     }
 
     /// The most see-through of three fades: the one of the charms near the pointer, the one of the side it is over,
