@@ -11,7 +11,9 @@ struct DarkModeTests {
     private let darkMode: DarkModeStore
 
     init() {
-        garland = GarlandStore(preferences: preferences, pictures: FakePictures())
+        garland = GarlandStore(
+            preferences: preferences, pictures: FakePictures(), occasions: OccasionStore(preferences: preferences),
+            now: .distantPast)
         snow = SnowStore(preferences: preferences)
         darkMode = DarkModeStore(preferences: preferences, garland: garland, snow: snow)
     }
