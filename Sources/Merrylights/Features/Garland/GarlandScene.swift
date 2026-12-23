@@ -8,9 +8,9 @@ struct GarlandLook: Equatable {
     var isRetro = false
     var twinkle = Twinkle()
     var notes: [SungNote]?
-    /// The brightness of every light, or nil while each one follows the twinkle. Characters keep their pose, which
-    /// changes only every few seconds. See `Season.takeoverBrightness`.
-    var takeoverBrightness: Double?
+    /// What every light wants, or nil while each one follows the twinkle. Characters keep their pose, which changes only
+    /// every few seconds. See `Season.takeover`.
+    var takeover: LightSignal?
     /// Charms near this point turn see-through, and the side it is over fades. See `SideFade`.
     var pointer: CGPoint?
     /// True while every charm is faded, by the fade shortcut or the fade preview.
@@ -88,8 +88,7 @@ final class GarlandScene {
     private var sheet: SpriteSheet?
     /// One per charm, in the order of the layout.
     private(set) var poses: [CharmPose] = []
-    /// What shows of the light of each charm, with its fades, in the order of the layout. Lights that a larger garland
-    /// had stay at the end and remember their flashes.
+    /// What shows of the light of each charm, with its fades, in the order of the layout.
     private(set) var lights: [FlashLimit] = []
     private var sideFade = SideFade()
     private var lastPointer: CGPoint?
@@ -112,7 +111,6 @@ final class GarlandScene {
         lastPointer = look.pointer
         sideFade.advance(
             by: seconds, pointer: look.pointer, size: size, charmSize: look.size, faded: look.fadedOpacity)
-        while lights.count < layout.charms.count { lights.append(FlashLimit()) }
         for (index, charm) in layout.charms.enumerated() {
             var pose = poses[index]
             if charm.dangles {
@@ -128,8 +126,6 @@ final class GarlandScene {
             let signal = signal(for: charm, parts[index].lamp, time: time, look: look).dimmed(to: pose.opacity)
             lights[index].follow(signal, after: seconds)
         }
-        // These come back when the user moves the size slider the other way.
-        for index in layout.charms.count..<lights.count { lights[index].follow(LightSignal(0), after: seconds) }
     }
 
     private func swing(
@@ -157,7 +153,7 @@ final class GarlandScene {
     private func signal(for charm: HungCharm, _ lamp: Lamp, time: Double, look: GarlandLook) -> LightSignal {
         if lamp == .poses, look.notes == nil { return LightSignal(isPosing(charm, time: time) ? 1 : 0) }
         let wanted =
-            look.takeoverBrightness.map { LightSignal($0) }
+            look.takeover
             ?? look.twinkle.signal(
                 order: charm.order, of: parts.count, variant: charm.variant, at: time, notes: look.notes)
         let signal = wanted.dimmed(to: look.effects.power(of: charm))
@@ -179,6 +175,7 @@ final class GarlandScene {
         let wanted = (look.garland, size, look.size, look.isRetro)
         if let layout, let laidOut, laidOut == wanted { return layout }
         let layout = GarlandLayout(garland: look.garland, size: size, charmSize: look.size)
+        lights = layout.charms.map(light)
         self.layout = layout
         laidOut = wanted
         wires = layout.wires.flatMap { wire in
@@ -191,6 +188,16 @@ final class GarlandScene {
         loadSprites(for: layout, look: look)
         if poses.count != layout.charms.count { poses = Array(repeating: CharmPose(), count: layout.charms.count) }
         return layout
+    }
+
+    /// A light goes on with the flashes of the one that hung nearest to its place. The size slider and another garland
+    /// change how many charms hang, and then the same corner has another place in the order.
+    private func light(for charm: HungCharm) -> FlashLimit {
+        func distance(_ index: Int) -> CGFloat {
+            guard let old = layout?.charms[index].anchor else { return .infinity }
+            return hypot(old.x - charm.anchor.x, old.y - charm.anchor.y)
+        }
+        return lights.indices.min { distance($0) < distance($1) }.map { lights[$0] } ?? FlashLimit()
     }
 
     private func loadSprites(for layout: GarlandLayout, look: GarlandLook) {
@@ -248,8 +255,8 @@ final class GarlandScene {
                     .turned(by: angle, around: center))
         }
 
-        // A light that is on is as bright as its charm is opaque.
-        let isLit = light > opacity / 2
+        // A light that is on is as bright as its charm is opaque. One that the limit holds back isn't.
+        let isLit = light >= opacity
         switch parts.lamp {
         case .dims:
             image(parts.lit, opacity: 0.8 * opacity + 0.2 * light)

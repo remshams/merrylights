@@ -75,7 +75,7 @@ struct GarlandSceneTests {
         func sprites(_ pattern: TwinklePattern, _ takeover: Double?) -> Int {
             var look = look
             look.twinkle = Twinkle(pattern: pattern)
-            look.takeoverBrightness = takeover
+            look.takeover = takeover.map { LightSignal($0) }
             scene.advance(by: Self.frame, time: 0, look: look, size: Self.size)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
@@ -87,23 +87,36 @@ struct GarlandSceneTests {
         #expect(sprites(.singAlong, 1) == lit)
     }
 
+    /// Bulbs all around, also in the corners.
+    private static let bulbs = Garland(
+        top: [.builtIn(.standardBulb)], right: [.builtIn(.standardBulb)], bottom: [.builtIn(.standardBulb)],
+        left: [.builtIn(.standardBulb)],
+        corners: Dictionary(uniqueKeysWithValues: Garland.Corner.allCases.map { ($0, .builtIn(.standardBulb)) }))
+
+    private static func isInCorner(_ charm: HungCharm) -> Bool {
+        if case .corner = charm.spot { true } else { false }
+    }
+
     /// Drives the garland with a look for each frame and returns the most flashes of a light in a second. A light
-    /// flashes when it gets visibly brighter, by a tenth of the full brightness. One that is gone is dark.
-    private func mostFlashesInASecond(_ change: (Int, inout GarlandLook) -> Void) throws -> Int {
+    /// flashes when it gets visibly brighter, by a tenth of the full brightness. When `change` moves the charms, only the
+    /// ones in the corners stay the same.
+    private func mostFlashesInASecond(inCorners: Bool = false, _ change: (Int, inout GarlandLook) -> Void) throws -> Int
+    {
         var look = look
         var levels: [[Double]] = []
         for frame in 0..<200 {
             change(frame, &look)
             // After hours of uptime, a slightly different tempo is a wholly different place in the pattern.
             scene.advance(by: Self.frame, time: 100_000 + Double(frame) * Self.frame, look: look, size: Self.size)
-            let charms = try #require(scene.layout).charms.count
-            levels.append(scene.lights.prefix(charms).map(\.brightness))
+            let lights = zip(try #require(scene.layout).charms, scene.lights)
+            levels.append(lights.filter { !inCorners || Self.isInCorner($0.0) }.map(\.1.brightness))
         }
-        let count = try #require(levels.map(\.count).max())
+        let count = try #require(levels.first).count
+        #expect(levels.allSatisfy { $0.count == count })
         return (0..<count).map { light in
             var (low, high, isRising) = (0.0, 0.0, false)
             let flashes = levels.indices.filter { frame in
-                let level = light < levels[frame].count ? levels[frame][light] : 0
+                let level = levels[frame][light]
                 low = min(low, level)
                 high = max(high, level)
                 if isRising, level < high - 0.1 { (isRising, low) = (false, level) }
@@ -122,7 +135,8 @@ struct GarlandSceneTests {
         let most = try mostFlashesInASecond { frame, look in
             look.twinkle = Twinkle(pattern: pattern, tempo: Double(frame) / 200)
         }
-        #expect(most <= 2)
+        // A steady light has no tempo, so it only comes on.
+        #expect(most == (pattern == .steady ? 1 : 2))
     }
 
     /// Each part is calm by itself, and they add up.
@@ -132,9 +146,7 @@ struct GarlandSceneTests {
             look.isRetro = isRetro
             look.twinkle = Twinkle(pattern: .alternate, tempo: 1)
             look.effects.power = frame.isMultiple(of: 3) ? 0 : 1
-            look.takeoverBrightness = frame % 7 < 3 ? 1 : nil
-            // The slider changes the number of charms, which must not make a light forget its flashes.
-            look.size = 40 + Double(frame % 10)
+            look.takeover = frame % 7 < 3 ? LightSignal(1) : nil
         }
         #expect(most == 2)
     }
@@ -149,13 +161,27 @@ struct GarlandSceneTests {
         #expect(most == 2)
     }
 
+    /// The slider changes how many charms hang, so a corner gets another place in the order, over and over.
+    @Test(arguments: [TwinklePattern.alternate, .twinkle, .chase])
+    func draggingTheSizeFlashesNoLightMoreThanTwiceASecond(pattern: TwinklePattern) throws {
+        let most = try mostFlashesInASecond(inCorners: true) { frame, look in
+            look.garland = Self.bulbs
+            look.twinkle = Twinkle(pattern: pattern, tempo: 0.35)
+            look.size = 28 + Double(frame) * 0.28
+        }
+        #expect(most == 2)
+    }
+
     /// A retro bulb is on or off, so the drawing shows whether the limit held the third flash back.
-    @Test func aLightThatIsHeldBackIsDrawnDark() {
+    @Test(arguments: [1, GarlandStore.defaultFadedOpacity])
+    func aLightThatIsHeldBackIsDrawnDark(opacity: Double) {
         func spritesDrawn(power: Double) -> Int {
             var look = look
             look.isRetro = true
             look.twinkle = Twinkle(pattern: .steady)
             look.effects.power = power
+            look.isFaded = true
+            look.fadedOpacity = opacity
             scene.advance(by: 0.01, time: 0, look: look, size: Self.size)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
@@ -163,6 +189,6 @@ struct GarlandSceneTests {
         }
         let (dark, lit) = (spritesDrawn(power: 0), spritesDrawn(power: 1))
         #expect(dark < lit)
-        #expect([0, 1, 0, 1].map(spritesDrawn) == [dark, lit, dark, dark])
+        #expect([0, 1].map(spritesDrawn) == [dark, dark])
     }
 }

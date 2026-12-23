@@ -36,7 +36,8 @@ struct ShortcutFadeDrawingTests {
 
     @Test func holdingTheShortcutFadesEveryCharmAndLettingGoBringsThemBack() throws {
         let scene = GarlandScene(sprites: charms)
-        let shown = try cover(of: scene, after: 1, isFaded: false)
+        // The garland has hung for a while, so the lights that come back aren't their second flash in a moment.
+        let shown = try cover(of: scene, after: Int(FrameRate.smooth.rawValue), isFaded: false)
         let frames = Int((ShortcutFade.duration * Double(FrameRate.smooth.rawValue)).rounded(.up))
         let faded = try cover(of: scene, after: frames, isFaded: true)
         // The cable stays, so the cover can't drop to the faintest charm.
