@@ -80,6 +80,15 @@ struct OccasionStoreTests {
         #expect(store.countdown(on: day(2026, 12, 16)) == "16 sleeps until New Year")
         #expect(store.countdown(on: day(2027, 1, 2)) == "364 sleeps until New Year")
     }
+
+    /// The year changes a day after New Year's Day, together with the countdown.
+    @Test(arguments: [
+        (day(2026, 12, 27), 2027), (day(2026, 12, 31, hour: 23), 2027), (day(2027, 1, 1, hour: 0), 2027),
+        (day(2027, 1, 1, hour: 23), 2027), (day(2027, 1, 2, hour: 0), 2028), (day(2026, 7, 1), 2027),
+    ])
+    func theNewYearIsTheOneThatTheCountdownCountsTo(date: Date, year: Int) {
+        #expect(store().newYear(on: date) == year)
+    }
 }
 
 struct CountdownTests {
