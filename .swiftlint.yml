@@ -30,6 +30,11 @@ custom_rules:
     excluded: Sources/Merrylights/Shared/Drawing/SpriteSheet.swift
     regex: '\bImageRenderer\b'
     message: "Use View.cgImage(size:scale:) from SpriteSheet.swift, which sets the size and the scale."
+  desktop_in_the_overlay:
+    included: (Sources/Merrylights/Features/Overlay|Tests/MerrylightsTests)
+    excluded: Sources/Merrylights/Features/Overlay/OverlaySurroundings.swift
+    regex: '\bNSEvent\.(mouseLocation|pressedMouseButtons)\b|\bDesktop\.(windows|idleSeconds|isPointerAtGround)\b|\bOverlaySurroundings\.real\b|makeOverlay\(\.real\)|surroundings: \.real\b'
+    message: "Whoever works on the Mac would change what a test sees. Read it through OverlaySurroundings, and pass .empty or your own in a test."
   crash_in_a_test:
     included: MerryCore/Tests
     regex: '[\w)\]}]!(?![=])'

@@ -26,16 +26,8 @@ enum Desktop {
         CGPoint(x: area.minX, y: (NSScreen.screens.first?.frame.maxY ?? 0) - area.maxY)
     }
 
-    /// The pointer in points from the top left of `area`, or nil when it is on another screen.
-    static func pointer(in area: CGRect) -> CGPoint? { point(NSEvent.mouseLocation, in: area) }
-
-    /// Like `pointer(in:)`, but also over the Dock and the menu bar around `area`, which are part of `screen`.
-    static func pointer(in area: CGRect, on screen: CGRect?) -> CGPoint? {
-        point(NSEvent.mouseLocation, in: area, on: screen)
-    }
-
-    /// `location` in points from the top left of `area`. Nil when it is outside `screen`, or outside `area` if there is
-    /// no `screen`. All count from the bottom left, as AppKit does.
+    /// `location` in points from the top left of `area`. Nil when it is outside `screen`, which also has the Dock and the
+    /// menu bar around `area`, or outside `area` if there is no `screen`. All count from the bottom left, as AppKit does.
     static func point(_ location: CGPoint, in area: CGRect, on screen: CGRect? = nil) -> CGPoint? {
         guard (screen ?? area).insetBy(dx: -1, dy: -1).contains(location) else { return nil }
         return CGPoint(x: location.x - area.minX, y: area.maxY - location.y)
@@ -44,7 +36,7 @@ enum Desktop {
     /// True where a fast pointer sweeps the snow on the ground, on any screen.
     static var isPointerAtGround: Bool {
         NSScreen.screens.contains { screen in
-            pointer(in: screen.visibleFrame, on: screen.frame).map {
+            point(NSEvent.mouseLocation, in: screen.visibleFrame, on: screen.frame).map {
                 Snowfall.isSwept(at: $0, height: screen.visibleFrame.height)
             } ?? false
         }
