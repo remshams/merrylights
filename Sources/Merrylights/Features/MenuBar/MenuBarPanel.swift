@@ -9,6 +9,7 @@ struct MenuBarPanel: View {
     @Environment(JukeboxStore.self) private var jukebox
     @Environment(SurpriseStore.self) private var surprises
     @Environment(AdventStore.self) private var advent
+    @Environment(OccasionStore.self) private var occasions
     @Environment(NightShowStore.self) private var nightShow
     /// Opens the main window on a page.
     let open: (MainPage) -> Void
@@ -62,7 +63,7 @@ struct MenuBarPanel: View {
         ZStack(alignment: .top) {
             VillagePicture()
             LightStrip(size: 20)
-            Text(advent.countdown(on: date).headline)
+            Text(occasions.countdown(on: date))
                 .font(TextRole.script(24)).foregroundStyle(Paint.warm)
                 .shadow(color: .black, radius: 4, y: 1).padding(.top, Spacing.xLarge + Spacing.small)
         }
