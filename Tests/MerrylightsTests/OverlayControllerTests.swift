@@ -24,6 +24,17 @@ struct OverlayControllerTests {
         #expect(look.twinkle == Twinkle(pattern: .chase, tempo: 0.9))
     }
 
+    @Test func theGarlandOfAnotherOccasionTakesOverInTheDark() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        let before = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
+        #expect(before.garland == GarlandPreset.classic.garland)
+        runtime.occasions.choice = .newYear
+        let look = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
+        #expect(look.garland == GarlandPreset.midnight.garland)
+        #expect(look.takeoverBrightness == 0)
+    }
+
     @Test func whatOtherAppsPlayReachesTheGarland() {
         let audio = OneTone()
         let runtime = Snapshots.makeRuntime(audio: audio)
