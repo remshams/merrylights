@@ -76,11 +76,7 @@ public struct Twinkle: Codable, Equatable, Sendable {
         LightSignal(brightness(order: order, of: count, variant: variant, at: time, notes: notes))
     }
 
-    /// The same as a number from 0 to 1. The app can't call it, because a change of the tempo or of the pattern lets it
-    /// jump, and only `FlashLimit` knows when a light flashed last.
-    func brightness(
-        order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]? = nil
-    ) -> Double {
+    private func brightness(order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]?) -> Double {
         let cycles = time * flashesPerSecond
         switch pattern {
         case .steady:

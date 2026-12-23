@@ -35,6 +35,29 @@ func forAll<Input>(
     }
 }
 
+/// Counts when a light gets visibly brighter, by a tenth of the full brightness. It doesn't use `FlashLimit`, so that a
+/// mistake there can't hide in the tests.
+struct FlashCounter {
+    private var low: Double
+    private var high: Double
+    private var isRising: Bool
+    /// The times when the flashes started.
+    private(set) var flashes: [Double] = []
+
+    /// A light that is lit already, or one that is dark.
+    init(isLit: Bool = true) { (low, high, isRising) = isLit ? (1, 1, true) : (0, 0, false) }
+
+    mutating func see(_ level: Double, at time: Double) {
+        low = min(low, level)
+        high = max(high, level)
+        if isRising, level < high - 0.1 { (isRising, low) = (false, level) }
+        // A hair more, because adding up levels rounds.
+        guard !isRising, level > low + 0.1 + 1e-9 else { return }
+        (isRising, high) = (true, level)
+        flashes.append(time)
+    }
+}
+
 extension SeededRandom {
     mutating func int(_ range: ClosedRange<Int>) -> Int { Int.random(in: range, using: &self) }
     mutating func double(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &self) }
