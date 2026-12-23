@@ -67,6 +67,11 @@ class DocReferenceTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn("architecture.md:1 says", errors)
 
+    def test_rejects_a_count_in_a_diagram(self):
+        code, errors = self.run_check('```mermaid\nflowchart TD\n    infra["Infrastructure<br>4 folders"]\n```\n')
+        self.assertEqual(code, 1)
+        self.assertIn('architecture.md:3 says "4 folders"', errors)
+
     def test_accepts_numbers_that_are_rules(self):
         doc = "You have two garlands, one for each occasion. No pattern has more than two flashes a second. It has 24 doors.\n"
         self.assertEqual(self.run_check(doc), (0, ""))
