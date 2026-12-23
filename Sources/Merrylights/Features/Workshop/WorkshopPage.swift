@@ -288,7 +288,7 @@ private struct CharmList: View {
                             Button("Delete Picture", role: .destructive) { garland.removePicture(custom) }
                         }
                 }
-                ForEach(CharmKind.allCases, id: \.self) { kind in
+                ForEach(CharmKind.listed(during: garland.occasion), id: \.self) { kind in
                     CharmRow(charm: .builtIn(kind), name: kind.name, blurb: kind.blurb, selection: selection)
                 }
                 Button(action: importPictures) {
