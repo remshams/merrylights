@@ -42,6 +42,7 @@ public final class GarlandStore {
     struct Settings: Codable, Equatable {
         /// The Christmas garland. It has this name since before there was one for New Year.
         var garland = GarlandPreset.standard(for: .christmas).garland
+        var newYearGarland = GarlandPreset.standard(for: .newYear).garland
         var isOn = true
         var size = 46.0
         var isRetro = false
@@ -60,15 +61,9 @@ public final class GarlandStore {
     /// at `Twinkle.fastestFlashesPerSecond`, so a preview that starts and ends again and again can't flash faster.
     static let fadePreview = 1.5
     private static let key = "garland"
-    /// The New Year garland isn't in `Settings`. An older version that finds a charm it doesn't know there drops every
-    /// setting, and the Christmas garland with them. That still happens when the user hangs such a charm at Christmas.
-    private static let newYearKey = "newYearGarland"
 
     private var settings: Settings {
         didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
-    }
-    private var newYearGarland: Garland {
-        didSet { if newYearGarland != oldValue { preferences.save(newYearGarland, for: Self.newYearKey) } }
     }
     private let preferences: any PreferenceStorage
     private let pictures: any CharmPictures
@@ -87,7 +82,6 @@ public final class GarlandStore {
         self.calendar = calendar
         today = now
         settings = preferences.load(Self.key, fallback: Settings())
-        newYearGarland = preferences.load(Self.newYearKey, fallback: GarlandPreset.standard(for: .newYear).garland)
     }
 
     /// The occasion whose garland hangs. It follows the user's choice at once, and the date through `noticeDate`.
@@ -102,12 +96,12 @@ public final class GarlandStore {
 
     /// The garland of the occasion. Changing it leaves the other one alone.
     public var garland: Garland {
-        get { self[keyPath: hanging] }
-        set { self[keyPath: hanging] = newValue }
+        get { settings[keyPath: hanging] }
+        set { settings[keyPath: hanging] = newValue }
     }
-    private var hanging: ReferenceWritableKeyPath<GarlandStore, Garland> {
+    private var hanging: WritableKeyPath<Settings, Garland> {
         switch occasion {
-        case .christmas: \.settings.garland
+        case .christmas: \.garland
         case .newYear: \.newYearGarland
         }
     }
@@ -220,7 +214,7 @@ public final class GarlandStore {
 
     public func removePicture(_ custom: CustomCharm) {
         settings.garland.takeDownAll(custom.charm)
-        newYearGarland.takeDownAll(custom.charm)
+        settings.newYearGarland.takeDownAll(custom.charm)
         settings.customCharms.removeAll { $0.id == custom.id }
         pictures.remove(custom.id)
     }
