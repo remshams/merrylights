@@ -15,7 +15,7 @@ struct NightShowPage: View {
                 PageHeader(
                     title: "Night show",
                     detail: "A winter night fills the screen, with your garland around it. Any key ends it.")
-                VillagePicture()
+                VillagePicture(village: show.village(on: date))
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(.rect(cornerRadius: CornerRadius.medium))
                 Button("Start the show", systemImage: "moon.stars.fill") { show.start(now: .now) }

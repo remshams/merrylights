@@ -111,4 +111,12 @@ struct NightShowStoreTests {
         #expect(store[greetingOn: day(2026, 12, 31)] == "Happy New Year!")
         #expect(store.idleMinutes == 5)
     }
+
+    @Test func theVillageBelongsToTheOccasion() {
+        let store = store()
+        #expect(store.village(on: day(2026, 12, 26)) == .christmas)
+        #expect(store.village(on: day(2026, 12, 27)) == .newYear(year: 2027))
+        #expect(store.village(on: day(2027, 1, 1)) == .newYear(year: 2027))
+        #expect(store.village(on: day(2027, 1, 2)) == .christmas)
+    }
 }
