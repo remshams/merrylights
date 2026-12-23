@@ -2,6 +2,8 @@
 # Runs every check: format, lint, folder dependencies, unused code, names in the docs, and the tests with a Debug
 # build.
 # scripts/mutation-tests.py takes too long for this. GitHub runs it every night.
+# When a check besides doc-references.py starts to read the README or its images, change changes_only_the_readme in
+# scripts/mac-checks.py too. It skips this script for them.
 set -eu
 cd "$(dirname "$0")/.."
 scripts/lint.sh
