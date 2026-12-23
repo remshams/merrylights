@@ -12,6 +12,13 @@ public enum Occasion: Sendable {
             default: .christmas
             }
     }
+
+    public var name: String {
+        switch self {
+        case .christmas: "Christmas"
+        case .newYear: "New Year"
+        }
+    }
 }
 
 /// How the user picks the occasion. Automatic goes by the date.
@@ -21,8 +28,8 @@ public enum OccasionChoice: String, CaseIterable, Codable, Sendable {
     public var name: String {
         switch self {
         case .automatic: "Automatic"
-        case .christmas: "Christmas"
-        case .newYear: "New Year"
+        case .christmas: Occasion.christmas.name
+        case .newYear: Occasion.newYear.name
         }
     }
 }
