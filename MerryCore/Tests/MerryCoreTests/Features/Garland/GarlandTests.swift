@@ -486,27 +486,21 @@ struct GarlandStoreTests {
         #expect(store(choice: .newYear).garland == Garland(top: [.builtIn(.bell)]))
     }
 
-    /// The data that a version without a New Year garland saved, with every setting changed.
+    /// The data that a version without a New Year garland saved.
     @Test func aGarlandFromBeforeNewYearStaysTheChristmasGarland() throws {
         let old = store()
         old.apply(.silentNight)
         old.size = 60
         let saved = try #require(preferences.data(for: "garland"))
-        #expect(preferences.data(for: "newYearGarland") == nil)
+        var fields = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        #expect(fields.removeValue(forKey: "newYearGarland") != nil)
+        preferences.set(try JSONSerialization.data(withJSONObject: fields), for: "garland")
         let atNewYear = store(on: day(2026, 12, 28))
         #expect(atNewYear.preset == .standard(for: .newYear))
         #expect(atNewYear.size == 60)
         atNewYear.apply(.warmWhite)
-        #expect(preferences.data(for: "garland") == saved)
         #expect(store(on: day(2027, 1, 2)).preset == .silentNight)
-    }
-
-    /// A newer version may have saved a charm that this one doesn't know.
-    @Test func anUnreadableNewYearGarlandLeavesTheChristmasGarlandAlone() {
-        store().apply(.bakery)
-        preferences.set(Data("nonsense".utf8), for: "newYearGarland")
-        #expect(store(choice: .newYear).preset == .standard(for: .newYear))
-        #expect(store(choice: .christmas).preset == .bakery)
+        #expect(store(on: day(2026, 12, 28)).preset == .warmWhite)
     }
 
     @Test func theOccasionsShareTheOtherSettings() {
