@@ -33,8 +33,9 @@ struct TwinkleTests {
             var rises = 0
             var wasBright = true
             for frame in 0..<1200 {
-                let level = lit.twinkle.brightness(
-                    order: lit.order, of: lit.count, variant: lit.order, at: lit.start + Double(frame) / 120)
+                let level = lit.twinkle.signal(
+                    order: lit.order, of: lit.count, variant: lit.order, at: lit.start + Double(frame) / 120
+                ).brightness
                 guard (0...1).contains(level) else { return false }
                 let isBright = level > 0.5
                 if isBright && !wasBright { rises += 1 }
@@ -48,26 +49,14 @@ struct TwinkleTests {
     /// times a second.
     private static func flashes(of order: Int, playing score: Score) -> [Double] {
         let twinkle = Twinkle(pattern: .singAlong)
-        var flashes: [Double] = []
-        var low = 1.0
-        var high = 1.0
-        var isRising = true
+        var counter = FlashCounter()
         for frame in 0..<Int(score.duration * 60) {
             let time = Double(frame) / 60
             let notes = score.sounding(at: time).map { SungNote(pitch: $0.pitch, age: time - $0.start) }
-            let level = twinkle.brightness(order: order, of: 12, variant: 0, at: time, notes: notes)
-            if isRising {
-                high = max(high, level)
-                if level < high - 0.1 { (isRising, low) = (false, level) }
-            } else {
-                low = min(low, level)
-                if level > low + 0.1 {
-                    (isRising, high) = (true, level)
-                    flashes.append(time)
-                }
-            }
+            let level = twinkle.signal(order: order, of: 12, variant: 0, at: time, notes: notes).brightness
+            counter.see(level, at: time)
         }
-        return flashes
+        return counter.flashes
     }
 
     /// The first time a light starts its third flash within a second, or nil.
@@ -121,16 +110,16 @@ struct TwinkleTests {
     @Test func alternateLightsTakeTurns() {
         let twinkle = Twinkle(pattern: .alternate, tempo: 0)
         // At a quarter flash per second, one second is the middle of the first half cycle.
-        #expect(twinkle.brightness(order: 0, of: 10, variant: 0, at: 1) == 1)
-        #expect(twinkle.brightness(order: 1, of: 10, variant: 0, at: 1) < 0.1)
-        #expect(twinkle.brightness(order: 0, of: 10, variant: 0, at: 3) < 0.1)
-        #expect(twinkle.brightness(order: 1, of: 10, variant: 0, at: 3) == 1)
+        #expect(twinkle.signal(order: 0, of: 10, variant: 0, at: 1).brightness == 1)
+        #expect(twinkle.signal(order: 1, of: 10, variant: 0, at: 1).brightness < 0.1)
+        #expect(twinkle.signal(order: 0, of: 10, variant: 0, at: 3).brightness < 0.1)
+        #expect(twinkle.signal(order: 1, of: 10, variant: 0, at: 3).brightness == 1)
     }
 
     @Test func theColorsTakeTurns() {
         let twinkle = Twinkle(pattern: .colorByColor, tempo: 1)
         func litVariants(at time: Double) -> [Int] {
-            (0..<6).filter { twinkle.brightness(order: 0, of: 6, variant: $0, at: time) == 1 }
+            (0..<6).filter { twinkle.signal(order: 0, of: 6, variant: $0, at: time).brightness == 1 }
         }
         // At two flashes a second, a color stays on for three quarters of a second.
         #expect(litVariants(at: 0.1) == [0, 3])
@@ -141,7 +130,7 @@ struct TwinkleTests {
     @Test func aSungNoteLightsOnlyItsOwnLights() {
         let twinkle = Twinkle(pattern: .singAlong)
         let levels = (0..<12).map {
-            twinkle.brightness(order: $0, of: 12, variant: 0, at: 0, notes: [SungNote(pitch: 67, age: 0)])
+            twinkle.signal(order: $0, of: 12, variant: 0, at: 0, notes: [SungNote(pitch: 67, age: 0)]).brightness
         }
         #expect(levels.count { $0 > 0.9 } == 1)
         #expect(levels.count { $0 < 0.2 } == 11)
@@ -150,16 +139,17 @@ struct TwinkleTests {
     @Test func aSungNoteFades() {
         let twinkle = Twinkle(pattern: .singAlong)
         let lit = (0..<12).first {
-            twinkle.brightness(order: $0, of: 12, variant: 0, at: 0, notes: [SungNote(pitch: 60, age: 0)]) == 1
+            twinkle.signal(order: $0, of: 12, variant: 0, at: 0, notes: [SungNote(pitch: 60, age: 0)]).brightness == 1
         }
-        let later = twinkle.brightness(
-            order: lit ?? 0, of: 12, variant: 0, at: 1, notes: [SungNote(pitch: 60, age: 0.6)])
+        let later = twinkle.signal(
+            order: lit ?? 0, of: 12, variant: 0, at: 1, notes: [SungNote(pitch: 60, age: 0.6)]
+        ).brightness
         #expect(later > 0.16 && later < 0.5)
     }
 
     @Test func singAlongTwinklesWithoutMusic() {
         let twinkle = Twinkle(pattern: .singAlong)
-        let levels = Set((0..<20).map { twinkle.brightness(order: $0, of: 20, variant: 0, at: 4) })
+        let levels = Set((0..<20).map { twinkle.signal(order: $0, of: 20, variant: 0, at: 4).brightness })
         #expect(levels.count > 5)
     }
 

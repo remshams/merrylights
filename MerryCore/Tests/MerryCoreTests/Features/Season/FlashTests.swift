@@ -76,7 +76,8 @@ struct FlashTests {
         func brightness(of light: Int, _ twinkle: Twinkle, at time: Double, notes: [SungNote]?) -> Double {
             let shift = occasions.choice == .christmas ? 0 : 1
             return season.takeoverBrightness(at: time)
-                ?? twinkle.brightness(order: light + shift, of: 12 + shift, variant: shift, at: time, notes: notes)
+                ?? twinkle.signal(order: light + shift, of: 12 + shift, variant: shift, at: time, notes: notes)
+                .brightness
         }
 
         func moveOn(by seconds: Double) { player.position = player.position.map { $0 + seconds } }
@@ -88,7 +89,7 @@ struct FlashTests {
     ) -> [[Double]] {
         let stage = Stage()
         var coming = events[...]
-        var lights = Array(repeating: (low: 1.0, high: 1.0, isRising: true, flashes: [Double]()), count: 12)
+        var lights = Array(repeating: FlashCounter(), count: 12)
         for frame in 0..<Int(((events.last?.time ?? 0) + 5) * 60) {
             let time = Double(frame) / 60
             while let event = coming.first, event.time <= time {
@@ -99,17 +100,7 @@ struct FlashTests {
             let notes = stage.notes(at: time)
             stage.moveOn(by: 1.0 / 60)
             for order in lights.indices {
-                let level = stage.brightness(of: order, twinkle, at: time, notes: notes)
-                lights[order].low = min(lights[order].low, level)
-                lights[order].high = max(lights[order].high, level)
-                if lights[order].isRising, level < lights[order].high - 0.1 {
-                    lights[order].isRising = false
-                    lights[order].low = level
-                } else if !lights[order].isRising, level > lights[order].low + 0.1 {
-                    lights[order].isRising = true
-                    lights[order].high = level
-                    lights[order].flashes.append(time)
-                }
+                lights[order].see(stage.brightness(of: order, twinkle, at: time, notes: notes), at: time)
             }
         }
         return lights.map(\.flashes)
