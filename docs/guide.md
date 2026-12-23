@@ -22,33 +22,33 @@ You can add your own MIDI files, up to ten minutes long, and shuffle the playlis
 
 ## Sing along with other apps
 
-Turn on "Sing along with other apps" on the Lights page and the lights also follow Apple Music, Spotify or a video in the browser.
+Choose the "Sing along" pattern on the Lights page and turn on "Sing along with other apps". The lights then also follow Apple Music, Spotify or a video in the browser. With any other pattern, you can't turn the switch on.
 
 The app needs no privacy permission, with one exception: "Sing along with other apps" is off at first, and macOS asks whether Merrylights may record the system's sound when you turn it on. The app only listens for musical notes. It doesn't record, save or send any sound, music or speech. It listens only while another app plays sound and stops when an app uses a microphone, for example in a call, or when you mute the Mac. macOS shows its recording indicator in the menu bar meanwhile. An app without a signing certificate is a new app to macOS after each update, so the switch is off again then.
 
 ## Snow
 
-It settles on your windows and on the ground, and rides along when you move one. Shake a window to knock the snow off, like your boots at the door. Sweep the ground with a fast pointer, or dive onto it, and the snow there flies. Shake the pointer for a blizzard. If falling snow makes you motion sick, "Calm snow" keeps a few slow flakes at the sides of the screen.
+Snow settles on your windows and on the ground, and rides along when you move one. Shake a window to knock the snow off, like your boots at the door. Sweep the ground with a fast pointer, or dive onto it, and the snow there flies. Shake the pointer for a blizzard. If falling snow makes you motion sick, "Calm snow" keeps a few slow flakes at the sides of the screen.
 
 ## Surprises
 
-They turn up by themselves. With Reduce Motion turned on, they only play when you ask for one. No list here, that would spoil it.
+Surprises turn up by themselves. With Reduce Motion turned on, they only play when you ask for one. No list here, that would spoil it.
 
 ## Advent calendar
 
-24 doors, one a day.
+The calendar has 24 doors, one a day.
 
 ## Night show
 
-A snowy village takes over the screen after a few idle minutes. Any key or click ends it. It can play the carols too, which is off at first.
+A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It can play the carols too, which is off at first.
 
 ## Dark mode
 
-The lights, the snow or both can follow it: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
+The lights, the snow or both can follow the Mac's appearance: on when the Mac goes dark, off when it goes light. Choose on the Settings page.
 
 ## 1995 pixels
 
-Draws every charm as a 32-pixel icon in 216 colors.
+This mode draws every charm as a 32-pixel icon in 216 colors.
 
 ## Clicks and full-screen apps
 
