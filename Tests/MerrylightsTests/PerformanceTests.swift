@@ -33,17 +33,18 @@ import Testing
         check(cost, of: "\(scene)", limit: limit, drawCalls: 1)
     }
 
-    @Test func nightShowFrameIsCheap() {
+    /// One draw call less means that a part is missing. At New Year that's the sleigh.
+    @Test(arguments: [(Village.christmas, drawCalls: 6), (.newYear(year: 2027), drawCalls: 5)])
+    func nightShowFrameIsCheap(village: Village, drawCalls: Int) {
         let scene = NightShowScene(sprites: runtime.sprites)
         var time = 0.0
         let cost = averageCost {
             time += 1 / Double(Self.second)
             scene.advance(size: Self.size, to: time, look: Self.look, isSnowCalm: false)
         } sprites: {
-            scene.sprites(size: Self.size, time: time, greeting: "Merry Christmas", look: Self.look)
+            scene.sprites(size: Self.size, time: time, village: village, greeting: "Merry Christmas", look: Self.look)
         }
-        // One less means that a part was missing, for example the sleigh.
-        check(cost, of: "night show", limit: 6.1, drawCalls: 6)
+        check(cost, of: "night show, \(village)", limit: 6.1, drawCalls: drawCalls)
     }
 
     /// Plays a scene until it settles. Then takes the average cost of a frame, in millions of instructions, and the
