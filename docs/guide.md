@@ -40,11 +40,11 @@ The calendar has 24 doors, one a day. It goes away for New Year, and the doors y
 
 ## Night show
 
-A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It can play the carols too, which is off at first.
+A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It writes a greeting into the sky, one for Christmas and one for New Year. The Night show page changes the one of the current occasion. It can play the carols too, which is off at first.
 
 ## Christmas and New Year
 
-From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away and lets the Christmas surprises rest. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
+From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away, lets the Christmas surprises rest and writes "Happy New Year!" in the night show. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
 
 ## Dark mode
 
