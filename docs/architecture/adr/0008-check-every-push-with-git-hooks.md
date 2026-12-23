@@ -2,7 +2,7 @@
 
 ## Status
 
-Partly replaced by [0010](0010-mutate-the-sources-whose-tests-changed.md) and [0020](0020-run-the-slow-tests-on-github-at-night.md)
+Partly replaced by [0010](0010-mutate-the-sources-whose-tests-changed.md), [0020](0020-run-the-slow-tests-on-github-at-night.md) and [0021](0021-report-the-checks-from-a-mac-of-our-own.md)
 
 ## Date
 
