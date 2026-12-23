@@ -255,8 +255,8 @@ final class GarlandScene {
                     .turned(by: angle, around: center))
         }
 
-        // A light that is on is as bright as its charm is opaque. One that the limit holds back isn't.
-        let isLit = light >= opacity
+        // Draw `light` as it is and don't ask whether it is on. The limit counted what it saw, and the answer would
+        // flip while a fade moves the opacity.
         switch parts.lamp {
         case .dims:
             image(parts.lit, opacity: 0.8 * opacity + 0.2 * light)
@@ -266,12 +266,14 @@ final class GarlandScene {
             glow(light)
         case .blinks:
             image(parts.dark, opacity: opacity)
-            if isLit { image(parts.lit, opacity: light) }
+            image(parts.lit, opacity: light)
         case .switches:
-            image(isLit ? parts.lit : parts.dark, opacity: opacity)
+            image(parts.dark, opacity: opacity - light)
+            image(parts.lit, opacity: light)
         case .poses:
-            if isLit { glow(0.7 * light) }
-            image(isLit ? parts.lit : parts.dark, opacity: opacity)
+            glow(0.7 * light)
+            image(parts.dark, opacity: opacity - light)
+            image(parts.lit, opacity: light)
         }
     }
 

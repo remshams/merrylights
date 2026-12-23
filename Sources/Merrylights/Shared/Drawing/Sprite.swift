@@ -15,7 +15,8 @@ struct Sprite {
     private var axis = SIMD2<Float>(1, 0)
     /// Numbers that mean something else for each kind.
     private var data = SIMD2<Float>()
-    private var color: SIMD4<Float>
+    /// The last number is the opacity.
+    private(set) var color: SIMD4<Float>
     private let kind: UInt32
     /// The number of an image on the sheet, the second color of a ray, or two halves for a corner.
     private var slice: UInt32 = 0
