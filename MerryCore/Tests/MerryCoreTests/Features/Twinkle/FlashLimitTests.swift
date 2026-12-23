@@ -14,8 +14,8 @@ struct FlashLimitTests {
         }
     }
 
-    /// Whatever asks for light, at whatever frame rate: never a third flash within a second. That is the rule for
-    /// photosensitive users, and `FlashLimit.window` is as close to a second as the frames allow.
+    /// Whatever asks for light, at whatever frame rate. That is the rule for photosensitive users, and
+    /// `FlashLimit.window` is as close to a second as the frames allow. A fourth flash never comes within a full second.
     @Test func noSignalFlashesALightMoreThanTwiceASecond() {
         let strobe: [Frame] = (0..<400).map { (1.0 / 60, $0.isMultiple(of: 2) ? 0 : 1) }
         let faintStrobe: [Frame] = (0..<400).map { (1.0 / 20, $0.isMultiple(of: 2) ? 0.3 : 0.45) }
@@ -33,9 +33,9 @@ struct FlashLimitTests {
                 time += frame.seconds
                 counter.see(level, at: time)
             }
-            return zip(counter.flashes, counter.flashes.dropFirst(2)).allSatisfy {
-                $1 - $0 >= FlashLimit.window - 1e-9
-            }
+            let flashes = counter.flashes
+            return zip(flashes, flashes.dropFirst(2)).allSatisfy { $1 - $0 >= FlashLimit.window - 1e-9 }
+                && zip(flashes, flashes.dropFirst(3)).allSatisfy { $1 - $0 > 1 }
         }
     }
 
@@ -61,19 +61,25 @@ struct FlashLimitTests {
         }
     }
 
+    @Test func aFlashWaitsForTheOneBefore() {
+        let oneFlash: [Frame] = [(0, 1), (0, 0)]
+        #expect(shown(oneFlash + [(FlashLimit.shortestGap.nextDown, 1)]) == [1, 0, FlashLimit.visibleChange])
+        #expect(shown(oneFlash + [(FlashLimit.shortestGap, 1)]) == [1, 0, 1])
+    }
+
     @Test func theThirdFlashWaitsForTheFirstToPass() {
-        // Two flashes at once and the light is dark again, so the third may start exactly one window later.
-        let twoFlashes: [Frame] = [(0, 1), (0, 0), (0, 1), (0, 0)]
-        #expect(shown(twoFlashes + [(FlashLimit.window.nextDown, 1)]) == [1, 0, 1, 0, FlashLimit.visibleChange])
-        #expect(shown(twoFlashes + [(FlashLimit.window, 1)]).last == 1)
+        let twoFlashes: [Frame] = [(0, 1), (0, 0), (0.5, 1), (0, 0)]
+        let rest = FlashLimit.window - 0.5
+        #expect(shown(twoFlashes + [(rest - 0.001, 1)]) == [1, 0, 1, 0, FlashLimit.visibleChange])
+        #expect(shown(twoFlashes + [(rest, 1)]).last == 1)
     }
 
     /// Neither end of the wobble uses up a flash, so the two that follow aren't held back.
     @Test func aChangeThatNobodySeesIsNoFlash() {
         let glimmer: [Frame] = (0..<8).map { (0, $0.isMultiple(of: 2) ? FlashLimit.visibleChange : 0) }
-        #expect(shown(glimmer + [(0, 1), (0, 0), (0, 1)]).suffix(3) == [1, 0, 1])
+        #expect(shown(glimmer + [(0, 1)]).last == 1)
         let wobble: [Frame] = (0..<8).map { (0, $0.isMultiple(of: 2) ? 1 : 1 - FlashLimit.visibleChange) }
-        #expect(shown(wobble + [(0, 0), (0, 1)]).suffix(2) == [0, 1])
+        #expect(shown(wobble + [(FlashLimit.shortestGap, 0), (0, 1)]).suffix(2) == [0, 1])
     }
 
     @Test func aSignalCanBeDimmedAndSwitched() {
