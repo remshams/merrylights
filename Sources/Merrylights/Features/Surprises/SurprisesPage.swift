@@ -5,36 +5,50 @@ struct SurprisesPage: View {
     @Environment(SurpriseStore.self) private var surprises
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in page(on: timeline.date) }
+    }
+
+    private func page(on date: Date) -> some View {
         @Bindable var surprises = surprises
-        Form {
+        return Form {
             Section {
                 PageHeader(title: "Surprises", detail: "They happen on their own now and then. Spoilers below.")
                 Picker("How often", selection: $surprises.pace) {
                     ForEach(SurprisePace.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
+                Toggle("Keep the Christmas surprises after 26 December", isOn: $surprises.keepsChristmas)
                 Button("Surprise me", systemImage: "gift.fill") { surprises.play(now: .now) }
                     .buttonStyle(.borderedProminent).tint(Paint.cranberry)
             }
-            ForEach(SurpriseTradition.allCases, id: \.self) { tradition in
-                Section(tradition.name) {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 230), spacing: Spacing.small)], spacing: Spacing.small
-                    ) {
-                        ForEach(Surprise.allCases.filter { $0.tradition == tradition }, id: \.self) { surprise in
-                            ChoiceCard(
-                                title: surprise.name, detail: surprise.blurb,
-                                isSelected: surprises.performance?.surprise == surprise
-                            ) {
-                                surprises.play(surprise, now: .now)
-                            } picture: {
-                                Emblem(show: surprise.show)
-                            }
-                        }
+            ForEach(SurpriseCategory.allCases, id: \.self) { category in
+                let turnsUp = surprises.turnsUp(category, on: date)
+                Section {
+                    // A greyed-out card still plays its surprise, so it isn't disabled.
+                    cards(category).saturation(turnsUp ? 1 : 0.2).opacity(turnsUp ? 1 : 0.55)
+                } header: {
+                    Text(category.name)
+                    if !turnsUp, let occasion = category.occasion {
+                        Text("They turn up by themselves during \(occasion.name). A click plays one now.")
                     }
                 }
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func cards(_ category: SurpriseCategory) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: Spacing.small)], spacing: Spacing.small) {
+            ForEach(Surprise.allCases.filter { $0.category == category }, id: \.self) { surprise in
+                ChoiceCard(
+                    title: surprise.name, detail: surprise.blurb,
+                    isSelected: surprises.performance?.surprise == surprise
+                ) {
+                    surprises.play(surprise, now: .now)
+                } picture: {
+                    Emblem(show: surprise.show)
+                }
+            }
+        }
     }
 }
 

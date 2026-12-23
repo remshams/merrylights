@@ -33,43 +33,60 @@ struct AdventSundaysTests {
     }
 }
 
-struct SurpriseTraditionTests {
-    @Test func everySurpriseComesFromItsTradition() {
+struct SurpriseCategoryTests {
+    @Test func everySurpriseIsInItsCategory() {
+        let christmas: Set<Surprise> = [.sleigh, .gingerbreadChase, .train, .stuckInChimney, .drone]
         let german: Set<Surprise> = [
             .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
             .christmasPickle,
         ]
-        let wild: Set<Surprise> = [.stuckInChimney, .penguinRace, .yeti, .drone]
         for surprise in Surprise.allCases {
-            let expected: SurpriseTradition =
-                german.contains(surprise) ? .german : wild.contains(surprise) ? .wild : .classic
-            #expect(surprise.tradition == expected, "\(surprise)")
+            let expected: SurpriseCategory =
+                christmas.contains(surprise) ? .christmas : german.contains(surprise) ? .german : .winter
+            #expect(surprise.category == expected, "\(surprise)")
         }
     }
 }
 
 struct SurpriseDeckTests {
-    /// Deals, and surprises the user asks for in between, which the deck discards. Nil deals.
-    private static func session(_ random: inout SeededRandom) -> (seed: UInt64, turns: [Surprise?]) {
-        let turns = (0..<random.int(1...40)).map { _ in random.bool(0.8) ? nil : random.pick(Surprise.allCases) }
+    private static let winter = Surprise.allCases.filter { $0.category == .winter }
+
+    private enum Turn { case deal(from: [Surprise]), ask(Surprise) }
+
+    /// Deals, surprises the user asks for in between, which the deck discards, and changes of what can turn up.
+    private static func session(_ random: inout SeededRandom) -> (seed: UInt64, turns: [Turn]) {
+        var pool = Surprise.allCases
+        let turns = (0..<random.int(1...40)).map { _ in
+            if random.bool(0.1) { pool = random.pick([Surprise.allCases, winter]) }
+            return random.bool(0.8) ? Turn.deal(from: pool) : .ask(random.pick(Surprise.allCases))
+        }
         return (random.next(), turns)
     }
 
     /// Also across decks: a new deck must not start with the card that ended the old one.
     @Test func noSurpriseComesRightAfterItself() {
-        let threeDecks = (seed: UInt64(0), turns: [Surprise?](repeating: nil, count: Surprise.allCases.count * 3))
-        forAll(seed: 11, edges: [threeDecks], Self.session) { session in
+        let threeDecks = (
+            seed: UInt64(0),
+            turns: [Turn](repeating: .deal(from: Surprise.allCases), count: Surprise.allCases.count * 3)
+        )
+        // Each change starts a new deck, so many of them would repeat the last card without the rule.
+        let changes = (
+            seed: UInt64(0),
+            turns: (0..<200).map { Turn.deal(from: $0.isMultiple(of: 2) ? Self.winter : Surprise.allCases) }
+        )
+        forAll(seed: 11, edges: [threeDecks, changes], Self.session) { session in
             var random = SeededRandom(seed: session.seed)
             var deck = SurpriseDeck()
             var last: Surprise?
-            return session.turns.allSatisfy { asked in
+            return session.turns.allSatisfy { turn in
                 let surprise: Surprise
-                if let asked {
+                switch turn {
+                case .ask(let asked):
                     deck.discard(asked)
                     surprise = asked
-                } else {
-                    surprise = deck.deal(using: &random)
-                    guard surprise != last else { return false }
+                case .deal(let pool):
+                    surprise = deck.deal(from: pool, using: &random)
+                    guard surprise != last, pool.contains(surprise) else { return false }
                 }
                 last = surprise
                 return true
@@ -77,13 +94,21 @@ struct SurpriseDeckTests {
         }
     }
 
+    @Test func theDeckStartsAgainWhenOtherSurprisesFit() {
+        var random = SeededRandom(seed: 1)
+        var deck = SurpriseDeck()
+        for _ in 0..<5 { _ = deck.deal(from: Self.winter, using: &random) }
+        let all = (0..<Surprise.allCases.count).map { _ in deck.deal(from: Surprise.allCases, using: &random) }
+        #expect(Set(all) == Set(Surprise.allCases))
+    }
+
     @Test func aSurpriseTheUserAskedForLeavesTheDeck() throws {
         var random = SeededRandom(seed: 1)
         var deck = SurpriseDeck()
-        let first = deck.deal(using: &random)
+        let first = deck.deal(from: Surprise.allCases, using: &random)
         let asked = try #require(Surprise.allCases.first { $0 != first })
         deck.discard(asked)
-        let rest = (0..<Surprise.allCases.count - 2).map { _ in deck.deal(using: &random) }
+        let rest = (0..<Surprise.allCases.count - 2).map { _ in deck.deal(from: Surprise.allCases, using: &random) }
         #expect(Set(rest) == Set(Surprise.allCases).subtracting([first, asked]))
     }
 }
@@ -93,7 +118,69 @@ struct SurpriseStoreTests {
     private let start = day(2026, 12, 16)
 
     private func store(_ preferences: InMemoryPreferences = InMemoryPreferences()) -> SurpriseStore {
-        SurpriseStore(preferences: preferences, now: start, seed: 4, calendar: utc)
+        SurpriseStore(
+            preferences: preferences, occasions: OccasionStore(preferences: preferences, calendar: utc), now: start,
+            seed: 4, calendar: utc)
+    }
+
+    /// What "Surprise me" brings on a day, one after the other.
+    private func surprises(_ count: Int, from store: SurpriseStore, on date: Date) -> [Surprise] {
+        (0..<count).compactMap { _ in
+            store.play(now: date)
+            return store.performance?.surprise
+        }
+    }
+
+    @Test func christmasDealsEverySurpriseAndNewYearOnlyTheWinterOnes() {
+        let store = store()
+        let christmas = surprises(Surprise.allCases.count, from: store, on: day(2026, 12, 26))
+        #expect(Set(christmas) == Set(Surprise.allCases))
+        let winter = Surprise.allCases.filter { $0.category == .winter }
+        let newYear = surprises(winter.count * 2, from: store, on: day(2026, 12, 27))
+        #expect(Set(newYear.prefix(winter.count)) == Set(winter))
+        #expect(Set(newYear.suffix(winter.count)) == Set(winter))
+        #expect(Set(surprises(Surprise.allCases.count, from: store, on: day(2027, 1, 2))) == Set(Surprise.allCases))
+    }
+
+    @Test func theSwitchKeepsTheChristmasSurprisesAtNewYear() {
+        let store = store()
+        let newYear = day(2026, 12, 28)
+        _ = surprises(3, from: store, on: newYear)
+        store.keepsChristmas = true
+        #expect(Set(surprises(Surprise.allCases.count, from: store, on: newYear)) == Set(Surprise.allCases))
+        #expect(SurpriseCategory.allCases.allSatisfy { store.turnsUp($0, on: newYear) })
+    }
+
+    @Test func onlyTheWinterSurprisesTurnUpAtNewYear() {
+        let store = store()
+        #expect(SurpriseCategory.allCases.allSatisfy { store.turnsUp($0, on: day(2026, 12, 26)) })
+        #expect(SurpriseCategory.allCases.filter { store.turnsUp($0, on: day(2026, 12, 27)) } == [.winter])
+    }
+
+    @Test func aSurpriseThatPlaysGoesOnWhenNewYearBegins() {
+        let store = store()
+        let midnight = day(2026, 12, 27, hour: 0)
+        store.play(.train, now: midnight.addingTimeInterval(-5))
+        store.tick(now: midnight.addingTimeInterval(5))
+        #expect(store.performance?.surprise == .train)
+    }
+
+    @Test func theUserCanAskForAChristmasSurpriseAtNewYear() {
+        let store = store()
+        store.play(.sleigh, now: day(2026, 12, 28))
+        #expect(store.performance?.surprise == .sleigh)
+    }
+
+    /// `SurprisePace` was saved alone before there was a switch.
+    @Test func thePaceSavedBeforeTheSwitchSurvives() {
+        let preferences = InMemoryPreferences()
+        preferences.set(Data("\"rarely\"".utf8), for: "surprises")
+        let store = store(preferences)
+        #expect(store.pace == .rarely)
+        #expect(!store.keepsChristmas)
+        store.keepsChristmas = true
+        #expect(self.store(preferences).pace == .rarely)
+        #expect(self.store(preferences).keepsChristmas)
     }
 
     /// In the store's calendar it is still Saturday, the day before the second Sunday of Advent.
@@ -155,7 +242,7 @@ struct SurpriseStoreTests {
 struct SurpriseWordingTests {
     @Test(arguments: [
         Surprise.allCases.map(\.name), Surprise.allCases.map(\.blurb), SurprisePace.allCases.map(\.name),
-        SurpriseTradition.allCases.map(\.name),
+        SurpriseCategory.allCases.map(\.name),
     ])
     func everyChoiceReadsDifferently(texts: [String]) {
         expectDistinctWording(texts)

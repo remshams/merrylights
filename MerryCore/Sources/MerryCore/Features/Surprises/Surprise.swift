@@ -63,16 +63,15 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         self == .burnedOutBulb || self == .cat || self == .christmasPickle || self == .drone || self == .nutcracker
     }
 
-    /// Where the surprise comes from. The surprises page has a section for each.
-    public var tradition: SurpriseTradition {
+    /// The surprises page has a section for each category.
+    public var category: SurpriseCategory {
         switch self {
-        case .sleigh, .burnedOutBulb, .cat, .gingerbreadChase, .train, .snowballFight, .reindeer, .northernLights,
-            .shootingStar:
-            .classic
+        case .sleigh, .gingerbreadChase, .train, .stuckInChimney, .drone: .christmas
         case .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
             .christmasPickle:
             .german
-        case .stuckInChimney, .penguinRace, .yeti, .drone: .wild
+        case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
+            .winter
         }
     }
 
@@ -104,15 +103,23 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// The sections of the surprises page.
-public enum SurpriseTradition: String, CaseIterable, Sendable {
-    case classic, german, wild
+/// What a surprise belongs to. It decides when the surprise turns up by itself.
+public enum SurpriseCategory: CaseIterable, Sendable {
+    case christmas, german, winter
 
     public var name: String {
         switch self {
-        case .classic: "Classics"
+        case .christmas: "Christmas"
         case .german: "German Christmas"
-        case .wild: "Wild ones"
+        case .winter: "Winter"
+        }
+    }
+
+    /// The occasion during which the surprises turn up by themselves. Nil means always.
+    public var occasion: Occasion? {
+        switch self {
+        case .christmas, .german: .christmas
+        case .winter: nil
         }
     }
 }
@@ -164,12 +171,16 @@ public enum SurprisePace: String, CaseIterable, Codable, Sendable {
 
 /// Deals out surprises like cards: every one comes up once before any comes up again.
 struct SurpriseDeck {
+    /// The surprises that the cards were shuffled from.
+    private var pool: [Surprise] = []
     private var cards: [Surprise] = []
     private var lastDealt: Surprise?
 
-    mutating func deal(using random: inout SeededRandom) -> Surprise {
-        if cards.isEmpty {
-            cards = Surprise.allCases.shuffled(using: &random)
+    /// Starts again when the cards run out or `surprises` differ from the last deal.
+    mutating func deal(from surprises: [Surprise], using random: inout SeededRandom) -> Surprise {
+        if cards.isEmpty || surprises != pool {
+            pool = surprises
+            cards = surprises.shuffled(using: &random)
             // A new deck must not start with the card that ended the old one.
             if cards.last == lastDealt { cards.swapAt(0, cards.count - 1) }
         }
