@@ -33,12 +33,12 @@
             return false
         }
 
-        /// The app as it ships, without the user's settings and files. It celebrates Christmas on every day, so
-        /// pictures and tests have the advent calendar. The countdown and the doors still go by today's date.
         /// No windows, and the pointer rests on no screen.
         static let idleDesktop = DesktopReader(
             pointer: { CGPoint(x: -100_000, y: -100_000) }, isButtonPressed: { false }, windows: { [] })
 
+        /// The app as it ships, without the user's settings and files. It celebrates Christmas on every day, so
+        /// pictures and tests have the advent calendar. The countdown and the doors still go by today's date.
         static func makeRuntime(audio: any SystemAudio = NoAudio()) -> HolidayRuntime {
             let preferences = InMemoryPreferences()
             // Before the runtime starts, so no garland takes over in the first frame.
