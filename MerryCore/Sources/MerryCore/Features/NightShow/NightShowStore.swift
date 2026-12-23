@@ -8,7 +8,9 @@ public final class NightShowStore {
     struct Settings: Codable, Equatable {
         /// 0 means the show starts only when the user asks for it.
         var idleMinutes = 10
+        /// The Christmas greeting. It has this name since before there was one for New Year.
         var greeting = "Merry Christmas!"
+        var newYearGreeting = "Happy New Year!"
     }
 
     public static let idleChoices: [Int?] = [nil, 2, 5, 10, 20, 30]
@@ -19,6 +21,7 @@ public final class NightShowStore {
     private static let key = "nightShow"
 
     private let preferences: any PreferenceStorage
+    private let occasions: OccasionStore
     /// Nobody has seen the app yet when it starts on an idle Mac, so the wait begins here.
     private var launch: Date
     private var settings: Settings {
@@ -27,8 +30,9 @@ public final class NightShowStore {
     /// When the running show started, or nil while there is none.
     public private(set) var startedAt: Date?
 
-    public init(preferences: any PreferenceStorage, now: Date) {
+    public init(preferences: any PreferenceStorage, occasions: OccasionStore, now: Date) {
         self.preferences = preferences
+        self.occasions = occasions
         launch = now
         settings = preferences.load(Self.key, fallback: Settings())
     }
@@ -39,9 +43,17 @@ public final class NightShowStore {
         get { settings.idleMinutes == 0 ? nil : settings.idleMinutes }
         set { settings.idleMinutes = newValue ?? 0 }
     }
-    public var greeting: String {
-        get { settings.greeting }
-        set { settings.greeting = newValue }
+    /// The greeting of the occasion on a day. Changing it leaves the other one alone.
+    public subscript(greetingOn date: Date) -> String {
+        get { settings[keyPath: greeting(on: date)] }
+        set { settings[keyPath: greeting(on: date)] = newValue }
+    }
+
+    private func greeting(on date: Date) -> WritableKeyPath<Settings, String> {
+        switch occasions.occasion(on: date) {
+        case .christmas: \.greeting
+        case .newYear: \.newYearGreeting
+        }
     }
 
     public func start(now: Date) {
