@@ -14,9 +14,11 @@ struct WorkshopPage: View {
             PageHeader(
                 title: "Workshop",
                 detail:
-                    "Drag charms into the boxes around the little screen. Each side repeats its pattern. Drag one back to take it down."
+                    "This is your \(garland.occasion.name) garland. Drag charms into the boxes around the little screen. Each side repeats its pattern. Drag one back to take it down."
             )
-            PresetBar()
+            VStack(spacing: Spacing.small) {
+                ForEach(Occasion.allCases, id: \.self) { PresetBar(occasion: $0) }
+            }
             factory
         }
         .padding(Spacing.xLarge)
@@ -103,12 +105,16 @@ enum WorkshopDrag {
     }
 }
 
+/// The ready-made garlands made for one occasion. All of them can hang on every day.
 private struct PresetBar: View {
     @Environment(GarlandStore.self) private var garland
+    let occasion: Occasion
 
     var body: some View {
         HStack(spacing: Spacing.small) {
-            ForEach(GarlandPreset.allCases, id: \.self) { preset in
+            Text(occasion.name).font(TextRole.caption).foregroundStyle(.secondary)
+                .frame(width: 50, alignment: .leading)
+            ForEach(GarlandPreset.allCases.filter { $0.occasion == occasion }, id: \.self) { preset in
                 let isSelected = garland.preset == preset
                 Button {
                     withAnimation { garland.apply(preset) }
@@ -116,13 +122,13 @@ private struct PresetBar: View {
                     VStack(spacing: 0) {
                         HStack(spacing: -Spacing.small) {
                             ForEach(Array(samples(preset).enumerated()), id: \.offset) { index, charm in
-                                CharmView(charm: charm, variant: index, size: 24)
+                                CharmView(charm: charm, variant: index, size: 22)
                             }
                         }
-                        Text(preset.name).font(TextRole.caption).lineLimit(1)
+                        Text(preset.name).font(TextRole.caption).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .padding(.vertical, Spacing.xSmall)
-                    .frame(maxWidth: .infinity)
+                    .frame(minWidth: 0, maxWidth: .infinity)
                     .background(
                         isSelected
                             ? Paint.cranberry.opacity(Emphasis.selectedFill) : .primary.opacity(Emphasis.restingFill),
