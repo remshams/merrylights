@@ -16,7 +16,7 @@ public struct LightSignal: Equatable, Sendable {
 /// that takes over, a slider, a fade, or all of them together (ADR 0005). It starts dark and only knows what it saw, so
 /// keep it as long as the light may come back.
 ///
-/// A light that wants to flash too early stays dark until it may. Going dark is always allowed.
+/// A light that wants to flash too early stays about as dark as it is until it may. Going dark is always allowed.
 public struct FlashLimit: Sendable {
     /// Nobody sees a smaller change.
     static let visibleChange = 0.1
