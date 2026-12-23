@@ -113,17 +113,17 @@ public final class Season {
         return notes.filter { time - $0.age >= leadStart }
     }
 
-    /// The brightness that every light has while the garland of another occasion takes over, or nil while each light
+    /// What every light wants while the garland of another occasion takes over, or nil while each light
     /// follows the pattern. The new garland hangs dark, lights up as a whole and then starts to flash. Its lights are
     /// in other places and flash at other times, and the flashes of both garlands must not add up. `time` is the
     /// system uptime and never goes back.
-    public func takeoverBrightness(at time: Double) -> Double? {
+    public func takeover(at time: Double) -> LightSignal? {
         if garland.occasion != lastOccasion {
             lastOccasion = garland.occasion
             takeoverStart = time
         }
         let lit = time - takeoverStart - Self.takeoverDark
-        return lit < Self.takeoverLit ? min(max(lit / Self.takeoverFade, 0), 1) : nil
+        return lit < Self.takeoverLit ? LightSignal(min(max(lit / Self.takeoverFade, 0), 1)) : nil
     }
 
     /// True while a surprise plays that plays with the lights.

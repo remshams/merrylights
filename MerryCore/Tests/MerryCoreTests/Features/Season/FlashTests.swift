@@ -75,7 +75,7 @@ struct FlashTests {
         /// another color.
         func brightness(of light: Int, _ twinkle: Twinkle, at time: Double, notes: [SungNote]?) -> Double {
             let shift = occasions.choice == .christmas ? 0 : 1
-            return season.takeoverBrightness(at: time)
+            return season.takeover(at: time)?.brightness
                 ?? twinkle.signal(order: light + shift, of: 12 + shift, variant: shift, at: time, notes: notes)
                 .brightness
         }
