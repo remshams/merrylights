@@ -28,11 +28,12 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
 | Surprise | A short animated scene from a category: Christmas, German Christmas or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
-| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up by themselves and which greeting the night show writes. Not to be confused with the season. | `Features/Occasion` |
+| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up by themselves, which greeting the night show writes and which village it shows. Not to be confused with the season. | `Features/Occasion` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
 | Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. It writes a greeting, and the user has one for each occasion. | `Features/NightShow` |
+| Village | The picture behind the night show, the header of the panel and the advent calendar. The Christmas village has the big tree and Santa's sleigh. The New Year village has the coming year in lights. The calendar always shows the Christmas village. | `Features/NightShow` |
 
 The "Lights" page sets the garland's place, the twinkle and listening. The owners are folders in `MerryCore/Sources/MerryCore`.
 
@@ -131,7 +132,7 @@ flowchart TD
     garland["Garland<br>Features/Garland<br>Charms and their layout"]:::module
     surprises["Surprises<br>Features/Surprises<br>Which scene plays when"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
-    night["NightShow<br>Features/NightShow<br>When the show runs"]:::module
+    night["NightShow<br>Features/NightShow<br>When the show runs, which village it shows"]:::module
     dark["DarkMode<br>Features/DarkMode<br>What follows dark mode"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
