@@ -1,6 +1,6 @@
 # Merrylights
 
-**Remember when Macs had blinking Christmas lights around the screen? They're back, and now it snows.**
+Remember when Macs had blinking Christmas lights around the screen? They're back, and now it snows.
 
 https://github.com/user-attachments/assets/f8738056-f441-4943-b34e-a0b6856c8c64
 
