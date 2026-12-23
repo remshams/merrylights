@@ -2,13 +2,17 @@
 
 Christmas lights for the edge of your Mac's screen, in the spirit of the blinking bulbs that hung around Mac desktops in the 1990s.
 
-https://github.com/user-attachments/assets/c1f1953b-4337-45a1-b85b-72cb9aefaec7
+https://github.com/user-attachments/assets/27d1b736-dd46-4e80-b20c-9b01d25fef28
 
 ![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
 
 ![The workshop, where you build a garland](docs/screenshots/workshop.png)
 
 ## What it does
+
+Most of it in 30 seconds:
+
+https://github.com/user-attachments/assets/04182431-1096-4dfa-8e04-c00fe4c769a5
 
 - **Lights.** 24 kinds of charms hang on a cable around every screen, inside the menu bar and the Dock. Eight flashing patterns, none faster than two flashes a second. When the pointer is over a side of the garland, that side fades so you can see what's behind it. Hold ⌃⌥⌘G in any app to fade every charm, or tap it twice to keep them faded until the next press. The Lights page lets you record other keys and set how faint a faded charm gets.
 - **Workshop.** Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Six garlands come ready-made.
