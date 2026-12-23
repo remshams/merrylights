@@ -7,8 +7,9 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Term | Meaning | Owner |
 |---|---|---|
 | Charm | One thing that hangs on the cable: a bulb, a snowman, a picture the user added. | `Features/Garland/Charm.swift` |
-| Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. | `Features/Garland/Garland.swift` |
+| Garland | The repeating pattern of charms for the top, bottom and sides, plus one charm for the corners. The user has one for Christmas and one for New Year, and the one of the current occasion hangs. | `Features/Garland/Garland.swift` |
 | Hung charm | A charm with its place on a screen of a given size. | `Features/Garland/GarlandLayout.swift` |
+| Takeover | The moment in which the garland of another occasion replaces the one that hung. It hangs dark, lights up as a whole and then starts to flash, so the flashes of both don't add up. | `Features/Season` |
 | Side fade | How a side of the garland, with its corners, fades while the pointer is over it, so the whole row makes room and not only the charms near the pointer. | `Features/Garland/SideFade.swift` |
 | Fade shortcut | Keys the user holds in any app, `Shortcut.defaultFade` until they record others. While they are held, every charm on every screen fades as it does under the pointer. A double tap keeps the fade until the next press, which `FadeSwitch` decides. `ShortcutFade` eases the charms out and back. | `Features/Garland/Shortcut.swift`, `Features/Garland/FadeSwitch.swift` |
 | Faded opacity | How much of a charm shows while it is faded. The user sets one value for the side fade, the charms at the pointer and the fade shortcut. | `Features/Garland/GarlandStore.swift` |
@@ -28,10 +29,10 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
 | Surprise | A short animated scene from a category: Christmas, German Christmas or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
-| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up by themselves, which greeting the night show writes and which village it shows. Not to be confused with the season. | `Features/Occasion` |
+| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up by themselves, which garland hangs, which greeting the night show writes and which village it shows. Not to be confused with the season. | `Features/Occasion` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
-| Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, the garland of another occasion hangs up at midnight, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. It writes a greeting, and the user has one for each occasion. | `Features/NightShow` |
 | Village | The picture behind the night show, the header of the panel and the advent calendar. The Christmas village has the big tree and Santa's sleigh. The New Year village has the coming year in lights. The calendar always shows the Christmas village. | `Features/NightShow` |
 
@@ -88,7 +89,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. `OccasionStore` answers which occasion a date has, and whoever asks passes the date. The panel and the pages ask with the time of their `TimelineView`, so they change at midnight without a timer ([ADR 0022](adr/0022-one-app-for-two-occasions.md)). The stores reach macOS only through the protocols of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. `OccasionStore` answers which occasion a date has, and whoever asks passes the date. The panel and the pages ask with the time of their `TimelineView`, so they change at midnight without a timer ([ADR 0022](adr/0022-one-app-for-two-occasions.md)). `GarlandStore` is the exception. Who changes the garland has no date to pass, so the store keeps the date that `Season` hands it with each tick, and the Workshop shows the occasion of that date. The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
@@ -136,11 +137,11 @@ flowchart TD
     dark["DarkMode<br>Features/DarkMode<br>What follows dark mode"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>Brightness of each light"]:::module
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
-    season --> carols & listening & twinkle & garland & surprises & snow & night
+    season --> carols & listening & twinkle & garland & surprises & snow & night & occasion
     listening --> carols
     advent --> carols & garland & surprises & occasion
     dark --> garland & snow
-    surprises & night --> occasion
+    surprises & night & garland --> occasion
     carols & garland & surprises & snow & night & twinkle & occasion --> shared
 ```
 
@@ -171,7 +172,7 @@ sequenceDiagram
     participant Renderer as SpriteRenderer
     loop as often as Season asks
         Runtime->>Season: tick(idle time, pointer)
-        Note over Season: may start a surprise or a squall<br>or end the night show
+        Note over Season: may start a surprise or a squall,<br>end the night show or hang the other garland
         Season-->>Runtime: seconds until the next tick
         Runtime->>Overlay: update
         Overlay->>Scene: setLedges(windows)
