@@ -1,9 +1,7 @@
 name: Nightly tests
 
 on:
-  schedule:
-    # Time Tracker's nightly UI tests start an hour later and need four of the five Macs GitHub runs at once.
-    - cron: '17 2 * * *'
+  # A T3 task starts this every night, because GitHub starts scheduled runs hours late (ADR 0020).
   # Runs the tests for a branch: gh workflow run nightly.yml --ref <branch>
   workflow_dispatch:
 
