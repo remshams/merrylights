@@ -32,7 +32,7 @@ struct OverlayControllerTests {
         runtime.occasions.choice = .newYear
         let look = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
         #expect(look.garland == GarlandPreset.midnight.garland)
-        #expect(look.takeoverBrightness == 0)
+        #expect(look.takeover == LightSignal(0))
     }
 
     @Test func whatOtherAppsPlayReachesTheGarland() {

@@ -47,6 +47,7 @@ private struct GarlandStrip: NSViewRepresentable {
     final class Player {
         let scene: GarlandScene
         var look: GarlandLook
+        private var clock = FrameClock()
 
         init(scene: GarlandScene, look: GarlandLook) {
             self.scene = scene
@@ -57,7 +58,7 @@ private struct GarlandStrip: NSViewRepresentable {
             // The layout wants a whole screen, so the strip shows only its top.
             let screen = CGSize(width: size.width, height: 600)
             let time = date.timeIntervalSinceReferenceDate
-            scene.advance(by: 1 / Double(FrameRate.smooth.rawValue), time: time, look: look, size: screen)
+            scene.advance(by: clock.step(to: time), time: time, look: look, size: screen)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
             return [batch]

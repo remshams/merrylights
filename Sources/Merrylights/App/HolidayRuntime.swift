@@ -115,7 +115,7 @@ final class HolidayRuntime {
         return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
             notes: season.soundingNotes(at: UptimeClock.now)?.map { SungNote(pitch: $0.pitch, age: $0.age) },
-            takeoverBrightness: season.takeoverBrightness(at: UptimeClock.now),
+            takeover: season.takeover(at: UptimeClock.now),
             isFaded: garland.isFaded(at: UptimeClock.now), fadedOpacity: garland.fadedOpacity
         )
     }
