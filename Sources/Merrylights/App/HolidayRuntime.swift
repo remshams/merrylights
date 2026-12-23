@@ -37,7 +37,7 @@ final class HolidayRuntime {
         songs: any SongFiles, player: any SongPlayer, audio: any SystemAudio
     ) {
         occasions = OccasionStore(preferences: preferences)
-        garland = GarlandStore(preferences: preferences, pictures: pictures)
+        garland = GarlandStore(preferences: preferences, pictures: pictures, occasions: occasions, now: .now)
         twinkle = TwinkleStore(preferences: preferences)
         snow = SnowStore(preferences: preferences)
         jukebox = JukeboxStore(preferences: preferences, files: songs, player: player, seed: .random(in: .min ... .max))
@@ -112,6 +112,7 @@ final class HolidayRuntime {
         return GarlandLook(
             garland: garland.garland, size: garland.size, isRetro: garland.isRetro, twinkle: twinkle.twinkle,
             notes: season.soundingNotes(at: UptimeClock.now)?.map { SungNote(pitch: $0.pitch, age: $0.age) },
+            takeoverBrightness: season.takeoverBrightness(at: UptimeClock.now),
             isFaded: garland.isFaded(at: UptimeClock.now), fadedOpacity: garland.fadedOpacity
         )
     }
