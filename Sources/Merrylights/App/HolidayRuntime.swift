@@ -5,6 +5,7 @@ import SwiftUI
 
 /// Creates the stores and the windows, and keeps the season moving.
 final class HolidayRuntime {
+    let occasions: OccasionStore
     let garland: GarlandStore
     let twinkle: TwinkleStore
     let snow: SnowStore
@@ -35,13 +36,14 @@ final class HolidayRuntime {
         picture: @escaping @MainActor (UUID) -> CGImage?,
         songs: any SongFiles, player: any SongPlayer, audio: any SystemAudio
     ) {
+        occasions = OccasionStore(preferences: preferences)
         garland = GarlandStore(preferences: preferences, pictures: pictures)
         twinkle = TwinkleStore(preferences: preferences)
         snow = SnowStore(preferences: preferences)
         jukebox = JukeboxStore(preferences: preferences, files: songs, player: player, seed: .random(in: .min ... .max))
         listening = ListeningStore(preferences: preferences, audio: audio)
         surprises = SurpriseStore(preferences: preferences, now: .now, seed: .random(in: .min ... .max))
-        advent = AdventStore(preferences: preferences)
+        advent = AdventStore(preferences: preferences, occasions: occasions)
         nightShow = NightShowStore(preferences: preferences, now: .now)
         darkMode = DarkModeStore(preferences: preferences, garland: garland, snow: snow)
         sprites = CharmSprites(picture: picture)

@@ -33,11 +33,14 @@
             return false
         }
 
-        /// The app as it ships, without the user's settings and files.
+        /// The app as it ships, without the user's settings and files. It celebrates Christmas on every day, so
+        /// pictures and tests have the advent calendar. The countdown and the doors still go by today's date.
         static func makeRuntime(audio: any SystemAudio = NoAudio()) -> HolidayRuntime {
-            HolidayRuntime(
+            let runtime = HolidayRuntime(
                 preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
                 player: SilentPlayer(), audio: audio)
+            runtime.occasions.choice = .christmas
+            return runtime
         }
 
         // MARK: Windows
@@ -56,8 +59,13 @@
                     MainWindowView().holiday(runtime), CGSize(width: 980, height: height), folder,
                     "page-\(page.rawValue)")
             }
+            await panel(runtime, folder, "menu-panel")
+            runtime.occasions.choice = .newYear
+            runtime.mainWindow.page = .settings
             await window(
-                MenuBarPanel(open: { _ in }).holiday(runtime), CGSize(width: 320, height: 420), folder, "menu-panel")
+                MainWindowView().holiday(runtime), CGSize(width: 980, height: 760), folder, "new-year-settings")
+            await panel(runtime, folder, "new-year-menu-panel")
+            runtime.occasions.choice = .christmas
 
             for (name, surprise, time) in stills { still(name, surprise, at: time, runtime, folder) }
             for preset in GarlandPreset.allCases {
@@ -71,6 +79,11 @@
             nightShow(runtime, folder)
             runtime.snow.isCalm = true
             still("overlay-calm-snow", nil, at: 160, runtime, folder)
+        }
+
+        private static func panel(_ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
+            await window(
+                MenuBarPanel(open: { _ in }).holiday(runtime), CGSize(width: 320, height: 420), folder, name)
         }
 
         private static func window(_ view: some View, _ size: CGSize, _ folder: URL, _ name: String) async {
