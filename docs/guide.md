@@ -12,7 +12,7 @@ Bulbs, baubles, snowmen and other charms hang on a cable around every screen, in
 
 ## Workshop
 
-Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Some garlands come ready-made, for Christmas and for New Year. All of them can hang on any day.
+Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Some garlands come ready-made, for Christmas and for New Year. All of them can hang on any day. During New Year, the charms for New Year are first in the list.
 
 You have two garlands, one for each occasion. The New Year garland hangs up by itself on 27 December, and your Christmas garland comes back on 2 January as you left it. The Workshop always shows the one that hangs now.
 
