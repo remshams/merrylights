@@ -15,7 +15,7 @@ public final class ListeningStore {
     private static let key = "listening"
     /// Seconds without a new tone, or without another app that plays, until the music counts as over.
     static let patience = 3.0
-    /// Seconds between two looks at the other apps. Each look costs a few milliseconds.
+    /// Seconds between two looks at the other apps. A look costs a few milliseconds while something plays.
     static let checkInterval = 1.0
 
     private let preferences: any PreferenceStorage
