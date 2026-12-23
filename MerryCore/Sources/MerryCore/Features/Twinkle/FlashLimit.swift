@@ -25,7 +25,7 @@ public struct FlashLimit: Sendable {
     public static let window = 0.94
     /// Seconds between the starts of two flashes. Without it, two quick flashes at the end of one window and two at the
     /// start of the next would come within a second.
-    static let shortestGap = window - 0.5
+    static let shortestGap = window - 1 / Twinkle.fastestFlashesPerSecond
 
     /// The brightness to draw.
     public private(set) var brightness = 0.0
