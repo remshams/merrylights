@@ -54,7 +54,7 @@ final class HolidayRuntime {
     }
 
     func start() {
-        overlay = makeOverlay()
+        overlay = makeOverlay(.real)
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
         fadeHotKey.start(garland)
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
@@ -99,9 +99,10 @@ final class HolidayRuntime {
     }
 
     /// The overlay, without windows until its first update.
-    func makeOverlay() -> OverlayController {
+    func makeOverlay(_ surroundings: OverlaySurroundings) -> OverlayController {
         OverlayController(
-            garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites, look: lookNow)
+            garland: garland, snow: snow, surprises: surprises, season: season, sprites: sprites,
+            surroundings: surroundings, look: lookNow)
     }
 
     /// Reads the look of the garland when a frame asks for it.
