@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// A snowy village at night. The night show and the advent calendar share it.
+/// A snowy village at night. The night show, the panel and the advent calendar share it.
 enum VillageArt {
     private struct House {
         /// A fraction of the picture.
@@ -20,7 +20,11 @@ enum VillageArt {
         House(place: CGPoint(x: 0.12, y: 0.875), scale: 1.05, wall: 0xA04438, isChurch: false),
         House(place: CGPoint(x: 0.4, y: 0.865), scale: 0.95, wall: 0x4A5F8F, isChurch: false),
     ]
-    private static let treePlace = CGPoint(x: 0.7, y: 0.87)
+    /// The foot of the big tree, or of the year at New Year.
+    private static let squarePlace = CGPoint(x: 0.7, y: 0.87)
+
+    /// What a shadow on the snow looks like.
+    static let shadow = Color(hex: 0x4D5F99).opacity(0.5)
 
     private static func unit(_ size: CGSize) -> CGFloat { min(size.width / 1600, size.height / 900) }
 
@@ -30,7 +34,7 @@ enum VillageArt {
 
     // MARK: Still parts
 
-    static func drawBackdrop(size: CGSize, in context: GraphicsContext) {
+    static func drawBackdrop(of village: Village, size: CGSize, in context: GraphicsContext) {
         let full = Path(CGRect(origin: .zero, size: size))
         context.fill(
             full,
@@ -48,10 +52,20 @@ enum VillageArt {
                 with: .color(Color(hex: 0xD9C9A0).opacity(0.5)))
         }
         hills(size, in: context)
-        for (index, house) in houses.enumerated() { draw(house, seed: index, size: size, in: context) }
-        trunk(size, in: context)
-        darkLights(size, in: context)
-        foreground(size, in: context)
+        for (index, house) in houses.enumerated() {
+            draw(house, seed: index, hasWreath: village == .christmas, size: size, in: context)
+        }
+        let square = inPlace(squarePlace, scale: 1, size: size, in: context)
+        switch village {
+        case .christmas:
+            tree(in: square)
+            darkWindows(size, in: context)
+            darkTreeLights(in: square)
+        case .newYear(let year):
+            darkWindows(size, in: context)
+            NewYearSquare.draw(year: year, in: square)
+        }
+        foreground(of: village, size, in: context)
     }
 
     private static func ridge(_ size: CGSize, _ heights: [CGFloat]) -> Path {
@@ -115,10 +129,12 @@ enum VillageArt {
         CGPoint(x: place.x * size.width + x * scale, y: place.y * size.height + y * scale)
     }
 
-    private static func draw(_ house: House, seed: Int, size: CGSize, in context: GraphicsContext) {
+    private static func draw(
+        _ house: House, seed: Int, hasWreath: Bool, size: CGSize, in context: GraphicsContext
+    ) {
         let local = inPlace(house.place, scale: house.scale, size: size, in: context)
         let wall = Color(hex: house.wall)
-        local.fill(.oval(0, 4, 230, 26), with: .color(Color(hex: 0x4D5F99).opacity(0.5)))
+        local.fill(.oval(0, 4, 230, 26), with: .color(shadow))
         if house.isChurch {
             local.paint(.box(-28, -190, 56, 190), wall, outline: 2)
             local.paint(.polygon([(-38, -186), (0, -300), (38, -186)]), Paint.snow, outline: 2)
@@ -142,6 +158,7 @@ enum VillageArt {
             local.fill(.polygon([(x, -80), (x + 4, -80 + drop), (x + 8, -80)]), with: .color(Paint.ice))
         }
         local.paint(.box(left + 66, -50, 30, 50, round: 3), Color(hex: 0x4B2A1C), outline: 2)
+        guard hasWreath else { return }
         local.ink(.circle(left + 81, -34, 7), 4, Paint.pine.lighter(0.1))
         local.fill(.circle(left + 81, -27, 2.4), with: .color(Paint.cranberry))
     }
@@ -155,9 +172,8 @@ enum VillageArt {
         return house.isChurch ? Array(all.dropFirst()) : all
     }
 
-    private static func trunk(_ size: CGSize, in context: GraphicsContext) {
-        let local = inPlace(treePlace, scale: 1, size: size, in: context)
-        local.fill(.oval(0, 6, 300, 36), with: .color(Color(hex: 0x4D5F99).opacity(0.5)))
+    private static func tree(in local: GraphicsContext) {
+        local.fill(.oval(0, 6, 300, 36), with: .color(shadow))
         local.paint(.box(-16, -40, 32, 46), Paint.crust, outline: 2)
         for (index, tier) in treeTiers.enumerated() {
             let (top, width, bottom) = tier
@@ -186,26 +202,37 @@ enum VillageArt {
         (-200, 250, -30), (-262, 208, -100), (-320, 160, -168), (-368, 108, -232),
     ]
 
-    private static func foreground(_ size: CGSize, in context: GraphicsContext) {
+    private static func foreground(of village: Village, _ size: CGSize, in context: GraphicsContext) {
         let path = ridge(size, [0.9, 0.925, 0.905, 0.935, 0.915, 0.93, 0.9])
         context.fill(
             path,
             with: .linearGradient(
                 Gradient(colors: [.white, Color(hex: 0xC6D3F0)]), startPoint: CGPoint(x: 0, y: size.height * 0.9),
                 endPoint: CGPoint(x: 0, y: size.height)))
-        let people: [(CharmKind, CGFloat, CGFloat, CGFloat)] = [
-            (.snowman, 0.27, 0.875, 120), (.penguin, 0.56, 0.905, 62), (.penguin, 0.595, 0.912, 48),
-            (.reindeer, 0.86, 0.89, 100),
+        let people: [(CharmKind, CGFloat, CGFloat, CGFloat, PartyHat)] = [
+            (.snowman, 0.27, 0.875, 120, .snowman), (.penguin, 0.56, 0.905, 62, .penguin),
+            (.penguin, 0.595, 0.912, 48, .smallPenguin),
         ]
-        for (kind, x, y, side) in people {
-            context.picture(at: CGPoint(x: x * size.width, y: y * size.height), size: side * unit(size)) {
-                CharmArt.draw(kind, variant: 0, isLit: true, in: $0)
+        for (kind, x, y, side, hat) in people {
+            var center = CGPoint(x: x * size.width, y: y * size.height)
+            // The penguins stand in front of the year, so on a wide screen they stay with it.
+            if village != .christmas, kind == .penguin {
+                center = onSquare(
+                    CGPoint(x: (x - squarePlace.x) * 1600, y: (y - squarePlace.y) * 900), size: size)
             }
+            context.picture(at: center, size: side * unit(size)) {
+                CharmArt.draw(kind, variant: 0, isLit: true, in: $0)
+                if village != .christmas { hat.draw(in: $0) }
+            }
+        }
+        guard village == .christmas else { return }
+        context.picture(at: CGPoint(x: 0.86 * size.width, y: 0.89 * size.height), size: 100 * unit(size)) {
+            CharmArt.draw(.reindeer, variant: 0, isLit: true, in: $0)
         }
     }
 
-    /// The windows, the tree's star and its bulbs while they are off.
-    private static func darkLights(_ size: CGSize, in context: GraphicsContext) {
+    /// The windows while their light is off.
+    private static func darkWindows(_ size: CGSize, in context: GraphicsContext) {
         let frame = Color(hex: 0x3A2418)
         for house in houses {
             let local = inPlace(house.place, scale: house.scale, size: size, in: context)
@@ -217,7 +244,10 @@ enum VillageArt {
                 local.paint(.box(window.minX - 3, window.maxY, window.width + 6, 5, round: 2), Paint.snow, outline: 0)
             }
         }
-        let tree = inPlace(treePlace, scale: 1, size: size, in: context)
+    }
+
+    /// The tree's star and its bulbs while they are off.
+    private static func darkTreeLights(in tree: GraphicsContext) {
         for light in treeLightPlaces {
             tree.ball(light.point.x, light.point.y, 6, CharmArt.bulbColors[light.color].darker(0.35), outline: 1)
         }
@@ -250,14 +280,23 @@ enum VillageArt {
     private static let smoke = Color(hex: 0xD6DDF2).components
     private static let treeLights = CharmArt.bulbColors.map { ($0.components, $0.lighter(0.25).components) }
 
-    /// The light in the windows, chimney smoke and the lights on the big tree.
-    static func addLife(to batch: inout SpriteBatch, size: CGSize, time: Double) {
-        let unit = unit(size)
+    /// The light in the windows, chimney smoke and the lights on the square.
+    static func addLife(to batch: inout SpriteBatch, of village: Village, size: CGSize, time: Double) {
         for (index, house) in houses.enumerated() {
             addLife(of: house, seed: index, to: &batch, size: size, time: time)
         }
+        switch village {
+        case .christmas: addTreeLights(to: &batch, size: size, time: time)
+        case .newYear(let year):
+            NewYearSquare.addLights(
+                year: year, to: &batch, foot: onSquare(.zero, size: size), unit: unit(size), time: time)
+        }
+    }
+
+    private static func addTreeLights(to batch: inout SpriteBatch, size: CGSize, time: Double) {
+        let unit = unit(size)
         for light in treeLightPlaces {
-            let center = onTree(light.point, size: size)
+            let center = onSquare(light.point, size: size)
             let (color, bright) = treeLights[light.color]
             let strength = 0.5 + 0.5 * sin(time * 1.7 + light.phase)
             if strength > 0.4 {
@@ -271,7 +310,8 @@ enum VillageArt {
         }
         batch.sprites.append(
             .glow(
-                at: onTree(treeTop, size: size), radius: 110 * unit, color: warm, strength: 0.75 + 0.25 * sin(time * 2))
+                at: onSquare(treeTop, size: size), radius: 110 * unit, color: warm,
+                strength: 0.75 + 0.25 * sin(time * 2))
         )
     }
 
@@ -317,7 +357,7 @@ enum VillageArt {
         }
     }
 
-    private static func onTree(_ point: CGPoint, size: CGSize) -> CGPoint {
-        spot(point.x, point.y, of: treePlace, scale: unit(size), size: size)
+    private static func onSquare(_ point: CGPoint, size: CGSize) -> CGPoint {
+        spot(point.x, point.y, of: squarePlace, scale: unit(size), size: size)
     }
 }

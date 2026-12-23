@@ -29,17 +29,20 @@ final class NightShowScene {
         garland.advance(by: step, time: time, look: look, size: size)
     }
 
-    func sprites(size: CGSize, time: Double, greeting text: String, look: GarlandLook) -> [SpriteBatch] {
-        var village = SpriteBatch()
-        VillageArt.addStars(to: &village, size: size, time: time)
-        NorthernLights.add(to: &village, size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1))
+    func sprites(size: CGSize, time: Double, village: Village, greeting text: String, look: GarlandLook)
+        -> [SpriteBatch]
+    {
+        var sky = SpriteBatch()
+        VillageArt.addStars(to: &sky, size: size, time: time)
+        NorthernLights.add(to: &sky, size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1))
         var life = SpriteBatch()
-        VillageArt.addLife(to: &life, size: size, time: time)
+        VillageArt.addLife(to: &life, of: village, size: size, time: time)
         var front = SpriteBatch()
         if let snow { SnowArt.addFlakes(snow, to: &front) }
         garland.add(to: &front, time: time, look: look)
         return [
-            backdrop.batch(size: size), village, flyPastTheMoon(size: size, time: time), life,
+            backdrop.batch(of: village, size: size), sky,
+            village == .christmas ? flyPastTheMoon(size: size, time: time) : SpriteBatch(), life,
             write(text, size: size, time: time), front,
         ]
     }

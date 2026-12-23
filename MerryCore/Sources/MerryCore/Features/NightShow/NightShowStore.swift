@@ -56,6 +56,14 @@ public final class NightShowStore {
         }
     }
 
+    /// The village of the occasion on a day.
+    public func village(on date: Date) -> Village {
+        switch occasions.occasion(on: date) {
+        case .christmas: .christmas
+        case .newYear: .newYear(year: occasions.newYear(on: date))
+        }
+    }
+
     public func start(now: Date) {
         guard !isRunning else { return }
         startedAt = now
