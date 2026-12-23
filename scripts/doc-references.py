@@ -22,7 +22,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # ADRs record what was true when they were written, so they may name code that is gone since. The ADR index links
 # to each of them.
-DOCS = ["AGENTS.md", "README.md", "docs/architecture/architecture.md", "docs/architecture/adr/README.md"]
+DOCS = [
+    "AGENTS.md",
+    "README.md",
+    "docs/guide.md",
+    "docs/development.md",
+    "docs/architecture/architecture.md",
+    "docs/architecture/adr/README.md",
+]
 # Where a path in the docs may start besides the document's folder, such as `Features/Carols`.
 PATH_STARTS = ["", "Sources/Merrylights", "MerryCore/Sources/MerryCore", "MerryCore"]
 # Names that are no file or code on purpose, with the reason.
