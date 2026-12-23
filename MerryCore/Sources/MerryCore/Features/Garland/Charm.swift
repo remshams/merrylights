@@ -8,6 +8,16 @@ public enum CharmKind: String, CaseIterable, Codable, Sendable {
     case cocoa, chili, smiley
     case rocket, champagne, clover, luckyPig, midnightClock
 
+    private static let newYear: [CharmKind] = [.rocket, .champagne, .clover, .luckyPig, .midnightClock]
+
+    /// Every charm in the order the Workshop lists them. The ones for New Year come first during New Year.
+    public static func listed(during occasion: Occasion) -> [CharmKind] {
+        switch occasion {
+        case .christmas: allCases
+        case .newYear: newYear + allCases.filter { !newYear.contains($0) }
+        }
+    }
+
     public var name: String {
         switch self {
         case .standardBulb: "Standard bulbs"

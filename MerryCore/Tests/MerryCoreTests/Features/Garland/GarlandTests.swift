@@ -476,6 +476,13 @@ struct GarlandStoreTests {
         #expect(!store.garland.pattern(on: .top).contains(custom.charm))
     }
 
+    @Test func theCharmsForNewYearComeFirstDuringNewYear() {
+        #expect(CharmKind.listed(during: .christmas) == CharmKind.allCases)
+        let listed = CharmKind.listed(during: .newYear)
+        #expect(listed.prefix(6) == [.rocket, .champagne, .clover, .luckyPig, .midnightClock, .standardBulb])
+        #expect(listed.count == CharmKind.allCases.count && Set(listed) == Set(CharmKind.allCases))
+    }
+
     @Test func eachOccasionHasAGarlandOfItsOwn() {
         store(choice: .christmas).apply(.bakery)
         #expect(store(choice: .newYear).preset == .standard(for: .newYear))
