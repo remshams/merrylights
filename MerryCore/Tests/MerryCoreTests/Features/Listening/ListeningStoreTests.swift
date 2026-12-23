@@ -316,6 +316,23 @@ struct ListeningStoreTests {
         #expect(!audio.isListening)
     }
 
+    /// The music box may start and stop between two updates, while a report is on its way.
+    @Test func musicFromBeforeACarolCountsForNothing() {
+        let store = makeListeningStore()
+        var isMusicBoxPlaying = false
+        store.isMusicBoxPlaying = { isMusicBoxPlaying }
+        audio.delaysReports = true
+        store.update(at: 1)
+        isMusicBoxPlaying = true
+        audio.report()
+        #expect(!audio.isListening)
+        isMusicBoxPlaying = false
+        store.update(at: 2)
+        #expect(!audio.isListening)
+        audio.report()
+        #expect(audio.isListening)
+    }
+
     @Test func aClockThatWasSetBackDoesNotStopTheChecks() {
         let store = makeListeningStore()
         audio.otherApps.arePlaying = false
