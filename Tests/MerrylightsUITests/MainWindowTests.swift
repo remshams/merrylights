@@ -24,7 +24,7 @@ final class MainWindowTests: EndToEndTestCase {
         ),
         ("Surprises", ["How often", "Keep the Christmas surprises after 26 December", "Surprise me"]),
         ("Advent calendar", ["Door 1", "Door 24"]),
-        ("Night show", ["Start the show", "Start by itself"]),
+        ("Night show", ["Start the show", "Greeting", "Start by itself"]),
         ("Settings", ["Celebrate", "Follow dark mode", "Switch the lights", "Switch the snow"]),
     ]
 
