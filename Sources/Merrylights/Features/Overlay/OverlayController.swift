@@ -19,21 +19,21 @@ final class OverlayController {
     private let surprises: SurpriseStore
     private let season: Season
     private let sprites: CharmSprites
-    private let surroundings: OverlaySurroundings
+    private let desktop: DesktopReader
     private let look: () -> GarlandLook
     private var lastLookForWindows = Date.distantPast
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
 
     init(
         garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, season: Season, sprites: CharmSprites,
-        surroundings: OverlaySurroundings, look: @escaping () -> GarlandLook
+        desktop: DesktopReader, look: @escaping () -> GarlandLook
     ) {
         self.garland = garland
         self.snow = snow
         self.surprises = surprises
         self.season = season
         self.sprites = sprites
-        self.surroundings = surroundings
+        self.desktop = desktop
         self.look = look
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(noticeSpaceSwitch), name: NSWorkspace.activeSpaceDidChangeNotification,
@@ -76,7 +76,7 @@ final class OverlayController {
 
     /// Behind the windows, snow on top of them would float in the air.
     private var snowyWindows: [DesktopWindow] {
-        garland.level == .aboveWindows ? surroundings.windows() : []
+        garland.level == .aboveWindows ? desktop.windows() : []
     }
 
     private func setLedges(of windows: [DesktopWindow], for scene: ScreenScene, on area: CGRect) {
@@ -85,7 +85,7 @@ final class OverlayController {
 
     /// Runs at every frame. A pressed button may be the start of a drag.
     private func followWindows(_ scene: ScreenScene, on area: CGRect) {
-        guard snow.isOn, snow.settles, scene.followsWindow || surroundings.isButtonPressed() else { return }
+        guard snow.isOn, snow.settles, scene.followsWindow || desktop.isButtonPressed() else { return }
         setLedges(of: snowyWindows, for: scene, on: area)
     }
 
@@ -142,7 +142,7 @@ final class OverlayController {
         } decorations: { [weak self, weak panel] in
             guard let self else { return nil }
             let area = panel?.frame ?? .zero
-            let pointer = surroundings.pointer()
+            let pointer = desktop.pointer()
             return decorations(
                 pointer: Desktop.point(pointer, in: area),
                 pointerOnScreen: Desktop.point(pointer, in: area, on: panel?.screen?.frame), at: .now)

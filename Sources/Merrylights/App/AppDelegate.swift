@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pictures = CharmPictureFiles()
         return HolidayRuntime(
             preferences: UserDefaultsPreferences(), pictures: pictures, picture: pictures.picture, songs: SongFolder(),
-            player: SpeakerPlayer(), audio: SystemAudioTap())
+            player: SpeakerPlayer(), audio: SystemAudioTap(), desktop: .live)
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {

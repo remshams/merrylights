@@ -33,10 +33,10 @@ enum Desktop {
         return CGPoint(x: location.x - area.minX, y: area.maxY - location.y)
     }
 
-    /// True where a fast pointer sweeps the snow on the ground, on any screen.
-    static var isPointerAtGround: Bool {
+    /// True where a fast pointer sweeps the snow on the ground, on any screen. `pointer` counts as AppKit does.
+    static func isAtGround(_ pointer: CGPoint) -> Bool {
         NSScreen.screens.contains { screen in
-            point(NSEvent.mouseLocation, in: screen.visibleFrame, on: screen.frame).map {
+            point(pointer, in: screen.visibleFrame, on: screen.frame).map {
                 Snowfall.isSwept(at: $0, height: screen.visibleFrame.height)
             } ?? false
         }
