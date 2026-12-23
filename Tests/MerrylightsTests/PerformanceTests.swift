@@ -318,6 +318,8 @@ import Testing
     }
 
     @Test func overlayStandsStillWhenNobodySeesIt() async throws {
+        // As in `overlayIsFastWhileTheUserSwitchesSpaces`.
+        runtime.garland.stepsAside = false
         let others = Set(NSApp.windows)
         let overlay = OverlayController(
             garland: runtime.garland, snow: runtime.snow, surprises: runtime.surprises, season: runtime.season,
@@ -349,6 +351,8 @@ import Testing
     @Test(arguments: [true, false])
     func overlayIsFastWhileTheUserSwitchesSpaces(isSnowOn: Bool) async throws {
         runtime.snow.isOn = isSnowOn
+        // The overlay reads the real pointer. Moving it along the garland would swing the charms and draw more frames.
+        runtime.garland.stepsAside = false
         let others = Set(NSApp.windows)
         let overlay = OverlayController(
             garland: runtime.garland, snow: runtime.snow, surprises: runtime.surprises, season: runtime.season,
