@@ -41,7 +41,7 @@ A Debug build can draw its own pictures, which needs no screen recording permiss
 
 ```sh
 app=.build/xcode/Build/Products/Debug/Merrylights.app/Contents/MacOS/Merrylights
-$app --snapshots snapshots    # every page, every surprise, every garland
+$app --snapshots snapshots    # every page, every surprise, every garland, every charm
 $app --film cat snapshots/cat # the frames of one surprise, 30 a second
 ```
 
