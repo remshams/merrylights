@@ -6,13 +6,13 @@ The light bulb in the menu bar opens the panel. Open the app a second time to br
 
 ## Lights
 
-29 kinds of charms hang on a cable around every screen, inside the menu bar and the Dock. Eight flashing patterns, none faster than two flashes a second. When the pointer is over a side of the garland, that side fades so you can see what's behind it. Hold ⌃⌥⌘G in any app to fade every charm, or tap it twice to keep them faded until the next press. The Lights page lets you record other keys and set how faint a faded charm gets.
+Bulbs, baubles, snowmen and other charms hang on a cable around every screen, inside the menu bar and the Dock. Choose how they flash and how fast. No light flashes more than twice a second. When the pointer is over a side of the garland, that side fades so you can see what's behind it. Hold ⌃⌥⌘G in any app to fade every charm, or tap it twice to keep them faded until the next press. The Lights page lets you record other keys and set how faint a faded charm gets.
 
 ![A garland of bulbs, baubles, trees and snowmen around the screen, with snow falling and settled on a window and on the ground](screenshots/lights-and-snow.png)
 
 ## Workshop
 
-Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Eight garlands come ready-made, six for Christmas and two for New Year. All of them can hang on any day.
+Drag charms into the boxes around a little screen to build your own garland, or drop in your own pictures. Some garlands come ready-made, for Christmas and for New Year. All of them can hang on any day.
 
 You have two garlands, one for each occasion. The New Year garland hangs up by itself on 27 December, and your Christmas garland comes back on 2 January as you left it. The Workshop always shows the one that hangs now.
 
