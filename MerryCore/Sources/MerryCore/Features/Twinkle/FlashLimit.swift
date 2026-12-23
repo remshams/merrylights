@@ -16,14 +16,16 @@ public struct LightSignal: Equatable, Sendable {
 /// that takes over, a slider, a fade, or all of them together (ADR 0005). It starts dark and only knows what it saw, so
 /// keep it as long as the light may come back.
 ///
-/// A light that wants a third flash stays dark until the first of the three is long enough ago. Going dark is always
-/// allowed.
+/// A light that wants to flash too early stays dark until it may. Going dark is always allowed.
 public struct FlashLimit: Sendable {
     /// Nobody sees a smaller change.
     static let visibleChange = 0.1
-    /// Seconds in which a light may start two flashes. It is a little shorter than a second, because the frames don't
-    /// come at even times and a pattern at `Twinkle.fastestFlashesPerSecond` must pass untouched.
-    public static let window = 0.9
+    /// Seconds in which a light may start two flashes. It is a frame shorter than a second, because a frame shows a flash
+    /// up to a frame late and a pattern at `Twinkle.fastestFlashesPerSecond` must pass untouched.
+    public static let window = 0.94
+    /// Seconds between the starts of two flashes. Without it, two quick flashes at the end of one window and two at the
+    /// start of the next would come within a second.
+    static let shortestGap = window - 0.5
 
     /// The brightness to draw.
     public private(set) var brightness = 0.0
@@ -49,7 +51,7 @@ public struct FlashLimit: Sendable {
         turningPoint = min(turningPoint, brightness)
         let brightest = turningPoint + Self.visibleChange
         guard brightness > brightest else { return }
-        guard sinceFlashBefore >= Self.window else {
+        guard sinceFlashBefore >= Self.window, sinceLastFlash >= Self.shortestGap else {
             brightness = brightest
             return
         }
