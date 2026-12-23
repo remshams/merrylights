@@ -25,6 +25,7 @@ public protocol SystemAudio: AnyObject {
     func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void)
     func stop()
     /// Reports once what the other apps do. This needs no permission and works without `start`. While macOS asks for the
-    /// permission, the report waits for the user's answer.
+    /// permission, the report waits for the user's answer. Before `start` and after `stop`, a report that no app plays
+    /// says nothing about microphones and a muted Mac, because then they make no difference.
     func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void)
 }

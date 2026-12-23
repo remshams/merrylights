@@ -46,8 +46,8 @@ final class SystemAudioTap: SystemAudio {
 
     func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void) {
         // Core Audio may block this caller too while macOS asks for the permission.
-        tap.queue.async {
-            let otherApps = AudioProcesses.otherApps
+        tap.queue.async { [tap] in
+            let otherApps = tap.assumeIsolated { $0.otherApps }
             Task { @MainActor in report(otherApps) }
         }
     }
@@ -85,6 +85,15 @@ private actor AudioTap {
         AudioObjectAddPropertyListenerBlock(Self.system, &output, queue, listener)
         outputListener = listener
         connect()
+    }
+
+    /// Asks about each process only when it matters, because that costs macOS far more. While the tap is open, an app
+    /// that uses a microphone must close it even when nothing plays.
+    var otherApps: OtherApps {
+        guard listeners != nil || AudioProcesses.mayPlay else {
+            return OtherApps(arePlaying: false, useMicrophone: false, isMacMuted: false)
+        }
+        return AudioProcesses.otherApps
     }
 
     func close() {
