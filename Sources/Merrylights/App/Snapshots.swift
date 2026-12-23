@@ -52,18 +52,13 @@
                 Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 12)) ?? .now
             for door in [1, 2, 3, 4, 7, 8, 12] { runtime.advent.open(door, on: sixteenth) }
             for page in MainPage.allCases {
-                runtime.mainWindow.page = page
-                // The surprises page is long, and its last cards matter as much as its first.
-                let height: CGFloat = page == .surprises ? 1480 : 760
-                await window(
-                    MainWindowView().holiday(runtime), CGSize(width: 980, height: height), folder,
-                    "page-\(page.rawValue)")
+                await self.page(page, runtime, folder, "page-\(page.rawValue)")
             }
             await panel(runtime, folder, "menu-panel")
             runtime.occasions.choice = .newYear
-            runtime.mainWindow.page = .settings
-            await window(
-                MainWindowView().holiday(runtime), CGSize(width: 980, height: 760), folder, "new-year-settings")
+            for page in [MainPage.surprises, .settings] {
+                await self.page(page, runtime, folder, "new-year-page-\(page.rawValue)")
+            }
             await panel(runtime, folder, "new-year-menu-panel")
             runtime.occasions.choice = .christmas
 
@@ -79,6 +74,13 @@
             nightShow(runtime, folder)
             runtime.snow.isCalm = true
             still("overlay-calm-snow", nil, at: 160, runtime, folder)
+        }
+
+        private static func page(_ page: MainPage, _ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
+            runtime.mainWindow.page = page
+            // The surprises page is long, and its last cards matter as much as its first.
+            let height: CGFloat = page == .surprises ? 1480 : 760
+            await window(MainWindowView().holiday(runtime), CGSize(width: 980, height: height), folder, name)
         }
 
         private static func panel(_ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
