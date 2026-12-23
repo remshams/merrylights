@@ -22,7 +22,7 @@ final class MainWindowTests: EndToEndTestCase {
                 "Add a MIDI file…",
             ]
         ),
-        ("Surprises", ["How often", "Surprise me"]),
+        ("Surprises", ["How often", "Keep the Christmas surprises after 26 December", "Surprise me"]),
         ("Advent calendar", ["Door 1", "Door 24"]),
         ("Night show", ["Start the show", "Start by itself"]),
         ("Settings", ["Celebrate", "Follow dark mode", "Switch the lights", "Switch the snow"]),
@@ -48,6 +48,16 @@ final class MainWindowTests: EndToEndTestCase {
         let window = openWindow(of: launch(occasion: .newYear))
         XCTAssertTrue(window.outlines.staticTexts["Night show"].exists, "The sidebar has no pages")
         XCTAssertFalse(window.outlines.staticTexts["Advent calendar"].exists, "The calendar is still there")
+    }
+
+    /// The Christmas surprises don't turn up by themselves at New Year, but the user can still ask for one.
+    @MainActor func testAGreyedOutSurpriseCanStillBeClicked() {
+        let window = openWindow(of: launch(occasion: .newYear))
+        show("Surprises", in: window)
+        let card = control("Santa's test flight", in: window)
+        XCTAssertTrue(card.isEnabled, "The card is disabled")
+        card.click()
+        XCTAssertTrue(eventually { card.isSelected }, "The surprise didn't play")
     }
 
     /// Clicking a charm in the list hangs it on the box that is selected. A drag that XCUITest makes never starts a
