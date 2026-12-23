@@ -42,6 +42,6 @@ $app --snapshots snapshots    # every page, every surprise, every garland
 $app --film cat snapshots/cat # the frames of one surprise, 30 a second
 ```
 
-A Debug build needs half a minute or more before a song starts, because the synthesizer runs without optimization. Listen in a Release build, where a carol takes half a second.
+A Debug build needs half a minute or more before a song starts, because the synthesizer runs without optimization. Listen in the Release build that `scripts/install-macos-app.py` installs, where a carol takes half a second.
 
 Read [AGENTS.md](../AGENTS.md) for the rules and [the architecture document](architecture/architecture.md) for the design.
