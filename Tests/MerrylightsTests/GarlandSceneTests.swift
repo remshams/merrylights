@@ -71,4 +71,21 @@ struct GarlandSceneTests {
             #expect(abs(opacity - look.fadedOpacity) < 1e-9, "\(spot)")
         }
     }
+
+    /// A light that is off has no lit picture and no glow.
+    @Test func everyLightHasTheBrightnessOfATakeover() {
+        func sprites(_ pattern: TwinklePattern, _ takeover: Double?) -> Int {
+            var look = look
+            look.twinkle = Twinkle(pattern: pattern)
+            look.takeoverBrightness = takeover
+            scene.advance(by: Self.frame, time: 0, look: look, size: Self.size)
+            var batch = SpriteBatch()
+            scene.add(to: &batch, time: 0, look: look)
+            return batch.sprites.count
+        }
+        let lit = sprites(.steady, nil)
+        #expect(sprites(.steady, 0) < lit)
+        #expect(sprites(.singAlong, 0) == sprites(.steady, 0))
+        #expect(sprites(.singAlong, 1) == lit)
+    }
 }
