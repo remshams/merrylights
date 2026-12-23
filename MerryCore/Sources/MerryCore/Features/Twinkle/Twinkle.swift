@@ -43,7 +43,7 @@ public struct SungNote: Equatable, Sendable {
     }
 }
 
-/// Computes how bright each light is.
+/// Computes how bright each light wants to be.
 public struct Twinkle: Codable, Equatable, Sendable {
     /// Flashing above three times a second can trigger seizures, so no setting goes past two.
     static let fastestFlashesPerSecond = 2.0
@@ -68,9 +68,17 @@ public struct Twinkle: Codable, Equatable, Sendable {
         return Self.slowestFlashesPerSecond + (Self.fastestFlashesPerSecond - Self.slowestFlashesPerSecond) * tempo
     }
 
-    /// The brightness of one light, 0 to 1. `order` counts clockwise around the screen, `count` is the number of
+    /// What the pattern wants from one light. `order` counts clockwise around the screen, `count` is the number of
     /// charms, and `notes` holds what the music sounds now, or nil while no music plays.
-    public func brightness(
+    public func signal(
+        order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]? = nil
+    ) -> LightSignal {
+        LightSignal(brightness(order: order, of: count, variant: variant, at: time, notes: notes))
+    }
+
+    /// The same as a number from 0 to 1. The app can't call it, because a change of the tempo or of the pattern lets it
+    /// jump, and only `FlashLimit` knows when a light flashed last.
+    func brightness(
         order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]? = nil
     ) -> Double {
         let cycles = time * flashesPerSecond
