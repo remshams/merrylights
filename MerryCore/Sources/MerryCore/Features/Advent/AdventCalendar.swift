@@ -16,6 +16,11 @@ public struct AdventTreat: Equatable, Sendable {
     public let gift: Gift
 }
 
+extension Occasion {
+    /// The calendar belongs to Christmas. At New Year it is put away, even with doors that are still closed.
+    public var hasAdventCalendar: Bool { self == .christmas }
+}
+
 /// The 24 doors of December.
 public enum AdventCalendar {
     static let days = 1...24

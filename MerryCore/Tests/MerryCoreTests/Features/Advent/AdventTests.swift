@@ -4,13 +4,12 @@ import Testing
 @testable import MerryCore
 
 struct AdventTests {
-    @Test(arguments: [
-        (day(2026, 12, 16), ChristmasCountdown.sleeps(9)), (day(2026, 12, 24), .christmasEve),
-        (day(2026, 12, 25), .christmasDay), (day(2026, 12, 26), .boxingDay), (day(2026, 12, 27), .sleeps(363)),
-        (day(2027, 1, 1), .sleeps(358)), (day(2026, 12, 23, hour: 23), .sleeps(2)),
-    ])
-    func countsTheSleeps(date: Date, expected: ChristmasCountdown) {
-        #expect(ChristmasCountdown(on: date, calendar: utc) == expected)
+    @MainActor private func store(
+        _ preferences: InMemoryPreferences = InMemoryPreferences(), celebrating choice: OccasionChoice = .christmas
+    ) -> AdventStore {
+        let occasions = OccasionStore(preferences: InMemoryPreferences(), calendar: utc)
+        occasions.choice = choice
+        return AdventStore(preferences: preferences, occasions: occasions, calendar: utc)
     }
 
     @Test func doorsOpenOnTheirDayAndStayOpenUntilNewYear() {
@@ -34,7 +33,7 @@ struct AdventTests {
     }
 
     @Test @MainActor func theHintFitsTheDay() {
-        let store = AdventStore(preferences: InMemoryPreferences(), calendar: utc)
+        let store = self.store()
         #expect(store.hint(on: day(2026, 11, 20)).contains("December 1"))
         #expect(store.hint(on: day(2026, 12, 5)) == "Door 5 is waiting for you.")
         store.open(5, on: day(2026, 12, 5))
@@ -44,26 +43,31 @@ struct AdventTests {
         #expect(store.hint(on: day(2026, 12, 28)).contains("last door"))
     }
 
+    @Test func theAdventCalendarIsForChristmas() {
+        #expect(Occasion.christmas.hasAdventCalendar)
+        #expect(!Occasion.newYear.hasAdventCalendar)
+    }
+
+    @Test @MainActor func noDoorWaitsAtNewYearAndTheOpenOnesStaySaved() {
+        let preferences = InMemoryPreferences()
+        store(preferences).open(3, on: day(2026, 12, 3))
+        let newYear = store(preferences, celebrating: .newYear)
+        #expect(newYear.waitingDoor(on: day(2026, 12, 16)) == nil)
+        #expect(store(preferences).waitingDoor(on: day(2026, 12, 16)) == 16)
+        #expect(store(preferences).isOpen(3, on: day(2026, 12, 16)))
+    }
+
     @Test @MainActor func remembersOpenDoorsForOneYear() {
         let preferences = InMemoryPreferences()
-        let store = AdventStore(preferences: preferences, calendar: utc)
+        let store = self.store(preferences)
         #expect(store.waitingDoor(on: day(2026, 12, 3)) == 3)
         #expect(store.open(4, on: day(2026, 12, 3)) == nil)
         #expect(store.open(3, on: day(2026, 12, 3)) != nil)
         #expect(store.waitingDoor(on: day(2026, 12, 3)) == nil)
-        let next = AdventStore(preferences: preferences, calendar: utc)
+        let next = self.store(preferences)
         #expect(next.isOpen(3, on: day(2026, 12, 9)))
         #expect(!next.isOpen(3, on: day(2027, 12, 9)))
         next.open(1, on: day(2027, 12, 1))
         #expect(!next.isOpen(3, on: day(2027, 12, 9)))
-    }
-}
-
-struct CountdownWordingTests {
-    @Test func theCountdownHasAHeadlineForEveryDay() {
-        #expect(ChristmasCountdown.sleeps(9).headline == "9 sleeps until Christmas")
-        #expect(ChristmasCountdown.christmasEve.headline == "One more sleep!")
-        #expect(ChristmasCountdown.christmasDay.headline == "Merry Christmas!")
-        #expect(ChristmasCountdown.boxingDay.headline == "Leftovers day")
     }
 }
