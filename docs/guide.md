@@ -36,11 +36,15 @@ Surprises turn up by themselves. With Reduce Motion turned on, they only play wh
 
 ## Advent calendar
 
-The calendar has 24 doors, one a day.
+The calendar has 24 doors, one a day. It goes away for New Year, and the doors you opened stay saved.
 
 ## Night show
 
 A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It can play the carols too, which is off at first.
+
+## Christmas and New Year
+
+From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January and puts the advent calendar away. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
 
 ## Dark mode
 

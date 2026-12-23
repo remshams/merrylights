@@ -24,6 +24,8 @@ https://github.com/user-attachments/assets/1fc7414b-eb08-4857-98e9-9bf60f4d6de9
 
 ![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
 
+**New Year.** From 27 December to 1 January the app counts down to New Year. The Settings page lets you choose Christmas or New Year for every day instead.
+
 Merrylights also has an advent calendar, short animated surprises and a mode that draws the decorations in 1990s pixel style.
 
 ## Privacy
