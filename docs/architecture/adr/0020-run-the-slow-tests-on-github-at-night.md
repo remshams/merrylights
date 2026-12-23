@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Partly replaced by [0021](0021-report-the-checks-from-a-mac-of-our-own.md)
 
 ## Date
 
