@@ -399,16 +399,16 @@ struct SeasonTests {
     }
 
     @Test func theGarlandOfAnotherOccasionHangsDarkThenLightsUpThenFlashes() throws {
-        #expect(season.takeoverBrightness(at: 0) == nil)
+        #expect(season.takeover(at: 0) == nil)
         occasions.choice = .newYear
         let lit = 10 + Season.takeoverDark
-        #expect(season.takeoverBrightness(at: 10) == 0)
-        #expect(season.takeoverBrightness(at: lit - 0.01) == 0)
-        let halfway = try #require(season.takeoverBrightness(at: lit + Season.takeoverFade / 2))
+        #expect(season.takeover(at: 10) == LightSignal(0))
+        #expect(season.takeover(at: lit - 0.01) == LightSignal(0))
+        let halfway = try #require(season.takeover(at: lit + Season.takeoverFade / 2)).brightness
         #expect(abs(halfway - 0.5) < 1e-9)
-        #expect(season.takeoverBrightness(at: lit + Season.takeoverFade + 0.01) == 1)
-        #expect(season.takeoverBrightness(at: lit + Season.takeoverLit - 0.01) == 1)
-        #expect(season.takeoverBrightness(at: lit + Season.takeoverLit + 0.01) == nil)
+        #expect(season.takeover(at: lit + Season.takeoverFade + 0.01) == LightSignal(1))
+        #expect(season.takeover(at: lit + Season.takeoverLit - 0.01) == LightSignal(1))
+        #expect(season.takeover(at: lit + Season.takeoverLit + 0.01) == nil)
     }
 
     @Test func theFadePreviewShowsTheGarlandWhileTheLightsAreOff() {
