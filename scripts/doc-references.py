@@ -50,11 +50,15 @@ PARTICIPANT = re.compile(r"^\s*participant \w+ as ([A-Za-z0-9]+)\s*$", re.MULTIL
 SWIFT_NAME = re.compile(r"^([A-Z][A-Za-z0-9]*)(?:\.([A-Za-z][A-Za-z0-9]*))?(?:\([A-Za-z0-9_:]*\))?$")
 PATH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
 # What the app has a list of, such as "24 different kinds of charms". The words may be on two lines. A number below four
-# is a rule and not the length of a list, as in "two garlands, one for each occasion", and one before a month is a date.
-MONTH = r"(?:january|february|march|april|may|june|july|august|september|october|november|december)\b"
+# is a rule and not the length of a list, as in "two garlands, one for each occasion", and one before a month or a unit of time is
+# no count either.
+TIME = (
+    r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|january|february|march|april|june|july|august|september"
+    r"|october|november|december|seconds|minutes|hours|days|weeks|years|frames)\b"
+)
 COUNT = re.compile(
-    r"\b(?:[4-9]|\d{2,}|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|dozen)\s+"
-    rf"(?!{MONTH})(?:different\s+)?(?:[a-z][\w-]*\s+){{0,2}}"
+    r"\b(?:[4-9]|\d{2,3}|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|dozen)\b\**\s+"
+    rf"(?!{TIME})(?:different\s+)?(?:kinds\s+of\s+)?(?:(?!the\b)[a-z][\w-]*\s+){{0,2}}"
     r"(?:charms?|patterns|surprises|carols|instruments|garlands|folders)\b",
     re.IGNORECASE,
 )
