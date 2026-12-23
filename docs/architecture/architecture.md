@@ -264,7 +264,7 @@ sequenceDiagram
 
 ## Tests and quality gates
 
-Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit and [check.sh](../../scripts/check.sh) at each push ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md)). GitHub runs `check.sh` for each pull request and on `main` ([checks.yml](../../.github/workflows/checks.yml)), and the end-to-end tests and all mutation tests every night on `main` ([nightly.yml](../../.github/workflows/nightly.yml), [ADR 0020](adr/0020-run-the-slow-tests-on-github-at-night.md)).
+Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each commit and [check.sh](../../scripts/check.sh) at each push ([ADR 0008](adr/0008-check-every-push-with-git-hooks.md)). GitHub runs `check.sh` for each pull request and on `main` ([checks.yml](../../.github/workflows/checks.yml)), and the end-to-end tests and all mutation tests on `main` when a T3 task starts them every night ([nightly.yml](../../.github/workflows/nightly.yml), [ADR 0020](adr/0020-run-the-slow-tests-on-github-at-night.md)).
 
 - `swift format`, SwiftLint and the folder dependencies. The folder check also refuses a type in `Infrastructure` that serves one feature.
 - [unused-code.py](../../scripts/unused-code.py) refuses a declaration that no production code uses. [doc-references.py](../../scripts/doc-references.py) refuses a name or link in this document, `AGENTS.md`, the README or the ADR index that points at code or a file that is gone ([ADR 0011](adr/0011-check-what-agents-leave-behind.md)).
