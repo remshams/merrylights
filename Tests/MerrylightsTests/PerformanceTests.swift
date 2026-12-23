@@ -17,34 +17,45 @@ import Testing
 @Suite(.serialized) struct PerformanceTests {
     private static let size = CGSize(width: 1920, height: 1080)
     private static let start = Date(timeIntervalSinceReferenceDate: 829_000_000)
-    private static let look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, wind: 0.4)
+    private static let look = look(.classic)
+
+    private static func look(_ preset: GarlandPreset) -> GarlandLook {
+        GarlandLook(garland: preset.garland, size: 46, wind: 0.4)
+    }
 
     private let runtime = Snapshots.makeRuntime()
 
     // MARK: The cost of a frame
 
+    /// The garlands that hang up by themselves, one for each occasion. More charms of "Midnight" glow, so it costs more.
     @Test(arguments: [
-        (Scene.garland, limit: 2.4), (.garlandAndSnow, limit: 6.3), (.garlandAndSnowOnWindows, limit: 12),
+        (GarlandPreset.classic, Scene.garland, limit: 2.4), (.classic, .garlandAndSnow, limit: 6.3),
+        (.classic, .garlandAndSnowOnWindows, limit: 12), (.midnight, .garland, limit: 2.6),
+        (.midnight, .garlandAndSnow, limit: 6.5), (.midnight, .garlandAndSnowOnWindows, limit: 12.4),
     ])
-    func overlayFrameIsCheap(scene: Scene, limit: Double) {
-        let overlay = OverlayPlayer(runtime: runtime, showsSnow: scene != .garland)
+    func overlayFrameIsCheap(preset: GarlandPreset, scene: Scene, limit: Double) {
+        let overlay = OverlayPlayer(runtime: runtime, look: Self.look(preset), showsSnow: scene != .garland)
         if scene == .garlandAndSnowOnWindows { overlay.windows = Self.windows }
         let cost = averageCost(advance: overlay.advance, sprites: overlay.sprites)
-        check(cost, of: "\(scene)", limit: limit, drawCalls: 1)
+        check(cost, of: "\(scene), \(preset)", limit: limit, drawCalls: 1)
     }
 
     /// One draw call less means that a part is missing. At New Year that's the sleigh.
-    @Test(arguments: [(Village.christmas, drawCalls: 6), (.newYear(year: 2027), drawCalls: 5)])
-    func nightShowFrameIsCheap(village: Village, drawCalls: Int) {
+    @Test(arguments: [
+        (Village.christmas, GarlandPreset.classic, limit: 6.1, drawCalls: 6),
+        (.newYear(year: 2027), .midnight, limit: 6.4, drawCalls: 5),
+    ])
+    func nightShowFrameIsCheap(village: Village, preset: GarlandPreset, limit: Double, drawCalls: Int) {
+        let look = Self.look(preset)
         let scene = NightShowScene(sprites: runtime.sprites)
         var time = 0.0
         let cost = averageCost {
             time += 1 / Double(Self.second)
-            scene.advance(size: Self.size, to: time, look: Self.look, isSnowCalm: false)
+            scene.advance(size: Self.size, to: time, look: look, isSnowCalm: false)
         } sprites: {
-            scene.sprites(size: Self.size, time: time, village: village, greeting: "Merry Christmas", look: Self.look)
+            scene.sprites(size: Self.size, time: time, village: village, greeting: "Merry Christmas", look: look)
         }
-        check(cost, of: "night show, \(village)", limit: 6.1, drawCalls: drawCalls)
+        check(cost, of: "night show, \(village)", limit: limit, drawCalls: drawCalls)
     }
 
     /// Plays a scene until it settles. Then takes the average cost of a frame, in millions of instructions, and the
@@ -147,10 +158,10 @@ import Testing
         private var hasNewWindows = false
         private var movement: (change: Change, start: Date)?
 
-        init(runtime: HolidayRuntime, showsSnow: Bool = true) {
+        init(runtime: HolidayRuntime, look: GarlandLook = PerformanceTests.look, showsSnow: Bool = true) {
             scene = ScreenScene(sprites: runtime.sprites)
             decorations = Decorations(
-                look: PerformanceTests.look, showsGarland: true,
+                look: look, showsGarland: true,
                 weather: Weather(amount: showsSnow ? 0.45 : 0, wind: 20), squallCount: 0, performance: nil)
         }
 
