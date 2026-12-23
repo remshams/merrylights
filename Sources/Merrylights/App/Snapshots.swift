@@ -77,6 +77,7 @@
             runtime.occasions.choice = .christmas
             runtime.snow.isCalm = true
             still("overlay-calm-snow", nil, at: 160, runtime, folder)
+            write(charms(runtime.sprites), folder, "charms")
         }
 
         private static func page(_ page: MainPage, _ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
@@ -109,6 +110,38 @@
         }
 
         // MARK: Decorations
+
+        /// Every charm off and on, as it hangs in the garland, as 1995 pixels, and large.
+        private static func charms(_ sprites: CharmSprites) -> CGImage? {
+            let columns: [(size: CGFloat, isRetro: Bool)] = [(46, false), (46, true), (160, false)]
+            func row(_ kind: CharmKind) -> some View {
+                HStack(spacing: Spacing.small) {
+                    Text(kind.name).frame(width: 110, alignment: .leading)
+                    ForEach(columns.indices, id: \.self) { column in
+                        ForEach([false, true], id: \.self) { isLit in
+                            let (size, isRetro) = columns[column]
+                            if let image = sprites.image(
+                                for: .builtIn(kind), variant: 0, isLit: isLit, size: size, isRetro: isRetro)
+                            {
+                                Image(decorative: image, scale: 1).resizable()
+                                    .interpolation(isRetro ? .none : .high)
+                                    .frame(width: size * CharmSprite.room, height: size * CharmSprite.room)
+                            }
+                        }
+                    }
+                }
+            }
+            let kinds = CharmKind.allCases
+            let perColumn = 10
+            return HStack(alignment: .top, spacing: Spacing.small) {
+                ForEach(Array(stride(from: 0, to: kinds.count, by: perColumn)), id: \.self) { first in
+                    VStack(spacing: 0) {
+                        ForEach(kinds[first..<min(first + perColumn, kinds.count)], id: \.self) { row($0) }
+                    }
+                }
+            }
+            .foregroundStyle(.white).background(Color(hex: 0x1C2E5C)).cgImage(scale: 1)
+        }
 
         private static let stills: [(String, Surprise?, Double)] =
             [("overlay", nil, 160)]
