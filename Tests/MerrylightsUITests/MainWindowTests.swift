@@ -25,7 +25,7 @@ final class MainWindowTests: EndToEndTestCase {
         ("Surprises", ["How often", "Surprise me"]),
         ("Advent calendar", ["Door 1", "Door 24"]),
         ("Night show", ["Start the show", "Start by itself"]),
-        ("Settings", ["Follow dark mode", "Switch the lights", "Switch the snow"]),
+        ("Settings", ["Celebrate", "Follow dark mode", "Switch the lights", "Switch the snow"]),
     ]
 
     @MainActor func testTheWorkshopButtonOpensTheWorkshop() {
@@ -42,6 +42,12 @@ final class MainWindowTests: EndToEndTestCase {
                 XCTAssertTrue(control(name, in: window).exists, "\(page.title) has no \(name)")
             }
         }
+    }
+
+    @MainActor func testTheAdventCalendarIsGoneAtNewYear() {
+        let window = openWindow(of: launch(occasion: .newYear))
+        XCTAssertTrue(window.outlines.staticTexts["Night show"].exists, "The sidebar has no pages")
+        XCTAssertFalse(window.outlines.staticTexts["Advent calendar"].exists, "The calendar is still there")
     }
 
     /// Clicking a charm in the list hangs it on the box that is selected. A drag that XCUITest makes never starts a

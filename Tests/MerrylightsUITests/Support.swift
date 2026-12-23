@@ -20,11 +20,20 @@ class EndToEndTestCase: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// What the app celebrates, as `OccasionChoice` saves it. The tests can't import it.
+    enum Occasion: String { case christmas, newYear }
+
     /// Launches the app. A new name starts with the settings a new user has. `isFirstLaunch` leaves out that it ran
-    /// before, so it shows its window.
-    @MainActor func launch(_ name: String = UUID().uuidString, isFirstLaunch: Bool = false) -> XCUIApplication {
+    /// before, so it shows its window. `occasion` goes before the saved setting, so the tests see the same on every
+    /// day of the year.
+    @MainActor func launch(
+        _ name: String = UUID().uuidString, isFirstLaunch: Bool = false, occasion: Occasion = .christmas
+    ) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--isolated", name] + (isFirstLaunch ? [] : ["-hasLaunched", "YES"])
+        // UserDefaults reads the hexadecimal digits between angle brackets as data, which is how the app saves settings.
+        let setting = Data("\"\(occasion.rawValue)\"".utf8).map { String(format: "%02x", $0) }.joined()
+        app.launchArguments =
+            ["--isolated", name, "-occasion", "<\(setting)>"] + (isFirstLaunch ? [] : ["-hasLaunched", "YES"])
         app.launch()
         XCTAssertTrue(app.statusItems.firstMatch.waitForExistence(timeout: Self.patience), "No status item")
         return app
