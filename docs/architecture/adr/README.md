@@ -24,3 +24,4 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0019](0019-listen-to-other-apps-through-a-core-audio-tap.md) | Listen to other apps through a Core Audio tap | Proposed |
 | [0020](0020-run-the-slow-tests-on-github-at-night.md) | Run the slow tests on GitHub at night | Partly replaced by 0021 |
 | [0021](0021-report-the-checks-from-a-mac-of-our-own.md) | Report the checks from a Mac of our own | Proposed |
+| [0022](0022-one-app-for-two-occasions.md) | One app for two occasions | Proposed |

@@ -28,6 +28,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
 | Surprise | A short animated scene from a tradition: classic, German Christmas or wild. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
+| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown and whether there is an advent calendar. Not to be confused with the season. | `Features/Occasion` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
 | Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, and the fade preview shows the garland while the lights are off. | `Features/Season` |
@@ -43,7 +44,7 @@ title: Merrylights and its surroundings
 ---
 flowchart TD
     user(["User<br>works on the Mac"]):::person
-    merry["Merrylights<br>Decorates the screen for Christmas"]:::system
+    merry["Merrylights<br>Decorates the screen for Christmas and New Year"]:::system
     desktop["macOS desktop<br>windows, pointer, idle time, dark mode, hot keys"]:::external
     audio["macOS audio<br>AVAudioEngine, Core Audio"]:::external
     media["macOS Now Playing<br>MediaPlayer framework"]:::external
@@ -77,7 +78,7 @@ title: The app and the MerryCore package
 ---
 flowchart TD
     app["App<br>start, HolidayRuntime, snapshots"]:::group
-    features["App features<br>12 folders: views, drawing, their own macOS adapters"]:::group
+    features["App features<br>14 folders: views, drawing, their own macOS adapters"]:::group
     infra["Infrastructure<br>4 folders: macOS access that features share"]:::group
     shared["App shared code<br>drawing, components, design tokens"]:::group
     core["MerryCore<br>package: rules, state, protocols"]:::group
@@ -86,7 +87,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. The stores reach macOS only through the protocols of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. `OccasionStore` answers which occasion a date has, and whoever asks passes the date. The panel and the pages ask with the time of their `TimelineView`, so they change at midnight without a timer ([ADR 0022](adr/0022-one-app-for-two-occasions.md)). The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
@@ -100,13 +101,13 @@ flowchart TD
     carols["Carols<br>Features/Carols<br>Music box page, song files, player, Now Playing"]:::module
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
-    dark["DarkMode<br>Features/DarkMode<br>Settings page"]:::module
+    settings["Settings<br>3 folders: settings page, dark mode, occasion"]:::group
     surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
     garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files, fade hot key"]:::module
     infra["Infrastructure<br>desktop, settings, app folders, isolation"]:::group
     menu --> main & night & garland
-    main --> advent & carols & workshop & night & dark & surprises & snow & garland
+    main --> advent & carols & workshop & night & settings & surprises & snow & garland
     overlay --> surprises & snow & garland & infra
     advent --> night & garland
     workshop --> garland
@@ -115,7 +116,7 @@ flowchart TD
     carols & garland --> infra
 ```
 
-Every feature may also use the app's `Shared` folder and `MerryCore`. `Listening` holds the tap on the sound of other apps. The diagram leaves it out, because only `App` uses it.
+Every feature may also use the app's `Shared` folder and `MerryCore`. `Listening` holds the tap on the sound of other apps. The diagram leaves it out, because only `App` uses it. `Settings` puts the switches of `DarkMode` and the picker of `Occasion` on one page.
 
 ```mermaid
 ---
@@ -124,6 +125,7 @@ title: Features of MerryCore
 flowchart TD
     season["Season<br>Features/Season<br>Rules between the stores"]:::module
     advent["Advent<br>Features/Advent<br>Doors, facts and gifts"]:::module
+    occasion["Occasion<br>Features/Occasion<br>Christmas or New Year, countdown"]:::module
     carols["Carols<br>Features/Carols<br>Scores, synthesizer, jukebox"]:::module
     listening["Listening<br>Features/Listening<br>Tones that other apps play"]:::module
     garland["Garland<br>Features/Garland<br>Charms and their layout"]:::module
@@ -135,9 +137,9 @@ flowchart TD
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
     season --> carols & listening & twinkle & garland & surprises & snow & night
     listening --> carols
-    advent --> carols & garland & surprises
+    advent --> carols & garland & surprises & occasion
     dark --> garland & snow
-    carols & garland & surprises & snow & night & twinkle --> shared
+    carols & garland & surprises & snow & night & twinkle & occasion --> shared
 ```
 
 `Season`, `Listening`, `Advent` and `DarkMode` may use `Contracts` and `Shared` too. Each store owns one settings value and saves it through `PreferenceStorage` when it changes. `MerryCore` declares what it needs from macOS as protocols:
@@ -271,7 +273,7 @@ Git hooks from [lefthook.yml](../../lefthook.yml) run the quick checks at each c
 - `MerryCoreTests` test the rules without a screen. Each test sits in the folder of the sources it covers. Rules that must hold for every input also run on seeded random inputs ([ADR 0009](adr/0009-check-rules-with-seeded-random-inputs.md)). [core-coverage.py](../../scripts/core-coverage.py) runs them and fails when they leave too many lines of `MerryCore` unused.
 - `MerrylightsTests` run in the app. They limit the CPU instructions that the app's own code needs for an average frame of what shows for a long time: the garland, the garland with snow, the same with snow on windows, and the night show. Surprises and other short changes have no limit, and neither does a single slow frame. A virtual Mac doesn't count instructions, so GitHub skips these limits. The tests also limit the number of frames, check that the overlay slows down again after a surprise, a squall, a moved window or a swept ground, check that surprises show something and don't flicker the lights, and fail when the sprite shader doesn't compile. Others check how the app puts the parts together: that each setting reaches what the overlay draws, how a point turns into the overlay's coordinates, and what a drag in the Workshop carries and where it lands.
 - [mutation-tests.py](../../scripts/mutation-tests.py) runs every night on the whole package, and by hand on the changed sources and on the sources whose tests changed ([ADR 0010](adr/0010-mutate-the-sources-whose-tests-changed.md)). Muter breaks `MerryCore` in small ways, and a mutant that no test notices fails the run ([ADR 0007](adr/0007-test-the-tests-with-mutants.md)).
-- `MerrylightsUITests` launch the DebugEndToEnd build configuration, a copy of Debug in which the app has the bundle identifier `dev.remshams.merrylights.e2e`, and click through it on the real screen with XCUITest. They check that starting the app leaves the focus where it was, that the panel and every page have their controls, that the garland shows on the screen and a click on a charm reaches the window behind it, and that the app keeps its settings and shows its window only at the first launch. They don't check what the settings do, which `MerryCoreTests` cover. [e2e-tests.py](../../scripts/e2e-tests.py) runs them. Each launch starts as a new user with `--isolated`, and the script deletes the tested build's settings and files afterwards. The installed app's settings stay untouched.
+- `MerrylightsUITests` launch the DebugEndToEnd build configuration, a copy of Debug in which the app has the bundle identifier `dev.remshams.merrylights.e2e`, and click through it on the real screen with XCUITest. They check that starting the app leaves the focus where it was, that the panel and every page have their controls, that the garland shows on the screen and a click on a charm reaches the window behind it, and that the app keeps its settings and shows its window only at the first launch. They don't check what the settings do, which `MerryCoreTests` cover. [e2e-tests.py](../../scripts/e2e-tests.py) runs them. Each launch starts as a new user with `--isolated` and chooses the occasion, so the tests find the same pages on every day of the year, and the script deletes the tested build's settings and files afterwards. The installed app's settings stay untouched.
 - [measure-usage.py](../../scripts/measure-usage.py) measures by hand what the tests can't see: drawing with Metal, the work of Metal's threads and macOS's window server.
 - Several checkouts and projects share the Mac's screen. `e2e-tests.py`, [install-macos-app.py](../../scripts/install-macos-app.py) and `measure-usage.py` take turns through the lock in [screen.py](../../scripts/screen.py), which Time Tracker's UI tests also take. Before its tests, `e2e-tests.py` waits until no other copy of the app is on the screen and quits the installed one, which it starts again afterwards.
 
