@@ -1,4 +1,5 @@
 import AppKit
+import Synchronization
 import XCTest
 
 /// Launches the app with settings and files of its own, and reads what it shows.
@@ -35,10 +36,20 @@ class EndToEndTestCase: XCTestCase {
     }
 
     /// Opens the panel behind the menu bar icon.
+    ///
+    /// macOS closes a menu bar panel when the mouse button comes up more than half a second after it went down, and a
+    /// busy Mac can deliver the release of a quick click that late. When the panel is gone after a click longer than
+    /// `longClick`, this clicks again. A panel that closes after a shorter click is the app's fault and fails the test.
     @MainActor func openPanel(of app: XCUIApplication) -> XCUIElement {
-        app.statusItems.firstMatch.click()
+        let icon = app.statusItems.firstMatch
+        let held = secondsHeld { icon.click() }
+        if held > Self.longClick, !hasPanel(app) {
+            XCTContext.runActivity(named: "Click again, because macOS saw the button down for \(held) seconds") { _ in
+                icon.click()
+            }
+        }
         let panel = dialog(of: app) { $0 <= Self.widestPanel }
-        XCTAssertNotNil(panel, "The panel didn't open")
+        XCTAssertNotNil(panel, "The panel didn't open. The first click held the button for \(held) seconds")
         return panel ?? app.dialogs.firstMatch
     }
 
@@ -46,9 +57,36 @@ class EndToEndTestCase: XCTestCase {
     /// by its place among the app's dialogs, and the overlay takes that place.
     @MainActor func closePanel(of app: XCUIApplication) {
         app.statusItems.firstMatch.click()
-        XCTAssertTrue(
-            eventually { !app.dialogs.allElementsBoundByIndex.contains { $0.frame.width <= Self.widestPanel } },
-            "The panel stayed open")
+        XCTAssertTrue(eventually { !self.hasPanel(app) }, "The panel stayed open")
+    }
+
+    @MainActor private func hasPanel(_ app: XCUIApplication) -> Bool {
+        app.dialogs.allElementsBoundByIndex.contains { $0.frame.width <= Self.widestPanel }
+    }
+
+    /// Less than the half second macOS allows, because `secondsHeld` can come out a tenth of a second short on GitHub's
+    /// Macs. Clicks they deliver on time stay below it.
+    private static let longClick: TimeInterval = 0.3
+
+    /// How long macOS saw the mouse button down during `click`. Looks from another thread, because `click` blocks this
+    /// one.
+    @MainActor private func secondsHeld(during click: () -> Void) -> TimeInterval {
+        let held = Mutex<TimeInterval>(0)
+        let end = Date.now.addingTimeInterval(Self.patience)
+        DispatchQueue.global(qos: .userInteractive).async {
+            var pressed: Date?
+            while Date.now < end {
+                let isDown = CGEventSource.buttonState(.combinedSessionState, button: .left)
+                if isDown, pressed == nil { pressed = .now }
+                if let pressed {
+                    held.withLock { $0 = Date.now.timeIntervalSince(pressed) }
+                    if !isDown { return }
+                }
+                Thread.sleep(forTimeInterval: 0.005)
+            }
+        }
+        click()
+        return held.withLock { $0 }
     }
 
     /// Wider than the panel and narrower than any screen.
