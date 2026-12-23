@@ -77,7 +77,7 @@ class DocReferenceTests(unittest.TestCase):
         doc = (
             "You have two garlands, one for each occasion. No pattern has more than two flashes a second. It has 24\n"
             "doors. On 27 December the surprises rest. A feature can have two folders. After 15 seconds the surprises\n"
-            "stop. The first one is from 1995:\n\n"
+            "stop. There are plenty of patterns. The first one is from 1995:\n\n"
             "- Carols\n"
         )
         self.assertEqual(self.run_check(doc), (0, ""))
