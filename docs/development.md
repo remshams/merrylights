@@ -1,0 +1,47 @@
+# Work on Merrylights
+
+## Git hooks
+
+Install the git hooks once per clone:
+
+```sh
+brew install lefthook
+lefthook install
+```
+
+A commit then checks the format, the lint rules, the folder dependencies, unused code and the names in the docs. A push runs `scripts/check.sh`, which takes about a minute. GitHub runs it again for each pull request. The mutation tests and the end-to-end tests run there every night on `main`, and for another branch with `gh workflow run nightly.yml --ref <branch>`. Push one branch at a time, from a clean checkout of that branch.
+
+## Scripts
+
+```sh
+scripts/check.sh              # format, lint, folder dependencies, unused code, names in the docs, tests with coverage and a Debug build
+scripts/lint.sh [files]       # format and lint rules only, of the given Swift files or of all
+scripts/install-muter.py      # build the mutation testing tool, which mutation-tests.py also does when it's missing
+scripts/mutation-tests.py     # break MerryCore in small ways and see whether the tests notice
+scripts/e2e-tests.py          # launch the app and click through it on the screen, which takes the pointer for two minutes
+scripts/measure-usage.py      # CPU use of the running app and macOS's window server
+scripts/make-icon.sh          # draw the app icon again
+```
+
+## Editor
+
+For Swift language support in editors that use sourcekit-lsp, such as Zed, run this once per clone or worktree, and again after adding a target:
+
+```sh
+brew install xcode-build-server
+scripts/setup-editor.sh       # build every target and tell the editor their compiler flags
+```
+
+## Debug builds
+
+A Debug build can draw its own pictures, which needs no screen recording permission:
+
+```sh
+app=.build/xcode/Build/Products/Debug/Merrylights.app/Contents/MacOS/Merrylights
+$app --snapshots snapshots    # every page, every surprise, every garland
+$app --film cat snapshots/cat # the frames of one surprise, 30 a second
+```
+
+A Debug build needs half a minute or more before a song starts, because the synthesizer runs without optimization. Listen in a Release build, where a carol takes half a second.
+
+Read [AGENTS.md](../AGENTS.md) for the rules and [the architecture document](architecture/architecture.md) for the design.
