@@ -9,12 +9,15 @@ brew install lefthook
 lefthook install
 ```
 
-A commit then checks the format, the lint rules, the folder dependencies, unused code and the names in the docs. A push runs `scripts/check.sh`, which takes about a minute. GitHub runs it again for each pull request. The mutation tests and the end-to-end tests run there every night on `main`, and for another branch with `gh workflow run nightly.yml --ref <branch>`. Push one branch at a time, from a clean checkout of that branch.
+A commit then checks the format, the lint rules, the folder dependencies, unused code and the names in the docs. A push runs `scripts/check.sh`, which takes about a minute. The hook records a commit that passed, and `scripts/mac-checks.py` reports it to GitHub, which a merge needs ([merge steps](../AGENTS.md#merge-a-pull-request)). The mutation tests and the end-to-end tests run on GitHub every night on `main`, and for another branch with `gh workflow run nightly.yml --ref <branch>`. Push one branch at a time, from a clean checkout of that branch.
+
+`check.sh` needs macOS, so don't install the hooks in a clone on Linux.
 
 ## Scripts
 
 ```sh
 scripts/check.sh              # format, lint, folder dependencies, unused code, names in the docs, tests with coverage and a Debug build
+scripts/mac-checks.py         # report to GitHub that the pushed commit passed check.sh, and run it first if it hasn't
 scripts/lint.sh [files]       # format and lint rules only, of the given Swift files or of all
 scripts/install-muter.py      # build the mutation testing tool, which mutation-tests.py also does when it's missing
 scripts/mutation-tests.py     # break MerryCore in small ways and see whether the tests notice
