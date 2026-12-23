@@ -32,7 +32,9 @@ struct FlashTests {
                 surprises: SurpriseStore(
                     preferences: preferences, occasions: OccasionStore(preferences: preferences), now: .distantPast,
                     seed: 1),
-                nightShow: NightShowStore(preferences: preferences, now: .distantPast), jukebox: jukebox,
+                nightShow: NightShowStore(
+                    preferences: preferences, occasions: OccasionStore(preferences: preferences), now: .distantPast),
+                jukebox: jukebox,
                 twinkle: TwinkleStore(preferences: preferences), listening: listening)
             listening.isOn = true
         }

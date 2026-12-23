@@ -19,11 +19,9 @@ struct SeasonTests {
 
     init() {
         jukebox = JukeboxStore(preferences: InMemoryPreferences(), files: FakeSongFiles(), player: player, seed: 1)
-        surprises = SurpriseStore(
-            preferences: InMemoryPreferences(), occasions: OccasionStore(preferences: InMemoryPreferences()),
-            now: start,
-            seed: 1)
-        nightShow = NightShowStore(preferences: InMemoryPreferences(), now: start)
+        let occasions = OccasionStore(preferences: InMemoryPreferences())
+        surprises = SurpriseStore(preferences: InMemoryPreferences(), occasions: occasions, now: start, seed: 1)
+        nightShow = NightShowStore(preferences: InMemoryPreferences(), occasions: occasions, now: start)
         listening = ListeningStore(preferences: InMemoryPreferences(), audio: audio)
         season = Season(
             garland: garland, snow: snow, surprises: surprises, nightShow: nightShow, jukebox: jukebox,
