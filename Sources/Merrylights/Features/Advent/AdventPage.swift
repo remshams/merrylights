@@ -19,7 +19,7 @@ struct AdventPage: View {
 
     private func page(on date: Date) -> some View {
         ZStack {
-            VillagePicture().ignoresSafeArea()
+            VillagePicture(village: .christmas).ignoresSafeArea()
             VStack(spacing: Spacing.medium) {
                 Text(occasions.countdown(on: date))
                     .font(TextRole.display).foregroundStyle(Paint.warm).shadow(color: .black, radius: 6, y: 2)
