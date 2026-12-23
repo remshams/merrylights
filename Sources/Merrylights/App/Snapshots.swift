@@ -56,7 +56,7 @@
             }
             await panel(runtime, folder, "menu-panel")
             runtime.occasions.choice = .newYear
-            for page in [MainPage.surprises, .settings] {
+            for page in [MainPage.surprises, .nightShow, .settings] {
                 await self.page(page, runtime, folder, "new-year-page-\(page.rawValue)")
             }
             await panel(runtime, folder, "new-year-menu-panel")
@@ -71,7 +71,10 @@
             runtime.garland.isRetro = true
             still("garland-1995-pixels", nil, at: 30, runtime, folder)
             runtime.garland.isRetro = false
-            nightShow(runtime, folder)
+            nightShow(runtime, folder, "night-show")
+            runtime.occasions.choice = .newYear
+            nightShow(runtime, folder, "new-year-night-show")
+            runtime.occasions.choice = .christmas
             runtime.snow.isCalm = true
             still("overlay-calm-snow", nil, at: 160, runtime, folder)
         }
@@ -190,19 +193,19 @@
             }
         }
 
-        private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL) {
+        private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL, _ name: String) {
             let scene = NightShowScene(sprites: runtime.sprites)
             let look = decorations(runtime, nil).look
             func picture(at time: Double) -> CGImage? {
                 let sprites = scene.sprites(
-                    size: screen, time: time, greeting: runtime.nightShow.greeting, look: look)
+                    size: screen, time: time, greeting: runtime.nightShow[greetingOn: .now], look: look)
                 return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
             }
             for step in stride(from: 0.0, through: 24.5, by: 0.1) {
                 scene.advance(size: screen, to: step, look: look, isSnowCalm: runtime.snow.isCalm)
-                if abs(step - 2.2) < 0.01 { write(picture(at: step), folder, "night-show-writes") }
+                if abs(step - 2.2) < 0.01 { write(picture(at: step), folder, "\(name)-writes") }
             }
-            write(picture(at: 24.5), folder, "night-show")
+            write(picture(at: 24.5), folder, name)
         }
 
         private static func film(_ name: String, to folder: URL) {
