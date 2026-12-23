@@ -32,8 +32,8 @@ def main(root: Path = ROOT, skill: Path = SKILL) -> int:
         return 1
     if subprocess.run([node, check, FOLDER], cwd=root).returncode:
         print(
-            f"Fix architecture.md, build the page with `node {build} {FOLDER}` and commit both. A rebase needs a new"
-            " build too.",
+            f"Fix architecture.md, build the page with `node {build} {FOLDER}` and commit both. After a rebase or a"
+            " change to the skill, a new build is enough.",
             file=sys.stderr,
         )
         return 1
