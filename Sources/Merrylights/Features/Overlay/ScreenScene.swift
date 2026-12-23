@@ -56,7 +56,7 @@ final class ScreenScene {
         if let set { set.surprise.show.addSky(set, to: &batch) }
         if let snow { SnowArt.addFlakes(snow, to: &batch) }
         if decorations.showsGarland {
-            garland?.add(to: &batch, time: date.timeIntervalSinceReferenceDate, look: look(decorations, in: set))
+            garland?.add(to: &batch, look: look(decorations, in: set))
         }
         if let snow {
             SnowArt.addDrifts(snow, to: &batch)

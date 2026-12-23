@@ -80,12 +80,63 @@ struct GarlandSceneTests {
             look.takeoverBrightness = takeover
             scene.advance(by: Self.frame, time: 0, look: look, size: Self.size)
             var batch = SpriteBatch()
-            scene.add(to: &batch, time: 0, look: look)
+            scene.add(to: &batch, look: look)
             return batch.sprites.count
         }
         let lit = sprites(.steady, nil)
         #expect(sprites(.steady, 0) < lit)
         #expect(sprites(.singAlong, 0) == sprites(.steady, 0))
         #expect(sprites(.singAlong, 1) == lit)
+    }
+
+    /// Drives the garland with a look for each frame and returns the most flashes of a light within a second. A light
+    /// flashes when its lit picture shows up or its glow gets visibly stronger.
+    private func mostFlashesInASecond(_ frames: Int, _ change: (Int, inout GarlandLook) -> Void) throws -> Int {
+        var look = look
+        var levels: [[Double]] = []
+        for frame in 0..<frames {
+            change(frame, &look)
+            // After hours of uptime, a slightly different tempo is a wholly different place in the pattern.
+            scene.advance(by: Self.frame, time: 100_000 + Double(frame) * Self.frame, look: look, size: Self.size)
+            levels.append(scene.lights.map(\.brightness))
+        }
+        let count = try #require(levels.map(\.count).min())
+        return (0..<count).map { light in
+            var (low, high, isRising) = (1.0, 1.0, true)
+            let flashes = levels.indices.filter { frame in
+                let level = levels[frame][light]
+                low = min(low, level)
+                high = max(high, level)
+                if isRising, level < high - 0.1 { (isRising, low) = (false, level) }
+                guard !isRising, level > low + 0.1 + 1e-9 else { return false }
+                (isRising, high) = (true, level)
+                return true
+            }
+            let window = Int(FlashLimit.window / Self.frame)
+            return flashes.map { start in flashes.count { (start..<start + window).contains($0) } }.max() ?? 0
+        }.max() ?? 0
+    }
+
+    /// Issue 26: every frame of a drag jumped to an unrelated point of the pattern.
+    @Test(arguments: TwinklePattern.allCases)
+    func draggingTheTempoFlashesNoLightMoreThanTwiceASecond(pattern: TwinklePattern) throws {
+        let most = try mostFlashesInASecond(100) { frame, look in
+            look.twinkle = Twinkle(pattern: pattern, tempo: Double(frame) / 100)
+        }
+        #expect(most <= 2)
+    }
+
+    /// Each part is calm by itself, and they add up.
+    @Test(arguments: [true, false])
+    func aPatternASurpriseAndATakeoverTogetherFlashNoLightMoreThanTwiceASecond(isRetro: Bool) throws {
+        let most = try mostFlashesInASecond(100) { frame, look in
+            look.isRetro = isRetro
+            look.twinkle = Twinkle(pattern: .alternate, tempo: 1)
+            look.effects.power = frame.isMultiple(of: 3) ? 0 : 1
+            look.takeoverBrightness = frame % 7 < 3 ? 1 : nil
+            // The slider changes the number of charms, which must not make a light forget its flashes.
+            look.size = 40 + Double(frame % 10)
+        }
+        #expect(most == 2)
     }
 }

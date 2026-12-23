@@ -16,7 +16,7 @@ struct ShortcutFadeDrawingTests {
         let step = 1 / Double(FrameRate.smooth.rawValue)
         for _ in 0..<frames { scene.advance(by: step, time: 0, look: look, size: size) }
         var batch = SpriteBatch()
-        scene.add(to: &batch, time: 0, look: look)
+        scene.add(to: &batch, look: look)
         let renderer = try #require(SpriteRenderer.shared)
         let image = try #require(renderer.image(of: [batch], size: size, scale: 1))
         return try alpha(of: image)

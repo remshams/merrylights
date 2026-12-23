@@ -59,7 +59,7 @@ private struct GarlandStrip: NSViewRepresentable {
             let time = date.timeIntervalSinceReferenceDate
             scene.advance(by: 1 / Double(FrameRate.smooth.rawValue), time: time, look: look, size: screen)
             var batch = SpriteBatch()
-            scene.add(to: &batch, time: time, look: look)
+            scene.add(to: &batch, look: look)
             return [batch]
         }
     }
