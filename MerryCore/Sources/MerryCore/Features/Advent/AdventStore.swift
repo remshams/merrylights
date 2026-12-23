@@ -12,13 +12,17 @@ public final class AdventStore {
 
     private static let key = "advent"
     private let preferences: any PreferenceStorage
+    private let occasions: OccasionStore
     private let calendar: Calendar
     private var opened: Opened {
         didSet { if opened != oldValue { preferences.save(opened, for: Self.key) } }
     }
 
-    public init(preferences: any PreferenceStorage, calendar: Calendar = .autoupdatingCurrent) {
+    public init(
+        preferences: any PreferenceStorage, occasions: OccasionStore, calendar: Calendar = .autoupdatingCurrent
+    ) {
         self.preferences = preferences
+        self.occasions = occasions
         self.calendar = calendar
         opened = preferences.load(Self.key, fallback: Opened(year: 0, doors: []))
     }
@@ -31,8 +35,9 @@ public final class AdventStore {
         opened.year == year(of: date) && opened.doors.contains(door)
     }
 
-    /// Today's door, if it can open and is still closed.
+    /// Today's door, if it can open and is still closed. At New Year the calendar is away and no door waits.
     public func waitingDoor(on date: Date) -> Int? {
+        guard occasions.occasion(on: date).hasAdventCalendar else { return nil }
         let today = calendar.component(.day, from: date)
         return canOpen(today, on: date) && !isOpen(today, on: date) ? today : nil
     }
@@ -44,8 +49,6 @@ public final class AdventStore {
         return canOpen(AdventCalendar.days.lowerBound, on: date)
             ? "Come back tomorrow for the next door." : "The first door opens on December 1."
     }
-
-    public func countdown(on date: Date) -> ChristmasCountdown { ChristmasCountdown(on: date, calendar: calendar) }
 
     /// Opens a door and returns its treat, or nil when it isn't time yet.
     @discardableResult

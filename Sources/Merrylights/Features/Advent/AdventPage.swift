@@ -4,6 +4,7 @@ import SwiftUI
 /// 24 doors in front of the village.
 struct AdventPage: View {
     @Environment(AdventStore.self) private var advent
+    @Environment(OccasionStore.self) private var occasions
     @Environment(SurpriseStore.self) private var surprises
     @Environment(JukeboxStore.self) private var jukebox
     @Environment(GarlandStore.self) private var garland
@@ -20,7 +21,7 @@ struct AdventPage: View {
         ZStack {
             VillagePicture().ignoresSafeArea()
             VStack(spacing: Spacing.medium) {
-                Text(advent.countdown(on: date).headline)
+                Text(occasions.countdown(on: date))
                     .font(TextRole.display).foregroundStyle(Paint.warm).shadow(color: .black, radius: 6, y: 2)
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.medium), count: 6),
