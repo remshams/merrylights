@@ -30,4 +30,25 @@ final class LaunchTests: EndToEndTestCase {
         XCTAssertEqual(panel.checkBoxes["Snow"].value as? String, "Off", "The snow came back on")
         XCTAssertEqual(panel.popUpButtons.firstMatch.value as? String, "Chase", "The flashing pattern was forgotten")
     }
+
+    /// Losing the Christmas garland over New Year would be the worst that can happen to it.
+    @MainActor func testEachOccasionKeepsItsGarland() {
+        let name = UUID().uuidString
+        hang("Candy Lane", over: "Classic '95", named: name, on: .christmas)
+        hang("Lucky charms", over: "Midnight", named: name, on: .newYear)
+        hang("Gingerbread bakery", over: "Candy Lane", named: name, on: .christmas)
+        hang("Midnight", over: "Lucky charms", named: name, on: .newYear)
+    }
+
+    /// Launches the app on an occasion, checks which ready-made garland hangs, and hangs another one.
+    @MainActor private func hang(_ new: String, over old: String, named name: String, on occasion: Occasion) {
+        let app = launch(name, occasion: occasion)
+        let window = openWindow(of: app)
+        let before = control("Hang the \(old) garland", in: window)
+        XCTAssertTrue(eventually { before.isSelected }, "\(old) doesn't hang for \(occasion)")
+        let after = control("Hang the \(new) garland", in: window)
+        after.click()
+        XCTAssertTrue(eventually { after.isSelected }, "\(new) didn't go up for \(occasion)")
+        app.terminate()
+    }
 }
