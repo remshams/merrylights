@@ -65,6 +65,15 @@ private struct CharmParts {
     var glowReach: CGFloat = 0
 }
 
+/// How one charm hangs in this frame.
+struct CharmPose {
+    fileprivate var swing = Swing()
+    /// Its middle as it swings.
+    fileprivate var center = CGPoint.zero
+    /// What the fades leave of it.
+    fileprivate(set) var opacity = 1.0
+}
+
 /// The garland of one screen with the motion of every charm on it.
 final class GarlandScene {
     private static let pointerReach = 2.2
@@ -77,8 +86,10 @@ final class GarlandScene {
     private var wires: [Sprite] = []
     private var parts: [CharmParts] = []
     private var sheet: SpriteSheet?
-    private var swings: [Swing] = []
     /// One per charm, in the order of the layout.
+    private(set) var poses: [CharmPose] = []
+    /// What shows of the light of each charm, with its fades, in the order of the layout. Lights that a larger garland
+    /// had stay at the end and remember their flashes.
     private(set) var lights: [FlashLimit] = []
     private var sideFade = SideFade()
     private var lastPointer: CGPoint?
@@ -87,7 +98,7 @@ final class GarlandScene {
     init(sprites: CharmSprites) { self.sprites = sprites }
 
     /// True while the pointer or a surprise has set a charm swinging.
-    var isSwinging: Bool { swings.contains { abs($0.angle) > Self.calmAngle } }
+    var isSwinging: Bool { poses.contains { abs($0.swing.angle) > Self.calmAngle } }
 
     /// Moves the charms and their lights. Call it once per frame before `add`.
     func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
@@ -101,35 +112,48 @@ final class GarlandScene {
         lastPointer = look.pointer
         sideFade.advance(
             by: seconds, pointer: look.pointer, size: size, charmSize: look.size, faded: look.fadedOpacity)
-        // Lights keep their flashes when the number of charms changes, as it does while the user moves the size slider.
-        lights.removeLast(max(0, lights.count - layout.charms.count))
+        while lights.count < layout.charms.count { lights.append(FlashLimit()) }
         for (index, charm) in layout.charms.enumerated() {
-            let signal = signal(for: charm, parts[index].lamp, time: time, look: look)
-            if index < lights.count {
-                lights[index].follow(signal, after: seconds)
+            var pose = poses[index]
+            if charm.dangles {
+                swing(&pose.swing, index, charm, by: seconds, time: time, pointerSpeed: pointerSpeed, look: look)
             } else {
-                lights.append(FlashLimit(signal))
+                // Another garland can have a corner charm in the place of a hanging one.
+                pose.swing = Swing()
             }
-            guard charm.dangles else { continue }
-            let center = charm.center(size: look.size)
-            if let pointer = look.pointer, let pointerSpeed, abs(pointerSpeed) > 20,
-                hypot(center.x - pointer.x, center.y - pointer.y) < look.size
-            {
-                // The pointer drags a charm along: moving right swings it right, which is a negative angle.
-                swings[index].push(-min(max(pointerSpeed / 130, -5), 5))
-            }
-            for push in look.effects.pushes {
-                let distance = hypot(center.x - push.center.x, center.y - push.center.y)
-                guard distance < push.reach else { continue }
-                swings[index].push(push.strength * seconds * (1 - distance / push.reach))
-            }
-            let breeze =
-                look.wind * (0.6 + 0.4 * sin(time * 0.7 + Double(index) * 0.35)) + sin(time * 1.1 + Double(index)) * 0.5
-            swings[index].advance(by: seconds, wind: -breeze)
+            pose.center = charm.center(size: look.size, swing: pose.swing.angle)
+            pose.opacity = opacity(of: charm, at: pose.center, look: look)
+            poses[index] = pose
+            // The fades come before the limit too, because a light that comes back is a flash like any other.
+            let signal = signal(for: charm, parts[index].lamp, time: time, look: look).dimmed(to: pose.opacity)
+            lights[index].follow(signal, after: seconds)
         }
+        // These come back when the user moves the size slider the other way.
+        for index in layout.charms.count..<lights.count { lights[index].follow(LightSignal(0), after: seconds) }
     }
 
-    /// What the garland wants from a light. `lights` decides how much of it shows.
+    private func swing(
+        _ swing: inout Swing, _ index: Int, _ charm: HungCharm, by seconds: Double, time: Double, pointerSpeed: Double?,
+        look: GarlandLook
+    ) {
+        let center = charm.center(size: look.size)
+        if let pointer = look.pointer, let pointerSpeed, abs(pointerSpeed) > 20,
+            hypot(center.x - pointer.x, center.y - pointer.y) < look.size
+        {
+            // The pointer drags a charm along: moving right swings it right, which is a negative angle.
+            swing.push(-min(max(pointerSpeed / 130, -5), 5))
+        }
+        for push in look.effects.pushes {
+            let distance = hypot(center.x - push.center.x, center.y - push.center.y)
+            guard distance < push.reach else { continue }
+            swing.push(push.strength * seconds * (1 - distance / push.reach))
+        }
+        let breeze =
+            look.wind * (0.6 + 0.4 * sin(time * 0.7 + Double(index) * 0.35)) + sin(time * 1.1 + Double(index)) * 0.5
+        swing.advance(by: seconds, wind: -breeze)
+    }
+
+    /// What the garland wants from a light, before its fades.
     private func signal(for charm: HungCharm, _ lamp: Lamp, time: Double, look: GarlandLook) -> LightSignal {
         if lamp == .poses, look.notes == nil { return LightSignal(isPosing(charm, time: time) ? 1 : 0) }
         let wanted =
@@ -165,7 +189,7 @@ final class GarlandScene {
             }
         }
         loadSprites(for: layout, look: look)
-        if swings.count != layout.charms.count { swings = Array(repeating: Swing(), count: layout.charms.count) }
+        if poses.count != layout.charms.count { poses = Array(repeating: CharmPose(), count: layout.charms.count) }
         return layout
     }
 
@@ -200,55 +224,53 @@ final class GarlandScene {
         batch.sheet = sheet
         batch.sprites += wires
         for (index, charm) in layout.charms.enumerated() {
-            add(
-                charm, parts[index], swing: charm.dangles ? swings[index].angle : 0, level: lights[index].brightness,
-                look: look, to: &batch)
+            add(charm, parts[index], poses[index], light: lights[index].brightness, size: look.size, to: &batch)
         }
     }
 
     private func add(
-        _ charm: HungCharm, _ parts: CharmParts, swing: Double, level: Double, look: GarlandLook,
+        _ charm: HungCharm, _ parts: CharmParts, _ pose: CharmPose, light: Double, size: Double,
         to batch: inout SpriteBatch
     ) {
-        let center = charm.center(size: look.size, swing: swing)
-        let angle = charm.isUpright ? swing : charm.hangAngle + swing
-        let opacity = opacity(of: charm, at: center, look: look)
-        let frame = CGRect.square(around: center, side: look.size * CharmSprite.room)
+        let (center, opacity) = (pose.center, pose.opacity)
+        let angle = charm.isUpright ? pose.swing.angle : charm.hangAngle + pose.swing.angle
+        let frame = CGRect.square(around: center, side: size * CharmSprite.room)
 
-        func image(_ slice: Int?, _ strength: Double = 1) {
-            guard let slice, opacity * strength > 0.01 else { return }
-            batch.sprites.append(
-                .image(slice, in: frame, opacity: opacity * strength).turned(by: angle, around: center))
+        func image(_ slice: Int?, opacity: Double) {
+            guard let slice, opacity > 0.01 else { return }
+            batch.sprites.append(.image(slice, in: frame, opacity: opacity).turned(by: angle, around: center))
         }
         func glow(_ strength: Double) {
             guard let color = parts.glow, strength > 0.01 else { return }
             let point = CGPoint(x: center.x + parts.glowOffset.x, y: center.y + parts.glowOffset.y)
             batch.sprites.append(
-                .glow(at: point, radius: parts.glowReach, color: color, strength: strength * 0.85 * opacity)
+                .glow(at: point, radius: parts.glowReach, color: color, strength: strength * 0.85)
                     .turned(by: angle, around: center))
         }
 
+        // A light that is on is as bright as its charm is opaque.
+        let isLit = light > opacity / 2
         switch parts.lamp {
         case .dims:
-            image(parts.lit, 0.8 + 0.2 * level)
+            image(parts.lit, opacity: 0.8 * opacity + 0.2 * light)
         case .glows:
-            image(parts.dark)
-            image(parts.lit, level)
-            glow(level)
+            image(parts.dark, opacity: opacity)
+            image(parts.lit, opacity: light)
+            glow(light)
         case .blinks:
-            image(parts.dark)
-            if level > 0.5 { image(parts.lit) }
+            image(parts.dark, opacity: opacity)
+            if isLit { image(parts.lit, opacity: light) }
         case .switches:
-            image(level > 0.5 ? parts.lit : parts.dark)
+            image(isLit ? parts.lit : parts.dark, opacity: opacity)
         case .poses:
-            if level > 0.5 { glow(0.7) }
-            image(level > 0.5 ? parts.lit : parts.dark)
+            if isLit { glow(0.7 * light) }
+            image(isLit ? parts.lit : parts.dark, opacity: opacity)
         }
     }
 
     /// The most see-through of three fades: the one of the charms near the pointer, the one of the side it is over,
     /// and the one of the whole garland.
-    func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
+    private func opacity(of charm: HungCharm, at center: CGPoint, look: GarlandLook) -> Double {
         let faded = min(sideFade.opacity(of: charm.spot), shortcutFade.opacity(faded: look.fadedOpacity))
         guard let pointer = look.pointer else { return faded }
         let distance = hypot(center.x - pointer.x, center.y - pointer.y) / look.size
