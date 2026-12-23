@@ -36,11 +36,12 @@
         /// The app as it ships, without the user's settings and files. It celebrates Christmas on every day, so
         /// pictures and tests have the advent calendar. The countdown and the doors still go by today's date.
         static func makeRuntime(audio: any SystemAudio = NoAudio()) -> HolidayRuntime {
-            let runtime = HolidayRuntime(
-                preferences: InMemoryPreferences(), pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
+            let preferences = InMemoryPreferences()
+            // Before the runtime starts, so no garland takes over in the first frame.
+            OccasionStore(preferences: preferences).choice = .christmas
+            return HolidayRuntime(
+                preferences: preferences, pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
                 player: SilentPlayer(), audio: audio)
-            runtime.occasions.choice = .christmas
-            return runtime
         }
 
         // MARK: Windows
@@ -56,7 +57,7 @@
             }
             await panel(runtime, folder, "menu-panel")
             runtime.occasions.choice = .newYear
-            for page in [MainPage.surprises, .nightShow, .settings] {
+            for page in [MainPage.workshop, .surprises, .nightShow, .settings] {
                 await self.page(page, runtime, folder, "new-year-page-\(page.rawValue)")
             }
             await panel(runtime, folder, "new-year-menu-panel")
