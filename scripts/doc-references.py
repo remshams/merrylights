@@ -57,7 +57,8 @@ TIME = (
     r"|october|november|december|seconds|minutes|hours|days|weeks|years|frames)\b"
 )
 COUNT = re.compile(
-    r"\b(?:[4-9]|\d{2,3}|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|dozen)\b\**\s+"
+    r"\b(?:[4-9]|\d{2,3}|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen"
+    r"|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty)\b\**\s+"
     rf"(?!{TIME})(?:different\s+)?(?:kinds\s+of\s+)?(?:(?!the\b)[a-z][\w-]*\s+){{0,2}}"
     r"(?:charms?|patterns|surprises|carols|instruments|garlands|folders)\b",
     re.IGNORECASE,
