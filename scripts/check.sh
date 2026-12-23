@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs every check: format, lint, folder dependencies, unused code, names in the docs, and the tests with a Debug
-# build.
+# Runs every check: format, lint, folder dependencies, unused code, names in the docs, the architecture page, and the
+# tests with a Debug build.
 # scripts/mutation-tests.py takes too long for this. GitHub runs it every night.
 # When a check besides doc-references.py starts to read the README or its images, change changes_only_the_readme in
 # scripts/mac-checks.py too. It skips this script for them.
@@ -10,6 +10,7 @@ scripts/lint.sh
 python3 scripts/feature-dependencies.py
 python3 scripts/unused-code.py
 python3 scripts/doc-references.py
+python3 scripts/architecture-page.py
 python3 -m unittest discover -s scripts/tests
 scripts/core-coverage.py
 # The end-to-end tests run every night, but a change that breaks their build shows up here.
