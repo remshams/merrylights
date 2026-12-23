@@ -1,9 +1,8 @@
 name: Checks
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  # GitHub has too few Macs for each pull request, so scripts/mac-checks.py reports what ran on a Mac here (ADR 0021).
+  # Runs check.sh on a clean machine for a branch: gh workflow run checks.yml --ref <branch>
   workflow_dispatch:
 
 permissions:
@@ -11,7 +10,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   checks:
