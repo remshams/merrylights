@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when the docs name code or files that don't exist.
+"""Fail when the docs name code or files that don't exist, or count what the code lists.
 
 The docs name the owner of a rule or a number, such as `FrameRate.smooth`, instead of repeating it. When the code
 moves or goes, the name in the docs keeps pointing at it. This check fails when a name in backticks, a relative link
@@ -10,6 +10,8 @@ or a participant of a sequence diagram names something that is gone:
   `check.sh`, may be anywhere.
 - A name in backticks that starts with a capital letter, such as `Score` or `ToneLights.shortestRepeat`, must appear in
   the Swift code or be a folder. So must each participant of a sequence diagram.
+
+A count such as "29 kinds of charms" is wrong as soon as somebody adds a charm, so the docs don't give one.
 """
 
 from __future__ import annotations
@@ -46,6 +48,14 @@ PARTICIPANT = re.compile(r"^\s*participant \w+ as ([A-Za-z0-9]+)\s*$", re.MULTIL
 # `Type`, `Type.member` or `Type.member(label:)`.
 SWIFT_NAME = re.compile(r"^([A-Z][A-Za-z0-9]*)(?:\.([A-Za-z][A-Za-z0-9]*))?(?:\([A-Za-z0-9_:]*\))?$")
 PATH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
+# What the app has a list of. The words between the number and the noun may be on the next line. Garlands count only
+# as ready-made ones, because "two garlands, one for each occasion" is a rule and not the length of a list.
+NUMBER = r"\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty)\s+"
+COUNT = re.compile(
+    NUMBER + r"(?:(?:[\w-]+\s+){0,2}(?:charms|patterns|surprises|carols|instruments)|ready-made\s+garlands"
+    r"|garlands\s+come\s+ready-made)\b",
+    re.IGNORECASE,
+)
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -88,6 +98,9 @@ def problems_in(doc: Path, repository: Repository) -> list[str]:
         target = match.group(1)
         if "://" not in target and not target.startswith("mailto:") and not repository.has_path(target, doc):
             found.append(f"{where(match)} links to {target}, which doesn't exist.")
+    for match in COUNT.finditer(text):
+        count = " ".join(match.group().split())
+        found.append(f'{where(match)} says "{count}". Leave the number out, because the next one added makes it wrong.')
     for match in CODE_SPAN.finditer(text):
         name = match.group(1)
         if name in NOT_IN_THE_REPOSITORY:
@@ -105,9 +118,9 @@ def main(root: Path = ROOT) -> int:
     repository = Repository(root)
     found = [problem for doc in DOCS if (root / doc).exists() for problem in problems_in(root / doc, repository)]
     if not found:
-        print("The docs name only code and files that exist.")
+        print("The docs name only code and files that exist, and count nothing that the code lists.")
         return 0
-    print("The docs name code or files that are gone. Name what took their place, or drop the sentence:", file=sys.stderr)
+    print("The docs don't match the code. Name what took the place of a name that is gone, or drop it:", file=sys.stderr)
     for problem in found:
         print(f"    {problem}", file=sys.stderr)
     return 1
