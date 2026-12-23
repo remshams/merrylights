@@ -229,9 +229,11 @@
         private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL, _ name: String) {
             let scene = NightShowScene(sprites: runtime.sprites)
             let look = decorations(runtime, nil).look
+            let today = Date.now
             func picture(at time: Double) -> CGImage? {
                 let sprites = scene.sprites(
-                    size: screen, time: time, greeting: runtime.nightShow[greetingOn: .now], look: look)
+                    size: screen, time: time, village: runtime.nightShow.village(on: today),
+                    greeting: runtime.nightShow[greetingOn: today], look: look)
                 return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
             }
             for step in stride(from: 0.0, through: 24.5, by: 0.1) {
