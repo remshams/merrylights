@@ -27,6 +27,9 @@ public final class OccasionStore {
         }
     }
 
+    /// The year that the New Year countdown counts to.
+    func newYear(on date: Date) -> Int { NewYearCountdown.year(on: date, calendar: calendar) }
+
     /// One line about how far away the holiday is.
     public func countdown(on date: Date) -> String {
         switch occasion(on: date) {
