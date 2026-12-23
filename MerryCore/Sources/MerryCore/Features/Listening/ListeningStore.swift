@@ -74,7 +74,6 @@ public final class ListeningStore {
             checkOtherApps(now: now)
         } else {
             lastCheck = .distantPast
-            isMusicOn = false
         }
         startOrStop()
     }
@@ -107,7 +106,8 @@ public final class ListeningStore {
     private func startOrStop() {
         let mustAsk = isOn && !hasHeard && !hasAsked
         let shouldListen = mustAsk || wantsTones && isMusicOn
-        if shouldListen { hasAsked = true }
+        // Otherwise the tap would open again for what an app did a while ago.
+        if shouldListen { hasAsked = true } else { isMusicOn = false }
         guard shouldListen != isListening else { return }
         isListening = shouldListen
         lights = ToneLights()
