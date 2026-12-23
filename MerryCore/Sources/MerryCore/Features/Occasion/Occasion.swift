@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the app celebrates.
-public enum Occasion: Sendable {
+public enum Occasion: CaseIterable, Sendable {
     case christmas, newYear
 
     /// New Year is 27 December to 1 January. Every other day is Christmas.
