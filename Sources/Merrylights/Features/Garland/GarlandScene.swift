@@ -255,6 +255,8 @@ final class GarlandScene {
                     .turned(by: angle, around: center))
         }
 
+        // Together with the lit picture on top of it, the charm is as opaque as the fades leave it.
+        let opacityUnderTheLitPicture = light < 1 ? (opacity - light) / (1 - light) : 0
         // Draw `light` as it is and don't ask whether it is on. The limit counted what it saw, and the answer would
         // flip while a fade moves the opacity.
         switch parts.lamp {
@@ -268,11 +270,11 @@ final class GarlandScene {
             image(parts.dark, opacity: opacity)
             image(parts.lit, opacity: light)
         case .switches:
-            image(parts.dark, opacity: opacity - light)
+            image(parts.dark, opacity: opacityUnderTheLitPicture)
             image(parts.lit, opacity: light)
         case .poses:
             glow(0.7 * light)
-            image(parts.dark, opacity: opacity - light)
+            image(parts.dark, opacity: opacityUnderTheLitPicture)
             image(parts.lit, opacity: light)
         }
     }
