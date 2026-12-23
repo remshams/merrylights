@@ -11,7 +11,8 @@ or a participant of a sequence diagram names something that is gone:
 - A name in backticks that starts with a capital letter, such as `Score` or `ToneLights.shortestRepeat`, must appear in
   the Swift code or be a folder. So must each participant of a sequence diagram.
 
-A count such as "29 kinds of charms" is wrong as soon as somebody adds a charm, so the docs don't give one.
+A count such as "29 kinds of charms" is wrong as soon as somebody adds a charm, so the docs don't give one, also not in
+a diagram.
 """
 
 from __future__ import annotations
@@ -52,7 +53,7 @@ PATH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
 # as ready-made ones, because "two garlands, one for each occasion" is a rule and not the length of a list.
 NUMBER = r"\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty)\s+"
 COUNT = re.compile(
-    NUMBER + r"(?:(?:[\w-]+\s+){0,2}(?:charms|patterns|surprises|carols|instruments)|ready-made\s+garlands"
+    NUMBER + r"(?:(?:[\w-]+\s+){0,2}(?:charms|patterns|surprises|carols|instruments|folders)|ready-made\s+garlands"
     r"|garlands\s+come\s+ready-made)\b",
     re.IGNORECASE,
 )
@@ -98,7 +99,7 @@ def problems_in(doc: Path, repository: Repository) -> list[str]:
         target = match.group(1)
         if "://" not in target and not target.startswith("mailto:") and not repository.has_path(target, doc):
             found.append(f"{where(match)} links to {target}, which doesn't exist.")
-    for match in COUNT.finditer(text):
+    for match in COUNT.finditer(original):
         count = " ".join(match.group().split())
         found.append(f'{where(match)} says "{count}". Leave the number out, because the next one added makes it wrong.')
     for match in CODE_SPAN.finditer(text):
