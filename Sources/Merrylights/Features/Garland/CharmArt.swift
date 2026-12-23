@@ -8,6 +8,9 @@ enum CharmArt {
         Color(hex: 0xFF2E3F), Color(hex: 0x21C45D), Color(hex: 0x2D8CFF), Color(hex: 0xFFB81F), Color(hex: 0xE24BFF),
     ]
     private static let baubleColors = [Paint.cranberry, Paint.gold, Color(hex: 0x2D6BD8), Paint.pine]
+    /// The hottest part of a flame, and champagne and a clock face in its light.
+    private static let paleGold = Color(hex: 0xFFF2B0)
+    private static let cloverGreen = Color(hex: 0x35C46A)
 
     /// The light a charm gives off, or nil for charms that don't glow.
     static func glow(_ kind: CharmKind, variant: Int) -> Color? {
@@ -18,8 +21,9 @@ enum CharmArt {
         case .star: Paint.gold
         case .chili: variant.isMultiple(of: 2) ? Color(hex: 0xFF4A30) : Paint.gold
         case .bauble: baubleColors[variant % baubleColors.count]
-        case .tree: Color(hex: 0xFFE08A)
+        case .tree, .champagne, .midnightClock: Color(hex: 0xFFE08A)
         case .reindeer: Color(hex: 0xFF3B3B)
+        case .rocket: Paint.carrot
         default: nil
         }
     }
@@ -31,6 +35,8 @@ enum CharmArt {
         case .candle: CGPoint(x: 32, y: 15)
         case .reindeer: CGPoint(x: 32, y: 45)
         case .tree: CGPoint(x: 32, y: 12)
+        case .rocket: CGPoint(x: 32, y: 51)
+        case .champagne: CGPoint(x: 32, y: 22)
         default: CGPoint(x: 32, y: 36)
         }
     }
@@ -61,6 +67,11 @@ enum CharmArt {
         case .cocoa: cocoa(isLit, context)
         case .chili: chili(variant, isLit, context)
         case .smiley: smiley(variant, isLit, context)
+        case .rocket: rocket(isLit, context)
+        case .champagne: champagne(isLit, context)
+        case .clover: clover(isLit, context)
+        case .luckyPig: luckyPig(isLit, context)
+        case .midnightClock: midnightClock(isLit, context)
         }
     }
 
@@ -160,7 +171,7 @@ enum CharmArt {
             with: .color(Paint.carrot))
         context.fill(
             .blob([(x, y - 4 * scale), (x - 2 * scale, y + 1), (x, y + 4 * scale), (x + 2 * scale, y + 1)]),
-            with: .color(Color(hex: 0xFFF2B0)))
+            with: .color(paleGold))
     }
 
     private static func candle(_ isLit: Bool, _ context: GraphicsContext) {
@@ -539,5 +550,149 @@ enum CharmArt {
             context.smile(32, 43, width: 23, depth: 8, line: 2.2)
         }
         santaHat(32, 20, 36, tip: 24, context)
+    }
+
+    // MARK: New Year
+
+    private static func rocket(_ isLit: Bool, _ context: GraphicsContext) {
+        context.tube(.line([(32, 40), (32, 61)]), 2.4, Paint.cookie, edge: 5)
+        // The fuse shows in both states, because the lit rocket fades in over the dark one.
+        context.ink(.curve([(37, 43), (39, 49), (44, 48), (46, 53)]), 1.8, Paint.crust)
+        if isLit {
+            for (x, y) in [(19.0, 55.0), (45, 54), (24, 62), (41, 62)] {
+                context.fill(.star(x, y, outer: 4, inner: 1.5, points: 4), with: .color(Paint.gold))
+            }
+            context.paint(
+                .blob([(25, 43), (22, 50), (27, 54), (32, 63), (37, 54), (42, 50), (39, 43)]), Paint.carrot,
+                outline: 1.2)
+            context.fill(.blob([(28, 43), (27, 49), (32, 57), (37, 49), (36, 43)]), with: .color(paleGold))
+        }
+        let tube = Path.box(21, 18, 22, 27, round: 2)
+        context.paint(tube, Color(hex: 0x2D6BD8), outline: 0)
+        var stripes = context
+        stripes.clip(to: tube)
+        for y in [24.0, 45] { stripes.ink(.line([(16, y + 5), (48, y - 5)]), 5, Paint.snow) }
+        context.ink(tube)
+        context.paint(.star(32, 33, outer: 8, inner: 3.6), Paint.gold, outline: 1.2)
+        context.paint(.polygon([(15, 21), (32, 2), (49, 21)]), Paint.cranberry)
+        context.gloss(.polygon([(23, 17), (31, 7), (28, 17)]), 0.45)
+    }
+
+    private static func champagne(_ isLit: Bool, _ context: GraphicsContext) {
+        context.paint(.oval(32, 59, 27, 7), Paint.ice)
+        context.paint(.box(30, 43, 4, 15, round: 1.5), Paint.ice, outline: 1.2)
+        let glass = Path { path in
+            path.move(to: CGPoint(x: 22, y: 8))
+            path.addCurve(
+                to: CGPoint(x: 32, y: 46), control1: CGPoint(x: 20, y: 32), control2: CGPoint(x: 24, y: 45))
+            path.addCurve(
+                to: CGPoint(x: 42, y: 8), control1: CGPoint(x: 40, y: 45), control2: CGPoint(x: 44, y: 32))
+            path.closeSubpath()
+        }
+        context.fill(glass, with: .color(Paint.ice.opacity(0.55)))
+        var wine = context
+        wine.clip(to: glass)
+        wine.fill(
+            .box(16, 15, 32, 32),
+            with: .linearGradient(
+                Gradient(
+                    colors: isLit ? [paleGold, Paint.gold] : [Color(hex: 0xE8BE62), Color(hex: 0xB98432)]),
+                startPoint: CGPoint(x: 32, y: 15), endPoint: CGPoint(x: 32, y: 46)))
+        wine.fill(.box(16, 13, 32, 4), with: .color(Paint.snow))
+        for (x, y, radius) in [(29.0, 38.0, 1.5), (35, 32, 1.8), (28, 26, 2), (36, 22, 1.5)] {
+            context.fill(.circle(x, y, radius), with: .color(.white.opacity(isLit ? 1 : 0.6)))
+        }
+        context.ink(glass, 1.8)
+        context.gloss(.blob([(25, 11), (25, 23), (28, 34), (28, 23), (27, 11)]), isLit ? 0.7 : 0.4)
+        guard isLit else { return }
+        for (x, y, radius) in [(26.0, 4.0, 2.4), (37, 3, 2), (33, 9, 1.8)] {
+            context.ball(x, y, radius, Paint.warm, outline: 0.8)
+        }
+        for (x, y) in [(13.0, 17.0), (51, 13)] {
+            context.fill(.star(x, y, outer: 6, inner: 1.8, points: 4), with: .color(Paint.warm))
+        }
+    }
+
+    /// Four heart-shaped leaves around a point. `reach` is how far each one goes.
+    private static func cloverLeaves(
+        _ x: CGFloat, _ y: CGFloat, reach: CGFloat, _ color: Color, outline: CGFloat, _ context: GraphicsContext
+    ) {
+        for quarter in 0..<4 {
+            var leaf = context
+            leaf.translateBy(x: x, y: y)
+            leaf.rotate(by: .degrees(45 + 90 * Double(quarter)))
+            let heart = Path { path in
+                path.move(to: .zero)
+                path.addCurve(
+                    to: CGPoint(x: 0, y: -reach * 0.8), control1: CGPoint(x: -reach * 0.85, y: -reach * 0.5),
+                    control2: CGPoint(x: -reach * 0.5, y: -reach * 1.25))
+                path.addCurve(
+                    to: .zero, control1: CGPoint(x: reach * 0.5, y: -reach * 1.25),
+                    control2: CGPoint(x: reach * 0.85, y: -reach * 0.5))
+                path.closeSubpath()
+            }
+            leaf.paint(heart, color, outline: outline)
+            leaf.ink(.line([(0, -reach * 0.15), (0, -reach * 0.6)]), outline * 0.7, color.lighter(0.5))
+        }
+    }
+
+    private static func clover(_ isLit: Bool, _ context: GraphicsContext) {
+        context.tube(.curve([(32, 30), (34, 46), (42, 60)]), 3.2, Paint.pine, edge: 6)
+        cloverLeaves(32, 28, reach: 28, isLit ? cloverGreen : Paint.pine, outline: 1.5, context)
+        guard isLit else { return }
+        for (x, y, size) in [(21.0, 14.0, 6.0), (46, 36, 5)] {
+            context.fill(.star(x, y, outer: size, inner: size * 0.3, points: 4), with: .color(.white))
+        }
+    }
+
+    private static func luckyPig(_ isLit: Bool, _ context: GraphicsContext) {
+        let pink = Color(hex: 0xF7A6B4)
+        let hoof = Color(hex: 0xB9566B)
+        for x in [22.0, 42] { context.paint(.oval(x, 59, 13, 8), hoof) }
+        context.paint(.blob([(32, 32), (18, 38), (15, 51), (22, 60), (42, 60), (49, 51), (46, 38)]), pink)
+        context.fill(.oval(32, 51, 20, 16), with: .color(pink.lighter(0.4)))
+        for side in [-1.0, 1.0] {
+            context.paint(
+                .blob([(32 + side * 8, 12), (32 + side * 19, 3), (32 + side * 21, 14), (32 + side * 16, 21)]), hoof)
+        }
+        context.paint(.oval(32, 25, 38, 31), pink)
+        context.eyes(32, 21, apart: 18, size: 2.3, closedLeft: isLit, closedRight: isLit)
+        for x in [17.5, 46.5] { context.fill(.circle(x, 28, 3), with: .color(Color(hex: 0xEE7088).opacity(0.7))) }
+        context.paint(.oval(32, 28, 16, 11), pink.darker(0.08), outline: 1.3)
+        for x in [29.0, 35] { context.fill(.oval(x, 28, 2.6, 4.4), with: .color(hoof.darker(0.3))) }
+        context.smile(32, 35, width: 9, depth: 2.6)
+        // The clover comes up when the pig has something to celebrate.
+        let hand: (CGFloat, CGFloat) = isLit ? (55, 31) : (39, 55)
+        context.tube(.curve([(19, 43), (20, 49), (26, 51)]), 5, pink, edge: 8)
+        context.ink(.line([hand, (hand.0, hand.1 - 6)]), 2.4, Paint.forest)
+        context.tube(.curve([(45, 43), isLit ? (52, 40) : (46, 50), hand]), 5, pink, edge: 8)
+        cloverLeaves(hand.0, hand.1 - 10, reach: 9, cloverGreen, outline: 1, context)
+    }
+
+    private static func midnightClock(_ isLit: Bool, _ context: GraphicsContext) {
+        hook(8, context)
+        context.ball(32, 37, 25, Paint.gold)
+        context.paint(.circle(32, 37, 19.5), isLit ? paleGold : Paint.shade, outline: 1.2)
+        for hour in 0..<12 {
+            let angle = Double(hour) * .pi / 6 - .pi / 2
+            let isQuarter = hour.isMultiple(of: 3)
+            let inner = isQuarter ? 13.5 : 15.5
+            context.ink(
+                .line([
+                    (32 + cos(angle) * inner, 37 + sin(angle) * inner), (32 + cos(angle) * 17, 37 + sin(angle) * 17),
+                ]), isQuarter ? 2.4 : 1.2)
+        }
+        /// A hand of the clock, turned by degrees from twelve.
+        func hand(_ degrees: Double, _ length: Double, _ width: CGFloat, _ color: Color) {
+            let angle = (degrees - 90) * .pi / 180
+            context.ink(.line([(32, 37), (32 + cos(angle) * length, 37 + sin(angle) * length)]), width, color)
+        }
+        hand(isLit ? 0 : -5, 9, 4.4, Paint.ink)
+        hand(isLit ? 0 : -60, 14, 2.6, Paint.cranberry)
+        context.ball(32, 37, 2.8, Paint.gold, outline: 1.2)
+        guard isLit else { return }
+        for (x, y) in [(9.0, 13.0), (55, 13)] {
+            context.fill(.star(x, y, outer: 6, inner: 2, points: 4), with: .color(Paint.warm))
+        }
     }
 }

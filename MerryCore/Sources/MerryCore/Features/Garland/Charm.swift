@@ -6,6 +6,7 @@ public enum CharmKind: String, CaseIterable, Codable, Sendable {
     case holly, bauble, bell, candyCane, stocking, present, tree, candle
     case snowman, snowFamily, santa, elf, reindeer, penguin, gingerbread
     case cocoa, chili, smiley
+    case rocket, champagne, clover, luckyPig, midnightClock
 
     public var name: String {
         switch self {
@@ -33,6 +34,11 @@ public enum CharmKind: String, CaseIterable, Codable, Sendable {
         case .cocoa: "Hot cocoa"
         case .chili: "Chili peppers"
         case .smiley: "Merry faces"
+        case .rocket: "Rockets"
+        case .champagne: "Champagne"
+        case .clover: "Lucky clovers"
+        case .luckyPig: "Lucky pig"
+        case .midnightClock: "Midnight clock"
         }
     }
 
@@ -62,6 +68,11 @@ public enum CharmKind: String, CaseIterable, Codable, Sendable {
         case .cocoa: "Three marshmallows. Non-negotiable."
         case .chili: "A 1995 tradition nobody can explain."
         case .smiley: "Still smiling after thirty years."
+        case .rocket: "The fuse burns. The rocket stays."
+        case .champagne: "Bubbly all night, and no headache."
+        case .clover: "Four leaves. We counted twice."
+        case .luckyPig: "Brings luck. Accepts snacks."
+        case .midnightClock: "Strikes twelve all evening, to practice."
         }
     }
 
@@ -76,7 +87,9 @@ public enum CharmKind: String, CaseIterable, Codable, Sendable {
     /// Lights fade between off and on. Characters swap between two poses, so a fade would show both at once.
     public var changesPose: Bool {
         switch self {
-        case .snowman, .snowFamily, .santa, .elf, .reindeer, .penguin, .gingerbread, .smiley, .bell: true
+        case .snowman, .snowFamily, .santa, .elf, .reindeer, .penguin, .gingerbread, .smiley, .bell, .luckyPig,
+            .midnightClock:
+            true
         default: false
         }
     }
