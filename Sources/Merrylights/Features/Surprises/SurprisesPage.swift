@@ -21,7 +21,8 @@ struct SurprisesPage: View {
                     .buttonStyle(.borderedProminent).tint(Paint.cranberry)
             } footer: {
                 Text(
-                    "In the way? Click it, press Escape or use the fade shortcut. It takes the hint and turns to snow.")
+                    "In the way? Click it, press Escape or use the fade shortcut. Nobody can click on a star, so lights in the sky need a key."
+                )
             }
             ForEach(SurpriseCategory.allCases, id: \.self) { category in
                 let turnsUp = surprises.turnsUp(category, on: date)
