@@ -20,8 +20,13 @@ final class NightShowController {
     /// Opens or closes the windows to match the store, and follows screens that come, go or change size.
     func update() {
         matchPanels()
-        // The greeting changes when New Year begins or ends during the show.
-        for panel in panels { panel.contentView?.setAccessibilityLabel(store[greetingOn: .now]) }
+        guard !panels.isEmpty else { return }
+        let rate = NightShowScene.frameRate(for: store.rockets(at: .now))
+        for panel in panels {
+            // The greeting changes when New Year begins or ends during the show.
+            panel.contentView?.setAccessibilityLabel(store[greetingOn: .now])
+            (panel.contentView as? SpriteView)?.frameRate = rate
+        }
         // The show takes the keyboard, so the key that ends it doesn't type into a document. macOS can refuse that or
         // give the keyboard to another app later, so the show asks until it has it.
         if !panels.contains(where: \.isKeyWindow) { panels.first?.makeKey() }
@@ -57,7 +62,8 @@ final class NightShowController {
             let time = date.timeIntervalSince(store.startedAt ?? date)
             scene.advance(size: size, to: time, look: look, isSnowCalm: snow.isCalm)
             return scene.sprites(
-                size: size, time: time, village: store.village(on: date), greeting: store[greetingOn: date], look: look)
+                size: size, time: time, village: store.village(on: date),
+                rockets: store.rockets(at: date), greeting: store[greetingOn: date], look: look)
         }
         view.setAccessibilityElement(true)
         view.setAccessibilityRole(.image)

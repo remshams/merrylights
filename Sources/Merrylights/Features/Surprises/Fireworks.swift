@@ -21,6 +21,8 @@ enum Fireworks {
     static let rise = 1.8
     /// Seconds from the launch until the last spark is out.
     static let life = rise + max(Shape.ball.life, Shape.willow.life)
+    /// Seconds from the launch until the air has stopped the sparks and they only sink.
+    static let sinking = rise + 0.8
 
     /// Draws a rocket that was launched `age` seconds ago from the lower edge of the sky.
     static func add(_ rocket: Rocket, age: Double, size: CGSize, to batch: inout SpriteBatch) {

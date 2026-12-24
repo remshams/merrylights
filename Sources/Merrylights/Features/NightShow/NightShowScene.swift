@@ -4,6 +4,8 @@ import SwiftUI
 /// One screen of the night show.
 final class NightShowScene {
     private static let flyby = 34.0
+    /// The part of the screen that the rockets rise and burst in, from the top. They start behind the hills.
+    private static let skyHeight: CGFloat = 0.8
 
     private let garland: GarlandScene
     private var snow: Snowfall?
@@ -29,9 +31,9 @@ final class NightShowScene {
         garland.advance(by: step, time: time, look: look, size: size)
     }
 
-    func sprites(size: CGSize, time: Double, village: Village, greeting text: String, look: GarlandLook)
-        -> [SpriteBatch]
-    {
+    func sprites(
+        size: CGSize, time: Double, village: Village, rockets: [NightRocket], greeting text: String, look: GarlandLook
+    ) -> [SpriteBatch] {
         var sky = SpriteBatch()
         VillageArt.addStars(to: &sky, size: size, time: time)
         NorthernLights.add(to: &sky, size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1))
@@ -40,11 +42,32 @@ final class NightShowScene {
         var front = SpriteBatch()
         if let snow { SnowArt.addFlakes(snow, to: &front) }
         garland.add(to: &front, look: look)
-        return [
-            backdrop.batch(of: village, size: size), sky,
+        let still = [backdrop.batch(of: village, size: size)]
+        // The rockets are behind the hills and the houses, so the land comes again.
+        let flying =
+            rockets.isEmpty ? [] : [Self.fireworks(rockets, size: size), backdrop.landBatch(of: village, size: size)]
+        return still + flying + [
+            sky,
             village == .christmas ? flyPastTheMoon(size: size, time: time) : SpriteBatch(), life,
             write(text, size: size, time: time), front,
         ]
+    }
+
+    /// Only a rocket that rises or bursts is fast. The show may run for hours, so it slows down for sinking sparks.
+    static func frameRate(for rockets: [NightRocket]) -> FrameRate {
+        rockets.contains { $0.age < Fireworks.sinking } ? .lively : .smooth
+    }
+
+    /// All rockets in the air. They have a batch of their own, so the tests can count its flashes.
+    static func fireworks(_ rockets: [NightRocket], size: CGSize) -> SpriteBatch {
+        var batch = SpriteBatch()
+        let sky = CGSize(width: size.width, height: size.height * skyHeight)
+        for rocket in rockets {
+            Fireworks.add(
+                Fireworks.Rocket(x: rocket.x, seed: rocket.number, scale: rocket.scale), age: rocket.age, size: sky,
+                to: &batch)
+        }
+        return batch
     }
 
     /// The sleigh crosses the moon as a small silhouette every half minute.
@@ -142,4 +165,9 @@ private struct Greeting {
         }
         return batch
     }
+}
+
+extension NightShowStore {
+    /// The rockets over the village at a moment, from the launch until the last spark is out.
+    func rockets(at date: Date) -> [NightRocket] { rockets(at: date, life: Fireworks.life) }
 }

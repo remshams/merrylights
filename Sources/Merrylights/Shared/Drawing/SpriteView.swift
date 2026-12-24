@@ -6,7 +6,7 @@ import QuartzCore
 enum FrameRate: Float, CaseIterable {
     /// For falling snow, lights and charms in the breeze. Below this rate they visibly jump.
     case smooth = 20
-    /// For swinging charms, storms and surprises.
+    /// For swinging charms, storms, surprises and rockets of the night show that rise or burst.
     case lively = 30
     /// For snow on a window that moves, which would trail behind it at a lower rate, and for snow that the pointer
     /// sweeps.
