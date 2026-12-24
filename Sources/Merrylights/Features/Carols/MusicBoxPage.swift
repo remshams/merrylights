@@ -56,7 +56,7 @@ struct MusicBoxPage: View {
                 } header: {
                     Text("\(occasion.name) songs")
                     if !jukebox.playsByItself(occasion, on: date) {
-                        Text("They play by themselves again during \(occasion.name). A click plays one now.")
+                        Text("The grey ones play by themselves again during \(occasion.name). A click plays one now.")
                     }
                 }
             }
