@@ -34,13 +34,18 @@ struct AdventSundaysTests {
 }
 
 struct SurpriseCategoryTests {
+    @Test func onlySurprisesThatPlayWithTheLightsNeedThem() {
+        let players: Set<Surprise> = [.burnedOutBulb, .cat, .christmasPickle, .drone, .nutcracker, .champagne]
+        #expect(Set(Surprise.allCases.filter(\.needsGarland)) == players)
+    }
+
     @Test func everySurpriseIsInItsCategory() {
         let christmas: Set<Surprise> = [.sleigh, .gingerbreadChase, .train, .stuckInChimney, .drone]
         let german: Set<Surprise> = [
             .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
             .christmasPickle,
         ]
-        let newYear: Set<Surprise> = [.fireworks]
+        let newYear: Set<Surprise> = [.fireworks, .champagne]
         for surprise in Surprise.allCases {
             let expected: SurpriseCategory =
                 christmas.contains(surprise)

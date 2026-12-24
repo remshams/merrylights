@@ -33,7 +33,7 @@ struct SurpriseTests {
     /// The shows that push the garland. A show that stops pushing leaves the comparison below with nothing to measure,
     /// so the test fails for these. A new show that pushes belongs here too.
     private static let pushers: Set<Surprise> = [
-        .cat, .christmasPickle, .drone, .nutcracker, .reindeer, .sleigh, .smokerMan, .stuckInChimney,
+        .cat, .champagne, .christmasPickle, .drone, .nutcracker, .reindeer, .sleigh, .smokerMan, .stuckInChimney,
     ]
 
     /// A show that runs the other way pushes the garland at the mirror image of the spot where the plain show does,
