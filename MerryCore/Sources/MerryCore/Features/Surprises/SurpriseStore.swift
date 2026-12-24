@@ -20,7 +20,8 @@ public final class SurpriseStore {
     private let occasions: OccasionStore
     private let calendar: Calendar
     @ObservationIgnored private var random: SeededRandom
-    @ObservationIgnored private var deck = SurpriseDeck()
+    @ObservationIgnored private var deck = Deck<Surprise>()
+    @ObservationIgnored private var fortunes = Deck<Fortune>()
     @ObservationIgnored private var next: Date?
     /// The last New Year's midnight that a tick noticed.
     @ObservationIgnored private var lastMidnight: Date?
@@ -62,8 +63,15 @@ public final class SurpriseStore {
         if let surprise { deck.discard(surprise) }
         let chosen =
             surprise ?? deck.deal(from: Surprise.allCases.filter { turnsUp($0.category, on: now) }, using: &random)
-        performance = Performance(
-            surprise: chosen, start: now, seed: Int(random.next() % 1000), calendar: calendar)
+        let seed = Int(random.next() % 1000)
+        // Another surprise would use up a fortune that nobody sees.
+        performance =
+            chosen == .leadPouring
+            ? Performance(
+                surprise: chosen, start: now, seed: seed,
+                fortune: fortunes.deal(from: Fortune.allCases, using: &random),
+                calendar: calendar)
+            : Performance(surprise: chosen, start: now, seed: seed, calendar: calendar)
         next = nil
     }
 

@@ -4,7 +4,7 @@ import Foundation
 public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
-    case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne, tigerRug
+    case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne, tigerRug, leadPouring
 
     public var name: String {
         switch self {
@@ -32,6 +32,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .fireworks: "Fireworks"
         case .champagne: "Champagne"
         case .tigerRug: "Tiger rug"
+        case .leadPouring: "Bleigießen"
         }
     }
 
@@ -61,6 +62,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .fireworks: "Rockets over your desktop. No bang, so the dog can stay."
         case .champagne: "The lucky pig opens a bottle. The cork has other plans."
         case .tigerRug: "The butler serves the drinks. The rug lies in wait."
+        case .leadPouring: "Hot metal, cold water, and a shadow that knows your future."
         }
     }
 
@@ -81,7 +83,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
-        case .fireworks, .champagne, .tigerRug: .newYear
+        case .fireworks, .champagne, .tigerRug, .leadPouring: .newYear
         }
     }
 
@@ -112,6 +114,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .fireworks: 17
         case .champagne: 14
         case .tigerRug: 20
+        case .leadPouring: 16
         }
     }
 }
@@ -146,11 +149,17 @@ public struct Performance: Equatable, Sendable {
     public let seed: Int
     /// The candles that burn on the Adventskranz, worked out once so that the show doesn't change at midnight.
     public let adventSundays: Int
+    /// What the Bleigießen reads from the metal.
+    public let fortune: Fortune
 
-    public init(surprise: Surprise, start: Date, seed: Int = 0, calendar: Calendar = .autoupdatingCurrent) {
+    public init(
+        surprise: Surprise, start: Date, seed: Int = 0, fortune: Fortune = .snail,
+        calendar: Calendar = .autoupdatingCurrent
+    ) {
         self.surprise = surprise
         self.start = start
         self.seed = seed
+        self.fortune = fortune
         adventSundays = AdventSundays.count(on: start, calendar: calendar)
     }
 
@@ -184,18 +193,18 @@ public enum SurprisePace: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Deals out surprises like cards: every one comes up once before any comes up again.
-struct SurpriseDeck {
-    /// The surprises that the cards were shuffled from.
-    private var pool: [Surprise] = []
-    private var cards: [Surprise] = []
-    private var lastDealt: Surprise?
+/// Deals out surprises or fortunes: every one comes up once before any comes up again.
+struct Deck<Card: Equatable> {
+    /// What the cards were shuffled from.
+    private var pool: [Card] = []
+    private var cards: [Card] = []
+    private var lastDealt: Card?
 
-    /// Starts again when the cards run out or `surprises` differ from the last deal.
-    mutating func deal(from surprises: [Surprise], using random: inout SeededRandom) -> Surprise {
-        if cards.isEmpty || surprises != pool {
-            pool = surprises
-            cards = surprises.shuffled(using: &random)
+    /// Starts again when the cards run out or `newPool` differs from the last deal.
+    mutating func deal(from newPool: [Card], using random: inout SeededRandom) -> Card {
+        if cards.isEmpty || newPool != pool {
+            pool = newPool
+            cards = newPool.shuffled(using: &random)
             // A new deck must not start with the card that ended the old one.
             if cards.last == lastDealt { cards.swapAt(0, cards.count - 1) }
         }
@@ -204,9 +213,9 @@ struct SurpriseDeck {
         return card
     }
 
-    /// Takes out a surprise the user just asked for, so it doesn't turn up by itself right after.
-    mutating func discard(_ surprise: Surprise) {
-        cards.removeAll { $0 == surprise }
-        lastDealt = surprise
+    /// Takes out a card the user just asked for, so it doesn't turn up by itself right after.
+    mutating func discard(_ card: Card) {
+        cards.removeAll { $0 == card }
+        lastDealt = card
     }
 }

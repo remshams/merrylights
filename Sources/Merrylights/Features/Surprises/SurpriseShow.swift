@@ -54,6 +54,7 @@ extension Surprise {
         case .fireworks: FireworksShow.self
         case .champagne: ChampagneShow.self
         case .tigerRug: TigerRugShow.self
+        case .leadPouring: LeadPouringShow.self
         }
     }
 

@@ -11,6 +11,8 @@ struct StageSet {
     let garland: GarlandLayout?
     /// The candles that burn on the Adventskranz, see `Performance.adventSundays`.
     var adventSundays = AdventSundays.candles
+    /// What the Bleigießen reads from the metal.
+    var fortune = Fortune.snail
 
     /// How far below the top edge shows push the top garland. Pushes reach far, so one height fits every charm size.
     static let garlandHeight: CGFloat = 30
@@ -18,7 +20,8 @@ struct StageSet {
     /// The same stage at another moment of the show.
     func at(_ time: Double) -> StageSet {
         StageSet(
-            size: size, time: time, surprise: surprise, seed: seed, garland: garland, adventSundays: adventSundays)
+            size: size, time: time, surprise: surprise, seed: seed, garland: garland, adventSundays: adventSundays,
+            fortune: fortune)
     }
 
     /// Every second show runs the other way.
