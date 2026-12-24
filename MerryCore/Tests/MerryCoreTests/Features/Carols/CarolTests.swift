@@ -251,10 +251,11 @@ struct JukeboxStoreTests {
     private let files = FakeSongFiles()
     private let player = FakePlayer()
 
-    private func store(seed: UInt64 = 1, on date: Date = day(2026, 12, 24)) -> JukeboxStore {
+    private func store(seed: UInt64 = 1) -> JukeboxStore {
         JukeboxStore(
             preferences: preferences, files: files, player: player,
-            occasions: OccasionStore(preferences: preferences, calendar: utc), seed: seed, now: { date })
+            occasions: OccasionStore(preferences: preferences, calendar: utc), seed: seed,
+            now: { day(2026, 12, 24) })
     }
 
     @Test func goesOnToTheNextEnabledSong() {
@@ -824,6 +825,8 @@ struct RestingSongTests {
         let christmasOnly = store.songs(of: .christmas).filter { $0 != .carol(.deckTheHalls) }
         #expect(round(store) { player.finish() } == store.songs(of: .newYear) + christmasOnly)
         #expect(store.current == .carol(.auldLangSyne))
+        store.previous()
+        #expect(store.current == christmasOnly.last)
         store.shuffles = true
         store.next()
         #expect(Set(round(store) { store.next() }) == Set(store.songs))
@@ -850,9 +853,9 @@ struct RestingSongTests {
     @Test func aSongPlaysToItsEndWhenTheOccasionChanges() {
         clock.now = day(2026, 12, 26)
         let store = store()
-        store.play(.carol(.deckTheHalls))
+        store.play(.carol(.silentNight))
         clock.now = day(2026, 12, 27, hour: 0)
-        #expect(store.current == .carol(.deckTheHalls))
+        #expect(store.current == .carol(.silentNight))
         #expect(store.isPlaying)
         player.finish()
         #expect(store.current == .carol(.auldLangSyne))
