@@ -61,7 +61,7 @@
             }
             await panel(runtime, folder, "menu-panel")
             runtime.occasions.choice = .newYear
-            for page in [MainPage.workshop, .surprises, .nightShow, .settings] {
+            for page in [MainPage.workshop, .music, .surprises, .nightShow, .settings] {
                 await self.page(page, runtime, folder, "new-year-page-\(page.rawValue)")
             }
             await panel(runtime, folder, "new-year-menu-panel")
