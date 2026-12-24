@@ -23,8 +23,7 @@ struct SurprisesPage: View {
             ForEach(SurpriseCategory.allCases, id: \.self) { category in
                 let turnsUp = surprises.turnsUp(category, on: date)
                 Section {
-                    // A greyed-out card still plays its surprise, so it isn't disabled.
-                    cards(category).saturation(turnsUp ? 1 : 0.2).opacity(turnsUp ? 1 : 0.55)
+                    cards(category).resting(!turnsUp)
                 } header: {
                     Text(category.name)
                     if !turnsUp, let occasion = category.occasion {
