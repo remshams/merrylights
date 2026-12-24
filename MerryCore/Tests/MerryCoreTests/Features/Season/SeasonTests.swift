@@ -190,6 +190,18 @@ struct SeasonTests {
         #expect(jukebox.bookmark?.seconds == 20)
     }
 
+    @Test func theNightShowGoesOnWithAChristmasSongThatTheUserKeeps() {
+        occasions.choice = .newYear
+        jukebox.playsInNightShow = true
+        jukebox.keepsChristmas = true
+        jukebox.play(.carol(.silentNight))
+        jukebox.pause()
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        #expect(jukebox.isPlaying)
+        #expect(jukebox.current == .carol(.silentNight))
+    }
+
     @Test func mediaKeysPassOverRestingSongs() {
         occasions.choice = .newYear
         season.obey(.play, now: start)
