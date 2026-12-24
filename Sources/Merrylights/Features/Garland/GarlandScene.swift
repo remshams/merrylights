@@ -38,7 +38,13 @@ struct GarlandEffects: Equatable {
     var brokenPower = 0.0
     var pushes: [Push] = []
 
-    func power(of charm: HungCharm) -> Double { charm.order == brokenOrder ? brokenPower : power }
+    /// How much of the light that the show took is back, from 0 to 1.
+    var recovery = 0.0
+
+    func power(of charm: HungCharm) -> Double {
+        let left = charm.order == brokenOrder ? brokenPower : power
+        return left + (1 - left) * recovery
+    }
 }
 
 /// How a charm shows that it is lit.
