@@ -15,14 +15,14 @@ enum LeadPouringShow: SurpriseShow {
         var shadow = box
         shadow.translateBy(x: 32, y: 33)
         shadow.scaleBy(x: 0.56, y: 0.56)
-        let duck = FortuneFigure(.duck)
+        let duck = FortuneFigure.picture(of: .duck)
         shadow.fill(duck.outline, with: .color(shade))
         shadow.fill(duck.holes, with: .color(light))
         shadow.stroke(duck.lines, with: .color(light), lineWidth: 2.4)
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
-        let figure = FortuneFigure(set.fortune)
+        let figure = FortuneFigure.picture(of: set.fortune)
         wall(set, figure, context)
         // The table comes up from below the screen.
         var table = set.mirrored(context)
@@ -108,15 +108,11 @@ enum LeadPouringShow: SurpriseShow {
         dark.opacity = 0.9 * shines
         dark.drawLayer { layer in
             layer.fill(alive.outline, with: .color(shade))
-            stroke(alive.extras, shade.opacity(life), layer)
+            layer.ink(alive.extras, 2.6, shade.opacity(life))
         }
         let details = set.ease(reads, reads + 0.4) * shines
         shadow.fill(alive.holes, with: .color(light.opacity(details)))
-        stroke(alive.lines, light.opacity(details), shadow)
-    }
-
-    private static func stroke(_ path: Path, _ color: Color, _ context: GraphicsContext) {
-        context.ink(path, 2.6, color)
+        shadow.ink(alive.lines, 2.6, light.opacity(details))
     }
 
     // MARK: The table

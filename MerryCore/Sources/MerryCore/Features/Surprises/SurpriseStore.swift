@@ -65,13 +65,8 @@ public final class SurpriseStore {
             surprise ?? deck.deal(from: Surprise.allCases.filter { turnsUp($0.category, on: now) }, using: &random)
         let seed = Int(random.next() % 1000)
         // Another surprise would use up a fortune that nobody sees.
-        performance =
-            chosen == .leadPouring
-            ? Performance(
-                surprise: chosen, start: now, seed: seed,
-                fortune: fortunes.deal(from: Fortune.allCases, using: &random),
-                calendar: calendar)
-            : Performance(surprise: chosen, start: now, seed: seed, calendar: calendar)
+        let fortune = chosen == .leadPouring ? fortunes.deal(from: Fortune.allCases, using: &random) : .snail
+        performance = Performance(surprise: chosen, start: now, seed: seed, fortune: fortune, calendar: calendar)
         next = nil
     }
 

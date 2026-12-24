@@ -17,14 +17,6 @@ struct FortuneFigure {
         (9, 17), (1, 27), (-9, 17), (-24, 19),
     ])
 
-    init(_ fortune: Fortune) {
-        self =
-            switch fortune {
-            case .snail, .duck, .fish, .pig, .cat, .whale, .hedgehog: Self.animal(fortune)
-            default: Self.thing(fortune)
-            }
-    }
-
     private init(_ outline: Path, holes: [Path] = [], lines: [Path] = [], extras: [Path] = []) {
         self.outline = outline
         self.holes = Self.joined(holes)
@@ -36,9 +28,13 @@ struct FortuneFigure {
         Path { path in for part in paths { path.addPath(part) } }
     }
 
-    // MARK: Animals
+    // MARK: Pictures
 
-    private static func animal(_ fortune: Fortune) -> FortuneFigure {
+    private static let water = Path.curve([
+        (-44, 22), (-33, 27), (-22, 22), (-11, 27), (0, 22), (11, 27), (22, 22), (33, 27), (44, 22),
+    ])
+
+    static func picture(of fortune: Fortune) -> FortuneFigure {
         switch fortune {
         case .snail:
             FortuneFigure(
@@ -88,7 +84,7 @@ struct FortuneFigure {
                     .curve([(13, -19), (13, -29), (6, -35), (0, -30)]),
                     .curve([(13, -19), (13, -29), (20, -35), (26, -30)]),
                 ])
-        default:
+        case .hedgehog:
             FortuneFigure(
                 .polygon(
                     (0...22).map { index in
@@ -99,17 +95,6 @@ struct FortuneFigure {
                         (22, -7), (30, 3), (39, 9), (38, 13), (30, 16), (22, 18), (22, 25), (13, 25), (12, 19),
                         (-14, 19), (-15, 25), (-24, 25), (-26, 18),
                     ]), holes: [.circle(24, 4, 2.2)], lines: [.curve([(12, -4), (7, 5), (11, 15)])])
-        }
-    }
-
-    // MARK: Things
-
-    private static let water = Path.curve([
-        (-44, 22), (-33, 27), (-22, 22), (-11, 27), (0, 22), (11, 27), (22, 22), (33, 27), (44, 22),
-    ])
-
-    private static func thing(_ fortune: Fortune) -> FortuneFigure {
-        switch fortune {
         case .ship:
             FortuneFigure(
                 .polygon([
@@ -132,10 +117,9 @@ struct FortuneFigure {
         case .key:
             FortuneFigure(
                 .polygon(
-                    (0...20).map { index in
-                        let angle = 0.42 + Double(index) / 20 * (2 * .pi - 0.84)
-                        return (-22 + 17 * cos(angle), 17 * sin(angle))
-                    } + [(40, -6), (40, 17), (33, 17), (33, 10), (27, 10), (27, 17), (20, 17), (20, 7)]),
+                    arc(-22, 0, 17, from: 24, to: 336, steps: 21) + [
+                        (40, -6), (40, 17), (33, 17), (33, 10), (27, 10), (27, 17), (20, 17), (20, 7),
+                    ]),
                 holes: [.circle(-23, 0, 8)])
         case .crown:
             FortuneFigure(
@@ -177,7 +161,7 @@ struct FortuneFigure {
                 extras: zip(
                     arc(0, -9, 31, from: 160, to: 380, steps: 7), arc(0, -9, 39, from: 160, to: 380, steps: 7)
                 ).map { .line([$0, $1]) })
-        default:
+        case .potato:
             FortuneFigure(
                 .blob([
                     (-33, 4), (-28, -14), (-8, -20), (10, -15), (25, -18), (35, -2), (28, 15), (10, 19), (-6, 24),

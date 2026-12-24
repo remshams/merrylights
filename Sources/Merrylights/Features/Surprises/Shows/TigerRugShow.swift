@@ -184,7 +184,6 @@ enum TigerRugShow: SurpriseShow {
         pose.nearFoot.y = pose.hip
         pose.farFoot.y = pose.hip
         let pride = set.ease(lands + 0.2, lands + 0.45) - set.ease(tangle - 0.35, tangle - 0.15)
-        pose.mood = .smug
         pose.lean = -0.1 * pride
         pose.nod = -0.2 * pride
         // He twirls what is left of his moustache.
@@ -238,28 +237,30 @@ enum TigerRugShow: SurpriseShow {
         let time = set.time
         let tail = CGPoint(
             x: rugX(set) + TigerRug.tailTop.x, y: floor(set) + TigerRug.tailTop.y - 18)
-        let turn = throwing.lastIndex { time >= $0.start }
+        guard let turn = throwing.lastIndex(where: { time >= $0.start }) else {
+            let hand = butler(set).tray
+            spinning(at: hand, turns: 0, context, plate)
+            for slot in glasses {
+                spinning(at: CGPoint(x: hand.x + slot, y: hand.y - 2), turns: 0, context) { glass(in: $0) }
+            }
+            return
+        }
+        let (begin, end) = throwing[turn]
         let isLast = turn == throwing.count - 1
         func holder(at moment: Double) -> CGPoint { isLast ? tail : butler(set.at(moment)).tray }
-        let start = turn.map { butler(set.at(throwing[$0].start - 0.001)).tray } ?? .zero
-        let end = turn.map { throwing[$0].end } ?? 0
+        let start = butler(set.at(begin - 0.001)).tray
 
         // On the slip he holds on to the tray, and only the glasses fly.
-        let isTrayThrown = turn != nil && turn != 1
-        let way = isTrayThrown ? set.progress(turn.map { throwing[$0].start } ?? 0, end) : 1
+        let way = turn == 1 ? 1 : set.progress(begin, end)
         let place = way < 1 ? arc(start, holder(at: end), way, height: isLast ? 190 : 130) : holder(at: time)
         spinning(at: place, turns: way < 1 ? (isLast ? -way : way) : 0, context, plate)
 
         for (index, slot) in glasses.enumerated() {
-            guard let turn else {
-                spinning(at: CGPoint(x: place.x + slot, y: place.y - 2), turns: 0, context) { glass(in: $0) }
-                continue
-            }
             // The rug gets the last glass of the second round. The butler fetches a new one.
             let isForTheRug = turn == 1 && index == 2 && time < 9.7
             if isForTheRug, time >= sips { continue }
             let landing = end + 0.1 + 0.13 * Double(index)
-            let way = set.progress(throwing[turn].start, landing)
+            let way = set.progress(begin, landing)
             let goal =
                 isForTheRug ? headTop(set) : holder(at: max(time, landing)).applying(.init(translationX: slot, y: -2))
             let from = CGPoint(x: start.x + slot, y: start.y - 2)

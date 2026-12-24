@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The young butler of the tiger rug. He walks with great dignity and loses some of it with every trip.
 enum Butler {
-    enum Mood { case proud, shocked, relieved, careful, smug }
+    enum Mood { case proud, shocked, relieved, careful }
 
     /// He is drawn looking to the right. Hands and feet are relative to his hip, before `lean` and `angle` turn them.
     struct Pose {
@@ -48,7 +48,7 @@ enum Butler {
             }
             let (near, far) = (foot(steps, standing: 9), foot(steps + 0.5, standing: -9))
             let grounded = near.y == 0 ? near.x : far.x
-            hip = min(hip, sqrt(max(0, Butler.leg * Butler.leg - grounded * grounded)))
+            hip = min(hip, sqrt(Butler.leg * Butler.leg - grounded * grounded))
             nearFoot = CGPoint(x: near.x, y: hip + near.y)
             farFoot = CGPoint(x: far.x, y: hip + far.y)
         }
@@ -220,7 +220,7 @@ enum Butler {
     private static func face(_ pose: Pose, _ context: GraphicsContext) {
         for x in [5.0, 23] {
             switch pose.mood {
-            case .proud, .smug: context.ink(.curve([(x - 6, -42), (x, -38), (x + 6, -42)]), 2.6)
+            case .proud: context.ink(.curve([(x - 6, -42), (x, -38), (x + 6, -42)]), 2.6)
             case .relieved: context.ink(.curve([(x - 6, -39), (x, -46), (x + 6, -39)]), 2.6)
             case .shocked, .careful:
                 let radius: CGFloat = pose.mood == .shocked ? 9.5 : 7.5
