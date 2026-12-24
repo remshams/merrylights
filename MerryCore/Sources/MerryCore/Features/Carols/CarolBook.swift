@@ -1,7 +1,7 @@
 /// The built-in songs, transcribed by hand from their melodies, with chords of our own.
 ///
-/// Every tune is in the public domain in Germany and the US: whoever wrote the music, or words made for it, died more
-/// than 70 years ago, and the tune was in print before 1931.
+/// Every tune is in the public domain in Germany and the US: whoever wrote the music, or words together with it,
+/// died more than 70 years ago, and the tune was in print before 1931.
 enum CarolBook {
     static func carol(_ id: Carol.ID) -> Carol {
         switch id {
