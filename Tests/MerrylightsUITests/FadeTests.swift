@@ -25,7 +25,7 @@ final class FadeTests: EndToEndTestCase {
         // The page says when the fade is locked, which tells a missed double tap from one that didn't fade. The window
         // goes before the picture, because another test may have zoomed it over the edges.
         let window = openLightsPage(of: app)
-        doubleTap("g", [.control, .option, .command], in: window)
+        doubleTap("g", [.control, .option, .command], in: window, of: app)
         let icon = app.statusItems.firstMatch
         XCTAssertTrue(eventually { icon.title == Self.lockedIcon }, "The menu bar icon doesn't say the fade is locked")
         window.buttons["_XCUI:CloseWindow"].click()
@@ -91,7 +91,7 @@ final class FadeTests: EndToEndTestCase {
         window.typeKey("k", modifierFlags: [.control, .option])
         XCTAssertTrue(window.buttons["⌃⌥K"].waitForExistence(timeout: Self.patience), "The new keys weren't recorded")
 
-        doubleTap("k", [.control, .option], in: window)
+        doubleTap("k", [.control, .option], in: window, of: app)
         app.terminate()
 
         app = launch(name)
@@ -152,15 +152,16 @@ final class FadeTests: EndToEndTestCase {
         }
     }
 
-    /// Taps the keys twice and waits until the Lights page in `window` says the fade is locked. XCUITest takes about
-    /// a quarter of a second from one key to the next, close to `FadeSwitch.doubleTap`, so a slow pair gets another
-    /// try after a pause that a double tap can't span.
+    /// Taps the keys twice and waits until the Lights page in `window` says the fade is locked. XCUITest can't send both
+    /// taps at once, and on a busy Mac the gap can be longer than `FadeSwitch.doubleTap`. So a slow pair gets another try
+    /// after a pause that a double tap can't span. The keys go to `app`, because for a window XCUITest first looks for
+    /// alerts in front of it, which makes the gap longer.
     @MainActor private func doubleTap(
-        _ key: String, _ modifiers: XCUIElement.KeyModifierFlags, in window: XCUIElement
+        _ key: String, _ modifiers: XCUIElement.KeyModifierFlags, in window: XCUIElement, of app: XCUIApplication
     ) {
         for _ in 0..<Self.doubleTapTries {
-            window.typeKey(key, modifierFlags: modifiers)
-            window.typeKey(key, modifierFlags: modifiers)
+            app.typeKey(key, modifierFlags: modifiers)
+            app.typeKey(key, modifierFlags: modifiers)
             if control(Self.lockedCaption, in: window).waitForExistence(timeout: 2) { return }
             RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         }
@@ -173,8 +174,8 @@ final class FadeTests: EndToEndTestCase {
     private static let fewestPointsOnASide = 100
     /// How long the slider is held before the picture. Much longer than `GarlandStore.fadePreview`.
     private static let holdSeconds: TimeInterval = 5
-    /// How many double taps `doubleTap` tries before the test fails.
-    private static let doubleTapTries = 3
+    /// How many double taps `doubleTap` tries before the test fails. GitHub's Macs can be too slow several times in a row.
+    private static let doubleTapTries = 10
 
     private enum Side: CaseIterable, CustomStringConvertible {
         case top, bottom, left, right
