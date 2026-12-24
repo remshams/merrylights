@@ -52,9 +52,7 @@ struct MusicBoxPage: View {
                 let playsByItself = jukebox.playsByItself(occasion, on: date)
                 Section {
                     ForEach(jukebox.songs(of: occasion)) { song in
-                        // A click still plays a greyed-out song, so it isn't disabled.
-                        let rests = jukebox.rests(song, on: date)
-                        SongRow(song: song).saturation(rests ? 0.2 : 1).opacity(rests ? 0.55 : 1)
+                        SongRow(song: song).resting(jukebox.rests(song, on: date))
                     }
                 } header: {
                     Text("\(occasion.name) songs")
