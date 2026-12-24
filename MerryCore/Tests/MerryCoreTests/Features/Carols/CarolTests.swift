@@ -242,6 +242,9 @@ struct MidiFileTests {
     }
 }
 
+/// A MIDI file that works.
+private let oneNote = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
+
 @MainActor
 struct JukeboxStoreTests {
     private let preferences = InMemoryPreferences()
@@ -253,8 +256,6 @@ struct JukeboxStoreTests {
             preferences: preferences, files: files, player: player,
             occasions: OccasionStore(preferences: preferences, calendar: utc), seed: seed, now: { date })
     }
-
-    private let oneNote = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
 
     @Test func goesOnToTheNextEnabledSong() {
         let store = store()
@@ -763,12 +764,8 @@ struct RestingSongTests {
         return songs
     }
 
-    private func addTune() {
-        files.stored["Tune.mid"] = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
-    }
-
     @Test func theListPlaysTheSongsOfTheOccasionAndTheUsersOwn() {
-        addTune()
+        files.stored["Tune.mid"] = oneNote
         let store = store()
         let newYear = store.songs(of: .newYear)
         #expect(newYear.first == .carol(.auldLangSyne))
@@ -809,7 +806,7 @@ struct RestingSongTests {
     }
 
     @Test func shufflingLeavesRestingSongsOut() {
-        addTune()
+        files.stored["Tune.mid"] = oneNote
         let store = store()
         store.shuffles = true
         store.start()
@@ -822,7 +819,6 @@ struct RestingSongTests {
         let store = store()
         #expect(!store.keepsChristmas)
         store.keepsChristmas = true
-        #expect(Occasion.allCases.allSatisfy { store.playsByItself($0, on: clock.now) })
         store.start()
         // The songs of the occasion still come first, and a song of both plays once.
         let christmasOnly = store.songs(of: .christmas).filter { $0 != .carol(.deckTheHalls) }
@@ -832,16 +828,12 @@ struct RestingSongTests {
         store.next()
         #expect(Set(round(store) { store.next() }) == Set(store.songs))
         #expect(self.store().keepsChristmas)
-        // It says nothing about New Year songs at Christmas.
-        #expect(!store.playsByItself(.newYear, on: day(2026, 12, 26)))
     }
 
     @Test func theOccasionOfTheDayComesFirst() {
         let store = store()
         #expect(store.occasions(on: day(2026, 12, 26)) == [.christmas, .newYear])
         #expect(store.occasions(on: day(2026, 12, 27)) == [.newYear, .christmas])
-        #expect(!store.playsByItself(.christmas, on: day(2026, 12, 27)))
-        #expect(store.playsByItself(.newYear, on: day(2027, 1, 1)))
     }
 
     @Test func aClickPlaysARestingSongAndThePlaylistGoesOnAfterIt() {

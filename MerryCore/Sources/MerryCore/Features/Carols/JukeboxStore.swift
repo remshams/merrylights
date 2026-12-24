@@ -142,8 +142,8 @@ public final class JukeboxStore {
 
     /// Every song once, in the order of the list.
     private var playlist: [Song] {
-        var listed: Set<Song> = []
-        return (occasions(on: now()).flatMap(songs(of:)) + ownSongs).filter { listed.insert($0).inserted }
+        let first = songs(of: occasions.occasion(on: now()))
+        return first + songs.filter { !first.contains($0) }
     }
 
     public func isEnabled(_ song: Song) -> Bool { !settings.skipped.contains(song) }
