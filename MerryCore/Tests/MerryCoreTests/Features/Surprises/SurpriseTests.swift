@@ -45,7 +45,7 @@ struct SurpriseCategoryTests {
             .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
             .christmasPickle,
         ]
-        let newYear: Set<Surprise> = [.fireworks, .champagne, .tigerRug]
+        let newYear: Set<Surprise> = [.fireworks, .champagne, .tigerRug, .leadPouring]
         for surprise in Surprise.allCases {
             let expected: SurpriseCategory =
                 christmas.contains(surprise)
@@ -55,7 +55,7 @@ struct SurpriseCategoryTests {
     }
 }
 
-struct SurpriseDeckTests {
+struct DeckTests {
     private static let winter = Surprise.allCases.filter { $0.category == .winter }
 
     private enum Turn { case deal(from: [Surprise]), ask(Surprise) }
@@ -83,7 +83,7 @@ struct SurpriseDeckTests {
         )
         forAll(seed: 11, edges: [threeDecks, changes], Self.session) { session in
             var random = SeededRandom(seed: session.seed)
-            var deck = SurpriseDeck()
+            var deck = Deck<Surprise>()
             var last: Surprise?
             return session.turns.allSatisfy { turn in
                 let surprise: Surprise
@@ -103,7 +103,7 @@ struct SurpriseDeckTests {
 
     @Test func theDeckStartsAgainWhenOtherSurprisesFit() {
         var random = SeededRandom(seed: 1)
-        var deck = SurpriseDeck()
+        var deck = Deck<Surprise>()
         for _ in 0..<5 { _ = deck.deal(from: Self.winter, using: &random) }
         let all = (0..<Surprise.allCases.count).map { _ in deck.deal(from: Surprise.allCases, using: &random) }
         #expect(Set(all) == Set(Surprise.allCases))
@@ -111,7 +111,7 @@ struct SurpriseDeckTests {
 
     @Test func aSurpriseTheUserAskedForLeavesTheDeck() throws {
         var random = SeededRandom(seed: 1)
-        var deck = SurpriseDeck()
+        var deck = Deck<Surprise>()
         let first = deck.deal(from: Surprise.allCases, using: &random)
         let asked = try #require(Surprise.allCases.first { $0 != first })
         deck.discard(asked)
@@ -222,6 +222,18 @@ struct SurpriseStoreTests {
         for (first, second) in zip(seen, seen.dropFirst()) { #expect(first != second) }
     }
 
+    /// Other surprises in between don't use up a fortune.
+    @Test func everyFortuneComesUpBeforeOneRepeats() {
+        let store = store()
+        let fortunes = Fortune.allCases.map { _ in
+            store.play(.leadPouring, now: start)
+            let fortune = store.performance?.fortune
+            store.play(.cat, now: start)
+            return fortune
+        }
+        #expect(Set(fortunes) == Set(Fortune.allCases))
+    }
+
     @Test func aShowEndsAfterItsDuration() {
         let store = store()
         store.play(.cat, now: start)
@@ -326,7 +338,7 @@ struct SurpriseStoreTests {
 struct SurpriseWordingTests {
     @Test(arguments: [
         Surprise.allCases.map(\.name), Surprise.allCases.map(\.blurb), SurprisePace.allCases.map(\.name),
-        SurpriseCategory.allCases.map(\.name),
+        SurpriseCategory.allCases.map(\.name), Fortune.allCases.map(\.name), Fortune.allCases.map(\.meaning),
     ])
     func everyChoiceReadsDifferently(texts: [String]) {
         expectDistinctWording(texts)
