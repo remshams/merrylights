@@ -26,11 +26,13 @@ struct FlashTests {
 
         init() {
             let preferences = InMemoryPreferences()
-            jukebox = JukeboxStore(preferences: preferences, files: FakeSongFiles(), player: player, seed: 1)
             listening = ListeningStore(preferences: preferences, audio: audio)
             let occasions = OccasionStore(preferences: preferences)
             occasions.choice = .christmas
             self.occasions = occasions
+            jukebox = JukeboxStore(
+                preferences: preferences, files: FakeSongFiles(), player: player, occasions: occasions, seed: 1,
+                now: { .distantPast })
             season = Season(
                 garland: GarlandStore(
                     preferences: preferences, pictures: FakePictures(), occasions: occasions, now: .distantPast),

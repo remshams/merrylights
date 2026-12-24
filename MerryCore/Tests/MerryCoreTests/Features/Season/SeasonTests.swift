@@ -19,7 +19,9 @@ struct SeasonTests {
     private let season: Season
 
     init() {
-        jukebox = JukeboxStore(preferences: InMemoryPreferences(), files: FakeSongFiles(), player: player, seed: 1)
+        jukebox = JukeboxStore(
+            preferences: InMemoryPreferences(), files: FakeSongFiles(), player: player, occasions: occasions, seed: 1,
+            now: { day(2026, 12, 16) })
         garland = GarlandStore(
             preferences: InMemoryPreferences(), pictures: FakePictures(), occasions: occasions, now: start,
             calendar: utc)
@@ -166,6 +168,46 @@ struct SeasonTests {
             song: .carol(.joyToTheWorld), seconds: 20, played: [.carol(.silentNight), .carol(.joyToTheWorld)])
         #expect(jukebox.bookmark == expected)
         #expect(jukebox.nowPlaying?.isSounding == false)
+    }
+
+    /// The show must not go on with a paused song that rests, but the user gets it back.
+    @Test(arguments: [false, true])
+    func theNightShowLeavesRestingSongsAlone(isAnySongLeft: Bool) {
+        occasions.choice = .newYear
+        jukebox.playsInNightShow = true
+        if !isAnySongLeft { for song in jukebox.songs(of: .newYear) { jukebox.setEnabled(song, false) } }
+        jukebox.play(.carol(.silentNight))
+        jukebox.seek(to: 20)
+        jukebox.pause()
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        #expect(jukebox.current == (isAnySongLeft ? .carol(.auldLangSyne) : nil))
+        #expect(jukebox.isPlaying == isAnySongLeft)
+        tick(after: 5, idle: 0)
+        #expect(!jukebox.isPlaying)
+        #expect(jukebox.bookmark?.song == .carol(.silentNight))
+        #expect(jukebox.bookmark?.seconds == 20)
+    }
+
+    @Test func theNightShowGoesOnWithAPausedSongThatIsAwake() {
+        occasions.choice = .newYear
+        jukebox.playsInNightShow = true
+        jukebox.play(.carol(.odeToJoy))
+        jukebox.pause()
+        nightShow.start(now: start)
+        tick(after: 1, idle: 1)
+        #expect(jukebox.isPlaying)
+        #expect(jukebox.current == .carol(.odeToJoy))
+    }
+
+    @Test func mediaKeysPassOverRestingSongs() {
+        occasions.choice = .newYear
+        season.obey(.play, now: start)
+        #expect(jukebox.current == .carol(.auldLangSyne))
+        season.obey(.previous, now: start)
+        #expect(jukebox.current == jukebox.songs(of: .newYear).last)
+        season.obey(.next, now: start)
+        #expect(jukebox.current == .carol(.auldLangSyne))
     }
 
     @Test(arguments: [false, true])
