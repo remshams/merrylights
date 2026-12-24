@@ -11,7 +11,7 @@ struct CarolTests {
         let chords = try #require(CarolNotation.chords(carol.chords))
         #expect(carol.id == id)
         #expect(melody.reduce(0) { $0 + $1.beats } == chords.reduce(0) { $0 + $1.beats })
-        #expect(melody.compactMap(\.pitch).allSatisfy { (57...84).contains($0) })
+        #expect(melody.compactMap(\.pitch).allSatisfy { (57...86).contains($0) })
     }
 
     /// A wrong note in the transcription mostly shows up as a clash with the chord under it.
@@ -248,8 +248,10 @@ struct JukeboxStoreTests {
     private let files = FakeSongFiles()
     private let player = FakePlayer()
 
-    private func store(seed: UInt64 = 1) -> JukeboxStore {
-        JukeboxStore(preferences: preferences, files: files, player: player, seed: seed)
+    private func store(seed: UInt64 = 1, on date: Date = day(2026, 12, 24)) -> JukeboxStore {
+        JukeboxStore(
+            preferences: preferences, files: files, player: player,
+            occasions: OccasionStore(preferences: preferences, calendar: utc), seed: seed, now: { date })
     }
 
     private let oneNote = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
@@ -534,11 +536,12 @@ struct JukeboxStoreTests {
     @Test func shufflingPlaysEverySongBeforeOneComesAgain() {
         let store = store()
         store.shuffles = true
-        let count = store.songs.count
+        let songs = store.songs(of: .christmas)
+        let count = songs.count
         let rounds = playlist(store, count * 2)
-        #expect(Set(rounds.prefix(count)) == Set(store.songs))
-        #expect(Set(rounds.suffix(count)) == Set(store.songs))
-        #expect(Array(rounds.prefix(count)) != store.songs)
+        #expect(Set(rounds.prefix(count)) == Set(songs))
+        #expect(Set(rounds.suffix(count)) == Set(songs))
+        #expect(Array(rounds.prefix(count)) != songs)
         #expect(rounds.prefix(count) != rounds.suffix(count))
         #expect(playlist(self.store(seed: 2), count) != Array(rounds.prefix(count)))
     }
@@ -570,7 +573,7 @@ struct JukeboxStoreTests {
         let store = store()
         store.shuffles = true
         store.play(.carol(.silentNight))
-        #expect(!playlist(store, store.songs.count - 1).contains(.carol(.silentNight)))
+        #expect(!playlist(store, store.songs(of: .christmas).count - 1).contains(.carol(.silentNight)))
     }
 
     @Test func shufflingGoesOnAfterABrokenFile() {
@@ -607,7 +610,7 @@ struct JukeboxStoreTests {
         #expect(store.current == .carol(.jingleBells))
         // Around the start of the list to its end.
         store.previous()
-        #expect(store.current == store.songs.last)
+        #expect(store.current == store.songs(of: .christmas).last)
         #expect(store.current != .carol(.jingleBells))
     }
 
@@ -728,5 +731,175 @@ struct CarolWordingTests {
         #expect(Song.carol(.silentNight).origin.contains("1818"))
         #expect(Song.file("My tune.mid").title == "My tune")
         #expect(Song.file("My tune.mid").origin == "Your MIDI file")
+    }
+}
+
+/// Which songs play by themselves on an occasion.
+@MainActor
+struct RestingSongTests {
+    private let preferences = InMemoryPreferences()
+    private let files = FakeSongFiles()
+    private let player = FakePlayer()
+    private let clock = Clock()
+
+    @MainActor
+    private final class Clock {
+        var now = day(2026, 12, 28)
+    }
+
+    private func store() -> JukeboxStore {
+        JukeboxStore(
+            preferences: preferences, files: files, player: player,
+            occasions: OccasionStore(preferences: preferences, calendar: utc), seed: 1, now: { [clock] in clock.now })
+    }
+
+    /// The songs that play until one comes again.
+    private func round(_ store: JukeboxStore, step: () -> Void) -> [Song] {
+        var songs: [Song] = []
+        while let current = store.current, !songs.contains(current) {
+            songs.append(current)
+            step()
+        }
+        return songs
+    }
+
+    private func addTune() {
+        files.stored["Tune.mid"] = midi([0x00, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0] + endOfTrack)
+    }
+
+    @Test func theListPlaysTheSongsOfTheOccasionAndTheUsersOwn() {
+        addTune()
+        let store = store()
+        let newYear = store.songs(of: .newYear)
+        #expect(newYear.first == .carol(.auldLangSyne))
+        store.start()
+        #expect(round(store) { player.finish() } == newYear + [.file("Tune.mid")])
+        #expect(round(store) { store.next() } == newYear + [.file("Tune.mid")])
+        clock.now = day(2027, 1, 2)
+        store.play(.carol(.jingleBells))
+        #expect(round(store) { player.finish() } == store.songs(of: .christmas) + [.file("Tune.mid")])
+    }
+
+    @Test func aSongOfBothOccasionsNeverRests() {
+        let store = store()
+        let deckTheHalls = Song.carol(.deckTheHalls)
+        for date in [day(2026, 12, 24), day(2026, 12, 28)] { #expect(!store.rests(deckTheHalls, on: date)) }
+        #expect(store.songs(of: .newYear).last == deckTheHalls)
+        #expect(store.songs(of: .christmas).firstIndex(of: deckTheHalls) == 2)
+        #expect(store.rests(.carol(.silentNight), on: day(2026, 12, 28)))
+        #expect(!store.rests(.file("Tune.mid"), on: day(2026, 12, 28)))
+    }
+
+    /// Previous goes back to what the user heard.
+    @Test func previousFindsARestingSongTheUserPickedWhileShuffling() {
+        let store = store()
+        store.shuffles = true
+        store.play(.carol(.silentNight))
+        store.next()
+        store.previous()
+        #expect(store.current == .carol(.silentNight))
+    }
+
+    @Test func previousPassesOverRestingSongs() {
+        let store = store()
+        store.start()
+        #expect(
+            round(store) { store.previous() } == [.carol(.auldLangSyne)]
+                + store.songs(of: .newYear).dropFirst().reversed())
+    }
+
+    @Test func shufflingLeavesRestingSongsOut() {
+        addTune()
+        let store = store()
+        store.shuffles = true
+        store.start()
+        let awake = Set(store.songs(of: .newYear) + [.file("Tune.mid")])
+        #expect(Set(round(store) { player.finish() }) == awake)
+        #expect(Set(round(store) { store.next() }) == awake)
+    }
+
+    @Test func theSwitchBringsTheChristmasSongsBack() {
+        let store = store()
+        #expect(!store.keepsChristmas)
+        store.keepsChristmas = true
+        #expect(Occasion.allCases.allSatisfy { store.playsByItself($0, on: clock.now) })
+        store.start()
+        // The songs of the occasion still come first, and a song of both plays once.
+        let christmasOnly = store.songs(of: .christmas).filter { $0 != .carol(.deckTheHalls) }
+        #expect(round(store) { player.finish() } == store.songs(of: .newYear) + christmasOnly)
+        #expect(store.current == .carol(.auldLangSyne))
+        store.shuffles = true
+        store.next()
+        #expect(Set(round(store) { store.next() }) == Set(store.songs))
+        #expect(self.store().keepsChristmas)
+        // It says nothing about New Year songs at Christmas.
+        #expect(!store.playsByItself(.newYear, on: day(2026, 12, 26)))
+    }
+
+    @Test func theOccasionOfTheDayComesFirst() {
+        let store = store()
+        #expect(store.occasions(on: day(2026, 12, 26)) == [.christmas, .newYear])
+        #expect(store.occasions(on: day(2026, 12, 27)) == [.newYear, .christmas])
+        #expect(!store.playsByItself(.christmas, on: day(2026, 12, 27)))
+        #expect(store.playsByItself(.newYear, on: day(2027, 1, 1)))
+    }
+
+    @Test func aClickPlaysARestingSongAndThePlaylistGoesOnAfterIt() {
+        let store = store()
+        store.play(.carol(.silentNight))
+        #expect(store.isPlaying)
+        store.pause()
+        store.start()
+        #expect(store.current == .carol(.silentNight))
+        player.finish()
+        #expect(store.current == .carol(.auldLangSyne))
+    }
+
+    @Test func aSongPlaysToItsEndWhenTheOccasionChanges() {
+        clock.now = day(2026, 12, 26)
+        let store = store()
+        store.play(.carol(.deckTheHalls))
+        clock.now = day(2026, 12, 27, hour: 0)
+        #expect(store.current == .carol(.deckTheHalls))
+        #expect(store.isPlaying)
+        player.finish()
+        #expect(store.current == .carol(.auldLangSyne))
+    }
+
+    @Test func theLastSongAwakeRepeats() {
+        let store = store()
+        for song in store.songs(of: .newYear).dropFirst() { store.setEnabled(song, false) }
+        for shuffles in [false, true] {
+            store.shuffles = shuffles
+            store.play(.carol(.auldLangSyne))
+            player.finish()
+            #expect(store.current == .carol(.auldLangSyne))
+        }
+    }
+
+    @Test func nothingPlaysWhenEverySongRestsOrIsLeftOut() {
+        let store = store()
+        for song in store.songs(of: .newYear) { store.setEnabled(song, false) }
+        for shuffles in [false, true] {
+            store.shuffles = shuffles
+            store.start()
+            #expect(store.current == nil)
+            store.play(.carol(.silentNight))
+            player.finish()
+            #expect(store.current == nil)
+        }
+    }
+
+    @Test func theOccasionLeavesTheUsersChoiceAlone() {
+        let store = store()
+        store.setEnabled(.carol(.jingleBells), false)
+        store.setEnabled(.carol(.auldLangSyne), false)
+        store.start()
+        #expect(!round(store) { player.finish() }.contains(.carol(.auldLangSyne)))
+        clock.now = day(2027, 1, 2)
+        store.next()
+        #expect(round(store) { player.finish() } == Array(store.songs(of: .christmas).dropFirst()))
+        let reopened = self.store()
+        #expect(reopened.songs.filter { !reopened.isEnabled($0) } == [.carol(.jingleBells), .carol(.auldLangSyne)])
     }
 }

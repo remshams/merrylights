@@ -12,6 +12,7 @@ public final class JukeboxStore {
         /// Off at first, so a Mac nobody is using doesn't sing in an empty room.
         var playsInNightShow = false
         var shuffles = false
+        var keepsChristmas = false
     }
 
     struct Bookmark: Equatable {
@@ -27,11 +28,15 @@ public final class JukeboxStore {
     private let preferences: any PreferenceStorage
     private let files: any SongFiles
     private let player: any SongPlayer
+    private let occasions: OccasionStore
+    /// Asked for the date when a song ends, because nobody who could pass the date is there then.
+    private let now: @MainActor () -> Date
     private var settings: Settings {
         didSet { if settings != oldValue { preferences.save(settings, for: Self.key) } }
     }
 
-    public private(set) var songs: [Song]
+    /// The carols in the order of the book, then the user's own songs.
+    private(set) var songs: [Song]
     /// The song that plays or is paused.
     public private(set) var current: Song?
     /// Where the song goes on, in seconds. Nil unless it is paused.
@@ -50,8 +55,13 @@ public final class JukeboxStore {
     /// The songs in the order they played, up to the current one, for `previous` while shuffling.
     @ObservationIgnored private var played: [Song] = []
 
-    public init(preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer, seed: UInt64) {
+    public init(
+        preferences: any PreferenceStorage, files: any SongFiles, player: any SongPlayer, occasions: OccasionStore,
+        seed: UInt64, now: @escaping @MainActor () -> Date
+    ) {
         self.preferences = preferences
+        self.occasions = occasions
+        self.now = now
         self.files = files
         self.player = player
         random = SeededRandom(seed: seed)
@@ -100,13 +110,49 @@ public final class JukeboxStore {
         set { settings.shuffles = newValue }
     }
 
+    /// Lets the Christmas songs play by themselves at New Year too.
+    public var keepsChristmas: Bool {
+        get { settings.keepsChristmas }
+        set { settings.keepsChristmas = newValue }
+    }
+
+    /// The occasions in the order of the playlist. The one the app celebrates comes first.
+    public func occasions(on date: Date) -> [Occasion] {
+        let celebrated = occasions.occasion(on: date)
+        return [celebrated] + Occasion.allCases.filter { $0 != celebrated }
+    }
+
+    /// The songs of an occasion. Those that also belong to it, but more to another one, come last.
+    public func songs(of occasion: Occasion) -> [Song] {
+        songs.filter { $0.occasions.first == occasion } + songs.filter { $0.occasions.dropFirst().contains(occasion) }
+    }
+
+    /// The MIDI files the user added.
+    public var ownSongs: [Song] { songs.filter(\.occasions.isEmpty) }
+
+    /// Whether the songs of an occasion play by themselves on a day.
+    public func playsByItself(_ occasion: Occasion, on date: Date) -> Bool {
+        occasion == occasions.occasion(on: date) || occasion == .christmas && keepsChristmas
+    }
+
+    /// Whether only a click plays the song on a day, because it belongs to another occasion.
+    public func rests(_ song: Song, on date: Date) -> Bool {
+        !song.occasions.isEmpty && !song.occasions.contains { playsByItself($0, on: date) }
+    }
+
+    /// Every song once, in the order of the list.
+    private var playlist: [Song] {
+        var listed: Set<Song> = []
+        return (occasions(on: now()).flatMap(songs(of:)) + ownSongs).filter { listed.insert($0).inserted }
+    }
+
     public func isEnabled(_ song: Song) -> Bool { !settings.skipped.contains(song) }
 
     public func setEnabled(_ song: Song, _ isEnabled: Bool) {
         if isEnabled { settings.skipped.remove(song) } else { settings.skipped.insert(song) }
     }
 
-    /// Plays one song, even one the playlist skips. The playlist goes on after it.
+    /// Plays one song, even one that rests or that the playlist skips. The playlist goes on after it.
     public func play(_ song: Song) {
         problem = nil
         if !begin(song) { stop() }
@@ -115,6 +161,11 @@ public final class JukeboxStore {
     /// Goes on with the paused song, or starts the playlist.
     public func start() {
         if current == nil { next() } else if let pausedAt { sound(from: pausedAt) }
+    }
+
+    /// Starts without the user, so a paused song that rests doesn't go on.
+    func startByItself() {
+        if let current, rests(current, on: now()) { next() } else { start() }
     }
 
     /// Silences the song and remembers the place for `start`.
@@ -183,9 +234,10 @@ public final class JukeboxStore {
         }
     }
 
-    /// Plays the first enabled song that works, so one broken file doesn't end the music. Returns false when none does.
+    /// Plays the first song that works and is enabled and awake, so one broken file doesn't end the music. Returns
+    /// false when none does.
     private func playFirst(of candidates: [Song]) -> Bool {
-        candidates.contains { isEnabled($0) && begin($0) }
+        candidates.contains { isEnabled($0) && !rests($0, on: now()) && begin($0) }
     }
 
     /// Plays a random song that wasn't heard yet. After the last one a new round begins, but not with the same song.
@@ -197,11 +249,13 @@ public final class JukeboxStore {
     }
 
     private func playNextInList() -> Bool {
+        let songs = playlist
         let start = current.flatMap(songs.firstIndex(of:)).map { $0 + 1 } ?? 0
         return playFirst(of: Array(songs[start...] + songs[..<start]))
     }
 
     private func playPreviousInList() -> Bool {
+        let songs = playlist
         let index = current.flatMap(songs.firstIndex(of:)) ?? 0
         return playFirst(of: (songs[index...] + songs[..<index]).reversed())
     }
@@ -215,7 +269,8 @@ public final class JukeboxStore {
 
     public func toggle() { if isPlaying { pause() } else { start() } }
 
-    /// Goes to the next enabled song, in the order of the list and around to the first, or in random order.
+    /// Goes to the next enabled song that doesn't rest, in the order of the list and around to the first, or in random
+    /// order.
     public func next() {
         if !(shuffles ? playShuffled() : playNextInList()) { stop() }
     }
@@ -229,7 +284,7 @@ public final class JukeboxStore {
         sound(from: 0)
     }
 
-    /// Plays the song that played before the current one, also one that the playlist skips.
+    /// Plays the song that played before the current one, also one that rests or that the playlist skips.
     private func playPreviousInHistory() -> Bool {
         let earlier = played.dropLast()
         // Taking a removed file away can leave the current song next to itself.
