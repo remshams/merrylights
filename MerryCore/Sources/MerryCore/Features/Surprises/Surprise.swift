@@ -4,7 +4,7 @@ import Foundation
 public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
-    case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne
+    case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne, tigerRug
 
     public var name: String {
         switch self {
@@ -31,6 +31,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .drone: "Present drone"
         case .fireworks: "Fireworks"
         case .champagne: "Champagne"
+        case .tigerRug: "Tiger rug"
         }
     }
 
@@ -59,6 +60,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .drone: "Santa tries a delivery drone. The garland is in the way."
         case .fireworks: "Rockets over your desktop. No bang, so the dog can stay."
         case .champagne: "The lucky pig opens a bottle. The cork has other plans."
+        case .tigerRug: "The butler serves the drinks. The rug lies in wait."
         }
     }
 
@@ -79,7 +81,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
-        case .fireworks, .champagne: .newYear
+        case .fireworks, .champagne, .tigerRug: .newYear
         }
     }
 
@@ -109,6 +111,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .drone: 14
         case .fireworks: 17
         case .champagne: 14
+        case .tigerRug: 20
         }
     }
 }
