@@ -318,8 +318,10 @@
 
     private final class NoAudio: SystemAudio {
         let permissionHolder = "snapshots"
-        func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void)
-        {}
+        func start(
+            onAnswer: @escaping @MainActor () -> Void, onTones: @escaping @MainActor (Set<Int>, Double) -> Void,
+            onFailure: @escaping @MainActor () -> Void
+        ) {}
         func stop() {}
         func checkOtherApps(report: @escaping @MainActor (OtherApps) -> Void) {}
     }

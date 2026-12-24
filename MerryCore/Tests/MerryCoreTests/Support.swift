@@ -148,9 +148,14 @@ final class FakeSystemAudio: SystemAudio {
     var isListening: Bool { onTones != nil }
     private var onTones: (@MainActor (Set<Int>, Double) -> Void)?
     private var onFailure: (@MainActor () -> Void)?
+    private var onAnswer: (@MainActor () -> Void)?
 
-    func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+    func start(
+        onAnswer: @escaping @MainActor () -> Void, onTones: @escaping @MainActor (Set<Int>, Double) -> Void,
+        onFailure: @escaping @MainActor () -> Void
+    ) {
         starts += 1
+        self.onAnswer = onAnswer
         self.onTones = onTones
         self.onFailure = onFailure
     }
@@ -170,6 +175,8 @@ final class FakeSystemAudio: SystemAudio {
     }
     func play(_ tones: Set<Int>, at time: Double) { onTones?(tones, time) }
     func fail() { onFailure?() }
+    /// The user answers the question for the permission, which stays open after `stop`.
+    func answer() { onAnswer?() }
 }
 
 /// Builds a one-track MIDI file from raw track bytes.

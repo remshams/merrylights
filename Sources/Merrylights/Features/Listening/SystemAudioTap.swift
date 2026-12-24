@@ -27,7 +27,10 @@ final class SystemAudioTap: SystemAudio {
         return text as String
     }()
 
-    func start(onTones: @escaping @MainActor (Set<Int>, Double) -> Void, onFailure: @escaping @MainActor () -> Void) {
+    func start(
+        onAnswer: @escaping @MainActor () -> Void, onTones: @escaping @MainActor (Set<Int>, Double) -> Void,
+        onFailure: @escaping @MainActor () -> Void
+    ) {
         session += 1
         let current = session
         let report: Report = { [weak self] tones, time in
@@ -36,7 +39,11 @@ final class SystemAudioTap: SystemAudio {
         let reportFailure: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in if self?.session == current { onFailure() } }
         }
-        perform { $0.open(report, reportFailure) }
+        perform {
+            // Returns only when the question is answered.
+            $0.open(report, reportFailure)
+            Task { @MainActor in onAnswer() }
+        }
     }
 
     func stop() {
