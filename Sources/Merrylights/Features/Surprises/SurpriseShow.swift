@@ -53,6 +53,7 @@ extension Surprise {
         case .drone: DroneShow.self
         case .fireworks: FireworksShow.self
         case .champagne: ChampagneShow.self
+        case .tigerRug: TigerRugShow.self
         }
     }
 
