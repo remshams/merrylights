@@ -200,4 +200,15 @@ struct StoppedSurpriseTests {
         #expect(!isSeen(.train, behind: [bottom]))
         #expect(isSeen(.northernLights, behind: [bottom]))
     }
+
+    /// The bulb takes the light before anybody comes to look, and that is already in the way.
+    @Test func aSurpriseThatDarkensTheGarlandIsSeen() {
+        let scene = ScreenScene(sprites: charms)
+        let decorations = decorations(.burnedOutBulb, garland: true)
+        let dark = Self.start.addingTimeInterval(2)
+        scene.advance(decorations, size: Self.size, to: dark)
+        let (top, bottom) = CGRect(origin: .zero, size: Self.size).divided(atDistance: 300, from: .minYEdge)
+        #expect(scene.showsSurprise(decorations, behind: [bottom], size: Self.size, date: dark))
+        #expect(!scene.showsSurprise(decorations, behind: [top, bottom], size: Self.size, date: dark))
+    }
 }

@@ -108,7 +108,7 @@ final class OverlayController {
     }
 
     /// The windows in front of the decorations, in points from the top left of the overlay with this frame.
-    private func windows(before area: CGRect) -> [CGRect] {
+    func windows(before area: CGRect) -> [CGRect] {
         guard garland.level == .onDesktop else { return [] }
         let corner = Desktop.topLeft(of: area)
         return desktop.windows().map { $0.frame.offsetBy(dx: -corner.x, dy: -corner.y) }
@@ -200,7 +200,7 @@ final class OverlayController {
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
         // A garland that only came along with a surprise goes away with it.
-        if !garland.isOn, surprises.performance?.stoppedAt != nil {
+        if season.borrowsGarland, surprises.performance?.stoppedAt != nil {
             look.isFaded = true
             look.fadedOpacity = 0
         }
