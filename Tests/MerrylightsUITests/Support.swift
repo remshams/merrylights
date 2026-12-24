@@ -69,7 +69,7 @@ class EndToEndTestCase: XCTestCase {
         XCTAssertTrue(eventually { !self.hasPanel(app) }, "The panel stayed open")
     }
 
-    @MainActor private func hasPanel(_ app: XCUIApplication) -> Bool {
+    @MainActor func hasPanel(_ app: XCUIApplication) -> Bool {
         app.dialogs.allElementsBoundByIndex.contains { $0.frame.width <= Self.widestPanel }
     }
 
