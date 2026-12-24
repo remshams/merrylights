@@ -1,4 +1,7 @@
-/// The built-in songs, transcribed by hand from their traditional melodies.
+/// The built-in songs, transcribed by hand from their melodies, with chords of our own.
+///
+/// Every tune is in the public domain in Germany and the US: whoever wrote the music, or words made for it, died more
+/// than 70 years ago, and the tune was in print before 1931.
 enum CarolBook {
     static func carol(_ id: Carol.ID) -> Carol {
         switch id {
@@ -29,6 +32,19 @@ enum CarolBook {
         case .suesserDieGlocken: suesserDieGlocken
         case .lasstUnsFroh: lasstUnsFroh
         case .tochterZion: tochterZion
+        case .auldLangSyne: auldLangSyne
+        case .blueDanube: blueDanube
+        case .radetzkyMarch: radetzkyMarch
+        case .odeToJoy: odeToJoy
+        case .champagneGalop: champagneGalop
+        case .fledermausWaltz: fledermausWaltz
+        case .desJahresLetzteStunde: desJahresLetzteStunde
+        case .merryWidowWaltz: merryWidowWaltz
+        case .aGuidNewYear: aGuidNewYear
+        case .nunDanket: nunDanket
+        case .theOldYear: theOldYear
+        case .berlinerLuft: berlinerLuft
+        case .canCan: canCan
         }
     }
 
@@ -394,5 +410,209 @@ enum CarolBook {
         chords: """
             G:4 G:4 D:3 G:1 D:4 | G:4 G:4 Am:1 G:1 D:2 G:4 | G:4 D:2 Em:2 Am:1 G:1 Am:1 Em:1 B:4
             Em:4 Em:2 A:2 Bm:1 Em:1 A:2 D:4 | G:4 G:4 D:3 G:1 D:4 | G:4 G:4 Am:1 G:1 D:2 G:4
+            """)
+
+    static let auldLangSyne = Carol(
+        id: .auldLangSyne, title: "Auld Lang Syne", origin: "Scottish traditional, 1799", beatsPerMinute: 104,
+        melody: """
+            C4:1 | F4:1.5 F4:.5 F4:1 A4:1 | G4:1.5 F4:.5 G4:1 A4:1 | F4:1.5 F4:.5 A4:1 C5:1 | D5:3 D5:1
+            C5:1.5 A4:.5 A4:1 F4:1 | G4:1.5 F4:.5 G4:1 A4:1 | F4:1.5 D4:.5 D4:1 C4:1 | F4:3 D5:1
+            C5:1.5 A4:.5 A4:1 F4:1 | G4:1.5 F4:.5 G4:1 D5:1 | C5:1.5 A4:.5 A4:1 C5:1 | D5:3 D5:1
+            C5:1.5 A4:.5 A4:1 F4:1 | G4:1.5 F4:.5 G4:1 A4:1 | F4:1.5 D4:.5 D4:1 C4:1 | F4:3
+            """,
+        chords: """
+            N:1 | F:4 C:4 F:4 Bb:4 | F:4 C:4 Bb:2 C:2 F:4
+            F:4 C:4 F:4 Bb:4 | F:4 C:4 Bb:2 C:2 F:3
+            """)
+
+    static let blueDanube = Carol(
+        id: .blueDanube, title: "The Blue Danube", origin: "Johann Strauss II, 1867", beatsPerMinute: 172,
+        melody: """
+            Bb3:1 | Bb3:1 D4:1 F4:1 | F4:2 F5:1 | F5:2 D5:1 | D5:2 Bb3:1 | Bb3:1 D4:1 F4:1 | F4:2 F5:1 | F5:2 Eb5:1
+            Eb5:2 A3:1
+            A3:1 C4:1 G4:1 | G4:2 G5:1 | G5:2 Eb5:1 | Eb5:2 A3:1 | A3:1 C4:1 G4:1 | G4:2 G5:1 | G5:2 D5:1 | D5:2 Bb3:1
+            Bb3:1 D4:1 F4:1 | Bb4:2 Bb5:1 | Bb5:2 F5:1 | F5:2 Bb3:1 | Bb3:1 D4:1 F4:1 | Bb4:2 Bb5:1 | Bb5:2 G5:1
+            G5:2 C5:1
+            C5:1 Eb5:1 G5:1 | G5:3 | G5:1 E5:1 F5:1 | D6:3 | D6:1 Bb5:1 D5:1 | D5:2 C5:1 | G5:2 F5:1 | Bb4:2
+            """,
+        chords: """
+            N:1 | Bb:3 Bb:3 Bb:3 Bb:3 Bb:3 Bb:3 F:3 Cm:3
+            F:3 Cm:3 Cm:3 Cm:3 F:3 Cm:3 F:3 Bb:3
+            Bb:3 Bb:3 Bb:3 Bb:3 Bb:3 Bb:3 Eb:3 Eb:3
+            Cm:3 Cm:3 Cm:3 Bb:3 Bb:3 Bb:3 F:3 Bb:2
+            """)
+
+    static let radetzkyMarch = Carol(
+        id: .radetzkyMarch, title: "Radetzky March", origin: "Johann Strauss I, 1848", beatsPerMinute: 208,
+        melody: """
+            B4:.5 Bb4:.5 | B4:1 B4:.5 Bb4:.5 B4:1 B4:.5 Bb4:.5 | B4:1 A4:1 G4:1 B4:.5 Bb4:.5
+            B4:1 B4:.5 Bb4:.5 B4:1 B4:.5 Bb4:.5 | B4:1 E5:1 D5:1 D5:.5 B4:.5
+            C5:1 E5:1 D5:1 D5:.5 A4:.5 | B4:1 E5:1 D5:1 D5:.5 B4:.5 | A4:1 F#5:1 G4:1 E5:1
+            A4:1 D5:.5 C#5:.5 D5:.5 E5:.5 D5:.5 C5:.5
+            B4:1 B4:.5 Bb4:.5 B4:1 B4:.5 Bb4:.5 | B4:1 A4:1 G4:1 B4:.5 Bb4:.5
+            B4:1 B4:.5 Bb4:.5 B4:1 B4:.5 Bb4:.5 | B4:1 E5:1 D5:1 D5:.5 B4:.5
+            C#5:1 B5:1 A5:2 | A5:1 A5:1 G5:2 | F#5:1.5 E5:.5 D5:.5 C5:.5 B4:.5 A4:.5 | G4:1 G4:1 R:1
+            """,
+        chords: """
+            N:1 | G:4 G:4 G:4 G:4 | D:4 G:4 D:2 A:2 D:4
+            G:4 G:4 G:4 G:4 | A:2 D:2 D:2 G:2 D:4 G:3
+            """)
+
+    static let odeToJoy = Carol(
+        id: .odeToJoy, title: "Ode to Joy", origin: "Ludwig van Beethoven, 1824", beatsPerMinute: 120,
+        melody: """
+            B4:1 B4:1 C5:1 D5:1 | D5:1 C5:1 B4:1 A4:1 | G4:1 G4:1 A4:1 B4:1 | B4:1.5 A4:.5 A4:2
+            B4:1 B4:1 C5:1 D5:1 | D5:1 C5:1 B4:1 A4:1 | G4:1 G4:1 A4:1 B4:1 | A4:1.5 G4:.5 G4:2
+            A4:1 A4:1 B4:1 G4:1 | A4:1 B4:.5 C5:.5 B4:1 G4:1 | A4:1 B4:.5 C5:.5 B4:1 A4:1
+            G4:1 A4:1 D4:1 B4:2 B4:1 C5:1 D5:1
+            D5:1 C5:1 B4:1 A4:1 | G4:1 G4:1 A4:1 B4:1 | A4:1.5 G4:.5 G4:2
+            """,
+        chords: """
+            G:4 D:4 G:4 D:4 | G:4 D:4 G:4 D:2 G:2
+            D:2 G:2 D:2 G:2 D:2 B:2 Em:1 A:1 D:1 G:5 | D:4 G:4 D:2 G:2
+            """)
+
+    static let champagneGalop = Carol(
+        id: .champagneGalop, title: "Champagne Galop", origin: "Hans Christian Lumbye, 1845", beatsPerMinute: 132,
+        melody: """
+            D4:.5 F#4:.25 F#4:.25 F#4:.5 A4:.25 A4:.25 | A4:1 R:1 | R:1 A3:1
+            R:.25 A4:.25 Ab4:.25 A4:.25 B4:.25 C#5:.25 D5:.25 E5:.25
+            F#5:.5 F5:.5 F#5:1.5 A4:.5 Ab4:.5 A4:.5 | D5:.5 C#5:.5 D5:1.5 F#4:.5 F4:.5 F#4:.5
+            B4:.5 Ab4:.5 A4:1.5 E4:.5 F#4:.5 G4:.5 | B4:.5 Ab4:.5 A4:1.5 F#4:.5 A4:.5 D5:.5
+            F#5:.5 F5:.5 F#5:1.5 A4:.5 Ab4:.5 A4:.5 | D5:.5 C#5:.5 D5:1.5 F#4:.5 F4:.5 F#4:.5
+            E5:.5 Eb5:.5 E5:1.5 B4:.5 C#5:.5 B4:.5 | A4:.5 Ab4:.5 A4:1 R:1 A5:1
+            F#5:.5 R:.5 A4:.5 R:.5 F#5:.5 R:.5 A5:.25 B5:.25 A5:.5 | G5:.25 A5:.25 G5:.5 E5:.75 A4:.25 A4:2
+            E5:.5 R:.5 A4:.5 R:.5 E5:.5 R:.5 G5:.25 A5:.25 G5:.5 | F#5:.25 G5:.25 F#5:.5 D5:.75 A4:.25 A4:2
+            F#5:.5 F5:.5 F#5:1.5 A4:.5 Ab4:.5 A4:.5 | D5:.5 C#5:.5 D5:1.5 F#4:.5 F4:.5 F#4:.5
+            B4:.5 Ab4:.5 A4:1.5 E4:.5 F#4:.5 G4:.5 | B4:.5 Ab4:.5 A4:.5 C#5:.5 D5:1 R:1
+            """,
+        chords: """
+            D:2 D:2 N:1 A:1 A:2 | D:4 D:4 A:4 D:4 | D:4 D:4 E:4 A:4
+            D:4 A:4 A:4 D:4 | D:4 D:4 A:4 A:2 D:2
+            """)
+
+    static let fledermausWaltz = Carol(
+        id: .fledermausWaltz, title: "Fledermaus Waltz", origin: "Johann Strauss II, 1874", beatsPerMinute: 186,
+        melody: """
+            D5:.5 C#5:.5 D5:.5 E5:.5 D5:.5 C5:.5 | B4:.5 Bb4:.5 B4:.5 C5:.5 B4:.5 A4:.5 | G4:.5 B4:.5 D5:1 E5:1 | E5:3
+            E5:.5 Eb5:.5 E5:.5 G5:.5 F#5:.5 E5:.5 | C5:.5 C5:.5 C5:1 C5:1 | E5:.5 Eb5:.5 E5:.5 G5:.5 F#5:.5 E5:.5
+            B4:.5 B4:.5 B4:1 B4:1
+            D5:.5 C#5:.5 D5:.5 E5:.5 D5:.5 C5:.5 | B4:.5 Bb4:.5 B4:.5 C5:.5 B4:.5 A4:.5 | G4:.5 B4:.5 D5:1 E5:1 | F#5:3
+            F#5:.5 F5:.5 F#5:.5 B5:.5 Bb5:.5 Ab5:.5 | E5:.5 E5:.5 E5:1 E5:1 | E5:.5 Eb5:.5 E5:.5 Ab5:.5 F#5:.5 Bb4:.5
+            B4:1 R:2
+            D5:2 C5:.5 B4:.5 | Ab4:2 A4:.5 C5:.5 | G5:1 R:1 G5:1 | G5:3 | G4:2 F#4:.5 E4:.5 | C#4:2 D4:.5 F#4:.5
+            E5:1 R:1 E5:1 | E5:3
+            D5:2 C5:.5 B4:.5 | Ab4:2 A4:.5 C5:.5 | G5:1 R:1 G5:1 | G5:3 | G4:2 F#4:.5 E4:.5 | C#4:2 D4:.5 F#4:.5
+            E5:1 R:1 D5:1 | G5:1 R:2
+            """,
+        chords: """
+            G:3 G:3 G:3 Am:3 D:3 D:3 D:3 G:3 | G:3 G:3 G:3 B:3 B:3 F#:3 F#:3 B:3
+            G:3 Am:3 Am:3 G:3 G:3 A:3 D:3 Em:3 | G:3 Am:3 Am:3 G:3 G:3 A:3 D:3 G:3
+            """)
+
+    static let desJahresLetzteStunde = Carol(
+        id: .desJahresLetzteStunde, title: "Des Jahres letzte Stunde", origin: "Johann Abraham Peter Schulz, 1784",
+        beatsPerMinute: 96,
+        melody: """
+            Bb3:1 | Eb4:1 G4:1 Bb4:1 Bb4:1 | Bb4:2 G4:1 F4:.5 Eb4:.5 | F4:1 F4:1 F4:1 Bb3:1 | G4:2 R:1 Eb4:1
+            G4:1 Bb4:1 Eb5:1 Eb5:1 | Eb5:2 C5:1 Bb4:.5 Ab4:.5 | Bb4:1 Bb4:1 D5:1 C5:1 | Bb4:2 R:1 F4:1
+            Bb4:1 C5:1 C#5:1 C#5:1 | C#5:2 C5:1 Bb4:1 | Ab4:1 G4:1 F4:1 Eb4:1 | G4:2 F4:1 Bb3:1
+            Eb4:1 G4:1 Bb4:1 Bb4:1 | Eb5:1.5 Eb5:.5 Eb5:1 Eb4:1 | F4:1 G4:1 Ab4:1 G4:1 | C4:2 D4:2 | Eb4:2 R:1 Eb4:1
+            G4:1 Eb4:1 Bb4:1 G4:1 | Eb5:3 Eb5:1 | Eb5:3 Eb4:1 | F4:1 G4:1 Ab4:1 G4:1 | C5:2 D4:2 | Eb4:2 R:1
+            """,
+        chords: """
+            N:1 | Eb:4 Eb:4 Bb:4 Eb:4 | Eb:4 Ab:4 Bb:2 F:2 Bb:4
+            Bbm:4 Bbm:2 Ab:2 Fm:4 Eb:2 Bb:2 | Eb:4 Eb:4 Bb:2 Eb:2 Ab:2 Bb:2 Eb:4
+            Eb:4 Cm:4 Ab:4 Bb:2 Eb:2 Ab:2 Bb:2 Eb:3
+            """)
+
+    static let merryWidowWaltz = Carol(
+        id: .merryWidowWaltz, title: "Merry Widow Waltz", origin: "Franz Lehár, 1905", beatsPerMinute: 132,
+        melody: """
+            C4:2 F4:1 | G4:2 A4:1 | C4:2 F4:1 | G4:2 A4:1 | Bb4:3 | A4:3 | G4:6
+            C4:2 G4:1 | A4:2 Bb4:1 | C4:2 G4:1 | A4:2 Bb4:1 | C5:3 | Bb4:3 | A4:6
+            D5:2 D5:1 | E5:2 D5:1 | C5:3 | F4:3 | Bb4:2 Bb4:1 | C5:2 Bb4:1 | A4:6
+            G4:2 G4:1 | A4:2 G4:1 | C5:2 A4:1 | F4:2 D4:1 | F4:3 | G4:3 | F4:6
+            """,
+        chords: """
+            F:3 C:3 F:3 C:3 Gm:3 F:3 C:3 C:3 | C:3 C:3 C:3 C:3 F:3 C:3 F:3 F:3
+            Bb:3 C:3 F:3 Dm:3 Gm:3 C:3 A:3 A:3 | C:3 C:3 F:3 Dm:3 Bb:3 C:3 F:3 F:3
+            """)
+
+    static let aGuidNewYear = Carol(
+        id: .aGuidNewYear, title: "A Guid New Year to Ane an' A'", origin: "Alexander Hume, before 1859",
+        beatsPerMinute: 138,
+        melody: """
+            A4:1 | D5:1 F#5:1 D5:1.5 A4:.5 | G4:.5 F#4:.5 E4:.5 D4:.5 A4:1.5 A4:.5 | B4:1 G4:1 D5:1.5 F#4:.5
+            F#4:2 E4:1 R:.5 A4:.5
+            D5:1 F#5:1 D5:1.5 A4:.5 | G4:.5 F#4:.5 E4:.5 D4:.5 A4:1.5 A4:.5 | B4:.5 D5:1.5 C#5:1 E5:1 | D5:3 C#5:1
+            D5:1.5 C#5:.5 B4:1 A4:1 | G4:1.5 G4:.5 F#4:1 F#4:1 | B4:1.5 C#5:.5 D5:1 C#5:1 | B4:2 R:1 C#5:1
+            D5:1.5 C#5:.5 B4:1 A4:1 | Ab4:1 B4:1 E5:1.5 D5:.5 | C#5:.5 E5:1.5 E5:.75 D5:.25 B4:.75 C#5:.25 | A4:3 A4:1
+            D5:1 F#5:1 D5:1.5 A4:.5 | G4:.5 F#4:.5 E4:.5 D4:.5 A4:1.5 A4:.5 | B4:.5 G4:1.5 D5:1.5 F#4:.5
+            F#4:2 E4:1 R:.5 A4:.5
+            D5:1 F#5:1 D5:1.5 A4:.5 | G4:.5 F#4:.5 E4:.5 D4:.5 A4:1.5 A4:.5 | B4:.5 D5:1.5 C#5:1 E5:1 | D5:3
+            """,
+        chords: """
+            N:1 | D:4 G:2 D:2 G:2 D:2 D:2 A:2 | D:4 G:2 D:2 G:2 A:2 D:4
+            D:2 G:2 G:2 D:2 Em:2 F#:2 Bm:4 | D:2 G:2 E:4 A:2 E:2 A:4
+            D:4 G:2 D:2 G:2 D:2 D:2 A:2 | D:4 G:2 D:2 G:2 A:2 D:3
+            """)
+
+    static let nunDanket = Carol(
+        id: .nunDanket, title: "Nun danket alle Gott", origin: "Johann Crüger, 1647", beatsPerMinute: 100,
+        melody: """
+            D5:1 | D5:1 D5:1 E5:1 E5:1 | D5:3 B4:1 | C5:1 B4:1 A4:1 B4:.5 C5:.5 | A4:2 G4:1 D5:1
+            D5:1 D5:1 E5:1 E5:1 | D5:3 B4:1 | C5:1 B4:1 A4:1 B4:.5 C5:.5 | A4:2 G4:1 A4:1
+            A4:1 A4:1 B4:1 B4:1 | A4:3 A4:1 | B4:.5 C#5:.5 D5:1 D5:1 C#5:1 | D5:3 D5:1
+            E5:1 D5:1 C5:1 B4:1 | C5:3 B4:1 | A4:1 B4:.5 C5:.5 A4:1.5 G4:.5 | G4:3
+            """,
+        chords: """
+            N:1 | G:2 C:2 G:4 Am:1 G:1 D:2 D:2 G:2 | G:2 C:2 G:4 Am:1 G:1 D:2 D:2 G:2
+            D:2 G:2 D:4 G:1 D:1 A:2 D:4 | C:1 G:1 Am:1 G:1 Am:3 G:1 D:4 G:3
+            """)
+
+    static let theOldYear = Carol(
+        id: .theOldYear, title: "The Old Year Now Away Is Fled", origin: "English traditional, 1580",
+        beatsPerMinute: 270,
+        melody: """
+            D4:1 | F4:2 G4:1 A4:1.5 Bb4:.5 A4:1 | G4:2 E4:1 C4:1.5 D4:.5 E4:1 | F4:2 D4:1 D4:1.5 C#4:.5 D4:1
+            E4:2 C#4:1 A3:2 D4:1
+            F4:2 G4:1 A4:1.5 Bb4:.5 A4:1 | G4:2 E4:1 C4:1.5 D4:.5 E4:1 | F4:1.5 E4:.5 D4:1 C#4:1.5 B3:.5 C#4:1
+            D4:3 D4:2 C5:1
+            C5:2 C5:1 C5:1.5 Bb4:.5 A4:1 | G4:2 E4:1 C4:1.5 D4:.5 E4:1 | F4:2 D4:1 D4:1.5 C#4:.5 D4:1
+            E4:2 C#4:1 A3:2 C5:1
+            C5:2 C5:1 C5:1.5 Bb4:.5 A4:1 | G4:2 E4:1 C4:1.5 D4:.5 E4:1 | F4:1.5 E4:.5 D4:1 C#4:1.5 B3:.5 C#4:1
+            D4:3 D4:2
+            """,
+        chords: """
+            N:1 | Dm:6 C:6 Dm:6 A:6 | Dm:6 C:6 Bb:3 A:3 Dm:6 | F:6 C:6 Dm:6 A:6 | F:6 C:6 Bb:3 A:3 Dm:5
+            """)
+
+    static let berlinerLuft = Carol(
+        id: .berlinerLuft, title: "Berliner Luft", origin: "Paul Lincke, 1904", beatsPerMinute: 126,
+        melody: """
+            G4:1.5 F#4:.5 | G4:.5 Eb5:.5 G4:.5 D5:.5 | C5:.5 R:.5 C5:.5 R:.5 | C5:.5 R:1.5
+            G4:1.5 F#4:.5 | G4:.5 Eb5:.5 G4:.5 D5:.5 | C5:.5 R:.5 C5:.5 R:.5 | C5:.5 R:1.5
+            C5:1.5 Bb4:.5 | Ab4:.5 G4:.5 F4:.5 E4:.5 | G4:.5 R:.5 G4:.5 R:.5 | G4:.5 R:.5 F4:.75 E4:.25
+            G4:.5 R:.5 G4:.5 R:.5 | G4:.5 R:.5 F4:.75 D4:.25 | F4:.5 R:.5 F4:.5 R:.5 | F4:.5 Eb4:.5 F4:.5 F#4:.5
+            G4:1.5 F#4:.5 | G4:.5 Eb5:.5 G4:.5 D5:.5 | C5:.5 R:.5 C5:.5 R:.5 | C5:.5 R:1.5
+            G4:1.5 F#4:.5 | G4:.5 Eb5:.5 G4:.5 D5:.5 | C5:.5 R:.5 C5:.5 R:.5 | C5:.5 R:1.5
+            C5:1.5 Bb4:.5 | Ab4:.5 G4:.5 F4:.5 E4:.5 | G4:.5 R:.5 G4:.5 R:.5 | G4:.5 R:.5 F4:.75 G4:.25
+            Ab4:1 Bb4:1 | C5:1 D5:1 | Eb5:2 | Eb5:.5 R:1.5
+            """,
+        chords: """
+            Eb:4 Eb:4 Eb:4 Bb:4 | Bb:4 Eb:4 Eb:4 Bb:4 | Eb:4 Eb:4 Eb:4 Bb:4 | Bb:4 Eb:4 Bb:4 Eb:4
+            """)
+
+    static let canCan = Carol(
+        id: .canCan, title: "Can-can", origin: "Jacques Offenbach, 1858", beatsPerMinute: 168,
+        melody: """
+            G4:2 A4:.5 C5:.5 B4:.5 A4:.5 | D5:1 D5:1 D5:.5 E5:.5 B4:.5 C5:.5 | A4:1 A4:1 A4:.5 C5:.5 B4:.5 A4:.5
+            G4:.5 G5:.5 F#5:.5 E5:.5 D5:.5 C5:.5 B4:.5 A4:.5
+            G4:2 A4:.5 C5:.5 B4:.5 A4:.5 | D5:1 D5:1 D5:.5 E5:.5 B4:.5 C5:.5 | A4:1 A4:1 A4:.5 C5:.5 B4:.5 A4:.5
+            G4:.5 D5:.5 A4:.5 B4:.5 G4:1 R:1
+            """,
+        chords: """
+            G:2 D:2 G:4 D:4 G:2 D:2 | G:2 D:2 G:4 D:4 G:1 D:1 G:2
             """)
 }

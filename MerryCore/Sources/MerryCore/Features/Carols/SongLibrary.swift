@@ -20,6 +20,14 @@ public enum Song: Hashable, Sendable, Codable, Identifiable {
         case .file: "Your MIDI file"
         }
     }
+
+    /// The occasions the song belongs to, the main one first. Empty for the user's own songs, which play on every day.
+    var occasions: [Occasion] {
+        switch self {
+        case .carol(let id): id.occasions
+        case .file: []
+        }
+    }
 }
 
 /// Keeps the MIDI files the user added.
