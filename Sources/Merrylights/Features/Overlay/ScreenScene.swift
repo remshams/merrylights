@@ -57,7 +57,7 @@ final class ScreenScene {
     func sprites(_ decorations: Decorations, size: CGSize, date: Date) -> [SpriteBatch] {
         var batch = SpriteBatch()
         let set = stageSet(decorations, size: size, date: date)
-        if let set { set.addSky(to: &batch) }
+        set?.addSky(to: &batch)
         if let snow { SnowArt.addFlakes(snow, to: &batch) }
         if decorations.showsGarland {
             garland?.add(to: &batch, look: look(decorations, in: set))
@@ -85,13 +85,15 @@ final class ScreenScene {
         return SurprisePicture.hasFigure(set, at: point)
     }
 
-    /// False when `windows` cover everything that the running surprise draws in front of the garland. The sky is too large
-    /// for that.
+    /// False when `windows` cover everything that the running surprise draws in front of the garland, and every charm
+    /// on the top wire whose light it took. The sky is too large for that.
     func showsSurprise(_ decorations: Decorations, behind windows: [CGRect], size: CGSize, date: Date) -> Bool {
         guard let set = stageSet(decorations, size: size, date: date) else { return false }
         if windows.isEmpty || set.surprise.isSky { return true }
         let picture = SurprisePicture(set, area: CGRect(origin: .zero, size: size), spacing: 20)
-        return picture.pixels.contains { pixel in !windows.contains { $0.contains(pixel.place) } }
+        let effects = set.effects
+        let dark = (set.garland?.charms ?? []).filter { $0.dangles && effects.power(of: $0) < 1 }.map(\.anchor)
+        return (picture.pixels.map(\.place) + dark).contains { place in !windows.contains { $0.contains(place) } }
     }
 
     /// What the motion needs at the moment.

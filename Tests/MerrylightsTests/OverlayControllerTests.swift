@@ -117,6 +117,28 @@ struct OverlayControllerTests {
         let look = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
         #expect(look.isFaded)
         #expect(look.fadedOpacity == 0)
+        // With the lights on, a surprise also borrows a garland while the user's has a bare top.
+        runtime.garland.isOn = true
+        runtime.garland.garland = Garland(left: [.builtIn(.bell)])
+        #expect(overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.isFaded)
+    }
+
+    /// Only behind the windows, and counted from the top left of the overlay, which is not the corner of the screen.
+    @Test func theOverlayKnowsTheWindowsInFrontOfIt() {
+        let window = CGRect(x: 300, y: 200, width: 400, height: 100)
+        let runtime = Snapshots.makeRuntime(
+            desktop: DesktopReader(
+                pointer: { .zero }, isButtonPressed: { false }, windows: { [DesktopWindow(id: 1, frame: window)] },
+                reducesMotion: { false }))
+        let overlay = runtime.makeOverlay()
+        let area = CGRect(x: 50, y: 80, width: 900, height: 600)
+        runtime.garland.level = .aboveWindows
+        #expect(overlay.windows(before: area).isEmpty)
+        runtime.garland.level = .onDesktop
+        let corner = Desktop.topLeft(of: area)
+        #expect(
+            overlay.windows(before: area)
+                == [CGRect(x: 300 - corner.x, y: 200 - corner.y, width: 400, height: 100)])
     }
 
     @Test func theSnowSettingsReachTheDecorations() {
