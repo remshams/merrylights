@@ -12,10 +12,9 @@ enum NewYearCountdown: Equatable {
         case (12, 31): self = .newYearsEve
         case (1, 1): self = .newYearsDay
         default:
-            let year = Self.year(on: date, calendar: calendar)
-            let newYear = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? date
+            let midnight = Self.midnight(on: date, calendar: calendar)
             let today = calendar.startOfDay(for: date)
-            self = .sleeps(calendar.dateComponents([.day], from: today, to: newYear).day ?? 0)
+            self = .sleeps(calendar.dateComponents([.day], from: today, to: midnight).day ?? 0)
         }
     }
 
@@ -23,6 +22,11 @@ enum NewYearCountdown: Equatable {
     static func year(on date: Date, calendar: Calendar) -> Int {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: date) ?? date
         return calendar.component(.year, from: yesterday) + 1
+    }
+
+    /// When that year begins.
+    static func midnight(on date: Date, calendar: Calendar) -> Date {
+        calendar.date(from: DateComponents(year: year(on: date, calendar: calendar), month: 1, day: 1)) ?? date
     }
 
     var headline: String {
