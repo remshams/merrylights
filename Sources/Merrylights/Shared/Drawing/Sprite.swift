@@ -89,26 +89,26 @@ struct Sprite {
         from tail: CGPoint, through middle: CGPoint, to head: CGPoint, thickness: CGFloat, color: SIMD4<Float>,
         opacity: Double
     ) -> Sprite {
-        let (x, y) = (head.x - tail.x, head.y - tail.y)
-        let length = max(hypot(x, y), 0.01)
-        let center = tail.mixed(with: head, by: 0.5)
+        let x = Float(head.x - tail.x)
+        let y = Float(head.y - tail.y)
+        let distance = (x * x + y * y).squareRoot()
+        let length = max(distance, 0.01)
+        let center = CGPoint(x: (tail.x + head.x) / 2, y: (tail.y + head.y) / 2)
         // The point that pulls the curve through `middle`, along the line from tail to head and across it.
-        let (right, down) = ((middle.x - center.x) * 2, (middle.y - center.y) * 2)
-        let pull = CGPoint(x: (right * x + down * y) / length, y: (down * x - right * y) / length)
-        let glow = thickness * streakGlow
+        let right = Float(middle.x - center.x) * 2
+        let down = Float(middle.y - center.y) * 2
+        let along = (right * x + down * y) / length
+        let across = (down * x - right * y) / length
+        let glow = Float(thickness * streakGlow)
+        var sprite = Sprite(.streak, around: center, reach: 0, color: color)
         // Along the line the curve can swing past its ends, but never farther than halfway to the pull.
-        let reach = CGSize(
-            width: max(length, length / 2 + abs(pull.x)) + glow * 2, height: abs(pull.y) + glow * 2)
-        var sprite = Sprite(
-            .streak,
-            in: CGRect(
-                x: center.x - reach.width / 2, y: center.y - reach.height / 2, width: reach.width,
-                height: reach.height),
-            color: color)
+        sprite.halfSize = SIMD2(max(length / 2, length / 4 + abs(along) / 2) + glow, abs(across) / 2 + glow)
+        // A burst has more than a hundred streaks, and this costs less than `turned`, which needs their angle.
+        if distance > 0 { sprite.axis = SIMD2(x / distance, y / distance) }
         sprite.color.w = Float(opacity)
-        sprite.data = SIMD2(pull)
+        sprite.data = SIMD2(along, across)
         sprite.slice = UInt32(Float16(length / 2).bitPattern) | UInt32(Float16(thickness).bitPattern) << 16
-        return sprite.turned(by: atan2(y, x), around: center)
+        return sprite
     }
 
     /// A strip of northern lights that glows in `color` near its lower end and fades into `top`, as 0xRRGGBB.
