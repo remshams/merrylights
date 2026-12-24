@@ -156,7 +156,7 @@ flowchart TD
 | `CharmPictures` | Pictures the user added | `CharmPictureFiles` | `Features/Garland` |
 | `SongFiles` | MIDI files the user added | `SongFolder` | `Features/Carols` |
 | `SongPlayer` | Playing a score | `SpeakerPlayer` | `Features/Carols` |
-| `SystemAudio` | The tones that other apps play, whether they play or use a microphone, and whether the Mac is muted | `SystemAudioTap` | `Features/Listening` |
+| `SystemAudio` | The tones that other apps play, whether they play or use a microphone, whether the Mac is muted, and when the user has answered the question for the permission | `SystemAudioTap` | `Features/Listening` |
 
 ## Runtime flow
 
@@ -264,7 +264,7 @@ sequenceDiagram
 
 ### Singing along with other apps
 
-1. The user turns on the switch on the "Lights" page. `ListeningStore` starts `SystemAudioTap` at the next tick, and macOS asks for the permission. Core Audio blocks its caller meanwhile, so the tap has a queue of its own.
+1. The user turns on the switch on the "Lights" page. `ListeningStore` starts `SystemAudioTap` at the next tick, and macOS asks for the permission. Core Audio blocks its caller meanwhile, so the tap has a queue of its own. After the answer, macOS activates the last app with a Dock icon, so `HolidayRuntime` puts the main window in front again.
 2. `ToneDetector` measures how loud each of the 12 tones is and reports the ones that start. `ListeningStore` drops repeats that come faster than `ToneLights.shortestRepeat`. When the lights start to follow something else, the music box, another app or nothing, or the music box starts its song at another place, `Season` lets them rest for `Season.settling`. This keeps the handover calm. The rule that no light flashes too fast ([ADR 0005](adr/0005-never-flash-faster-than-twice-a-second.md)) has one owner, `FlashLimit`. `GarlandScene` sends every light through it, after the pattern, the notes, the takeover, the surprise and the fades. It limits the light of a charm, not how see-through the fades make its picture. The app gets a `LightSignal` from `Twinkle` and can't read a brightness from it, so nobody draws a new pattern or a new source of music without the limit by accident.
 3. While the music box is silent, and the lights need the tones or no tone was heard yet, `ListeningStore` asks every `ListeningStore.checkInterval` whether another app plays or uses a microphone, and whether the Mac is muted. While the tap is closed and no output of the Mac runs, nothing plays, so the answer comes without asking about each app. It stops the tap as soon as a check finds a microphone or a muted Mac, and after `ListeningStore.patience` without an app that plays.
 4. `Season` hands the lights the notes of the music box, or else those of other apps. After `ListeningStore.patience` without a tone, the lights twinkle again.
