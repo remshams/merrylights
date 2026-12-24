@@ -486,4 +486,48 @@ struct SeasonTests {
         #expect(surprises.performance == nil)
         #expect(season.shownGarland(at: 0) == nil)
     }
+
+    // MARK: Midnight
+
+    /// Seconds from the start of the tests to New Year's midnight.
+    private var midnight: Double { day(2027, 1, 1, hour: 0).timeIntervalSince(start) }
+    private var hasFireworks: Bool { surprises.performance?.surprise == .fireworks }
+
+    @Test func midnightLightsTheFireworks() {
+        tick(after: midnight - 0.1, idle: 500)
+        #expect(!hasFireworks)
+        tick(after: midnight, idle: 500)
+        #expect(hasFireworks)
+        #expect(surprises.performance?.start == start.addingTimeInterval(midnight))
+    }
+
+    /// A tick comes only now and then while nobody uses the Mac.
+    @Test func midnightWaitsForALateTick() {
+        #expect(SurpriseStore.midnightPatience > 2 * Season.awayBeat)
+    }
+
+    /// Whatever held the fireworks back may end a moment later, but then midnight is over.
+    @Test func midnightIsQuietWithReducedMotion() {
+        tick(after: midnight, reducesMotion: true)
+        tick(after: midnight + 1)
+        #expect(!hasFireworks)
+    }
+
+    @Test func midnightIsQuietWhileTheLightsAreOff() {
+        garland.isOn = false
+        tick(after: midnight)
+        garland.isOn = true
+        tick(after: midnight + 1)
+        #expect(!hasFireworks)
+    }
+
+    /// The show has rockets of its own.
+    @Test func midnightStartsNothingBehindTheNightShow() {
+        nightShow.start(now: start.addingTimeInterval(midnight - 60))
+        tick(after: midnight, idle: 100)
+        #expect(nightShow.isRunning)
+        nightShow.stop()
+        tick(after: midnight + 1, idle: 101)
+        #expect(!hasFireworks)
+    }
 }
