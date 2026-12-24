@@ -32,13 +32,14 @@ final class NightShowScene {
     }
 
     func sprites(
-        size: CGSize, time: Double, village: Village, rockets: [NightRocket], greeting text: String, look: GarlandLook
+        size: CGSize, time: Double, village: Village, churchClock: ChurchClock, rockets: [NightRocket],
+        greeting text: String, look: GarlandLook
     ) -> [SpriteBatch] {
         var sky = SpriteBatch()
         VillageArt.addStars(to: &sky, size: size, time: time)
         NorthernLights.add(to: &sky, size: size, time: time, strength: 0.55 + 0.25 * sin(time * 0.1))
         var life = SpriteBatch()
-        VillageArt.addLife(to: &life, of: village, size: size, time: time)
+        VillageArt.addLife(to: &life, of: village, churchClock: churchClock, size: size, time: time)
         var front = SpriteBatch()
         if let snow { SnowArt.addFlakes(snow, to: &front) }
         garland.add(to: &front, look: look)

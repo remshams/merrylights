@@ -78,7 +78,7 @@ import Testing
         } sprites: {
             let date = start.addingTimeInterval(time)
             return scene.sprites(
-                size: Self.size, time: time, village: store.village(on: date),
+                size: Self.size, time: time, village: store.village(on: date), churchClock: ChurchClock(at: date),
                 rockets: store.rockets(at: date), greeting: "Merry Christmas", look: look)
         }
         check(cost, of: "night show, \(night)", limit: limit, drawCalls: drawCalls)

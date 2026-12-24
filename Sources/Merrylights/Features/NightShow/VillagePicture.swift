@@ -13,7 +13,7 @@ struct VillagePicture: NSViewRepresentable {
             var batch = SpriteBatch()
             let time = date.timeIntervalSinceReferenceDate
             VillageArt.addStars(to: &batch, size: size, time: time)
-            VillageArt.addLife(to: &batch, of: village, size: size, time: time)
+            VillageArt.addLife(to: &batch, of: village, churchClock: ChurchClock(at: date), size: size, time: time)
             return [backdrop.batch(of: village, size: size), batch]
         }
     }

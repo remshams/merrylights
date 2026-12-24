@@ -99,7 +99,7 @@
             runtime.occasions.choice = .automatic
             // Between two small shows and in the big one.
             nightShow(runtime, folder, "new-years-eve", on: evening(31))
-            nightShow(runtime, folder, "midnight", on: evening(31).addingTimeInterval(4 * 3600))
+            nightShow(runtime, folder, "midnight", on: midnight)
         }
 
         private static func page(_ page: MainPage, _ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
@@ -270,6 +270,11 @@
             return Calendar.current.date(from: parts) ?? .now
         }
 
+        /// The big show starts, and both hands of the church clock still point to twelve in the pictures.
+        private static var midnight: Date {
+            Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1, second: 3)) ?? .now
+        }
+
         /// Two pictures of a show that starts at `start`.
         private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL, _ name: String, on start: Date) {
             let scene = NightShowScene(sprites: runtime.sprites)
@@ -278,6 +283,7 @@
                 let date = start.addingTimeInterval(time)
                 let sprites = scene.sprites(
                     size: screen, time: time, village: runtime.nightShow.village(on: date),
+                    churchClock: ChurchClock(at: date),
                     rockets: runtime.nightShow.rockets(at: date),
                     greeting: runtime.nightShow[greetingOn: date], look: look)
                 return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
