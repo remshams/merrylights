@@ -61,6 +61,7 @@ final class HolidayRuntime {
         overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
         fadeHotKey.start(garland)
+        listening.onAnswer = { [weak self] in self?.bringWindowBack() }
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
         appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
         update()
@@ -153,5 +154,23 @@ final class HolidayRuntime {
         }
         openWindow(id: MerrylightsApp.mainWindow)
         NSApplication.shared.activate()
+    }
+
+    /// Puts the window in front again after macOS asked for a permission. When the question closes, macOS activates the
+    /// last app with a Dock icon, and the window would vanish behind that app's windows. A window that the user closed
+    /// meanwhile stays closed.
+    private func bringWindowBack() {
+        let app = NSApplication.shared
+        guard let window = app.windows.first(where: { $0.identifier?.rawValue == MerrylightsApp.mainWindow })
+        else { return }
+        Task {
+            // macOS sometimes refuses while the other app is still coming to the front, and doesn't say when that ends.
+            for _ in 1...10 where !app.isActive && window.isVisible {
+                // It always refuses `activate` alone, because the user is in the other app by now.
+                window.orderFrontRegardless()
+                app.activate()
+                try? await Task.sleep(for: .seconds(0.1))
+            }
+        }
     }
 }
