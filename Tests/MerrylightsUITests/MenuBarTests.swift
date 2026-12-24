@@ -25,6 +25,15 @@ final class MenuBarTests: EndToEndTestCase {
         XCTAssertTrue(panel.popUpButtons.firstMatch.exists, "The panel has no Flashing picker")
     }
 
+    /// The panel floats above the window, so it would cover what the user wants to click there. After it closed, one
+    /// click on the icon opens it again.
+    @MainActor func testThePanelClosesWhenItOpensTheWindow() {
+        let app = launch()
+        _ = openWindow(of: app)
+        XCTAssertTrue(eventually { !self.hasPanel(app) }, "The panel stayed open on top of the window")
+        _ = openPanel(of: app)
+    }
+
     /// The garland shows up on the screen, and the Lights switch in the panel takes it away.
     @MainActor func testTheLightsSwitchTakesTheGarlandAway() throws {
         let app = launch()
