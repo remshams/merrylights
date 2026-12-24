@@ -487,6 +487,13 @@ struct SeasonTests {
         #expect(season.shownGarland(at: 0) == nil)
     }
 
+    @Test func theFadeShortcutFadesTheGarlandAndStopsASurprise() {
+        surprises.play(.train, now: start)
+        season.pressFadeShortcut(at: 5, now: start.addingTimeInterval(3))
+        #expect(garland.isFaded(at: 5))
+        #expect(surprises.performance?.stoppedAt == start.addingTimeInterval(3))
+    }
+
     // MARK: Midnight
 
     /// Seconds from the start of the tests to New Year's midnight.
