@@ -50,7 +50,10 @@ struct MenuBarPanel: View {
                 Divider()
                 HStack {
                     Button("Workshop…") { openWindow(on: .workshop) }
-                    Button("Night show") { nightShow.start(now: .now) }
+                    Button("Night show") {
+                        dismiss()
+                        nightShow.start(now: .now)
+                    }
                     Spacer()
                     Button("Quit") { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
                 }
