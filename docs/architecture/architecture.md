@@ -38,7 +38,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
 | Season | The rules between stores: input ends the night show, the show brings its music, but no carol that rests, and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, the garland of another occasion hangs up at midnight, the year begins with the fireworks surprise unless the night show runs, the fade shortcut also stops a surprise, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. It writes a greeting, and the user has one for each occasion. At New Year, rockets rise behind its village. | `Features/NightShow` |
-| Village | The picture behind the night show, the header of the panel and the advent calendar. The Christmas village has the big tree and Santa's sleigh. The New Year village has the coming year in lights. The calendar always shows the Christmas village. | `Features/NightShow` |
+| Village | The picture behind the night show, the header of the panel and the advent calendar. The Christmas village has the big tree and Santa's sleigh. The New Year village has the coming year in lights. The calendar always shows the Christmas village. The clock on its church shows the time of the Mac (`ChurchClock`). | `Features/NightShow` |
 
 The "Lights" page sets the garland's place, the twinkle and listening. The owners are folders in `MerryCore/Sources/MerryCore`.
 
@@ -138,7 +138,7 @@ flowchart TD
     garland["Garland<br>Features/Garland<br>Charms and their layout"]:::module
     surprises["Surprises<br>Features/Surprises<br>Which scene plays when"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Flakes, ledges and drifts"]:::module
-    night["NightShow<br>Features/NightShow<br>When the show runs, which village it shows, when rockets rise"]:::module
+    night["NightShow<br>Features/NightShow<br>When the show runs, which village it shows, where the hands of its church clock point, when rockets rise"]:::module
     dark["DarkMode<br>Features/DarkMode<br>What follows dark mode"]:::module
     twinkle["Twinkle<br>Features/Twinkle<br>What each light wants, and the flash limit"]:::module
     shared["Contracts and Shared<br>settings protocol, random numbers, Christmas Day"]:::group
