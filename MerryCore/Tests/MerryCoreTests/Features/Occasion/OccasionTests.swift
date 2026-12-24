@@ -55,7 +55,6 @@ struct OccasionStoreTests {
         #expect(store.occasion(on: date) == .newYear)
     }
 
-    /// It counts in the store's calendar. In Auckland, 27 December begins half a day earlier than in Greenwich.
     @Test func onlyWhatBelongsToChristmasCanBeKept() {
         let store = store()
         for (date, now, other) in [
@@ -69,6 +68,7 @@ struct OccasionStoreTests {
         }
     }
 
+    /// It counts in the store's calendar. In Auckland, 27 December begins half a day earlier than in Greenwich.
     @Test func theUsersCalendarDecidesWhenADayBegins() throws {
         var auckland = utc
         auckland.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
