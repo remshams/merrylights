@@ -20,6 +20,7 @@ enum Paint {
     static let fur = Color(hex: 0xA9713F)
     static let cocoa = Color(hex: 0x5C3420)
     static let pig = Color(hex: 0xF7A6B4)
+    static let pigCheek = Color(hex: 0xEE7088)
     static let hoof = Color(hex: 0xB9566B)
     static let carrot = Color(hex: 0xFF8C2B)
     static let iron = Color(hex: 0x3B4252)

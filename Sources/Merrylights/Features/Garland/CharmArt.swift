@@ -656,7 +656,7 @@ enum CharmArt {
         }
         context.paint(.oval(32, 25, 38, 31), Paint.pig)
         context.eyes(32, 21, apart: 18, size: 2.3, closedLeft: isLit, closedRight: isLit)
-        for x in [17.5, 46.5] { context.fill(.circle(x, 28, 3), with: .color(Color(hex: 0xEE7088).opacity(0.7))) }
+        for x in [17.5, 46.5] { context.fill(.circle(x, 28, 3), with: .color(Paint.pigCheek.opacity(0.7))) }
         context.paint(.oval(32, 28, 16, 11), Paint.pig.darker(0.08), outline: 1.3)
         for x in [29.0, 35] { context.fill(.oval(x, 28, 2.6, 4.4), with: .color(Paint.hoof.darker(0.3))) }
         context.smile(32, 35, width: 9, depth: 2.6)

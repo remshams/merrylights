@@ -84,7 +84,7 @@ enum LuckyPig {
         }
         head.paint(.oval(0, 0, 106, 88), Paint.pig, outline: 1.8)
         for side in [-1.0, 1] {
-            head.fill(.circle(side * 38 + turn * 0.6, 12, 9), with: .color(Color(hex: 0xEE7088).opacity(0.65)))
+            head.fill(.circle(side * 38 + turn * 0.6, 12, 9), with: .color(Paint.pigCheek.opacity(0.65)))
             eye(at: side * 22 + turn, pose, in: head)
         }
         // The snout sticks out, so it turns farther than the eyes.
