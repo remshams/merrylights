@@ -47,7 +47,7 @@ public final class SurpriseStore {
     /// Whether the surprises of a category can turn up by themselves on a day.
     public func turnsUp(_ category: SurpriseCategory, on date: Date) -> Bool {
         guard let occasion = category.occasion else { return true }
-        return occasion == occasions.occasion(on: date) || occasion == .christmas && keepsChristmas
+        return occasions.isOn(occasion, on: date, keepsChristmas: keepsChristmas)
     }
 
     /// Starts a surprise now, in place of one that is running. Without a choice, the deck picks one that can turn up.
