@@ -104,7 +104,7 @@ enum ChampagneShow: SurpriseShow {
         let time = set.time
         let mouth = mouth(set)
         Foam.Jet(start: pops, end: plugs, speed: 820, spread: 0.34).draw(from: mouth, set, in: stage)
-        Foam.Jet(start: blastsOff, end: 12.5, speed: 1150, spread: 0.24).draw(from: mouth, set, in: stage)
+        Foam.Jet(start: blastsOff, end: isGone, speed: 1150, spread: 0.24).draw(from: mouth, set, in: stage)
         // On top of the bottle the pig sits behind the cork.
         if time > jumps { pig(set, stage) }
         bottle(set, stage)
@@ -150,7 +150,7 @@ enum ChampagneShow: SurpriseShow {
         frame.translateBy(
             x: currentBottleX(set) + sin(time * 43) * 4 * rumble,
             y: set.ground + 420 * set.ease(sinks, set.duration - 0.1) - abs(sin(time * 15)) * 30 * shake)
-        let wobble = time < arrives ? -0.06 * sin(time * 9) * (1 - set.progress(arrives - 0.3, arrives)) : 0
+        let wobble = -0.06 * sin(time * 9) * (1 - set.progress(arrives - 0.3, arrives))
         frame.rotate(by: .radians(sin(time * 15) * 0.17 * shake + sin(time * 37) * 0.03 * rumble + wobble))
         frame.scaleBy(x: bottleScale * (1 + 0.1 * recoil), y: bottleScale * (1 - 0.12 * recoil))
         return frame

@@ -38,8 +38,7 @@ enum ChristmasPickleShow: SurpriseShow {
     /// The place between two charms where the pickle hangs. Stage coordinates run left to right.
     /// `set.x` turns them into screen coordinates when the show is mirrored.
     private static func spot(_ set: StageSet) -> CGFloat? {
-        guard let garland = set.garland else { return nil }
-        let top = garland.charms.filter(\.dangles).map(\.anchor.x).sorted()
+        let top = set.topCharms.map(\.anchor.x).sorted()
         guard top.count > 1 else { return nil }
         let wanted = set.x(set.size.width * 0.42)
         let index = top.lastIndex { $0 <= wanted }.map { min($0, top.count - 2) } ?? 0
