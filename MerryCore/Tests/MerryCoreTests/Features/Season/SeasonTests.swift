@@ -494,6 +494,8 @@ struct SeasonTests {
     private var hasFireworks: Bool { surprises.performance?.surprise == .fireworks }
 
     @Test func midnightLightsTheFireworks() {
+        // Whatever the deck would deal first could be the fireworks.
+        surprises.play(.train, now: start.addingTimeInterval(midnight - 1))
         tick(after: midnight - 0.1, idle: 500)
         #expect(!hasFireworks)
         tick(after: midnight, idle: 500)
@@ -523,6 +525,8 @@ struct SeasonTests {
 
     /// The show has rockets of its own.
     @Test func midnightStartsNothingBehindTheNightShow() {
+        // The first surprise is long due, and the deck could deal the fireworks.
+        surprises.play(.cat, now: start.addingTimeInterval(midnight - 60))
         nightShow.start(now: start.addingTimeInterval(midnight - 60))
         tick(after: midnight, idle: 100)
         #expect(nightShow.isRunning)
