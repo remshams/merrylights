@@ -119,4 +119,51 @@ struct NightShowStoreTests {
         #expect(store.village(on: day(2027, 1, 1)) == .newYear(year: 2027))
         #expect(store.village(on: day(2027, 1, 2)) == .christmas)
     }
+
+    /// How many rockets rise in an hour that begins at a date.
+    private func rocketsInAnHour(_ store: NightShowStore, from date: Date) -> Int {
+        store.rockets(at: date.addingTimeInterval(3600), life: 3600).count
+    }
+
+    @Test func rocketsRiseOnlyAtNewYear() {
+        let store = store()
+        let quiet = rocketsInAnHour(store, from: day(2026, 12, 27, hour: 3))
+        #expect(quiet > 0)
+        #expect(rocketsInAnHour(store, from: day(2026, 12, 26)) == 0)
+        #expect(rocketsInAnHour(store, from: day(2027, 1, 1)) == quiet)
+        #expect(rocketsInAnHour(store, from: day(2027, 1, 2)) == 0)
+        #expect(rocketsInAnHour(store, from: day(2026, 12, 31, hour: 18)) > 2 * quiet)
+        #expect(rocketsInAnHour(store, from: day(2027, 1, 1, hour: 0)) > 8 * quiet)
+    }
+
+    /// Whoever starts it by hand doesn't wait for the next small show.
+    @Test func aSmallShowOpensTheNightShowOnNewYearsEve() {
+        let store = store()
+        let evening = day(2026, 12, 31, hour: 20).addingTimeInterval(400)
+        func rockets(after date: Date) -> Int { store.rockets(at: date.addingTimeInterval(50), life: 50).count }
+        #expect(rockets(after: evening) < 10)
+        store.start(now: evening)
+        #expect(rockets(after: evening) >= 49)
+        #expect(rockets(after: evening.addingTimeInterval(100)) < 10)
+    }
+
+    /// Fireworks go by the date, so the Christmas village has them too. Whoever chose New Year has single rockets on
+    /// every day, but only one New Year's Eve.
+    @Test func theChosenOccasionAddsRocketsButTakesNoneAway() {
+        let preferences = InMemoryPreferences()
+        let occasions = OccasionStore(preferences: preferences, calendar: utc)
+        let store = NightShowStore(preferences: preferences, occasions: occasions, now: start)
+        let midnight = day(2027, 1, 1, hour: 0)
+        let big = rocketsInAnHour(store, from: midnight)
+        let quiet = rocketsInAnHour(store, from: day(2026, 12, 28))
+        occasions.choice = .christmas
+        #expect(store.village(on: midnight) == .christmas)
+        #expect(rocketsInAnHour(store, from: midnight) == big)
+        #expect(rocketsInAnHour(store, from: day(2026, 12, 28)) == quiet)
+        #expect(rocketsInAnHour(store, from: day(2026, 12, 10)) == 0)
+        occasions.choice = .newYear
+        #expect(rocketsInAnHour(store, from: midnight) == big)
+        #expect(rocketsInAnHour(store, from: day(2026, 12, 10)) == quiet)
+        #expect(rocketsInAnHour(store, from: day(2026, 12, 11, hour: 0)) == quiet)
+    }
 }
