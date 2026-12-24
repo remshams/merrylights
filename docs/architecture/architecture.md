@@ -25,16 +25,16 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Crumb | A bit of snow that is neither a falling flake nor part of a drift: a lump, a splinter, dust, mist, or a flake that just landed. All crumbs together are the loose snow. | `Features/Snowfall/SnowCrumb.swift` |
 | Weather | How much snow falls at a moment, the wind, whether snow settles, and whether it is calm, for people who get motion sick. | `Features/Snowfall` |
 | Squall | A few seconds of blizzard. Shaking the pointer starts one, unless the snow is calm or the pointer sweeps the ground. | `Features/Snowfall` |
-| Carol | A song that ships with the app, as notes. A song is a carol or a MIDI file the user added. | `Features/Carols` |
-| Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. A paused song keeps its place. Going back starts the song again, or the one before it when the song has just begun. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
+| Carol | A song that ships with the app, as notes, for Christmas, New Year or both. A song is a carol or a MIDI file the user added. | `Features/Carols` |
+| Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. The carols of the occasion play by themselves and come first. The others rest until their occasion, or until the user clicks one. A song that plays when the occasion changes plays to its end. A paused song keeps its place. Going back starts the song again, or the one before it when the song has just begun. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
 | Surprise | A short animated scene from a category: Christmas, German Christmas or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed and the Advent Sundays so far. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
-| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up by themselves, which garland hangs, which greeting the night show writes and which village it shows. Not to be confused with the season. | `Features/Occasion` |
+| Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up and which carols play by themselves, which garland hangs, which greeting the night show writes and which village it shows. Not to be confused with the season. | `Features/Occasion` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
-| Season | The rules between stores: input ends the night show, the show brings its music and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, the garland of another occasion hangs up at midnight, and the fade preview shows the garland while the lights are off. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music, but no carol that rests, and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, the garland of another occasion hangs up at midnight, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. It writes a greeting, and the user has one for each occasion. | `Features/NightShow` |
 | Village | The picture behind the night show, the header of the panel and the advent calendar. The Christmas village has the big tree and Santa's sleigh. The New Year village has the coming year in lights. The calendar always shows the Christmas village. | `Features/NightShow` |
 
@@ -143,7 +143,7 @@ flowchart TD
     listening --> carols
     advent --> carols & garland & surprises & occasion
     dark --> garland & snow
-    surprises & night & garland --> occasion
+    carols & surprises & night & garland --> occasion
     carols & garland & surprises & snow & night & twinkle & occasion --> shared
 ```
 
