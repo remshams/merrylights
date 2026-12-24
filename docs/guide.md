@@ -46,7 +46,7 @@ The calendar has 24 doors, one a day. It goes away for New Year, and the doors y
 
 ## Night show
 
-A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It writes a greeting into the sky, one for Christmas and one for New Year. The Night show page changes the one of the current occasion. It can play the music box too, which is off at first.
+A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It writes a greeting into the sky, one for Christmas and one for New Year. The Night show page changes the one of the current occasion. It can play the music box too, which is off at first. The clock on the village church shows the time.
 
 On New Year's Eve it has fireworks from 18:00 to 02:00, with the big show at midnight. A small show of a minute comes every quarter of an hour, more often around midnight. One also plays whenever the night show starts, so you don't have to be there at twelve. Single rockets rise in between, and now and then on the other days from 27 December to 1 January.
 
