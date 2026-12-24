@@ -185,7 +185,7 @@ public final class Season {
         if nightShow.isRunning {
             guard jukebox.playsInNightShow, !jukebox.isPlaying else { return }
             songBeforeShow = jukebox.bookmark
-            jukebox.start()
+            jukebox.startByItself()
             showStartedMusic = true
         } else if showStartedMusic {
             if let songBeforeShow { jukebox.pause(at: songBeforeShow) } else { jukebox.stop() }
