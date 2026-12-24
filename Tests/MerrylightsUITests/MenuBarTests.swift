@@ -34,6 +34,18 @@ final class MenuBarTests: EndToEndTestCase {
         _ = openPanel(of: app)
     }
 
+    /// The show covers the panel, which would still be there when the show ends.
+    @MainActor func testThePanelClosesForTheNightShow() {
+        let app = launch()
+        openPanel(of: app).buttons["Night show"].click()
+        // The show covers the menu bar too, and the decorations don't.
+        let screen = NSScreen.screens.first?.frame.size
+        XCTAssertTrue(
+            eventually { app.dialogs.allElementsBoundByIndex.contains { $0.frame.size == screen } },
+            "The night show didn't start")
+        XCTAssertTrue(eventually { !self.hasPanel(app) }, "The panel stayed open behind the night show")
+    }
+
     /// The garland shows up on the screen, and the Lights switch in the panel takes it away.
     @MainActor func testTheLightsSwitchTakesTheGarlandAway() throws {
         let app = launch()
