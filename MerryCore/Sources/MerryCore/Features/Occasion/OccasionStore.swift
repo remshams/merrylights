@@ -27,6 +27,12 @@ public final class OccasionStore {
         }
     }
 
+    /// Whether something that belongs to an occasion is on by itself on a day. The user can keep what belongs to
+    /// Christmas during New Year too.
+    func isOn(_ belonging: Occasion, on date: Date, keepsChristmas: Bool) -> Bool {
+        belonging == occasion(on: date) || belonging == .christmas && keepsChristmas
+    }
+
     /// The year that the New Year countdown counts to.
     func newYear(on date: Date) -> Int { NewYearCountdown.year(on: date, calendar: calendar) }
 
