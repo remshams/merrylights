@@ -77,9 +77,9 @@
             runtime.garland.isRetro = true
             still("garland-1995-pixels", nil, at: 30, runtime, folder)
             runtime.garland.isRetro = false
-            nightShow(runtime, folder, "night-show")
+            nightShow(runtime, folder, "night-show", on: evening(16))
             runtime.occasions.choice = .newYear
-            nightShow(runtime, folder, "new-year-night-show")
+            nightShow(runtime, folder, "new-year-night-show", on: evening(28))
             runtime.occasions.choice = .christmas
             runtime.snow.isCalm = true
             still("overlay-calm-snow", nil, at: 160, runtime, folder)
@@ -88,6 +88,10 @@
             runtime.snow.isCalm = false
             runtime.garland.apply(.midnight)
             stills(of: Surprise.allCases.filter { $0.category == .newYear }, runtime, folder)
+            runtime.occasions.choice = .automatic
+            // Between two small shows and in the big one.
+            nightShow(runtime, folder, "new-years-eve", on: evening(31))
+            nightShow(runtime, folder, "midnight", on: evening(31).addingTimeInterval(4 * 3600))
         }
 
         private static func page(_ page: MainPage, _ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
@@ -243,14 +247,23 @@
             }
         }
 
-        private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL, _ name: String) {
+        /// Shortly after eight on a day in December. The pictures of the night show need a date, because rockets go by the
+        /// clock. On New Year's Eve, a rocket bursts in the picture of a show that starts at this second.
+        private static func evening(_ day: Int) -> Date {
+            let parts = DateComponents(year: 2026, month: 12, day: day, hour: 20, minute: 8, second: 3)
+            return Calendar.current.date(from: parts) ?? .now
+        }
+
+        /// Two pictures of a show that starts at `start`.
+        private static func nightShow(_ runtime: HolidayRuntime, _ folder: URL, _ name: String, on start: Date) {
             let scene = NightShowScene(sprites: runtime.sprites)
             let look = decorations(runtime, nil).look
-            let today = Date.now
             func picture(at time: Double) -> CGImage? {
+                let date = start.addingTimeInterval(time)
                 let sprites = scene.sprites(
-                    size: screen, time: time, village: runtime.nightShow.village(on: today),
-                    greeting: runtime.nightShow[greetingOn: today], look: look)
+                    size: screen, time: time, village: runtime.nightShow.village(on: date),
+                    rockets: runtime.nightShow.rockets(at: date),
+                    greeting: runtime.nightShow[greetingOn: date], look: look)
                 return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
             }
             for step in stride(from: 0.0, through: 24.5, by: 0.1) {
