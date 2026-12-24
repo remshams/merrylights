@@ -7,13 +7,17 @@ struct MusicBoxPage: View {
     @State private var isImporting = false
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in page(on: timeline.date) }
+    }
+
+    private func page(on date: Date) -> some View {
         @Bindable var jukebox = jukebox
-        Form {
+        return Form {
             Section {
                 PageHeader(
                     title: "Music box",
                     detail:
-                        "Old carols, English and German, played note by note. Choose \"Sing along\" under Lights and the lights follow the tune."
+                        "Old carols and songs for New Year, played note by note. Choose \"Sing along\" under Lights and the lights follow the tune."
                 )
                 HStack(spacing: Spacing.medium) {
                     Button("Previous song", systemImage: "backward.fill") { jukebox.previous() }
@@ -42,9 +46,25 @@ struct MusicBoxPage: View {
                 .pickerStyle(.segmented)
                 Toggle("Shuffle", isOn: $jukebox.shuffles)
                 Toggle("Play during the night show", isOn: $jukebox.playsInNightShow)
+                Toggle("Keep the Christmas songs after 26 December", isOn: $jukebox.keepsChristmas)
             }
-            Section("Songs") {
-                ForEach(jukebox.songs) { SongRow(song: $0) }
+            ForEach(jukebox.occasions(on: date), id: \.self) { occasion in
+                let playsByItself = jukebox.playsByItself(occasion, on: date)
+                Section {
+                    ForEach(jukebox.songs(of: occasion)) { song in
+                        // A click still plays a greyed-out song, so it isn't disabled.
+                        let rests = jukebox.rests(song, on: date)
+                        SongRow(song: song).saturation(rests ? 0.2 : 1).opacity(rests ? 0.55 : 1)
+                    }
+                } header: {
+                    Text("\(occasion.name) songs")
+                    if !playsByItself {
+                        Text("They play by themselves again during \(occasion.name). A click plays one now.")
+                    }
+                }
+            }
+            Section("Your songs") {
+                ForEach(jukebox.ownSongs) { SongRow(song: $0) }
                 if let problem = jukebox.problem { Text(problem).foregroundStyle(.red) }
                 Button("Add a MIDI file…", systemImage: "plus") { isImporting = true }
             }
