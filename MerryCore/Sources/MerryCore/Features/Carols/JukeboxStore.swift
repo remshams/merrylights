@@ -132,7 +132,7 @@ public final class JukeboxStore {
 
     /// Whether the songs of an occasion play by themselves on a day.
     public func playsByItself(_ occasion: Occasion, on date: Date) -> Bool {
-        occasion == occasions.occasion(on: date) || occasion == .christmas && keepsChristmas
+        occasions.isOn(occasion, on: date, keepsChristmas: keepsChristmas)
     }
 
     /// Whether only a click plays the song on a day, because it belongs to another occasion.
