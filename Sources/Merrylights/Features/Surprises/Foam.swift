@@ -3,11 +3,7 @@ import SwiftUI
 
 /// Champagne foam. Its bubbles melt into one shape with one outline.
 enum Foam {
-    struct Bubble {
-        var x: CGFloat
-        var y: CGFloat
-        var radius: CGFloat
-    }
+    typealias Bubble = (x: CGFloat, y: CGFloat, radius: CGFloat)
 
     static func draw(_ bubbles: [Bubble], in context: GraphicsContext) {
         /// Every bubble as one path, so each color is a single fill however many bubbles there are.
@@ -49,7 +45,7 @@ enum Foam {
                     context.paint(droplet, Paint.gold.lighter(0.25), outline: 1)
                 } else {
                     let growth = 13 * StageSet.ease(0, 0.6, at: age) * (0.45 + 0.7 * scatter(index, 34))
-                    foam.append(Bubble(x: spot.x, y: spot.y, radius: (8 + growth) * left))
+                    foam.append((spot.x, spot.y, (8 + growth) * left))
                 }
             }
             Foam.draw(foam, in: context)

@@ -16,7 +16,8 @@ struct SurpriseTests {
             var isRising = false
             var last = 10.0
             for frame in 0..<Int(surprise.duration * 30) {
-                let set = StageSet(size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout)
+                let set = StageSet(
+                    size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout, fortune: .snail)
                 let effects = surprise.show.effects(set)
                 // In tenths, because nobody sees smaller changes.
                 let power = (effects.power(of: charm) * 10).rounded()
@@ -28,6 +29,27 @@ struct SurpriseTests {
         }
         #expect(!returns.isEmpty)
         #expect(returns.allSatisfy { $0 <= 1 }, "Some lights came back \(returns.max() ?? 0) times")
+    }
+
+    /// The cork puts out one light for about three seconds, and it comes back.
+    @Test func theCorkPutsOneLightOutForAWhile() {
+        let size = CGSize(width: 1920, height: 1080)
+        let layout = GarlandLayout(garland: GarlandPreset.midnight.garland, size: size, charmSize: 46)
+        var darkFrames = 0
+        for frame in 0..<Int(Surprise.champagne.duration * 30) {
+            let set = StageSet(
+                size: size, time: Double(frame) / 30, surprise: .champagne, seed: 0, garland: layout, fortune: .snail)
+            let effects = ChampagneShow.effects(set)
+            let dark = layout.charms.filter { effects.power(of: $0) == 0 }
+            #expect(dark.count <= 1)
+            #expect(dark.allSatisfy { $0.charm.isLight })
+            darkFrames += dark.count
+        }
+        #expect((75...105).contains(darkFrames), "\(darkFrames) of 30 a second")
+        let end = StageSet(
+            size: size, time: Surprise.champagne.duration, surprise: .champagne, seed: 0, garland: layout,
+            fortune: .snail)
+        #expect(layout.charms.allSatisfy { ChampagneShow.effects(end).power(of: $0) == 1 })
     }
 
     /// The shows that push the garland. A show that stops pushing leaves the comparison below with nothing to measure,
@@ -45,10 +67,10 @@ struct SurpriseTests {
         var compared = 0
         for time in stride(from: 0.0, to: surprise.duration, by: 0.1) {
             let plain = surprise.show.effects(
-                StageSet(size: size, time: time, surprise: surprise, seed: 0, garland: layout)
+                StageSet(size: size, time: time, surprise: surprise, seed: 0, garland: layout, fortune: .snail)
             ).pushes
             let mirrored = surprise.show.effects(
-                StageSet(size: size, time: time, surprise: surprise, seed: 1, garland: layout)
+                StageSet(size: size, time: time, surprise: surprise, seed: 1, garland: layout, fortune: .snail)
             ).pushes
             #expect(plain.count == mirrored.count, "\(surprise) at \(time)")
             compared += plain.count

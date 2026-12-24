@@ -97,7 +97,7 @@ enum LuckyPig {
         }
         guard pose.foam > 0 else { return }
         let hat: [Foam.Bubble] = [(-20, -42, 13), (-4, -48, 16), (14, -46, 14), (26, -38, 10), (6, -60, 11)].map {
-            Foam.Bubble(x: $0, y: $1, radius: $2 * pose.foam)
+            ($0, $1, $2 * pose.foam)
         }
         Foam.draw(hat, in: head)
     }

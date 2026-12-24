@@ -12,7 +12,7 @@ struct StageSet {
     /// The candles that burn on the Adventskranz, see `Performance.adventSundays`.
     var adventSundays = AdventSundays.candles
     /// What the Bleigießen reads from the metal.
-    var fortune = Fortune.snail
+    let fortune: Fortune
 
     /// How far below the top edge shows push the top garland. Pushes reach far, so one height fits every charm size.
     static let garlandHeight: CGFloat = 30

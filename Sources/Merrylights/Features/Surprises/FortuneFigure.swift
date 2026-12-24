@@ -5,11 +5,11 @@ import SwiftUI
 struct FortuneFigure {
     var outline: Path
     /// Holes that let the light through.
-    var holes = Path()
+    var holes: Path
     /// Lines that let the light through.
-    var lines = Path()
+    var lines: Path
     /// What only the shadow has, once it lives.
-    var extras = Path()
+    var extras: Path
 
     /// The metal right after the splash, before anybody can tell what it is.
     static let splash = Path.blob([
@@ -151,8 +151,8 @@ struct FortuneFigure {
         case .lightBulb:
             FortuneFigure(
                 .blob([
-                    (0, -33), (-17, -26), (-24, -9), (-17, 7), (-10, 16), (-10, 28), (-5, 33), (5, 33), (10, 28),
-                    (10, 16), (17, 7), (24, -9), (17, -26),
+                    (0, -33), (17, -26), (24, -9), (17, 7), (10, 16), (10, 28), (5, 33), (-5, 33), (-10, 28),
+                    (-10, 16), (-17, 7), (-24, -9), (-17, -26),
                 ]),
                 lines: [
                     .line([(-9, 20), (9, 20)]), .line([(-9, 26), (9, 26)]),
@@ -310,12 +310,13 @@ struct FortuneFigure {
     /// The splash on its way to this figure, from 0 to 1.
     func outline(melted way: Double) -> Path {
         if way >= 1 { return outline }
+        if way <= 0 { return Self.splash }
         let points = zip(Self.points(on: Self.splash), Self.points(on: outline)).map { $0.mixed(with: $1, by: way) }
         return .polygon(points.map { ($0.x, $0.y) })
     }
 
     /// Points at equal steps along the outline, from the one nearest to the top. So two outlines melt into each other
-    /// without a twist.
+    /// without a twist, as long as both run clockwise.
     private static func points(on path: Path) -> [CGPoint] {
         let count = 90
         let all = (0..<count).compactMap { index in

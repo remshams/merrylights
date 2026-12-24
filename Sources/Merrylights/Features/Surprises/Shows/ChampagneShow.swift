@@ -13,11 +13,8 @@ enum ChampagneShow: SurpriseShow {
         bottle.translateBy(x: 24, y: 62)
         bottle.rotate(by: .degrees(14))
         bottle.scaleBy(x: 0.2, y: 0.2)
-        let foam: [Foam.Bubble] = [(-16, -250, 22), (14, -262, 26), (-4, -286, 24), (24, -296, 15), (-24, -276, 12)].map
-        {
-            Foam.Bubble(x: $0, y: $1, radius: $2)
-        }
-        Foam.draw(foam, in: bottle)
+        Foam.draw(
+            [(-16, -250, 22), (14, -262, 26), (-4, -286, 24), (24, -296, 15), (-24, -276, 12)], in: bottle)
         drawBottle(bulge: 0, fizz: 1, time: 0, in: bottle)
         var cork = box
         cork.translateBy(x: 53, y: 18)
@@ -87,7 +84,8 @@ enum ChampagneShow: SurpriseShow {
             push(at: set.size.width * hit.x, reach: 220, strength: index.isMultiple(of: 2) ? -130 : 130)
         }
         // The pig flies through the garland and pushes the charms apart.
-        if (blastsOff + 0.4..<blastsOff + 0.8).contains(set.time) {
+        let crash = crash(set)
+        if (crash - 0.05..<crash + 0.35).contains(set.time) {
             for side in [-1.0, 1] { push(at: bottleX(set) + side * 110, reach: 260, strength: side * -110) }
         }
         if set.time > hits[0].time {
@@ -106,7 +104,7 @@ enum ChampagneShow: SurpriseShow {
         Foam.Jet(start: pops, end: plugs, speed: 820, spread: 0.34).draw(from: mouth, set, in: stage)
         Foam.Jet(start: blastsOff, end: isGone, speed: 1150, spread: 0.24).draw(from: mouth, set, in: stage)
         // On top of the bottle the pig sits behind the cork.
-        if time > jumps { pig(set, stage) }
+        if time >= jumps { pig(set, stage) }
         bottle(set, stage)
         if time < jumps { pig(set, stage) }
         cork(set, stage)
@@ -114,7 +112,7 @@ enum ChampagneShow: SurpriseShow {
         for (index, hit) in hits.enumerated() {
             stage.impactStars(at: bumper(index, set), age: time - hit.time, count: 12, reach: 70)
         }
-        stage.impactStars(at: CGPoint(x: mouth.x, y: 40), age: time - blastsOff - 0.45, count: 18, reach: 130)
+        stage.impactStars(at: CGPoint(x: mouth.x, y: 40), age: time - crash(set), count: 18, reach: 130)
         clover(set, stage)
     }
 
@@ -322,8 +320,7 @@ enum ChampagneShow: SurpriseShow {
             pose.eyes = .wide
             pose.mouth = .worry
         default:
-            let flight = time - blastsOff
-            pose.place.y -= 620 * flight + 900 * flight * flight
+            pose.place.y -= climb(set) * height(at: time)
             pose.leftHand = CGPoint(x: -62, y: -40)
             pose.rightHand = CGPoint(x: 62, y: -40)
             pose.stretch = 1.12
@@ -337,6 +334,22 @@ enum ChampagneShow: SurpriseShow {
         return pose
     }
 
+    /// How far the pig flies until it is gone. A taller screen needs a faster pig.
+    private static func climb(_ set: StageSet) -> CGFloat { mouth(set).y * 1.6 }
+
+    /// The part of the climb behind the pig at a moment. It gets faster and faster.
+    private static func height(at time: Double) -> Double {
+        let way = StageSet.progress(blastsOff, isGone, at: time)
+        return 0.43 * way + 0.57 * way * way
+    }
+
+    /// When its head reaches the garland.
+    private static func crash(_ set: StageSet) -> Double {
+        let head: CGFloat = 260
+        let moments = stride(from: blastsOff, to: isGone, by: 1 / 60)
+        return moments.first { mouth(set).y - climb(set) * height(at: $0) < head } ?? isGone
+    }
+
     // MARK: Around the bottle
 
     /// What came down of the foam. It hides the feet of the bottle and dries up before the bottle goes.
@@ -344,12 +357,13 @@ enum ChampagneShow: SurpriseShow {
         let size = set.ease(pops + 0.6, plugs) * (1 - set.ease(set.duration - 1.2, set.duration - 0.1))
         guard size > 0.01 else { return }
         let count = 18
-        let bubbles = (0..<count).map { index in
+        let bubbles = (0..<count).map { index -> Foam.Bubble in
             let place = Double(index) / Double(count - 1) * 2 - 1
             let radius = (11 + 15 * scatter(index, 41)) * (1 - 0.55 * place * place) * size
-            return Foam.Bubble(
+            return (
                 x: bottleX(set) + 10 + place * 250 * size,
-                y: set.ground - radius * 0.35 + sin(set.time * 3 + Double(index)) * 1.2, radius: radius)
+                y: set.ground - radius * 0.35 + sin(set.time * 3 + Double(index)) * 1.2, radius: radius
+            )
         }
         Foam.draw(bubbles, in: context)
     }
@@ -358,7 +372,7 @@ enum ChampagneShow: SurpriseShow {
     private static func clover(_ set: StageSet, _ context: GraphicsContext) {
         let age = set.time - blastsOff - 0.7
         guard age > 0 else { return }
-        let place = CGPoint(x: bottleX(set) + 90 + sin(age * 4) * 46, y: -30 + age * set.ground * 0.55)
+        let place = CGPoint(x: bottleX(set) + 90 + sin(age * 4) * 46, y: -30 + age * (set.ground + 60) / 1.6)
         context.picture(at: place, size: 44, angle: sin(age * 4 + 1) * 0.5) {
             CharmArt.draw(.clover, variant: 0, isLit: false, in: $0)
         }
