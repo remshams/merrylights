@@ -30,7 +30,7 @@ uses = ["Infrastructure/Files"]
 uses = []
 
 [targets.Merrylights.nodes."Features/Garland"]
-uses = ["Infrastructure/Files"]
+uses = ["Infrastructure/Files", "Infrastructure/HotKeys"]
 
 [targets.Merrylights.nodes."Features/Listening"]
 uses = []
@@ -71,7 +71,7 @@ uses = ["Features/DarkMode", "Features/Occasion"]
 uses = []
 
 [targets.Merrylights.nodes."Features/Surprises"]
-uses = ["Features/Garland"]
+uses = ["Features/Garland", "Infrastructure/HotKeys"]
 
 [targets.Merrylights.nodes."Features/Workshop"]
 uses = ["Features/Garland"]
@@ -81,6 +81,9 @@ uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Files"]
 uses = ["Infrastructure/Isolation"]
+
+[targets.Merrylights.nodes."Infrastructure/HotKeys"]
+uses = []
 
 [targets.Merrylights.nodes."Infrastructure/Isolation"]
 uses = []
