@@ -73,7 +73,8 @@ final class ScreenScene {
     /// What the motion needs at the moment.
     func frameRate(for surprise: Surprise?) -> FrameRate {
         if isFast { return .following }
-        return surprise?.isSky == false || snow?.isStormy == true || garland?.isSwinging == true ? .lively : .smooth
+        if snow?.isStormy == true || garland?.isSwinging == true { return .lively }
+        return surprise?.show.frameRate ?? .smooth
     }
 
     private func stageSet(_ decorations: Decorations, size: CGSize, date: Date) -> StageSet? {

@@ -253,9 +253,9 @@ import Testing
         #expect(overlay.frameRate == .smooth)
         overlay.apply(change)
         for _ in 0..<5 { overlay.advance() }
-        // A surprise in the sky moves slowly.
-        let isSky = if case .surprise(let surprise) = change { surprise.isSky } else { false }
-        #expect(overlay.frameRate == (isSky ? .smooth : .lively))
+        // Fireworks are in the sky too, but a rocket is fast.
+        let isSlow = if case .surprise(.northernLights) = change { true } else { false }
+        #expect(overlay.frameRate == (isSlow ? .smooth : .lively))
         // A minute is longer than any show.
         for _ in 0..<(60 * Self.second) { overlay.advance() }
         #expect(overlay.frameRate == .smooth)
