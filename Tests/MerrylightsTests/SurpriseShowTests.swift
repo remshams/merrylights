@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import MerryCore
 import SwiftUI
 import Testing
@@ -31,22 +31,31 @@ struct SurpriseShowTests {
         #expect(emblem != nil, "\(surprise) emblem")
     }
 
-    @Test(arguments: Fortune.allCases)
-    func everyFortuneDrawsAtEveryMomentWithoutCrashing(fortune: Fortune) {
-        let surprise = Surprise.leadPouring
-        for time in stride(from: 6.0, to: surprise.duration, by: 0.5) {
-            let set = StageSet(
-                size: CGSize(width: 1280, height: 720), time: time, surprise: surprise, seed: 0, garland: nil,
-                fortune: fortune)
-            let image = Canvas { context, _ in surprise.show.draw(set, context) }.cgImage(size: set.size, scale: 0.5)
-            #expect(image.map(hasPixels) == true, "\(fortune) at \(time)")
+    /// From the performance to the shadow on the wall. A fortune that gets lost on the way shows the same one every time.
+    @Test func everyFortuneCastsItsOwnShadow() throws {
+        let runtime = Snapshots.makeRuntime()
+        let scene = ScreenScene(sprites: runtime.sprites)
+        let size = CGSize(width: 1280, height: 720)
+        let start = Date(timeIntervalSinceReferenceDate: 829_000_000)
+        /// The upper part of the screen, where nothing but the wall changes with the fortune.
+        func wall(_ fortune: Fortune, at time: Double) throws -> Data {
+            let decorations = Decorations(
+                look: GarlandLook(garland: runtime.garland.garland, size: 46, wind: 0.4), showsGarland: false,
+                weather: Weather(amount: 0, wind: 0), squallCount: 0,
+                performance: Performance(surprise: .leadPouring, start: start, fortune: fortune))
+            let date = start.addingTimeInterval(time)
+            let canvas = Canvas { context, _ in
+                scene.drawSurprise(decorations, in: context, size: size, date: date)
+            }
+            let image = try #require(canvas.cgImage(size: size, scale: 0.5))
+            let upper = try #require(image.cropping(to: CGRect(x: 0, y: 0, width: image.width, height: 215)))
+            return try #require(NSBitmapImageRep(cgImage: upper).representation(using: .png, properties: [:]))
         }
-    }
-
-    /// Two fortunes with the same figure would look like one that repeats.
-    @Test func everyFortuneHasAFigureOfItsOwn() {
-        let figures = Set(Fortune.allCases.map { FortuneFigure.picture(of: $0).outline.description })
-        #expect(figures.count == Fortune.allCases.count)
+        // While it melts, when it is clear and while it lives.
+        for time in [8.2, 9.1, 11.5, 14] {
+            let shadows = try Fortune.allCases.map { try wall($0, at: time) }
+            #expect(Set(shadows).count == Fortune.allCases.count, "at \(time)")
+        }
     }
 
     private func hasPixels(_ image: CGImage) -> Bool {
