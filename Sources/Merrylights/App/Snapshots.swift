@@ -72,7 +72,8 @@
             still("overlay", nil, at: 160, runtime, folder)
             stills(of: Surprise.allCases.filter { $0.category != .newYear }, runtime, folder)
             for surprise in [Surprise.sleigh, .gingerbreadChase, .candleArch] {
-                stoppedStill(surprise, runtime, folder)
+                guard let (name, time) = surprise.show.stills.first else { continue }
+                still("\(name)-stopped", surprise, at: time, isStopped: true, runtime, folder)
             }
             for preset in GarlandPreset.allCases {
                 runtime.garland.apply(preset)
@@ -173,20 +174,6 @@
             }
         }
 
-        /// The surprise a moment after the user stopped it at its first still.
-        private static func stoppedStill(_ surprise: Surprise, _ runtime: HolidayRuntime, _ folder: URL) {
-            guard let still = surprise.show.stills.first else { return }
-            let scene = ScreenScene(sprites: runtime.sprites)
-            let stop = start.addingTimeInterval(still.time)
-            let end = stop.addingTimeInterval(0.25)
-            run(scene, runtime, nil, from: start.addingTimeInterval(-140), to: start)
-            var performance = Performance(surprise: surprise, start: start)
-            run(scene, runtime, performance, from: start, to: stop)
-            performance.stop(at: stop)
-            run(scene, runtime, performance, from: stop, to: end)
-            write(frame(scene, decorations(runtime, performance), at: end, scale: 1.5), folder, "\(still.name)-stopped")
-        }
-
         private static let windows = [
             DesktopWindow(id: 1, frame: CGRect(x: 860, y: 300, width: 520, height: 360)),
             DesktopWindow(id: 2, frame: CGRect(x: 230, y: 190, width: 760, height: 470)),
@@ -202,14 +189,22 @@
         }
 
         private static func still(
-            _ name: String, _ surprise: Surprise?, at time: Double, _ runtime: HolidayRuntime, _ folder: URL
+            _ name: String, _ surprise: Surprise?, at time: Double, isStopped: Bool = false, _ runtime: HolidayRuntime,
+            _ folder: URL
         ) {
             let scene = ScreenScene(sprites: runtime.sprites)
-            let end = start.addingTimeInterval(time)
+            var end = start.addingTimeInterval(time)
             // Snow needs a few minutes to pile up before the picture is taken.
             run(scene, runtime, nil, from: start.addingTimeInterval(-140), to: start)
-            let performance = surprise.map { Performance(surprise: $0, start: start) }
+            var performance = surprise.map { Performance(surprise: $0, start: start) }
             run(scene, runtime, performance, from: start, to: end)
+            if isStopped {
+                // A moment later, the figures are crumbling.
+                let stop = end
+                performance?.stop(at: stop)
+                end += 0.25
+                run(scene, runtime, performance, from: stop, to: end)
+            }
             write(frame(scene, decorations(runtime, performance), at: end, scale: 1.5), folder, name)
         }
 
