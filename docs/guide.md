@@ -38,6 +38,8 @@ Snow settles on your windows and on the ground, and rides along when you move on
 
 Surprises turn up by themselves. The Christmas ones rest from 27 December to 1 January, unless you keep them on the Surprises page. The New Year ones turn up only then. With Reduce Motion turned on, they only play when you ask for one. No list here, that would spoil it.
 
+When one is in the way, click it, press Escape or press the fade shortcut. It crumbles into snow, or fades if Reduce Motion is on. The click also reaches the window behind it. Your app doesn't get that one Escape, but it gets the next. Lights in the sky, such as fireworks, ignore clicks and need a key.
+
 ## Advent calendar
 
 The calendar has 24 doors, one a day. It goes away for New Year, and the doors you opened stay saved.
