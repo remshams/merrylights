@@ -20,6 +20,8 @@ enum VillageArt {
         House(place: CGPoint(x: 0.12, y: 0.875), scale: 1.05, wall: 0xA04438, isChurch: false),
         House(place: CGPoint(x: 0.4, y: 0.865), scale: 0.95, wall: 0x4A5F8F, isChurch: false),
     ]
+    /// The middle of the clock on the church, from the foot of its tower.
+    private static let dial = CGPoint(x: 0, y: -156)
     /// The foot of the big tree, or of the year at New Year.
     private static let squarePlace = CGPoint(x: 0.7, y: 0.87)
 
@@ -144,9 +146,7 @@ enum VillageArt {
             local.paint(.polygon([(-38, -186), (0, -300), (38, -186)]), Paint.snow, outline: 2)
             local.ink(.line([(0, -326), (0, -298)]), 4, Paint.gold)
             local.ink(.line([(-8, -316), (8, -316)]), 4, Paint.gold)
-            local.paint(.circle(0, -156, 15), Paint.warm, outline: 2)
-            local.ink(.line([(0, -156), (0, -166)]), 2)
-            local.ink(.line([(0, -156), (6, -153)]), 2)
+            local.paint(.circle(dial.x, dial.y, 15), Paint.warm, outline: 2)
         }
         let left: CGFloat = house.isChurch ? 20 : -80
         local.paint(.box(left, -84, 160, 84), wall, outline: 2)
@@ -281,13 +281,17 @@ enum VillageArt {
 
     private static let gold = Paint.gold.components
     private static let warm = Paint.warm.components
+    private static let ink = Paint.ink.components
     private static let smoke = Color(hex: 0xD6DDF2).components
     private static let treeLights = CharmArt.bulbColors.map { ($0.components, $0.lighter(0.25).components) }
 
-    /// The light in the windows, chimney smoke and the lights on the square.
-    static func addLife(to batch: inout SpriteBatch, of village: Village, size: CGSize, time: Double) {
+    /// The light in the windows, chimney smoke, the hands of the church clock and the lights on the square.
+    static func addLife(
+        to batch: inout SpriteBatch, of village: Village, churchClock: ChurchClock, size: CGSize, time: Double
+    ) {
         for (index, house) in houses.enumerated() {
             addLife(of: house, seed: index, to: &batch, size: size, time: time)
+            if house.isChurch { addHands(of: churchClock, on: house, to: &batch, size: size) }
         }
         switch village {
         case .christmas: addTreeLights(to: &batch, size: size, time: time)
@@ -317,6 +321,20 @@ enum VillageArt {
                 at: onSquare(treeTop, size: size), radius: 110 * unit, color: warm,
                 strength: 0.75 + 0.25 * sin(time * 2))
         )
+    }
+
+    private static func addHands(
+        of clock: ChurchClock, on church: House, to batch: inout SpriteBatch, size: CGSize
+    ) {
+        let scale = church.scale * unit(size)
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            spot(x, y, of: church.place, scale: scale, size: size)
+        }
+        for (turn, length) in [(clock.hourHand, 6.7), (clock.minuteHand, 10)] {
+            let angle = turn * 2 * .pi
+            let tip = point(dial.x + sin(angle) * length, dial.y - cos(angle) * length)
+            batch.sprites.append(.line(from: point(dial.x, dial.y), to: tip, width: 2 * scale, color: ink))
+        }
     }
 
     private static func addLife(

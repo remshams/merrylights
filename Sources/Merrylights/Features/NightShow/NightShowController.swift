@@ -62,7 +62,7 @@ final class NightShowController {
             let time = date.timeIntervalSince(store.startedAt ?? date)
             scene.advance(size: size, to: time, look: look, isSnowCalm: snow.isCalm)
             return scene.sprites(
-                size: size, time: time, village: store.village(on: date),
+                size: size, time: time, village: store.village(on: date), churchClock: ChurchClock(at: date),
                 rockets: store.rockets(at: date), greeting: store[greetingOn: date], look: look)
         }
         view.setAccessibilityElement(true)
