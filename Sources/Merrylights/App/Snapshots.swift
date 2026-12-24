@@ -67,7 +67,8 @@
             await panel(runtime, folder, "new-year-menu-panel")
             runtime.occasions.choice = .christmas
 
-            for (name, surprise, time) in stills { still(name, surprise, at: time, runtime, folder) }
+            still("overlay", nil, at: 160, runtime, folder)
+            stills(of: Surprise.allCases.filter { $0.category != .newYear }, runtime, folder)
             for preset in GarlandPreset.allCases {
                 runtime.garland.apply(preset)
                 still("garland-\(preset.rawValue)", nil, at: 30, runtime, folder)
@@ -83,6 +84,10 @@
             runtime.snow.isCalm = true
             still("overlay-calm-snow", nil, at: 160, runtime, folder)
             write(charms(runtime.sprites), folder, "charms")
+            // Last, because the order changes a few pixels of the pictures that follow.
+            runtime.snow.isCalm = false
+            runtime.garland.apply(.midnight)
+            stills(of: Surprise.allCases.filter { $0.category == .newYear }, runtime, folder)
         }
 
         private static func page(_ page: MainPage, _ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
@@ -153,9 +158,11 @@
             .foregroundStyle(.white).background(Color(hex: 0x1C2E5C)).cgImage(scale: 1)
         }
 
-        private static let stills: [(String, Surprise?, Double)] =
-            [("overlay", nil, 160)]
-            + Surprise.allCases.flatMap { surprise in surprise.show.stills.map { ($0.name, surprise, $0.time) } }
+        private static func stills(of surprises: [Surprise], _ runtime: HolidayRuntime, _ folder: URL) {
+            for surprise in surprises {
+                for (name, time) in surprise.show.stills { still(name, surprise, at: time, runtime, folder) }
+            }
+        }
 
         private static let windows = [
             DesktopWindow(id: 1, frame: CGRect(x: 860, y: 300, width: 520, height: 360)),
