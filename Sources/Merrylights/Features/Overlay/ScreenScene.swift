@@ -30,7 +30,7 @@ final class ScreenScene {
     /// True while the scene needs new ledges in every frame.
     var followsWindow: Bool { snow?.followsWindow ?? false }
 
-    /// True while snow moves so fast that it needs `FrameRate.following` at once.
+    /// True while snow moves or a surprise crumbles so fast that it needs `FrameRate.following` at once.
     var isFast: Bool { followsWindow || snow?.isSwept == true || crumble != nil }
 
     func setLedges(_ ledges: [SnowLedge]) { snow?.setLedges(ledges) }
@@ -74,12 +74,24 @@ final class ScreenScene {
         stageSet(decorations, size: size, date: date)?.draw(in: context)
     }
 
-    /// True when a figure of the running surprise is at `point`. Lights in the sky are none.
-    func hasFigure(_ decorations: Decorations, at point: CGPoint, size: CGSize, date: Date) -> Bool {
-        guard let set = stageSet(decorations, size: size, date: date), set.surprise.show.hasFigures else {
-            return false
-        }
+    /// True when a figure of the running surprise is at `point` and none of `windows` covers it. Lights in the sky are
+    /// none.
+    func hasFigure(_ decorations: Decorations, at point: CGPoint, behind windows: [CGRect], size: CGSize, date: Date)
+        -> Bool
+    {
+        guard let set = stageSet(decorations, size: size, date: date), set.surprise.show.hasFigures,
+            !windows.contains(where: { $0.contains(point) })
+        else { return false }
         return SurprisePicture.hasFigure(set, at: point)
+    }
+
+    /// False when `windows` cover everything that the running surprise draws in front of the garland. The sky is too large
+    /// for that.
+    func showsSurprise(_ decorations: Decorations, behind windows: [CGRect], size: CGSize, date: Date) -> Bool {
+        guard let set = stageSet(decorations, size: size, date: date) else { return false }
+        if windows.isEmpty || set.surprise.isSky { return true }
+        let picture = SurprisePicture(set, area: CGRect(origin: .zero, size: size), spacing: 20)
+        return picture.pixels.contains { pixel in !windows.contains { $0.contains(pixel.place) } }
     }
 
     /// What the motion needs at the moment.

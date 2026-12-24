@@ -24,7 +24,7 @@ final class OverlayController {
     private var lastLookForWindows = Date.distantPast
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
     private lazy var stopper = SurpriseStopper(
-        isOnSurprise: { [weak self] in self?.isSurprise(at: .now) ?? false },
+        isOnSurprise: { [weak self] in self?.isPointerOnSurprise ?? false },
         stop: { [surprises] in surprises.stop(now: .now) })
 
     init(
@@ -76,7 +76,11 @@ final class OverlayController {
             }
         }
         // Escape belongs to the other apps while nobody sees the surprise.
-        stopper.isListening = surprises.canStop && overlays.values.contains { isSeen($0) }
+        if isHidden || !surprises.canStop {
+            stopper.isListening = false
+        } else if looksForWindows {
+            stopper.isListening = overlays.values.contains(where: showsSurprise)
+        }
     }
 
     /// Nobody sees the overlay behind a full-screen app or while the display sleeps.
@@ -84,20 +88,30 @@ final class OverlayController {
         overlay.panel.isVisible && overlay.panel.occlusionState.contains(.visible)
     }
 
-    /// True when the pointer is on a figure of the surprise that no window covers.
-    private func isSurprise(at date: Date) -> Bool {
+    private func showsSurprise(_ overlay: Overlay) -> Bool {
+        let area = overlay.panel.frame
+        return isSeen(overlay)
+            && overlay.scene.showsSurprise(
+                decorations(pointer: nil, pointerOnScreen: nil, at: .now), behind: windows(before: area),
+                size: area.size, date: .now)
+    }
+
+    private var isPointerOnSurprise: Bool {
         let pointer = desktop.pointer()
         return overlays.values.contains { overlay in
             let area = overlay.panel.frame
             guard isSeen(overlay), let point = Desktop.point(pointer, in: area) else { return false }
-            if garland.level == .onDesktop {
-                let corner = Desktop.topLeft(of: area)
-                let place = CGPoint(x: corner.x + point.x, y: corner.y + point.y)
-                if desktop.windows().contains(where: { $0.frame.contains(place) }) { return false }
-            }
             return overlay.scene.hasFigure(
-                decorations(pointer: nil, pointerOnScreen: nil, at: date), at: point, size: area.size, date: date)
+                decorations(pointer: nil, pointerOnScreen: nil, at: .now), at: point, behind: windows(before: area),
+                size: area.size, date: .now)
         }
+    }
+
+    /// The windows in front of the decorations, in points from the top left of the overlay with this frame.
+    private func windows(before area: CGRect) -> [CGRect] {
+        guard garland.level == .onDesktop else { return [] }
+        let corner = Desktop.topLeft(of: area)
+        return desktop.windows().map { $0.frame.offsetBy(dx: -corner.x, dy: -corner.y) }
     }
 
     /// Behind the windows, snow on top of them would float in the air.
@@ -185,6 +199,11 @@ final class OverlayController {
         if let shownGarland { look.garland = shownGarland }
         look.pointer = garland.stepsAside ? pointer : nil
         look.wind = snow.breeze
+        // A garland that only came along with a surprise goes away with it.
+        if !garland.isOn, surprises.performance?.stoppedAt != nil {
+            look.isFaded = true
+            look.fadedOpacity = 0
+        }
         let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointerOnScreen)
         return Decorations(
             look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
