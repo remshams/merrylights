@@ -165,7 +165,8 @@ public final class Season {
         return surroundings.idleSeconds < Self.awayAfter ? Self.restingBeat : Self.awayBeat
     }
 
-    /// The user wants the decorations out of the way: the garland fades and a surprise stops. `time` is the system uptime.
+    /// The user wants the decorations out of the way: the garland fades and a surprise stops. `time` is the system
+    /// uptime.
     public func pressFadeShortcut(at time: Double, now: Date) {
         garland.pressFadeShortcut(at: time)
         surprises.stop(now: now)
