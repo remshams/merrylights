@@ -27,7 +27,7 @@ struct FireworksTests {
     private static func sky(at time: Double, seed: Int) -> SpriteBatch {
         var sky = SpriteBatch()
         FireworksShow.addSky(
-            StageSet(size: size, time: time, surprise: .fireworks, seed: seed, garland: nil), to: &sky)
+            StageSet(size: size, time: time, surprise: .fireworks, seed: seed, garland: nil, fortune: .snail), to: &sky)
         return sky
     }
 

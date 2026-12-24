@@ -28,11 +28,13 @@ enum LeadPouringShow: SurpriseShow {
         var table = set.mirrored(context)
         table.translateBy(x: set.size.width / 2, y: set.ground - 8 + 270 * (1 - presence(set)))
         candle(set.time, table)
-        bowl(set, table)
+        // While it comes out of the water, its upper part is behind the rim and its lower part behind the glass.
+        if set.time > rises, set.time < turns { metal(set, figure, table) }
+        bowl(set, figure, table)
         spoon(set, table)
         splash(set, table)
         steam(set, table)
-        metal(set, figure, table)
+        if set.time >= turns { metal(set, figure, table) }
         scroll(set, context)
     }
 
@@ -59,9 +61,10 @@ enum LeadPouringShow: SurpriseShow {
         set.ease(0, 0.9) - set.ease(leaves, set.duration - 0.1)
     }
 
-    /// How wide the metal looks while it turns. It ends with its face to the light.
+    /// How wide the metal looks. It starts to turn in the water and ends with its face to the light.
     private static func spin(_ set: StageSet) -> CGFloat {
-        let width = cos((min(set.time, reads) - reads) * 5.5)
+        let turned = cos((min(set.time, reads) - reads) * 5.5)
+        let width = 1 + (turned - 1) * set.ease(rises, rises + 0.6)
         return abs(width) < 0.12 ? (width < 0 ? -0.12 : 0.12) : width
     }
 
@@ -74,7 +77,7 @@ enum LeadPouringShow: SurpriseShow {
         let shines = set.ease(rises, turns) * presence(set)
         guard shines > 0.01 else { return }
         var wall = context
-        wall.translateBy(x: set.size.width / 2, y: set.ground - 455)
+        wall.translateBy(x: set.size.width / 2, y: max(210, set.ground - 455))
         let radius = 205 * (0.6 + 0.4 * shines) + sin(set.time * 2.3) * 3
         wall.fill(
             .circle(0, 0, radius),
@@ -150,7 +153,7 @@ enum LeadPouringShow: SurpriseShow {
         set.ease(drops + 0.3, drops + 0.5) - set.ease(rises, rises + 1.2)
     }
 
-    private static func bowl(_ set: StageSet, _ table: GraphicsContext) {
+    private static func bowl(_ set: StageSet, _ figure: FortuneFigure, _ table: GraphicsContext) {
         let hiss = hiss(set)
         table.fill(glass, with: .color(Paint.ice.opacity(0.35)))
         table.paint(.oval(0, -92, 200, 26), Paint.ice.lighter(0.4), outline: 1.4)
@@ -161,12 +164,8 @@ enum LeadPouringShow: SurpriseShow {
             with: .linearGradient(
                 Gradient(colors: [Color(hex: 0x9ED8F5), Color(hex: 0x4E9BD2)]),
                 startPoint: CGPoint(x: 0, y: water), endPoint: .zero))
-        if set.time > drops + 0.35, set.time < rises + 0.4 {
-            var lump = inside
-            let depth = 44 * set.ease(drops + 0.35, drops + 0.9) - 60 * set.ease(rises, rises + 0.4)
-            lump.translateBy(x: sin(set.time * 13) * 3 * hiss, y: depth - 78)
-            lump.scaleBy(x: 0.9, y: 0.9)
-            self.lump(FortuneFigure.splash, lump)
+        if set.time > drops + 0.35, set.time < turns {
+            metal(set, figure, inside)
             for index in 0..<10 {
                 let way = (set.time * 1.3 + scatter(index, 91)).truncatingRemainder(dividingBy: 1)
                 inside.ink(
@@ -237,15 +236,17 @@ enum LeadPouringShow: SurpriseShow {
         }
     }
 
-    /// The metal turns in front of the light, and then lies beside the bowl.
-    private static func metal(_ set: StageSet, _ figure: FortuneFigure, _ table: GraphicsContext) {
-        guard set.time > rises + 0.4 else { return }
+    /// The metal sinks, comes up again, turns in front of the light, and then lies beside the bowl.
+    private static func metal(_ set: StageSet, _ figure: FortuneFigure, _ context: GraphicsContext) {
+        let lift = set.ease(rises, turns)
         let down = set.ease(reads + 0.1, reads + 0.9)
-        let lifted = CGPoint(x: 0, y: -78 - 82 * set.ease(rises + 0.4, turns))
-        let place = lifted.mixed(with: CGPoint(x: 172, y: -32), by: down)
-        var lump = table
+        let hiss = hiss(set)
+        let above = CGPoint(
+            x: sin(set.time * 13) * 3 * hiss, y: -78 + 44 * set.ease(drops + 0.35, drops + 0.9) - 126 * lift)
+        let place = above.mixed(with: CGPoint(x: 172, y: -32), by: down)
+        var lump = context
         lump.translateBy(x: place.x, y: place.y - 50 * sin(.pi * down))
-        lump.scaleBy(x: 1.05 * spin(set) * (set.isMirrored ? -1 : 1), y: 1.05)
+        lump.scaleBy(x: (0.9 + 0.15 * lift) * spin(set) * (set.isMirrored ? -1 : 1), y: 0.9 + 0.15 * lift)
         self.lump(figure.outline(melted: becomes(set)), lump)
         let details = set.ease(reads, reads + 0.4)
         lump.fill(figure.holes, with: .color(Paint.iron.opacity(details)))

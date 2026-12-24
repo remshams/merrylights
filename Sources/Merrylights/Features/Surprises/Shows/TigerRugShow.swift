@@ -63,10 +63,12 @@ enum TigerRugShow: SurpriseShow {
         var pose = Butler.Pose()
         pose.place.y = floor(set) - 2
         pose.mess = time < kick ? 0 : time < slip ? 1 : 2
-        /// Walks from one point to another, and comes to a stop there if `stops`.
-        func go(_ from: CGFloat, _ to: CGFloat, _ start: Double, _ end: Double, stops: Bool = false) {
+        /// Walks from one point to another. `amount` is 0 when he stands.
+        func go(_ from: CGFloat, _ to: CGFloat, _ start: Double, _ end: Double, amount: Double = 1) {
             pose.place.x = from + (to - from) * set.progress(start, end)
-            pose.walk(stride: 42, lift: 20, amount: stops ? 1 - set.ease(end - 0.15, end) : 1)
+            // He has as long on a wide screen as on a small one, so there he takes longer steps.
+            let speed = (to - from) / (end - start)
+            pose.walk(stride: min(66, max(42, speed / 13)), lift: 20, amount: amount)
             pose.flap = 0.12 + 0.08 * sin(pose.place.x / 27)
             pose.lean = -0.05
             pose.nearHand.y += 3 * sin(pose.place.x / 27)
@@ -77,25 +79,28 @@ enum TigerRugShow: SurpriseShow {
             pose.nod = -0.1
         case ..<5.2: stumble(&pose, set, from: head - 74)
         case ..<6.4:
-            go(head + 256, width + 180, 5.2, 6.4)
+            go(head + 256, width + 180, 5.2, 6.4, amount: set.ease(5.2, 5.4))
         case ..<slip:
             pose.isLeft = true
             pose.place.x = width + 180 - (width + 120 - head) * set.progress(6.5, slip)
             pose.walk(stride: 66, lift: 34)
             (pose.lean, pose.flap) = (0.16, 0.55 + 0.15 * sin(time * 20))
-        case ..<peers where time < 9.7:
+        case ..<9.7:
             pose.isLeft = true
             pose.place.x = head + 60 - (head + 520) * pow(set.progress(slip, 9.6), 0.85)
             dive(&pose, set, from: slip)
             // This time he keeps hold of the tray.
             pose.nearHand = Butler.carrying.mixed(with: CGPoint(x: -34, y: -196), by: set.ease(slip, slip + 0.35))
-        case ..<peers: go(-140, head - 400, 9.8, peers, stops: true)
+        case ..<peers: go(-140, head - 400, 9.8, peers, amount: 1 - set.ease(peers - 0.15, peers))
         case ..<tiptoes: peer(&pose, set, at: head - 400)
         case ..<leaps:
+            let begins = set.ease(tiptoes, tiptoes + 0.2)
             pose.place.x = head - 400 + 285 * set.progress(tiptoes, leaps)
-            pose.hip = 108
-            pose.walk(stride: 34, lift: 36, amount: set.ease(tiptoes, tiptoes + 0.15))
-            (pose.lean, pose.mood, pose.gaze, pose.nod) = (0.2, .careful, CGPoint(x: 0.5, y: 0.9), 0.1)
+            pose.hip = Butler.standing - crouch * begins
+            pose.walk(stride: 34, lift: 36, amount: begins * (1 - set.ease(leaps - 0.1, leaps)))
+            (pose.lean, pose.nod) = (0.3 - 0.1 * begins, 0.22 - 0.12 * begins)
+            (pose.mood, pose.gaze) = (.careful, CGPoint(x: 0.5, y: 0.9))
+            pose.nearHand = guarding
         case ..<tangle: leap(&pose, set, from: head - 115)
         default:
             let slide = pow(set.progress(tangle, tangle + 1.7), 0.85)
@@ -115,13 +120,13 @@ enum TigerRugShow: SurpriseShow {
         pose.place.x = start + 330 * (1 - pow(1 - set.progress(kick, kick + 1.4), 2))
         pose.mood = age < 1.55 ? .shocked : .relieved
         pose.gaze = CGPoint(x: 0.3, y: -1)
-        pose.lean = 0.75 * sin(.pi * set.progress(kick, kick + 1.1)) + 0.1 * sin(age * 9) * fright
+        pose.lean = 0.75 * sin(.pi * set.progress(kick, kick + 1.1)) + 0.1 * sin(age * 9) * fright - 0.05 * (1 - fright)
         pose.flap = 0.9 * fright
         pose.nod = -0.35 * fright
         if flight < 1 {
-            pose.angle = 0.35 * sin(.pi * flight)
-            pose.place.y -= 46 * sin(.pi * flight)
             let kicked = sin(.pi * flight)
+            pose.angle = 0.35 * kicked
+            pose.place.y -= 46 * kicked
             pose.nearFoot = CGPoint(x: 9 - 80 * kicked, y: Butler.standing - 48 * kicked)
             pose.farFoot = CGPoint(x: -9 + 34 * kicked, y: Butler.standing - 14 * kicked)
         } else {
@@ -155,6 +160,11 @@ enum TigerRugShow: SurpriseShow {
         (pose.mood, pose.gaze) = (.shocked, CGPoint(x: 0.4, y: -0.8))
     }
 
+    /// How much lower he goes on tiptoe.
+    private static let crouch: CGFloat = 11
+    /// Where he holds the tray while he bends forward.
+    private static let guarding = CGPoint(x: 88, y: -112)
+
     /// Looks the rug over from its tail to its head.
     private static func peer(_ pose: inout Butler.Pose, _ set: StageSet, at place: CGFloat) {
         let bend = set.ease(peers, peers + 0.35)
@@ -163,7 +173,7 @@ enum TigerRugShow: SurpriseShow {
         pose.gaze = CGPoint(x: -0.5 + 1.4 * set.ease(peers + 0.5, peers + 1), y: 0.9)
         pose.lean = -0.05 + 0.35 * bend
         pose.nod = 0.22 * bend
-        pose.nearHand = Butler.carrying.mixed(with: CGPoint(x: 88, y: -112), by: bend)
+        pose.nearHand = Butler.carrying.mixed(with: guarding, by: bend)
     }
 
     /// A leap for the ballet, and the pride that comes before the fall.
@@ -174,8 +184,13 @@ enum TigerRugShow: SurpriseShow {
         pose.place.y -= 128 * height
         pose.flap = 0.8 * height
         if flight < 1 {
-            pose.nearFoot = CGPoint(x: 9 + 84 * height, y: Butler.standing - 34 * height)
-            pose.farFoot = CGPoint(x: -9 - 84 * height, y: Butler.standing - 34 * height)
+            // He comes up from his tiptoes.
+            let bent = 1 - set.ease(leaps, leaps + 0.2)
+            pose.hip = Butler.standing - crouch * bent
+            (pose.lean, pose.nod) = (0.2 * bent, 0.1 * bent)
+            pose.nearHand = Butler.carrying.mixed(with: guarding, by: bent)
+            pose.nearFoot = CGPoint(x: 9 + 84 * height, y: pose.hip - 34 * height)
+            pose.farFoot = CGPoint(x: -9 - 84 * height, y: pose.hip - 34 * height)
             pose.farHand = Butler.behindTheBack.mixed(with: CGPoint(x: -78, y: -108), by: height)
             (pose.mood, pose.gaze) = (.careful, CGPoint(x: 0.2, y: 1))
             return
@@ -253,7 +268,7 @@ enum TigerRugShow: SurpriseShow {
         // On the slip he holds on to the tray, and only the glasses fly.
         let way = turn == 1 ? 1 : set.progress(begin, end)
         let place = way < 1 ? arc(start, holder(at: end), way, height: isLast ? 190 : 130) : holder(at: time)
-        spinning(at: place, turns: way < 1 ? (isLast ? -way : way) : 0, context, plate)
+        spinning(at: place, turns: isLast ? -way : way, context, plate)
 
         for (index, slot) in glasses.enumerated() {
             // The rug gets the last glass of the second round. The butler fetches a new one.
@@ -265,8 +280,8 @@ enum TigerRugShow: SurpriseShow {
                 isForTheRug ? headTop(set) : holder(at: max(time, landing)).applying(.init(translationX: slot, y: -2))
             let from = CGPoint(x: start.x + slot, y: start.y - 2)
             spinning(
-                at: way < 1 ? arc(from, goal, way, height: 190 + 50 * CGFloat(index)) : goal,
-                turns: way < 1 ? [1, -2, 2][index] * way : 0, context
+                at: arc(from, goal, way, height: 190 + 50 * CGFloat(index)),
+                turns: [1, -2, 2][index] * way, context
             ) { glass(in: $0) }
         }
     }
