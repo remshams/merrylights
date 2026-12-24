@@ -30,13 +30,13 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
-| Surprise | A short animated scene from a category: Christmas, German Christmas, New Year or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed, the Advent Sundays so far and a fortune. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. | `Features/Surprises` |
+| Surprise | A short animated scene from a category: Christmas, German Christmas, New Year or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed, the Advent Sundays so far and a fortune. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. The user can stop a surprise with Escape, the fade shortcut or a click on a figure. The show then stands still, its figures crumble into snow and the garland gets its light back, which is its farewell. Lights in the sky and, with Reduce Motion, figures fade instead. | `Features/Surprises` |
 | Fortune | What the Bleigießen, a surprise at New Year, reads from the cooled metal: a figure and its meaning. A `Deck` deals fortunes and surprises, so each one comes up once before any repeats. | `Features/Surprises/Fortune.swift` in `MerryCore` |
 | Fireworks | Rockets that rise and burst in the sky, behind the snow and the garland. Each one is a picture of its age, so whoever lights them brings the timetable. The surprise has one. The night show has `RocketTimetable`, which works out the rockets from the time since midnight on New Year's Eve: a big show at midnight, small shows before and after it and when the night show starts, single rockets in between, and one now and then on the other days of New Year. Fireworks go by the date, so they come at New Year even when the user celebrates Christmas. Whoever chose New Year has the single rockets on every day. | `Features/Surprises/Fireworks.swift` in the app, `Features/NightShow/RocketTimetable.swift` in `MerryCore` |
 | Occasion | What the app celebrates on a day: New Year from 27 December to 1 January, Christmas on every other day. The user can also choose one for every day. It decides the countdown, whether there is an advent calendar, which surprises turn up and which carols play by themselves, which garland hangs, which greeting the night show writes and which village it shows. Not to be confused with the season. | `Features/Occasion` |
 | Treat | What is behind a door of the advent calendar: a fact and a gift. | `Features/Advent` |
 | Dark mode effect | A decoration that dark mode can switch: the lights or the snow. The user chooses which ones follow it. | `Features/DarkMode` |
-| Season | The rules between stores: input ends the night show, the show brings its music, but no carol that rests, and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, the garland of another occasion hangs up at midnight, the year begins with the fireworks surprise unless the night show runs, and the fade preview shows the garland while the lights are off. | `Features/Season` |
+| Season | The rules between stores: input ends the night show, the show brings its music, but no carol that rests, and afterwards goes back to the song the user had paused, the media key that ends the show doesn't bring its music back, a shaken pointer starts a squall unless it is at the ground, the lights sing along with the music box before other apps, some surprises bring their own lights, the garland of another occasion hangs up at midnight, the year begins with the fireworks surprise unless the night show runs, the fade shortcut also stops a surprise, and the fade preview shows the garland while the lights are off. | `Features/Season` |
 | Night show | The full-screen winter village that runs while nobody uses the Mac. It writes a greeting, and the user has one for each occasion. At New Year, rockets rise behind its village. | `Features/NightShow` |
 | Village | The picture behind the night show, the header of the panel and the advent calendar. The Christmas village has the big tree and Santa's sleigh. The New Year village has the coming year in lights. The calendar always shows the Christmas village. | `Features/NightShow` |
 
@@ -58,7 +58,7 @@ flowchart TD
     settings[("Settings<br>UserDefaults")]:::store
     files[("Pictures and songs<br>Application Support folder")]:::store
     user -->|"chooses lights, snow and songs"| merry
-    merry -->|"reads windows, input and dark mode, registers a hot key, shows overlays"| desktop
+    merry -->|"reads windows, input and dark mode, registers hot keys, shows overlays"| desktop
     merry -->|"plays songs, listens to other apps when the user wants it"| audio
     merry -->|"shows the song, takes play, pause, skip and seek"| media
     merry -->|"registers itself"| login
@@ -68,7 +68,8 @@ flowchart TD
 
 - `Desktop` reads the frames of other apps' windows through `CGWindowList`. That needs no permission. It never reads their titles or contents.
 - `Desktop` observes the app's appearance, and `HolidayRuntime` passes each switch between dark and light mode to `DarkModeStore` as it happens, without polling. Idle time and the pointer still reach `Season` at each tick. With "Follow dark mode" on, dark mode turns the chosen effects on and light mode turns them off.
-- `FadeHotKey` registers the fade shortcut as a Carbon hot key and passes each press and release, with its time, to the `FadeSwitch` in `GarlandStore`. When the modifier keys are up, it lets the switch end a hold whose release got lost. The hot key reports the press and the release in any app without a privacy permission ([ADR 0013](adr/0013-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
+- `HotKey` registers keys as a Carbon hot key and reports each press and release with its time. `FadeHotKey` uses it for the fade shortcut. A press goes to `Season`, which passes it to the `FadeSwitch` in `GarlandStore` and stops a surprise. A release goes to the switch directly. When the modifier keys are up, it lets the switch end a hold whose release got lost. The hot key reports the press and the release in any app without a privacy permission ([ADR 0013](adr/0013-hold-a-carbon-hot-key-to-fade-the-garland.md)). If another app took the keys first, the "Lights" page says so.
+- `SurpriseStopper` takes Escape with a `HotKey` of its own and watches for clicks, but only while a surprise plays that the user can see. The app in front doesn't get that one Escape. A click still goes to the window behind the surprise, and `NSEvent` reports it without a privacy permission ([ADR 0023](adr/0023-take-escape-only-while-a-surprise-shows.md)).
 - `NowPlayingCenter` shows the song in macOS's Now Playing and passes the commands of its buttons, the media keys and headphones to `Season`, which obeys them. It takes commands only while there is a song, so the app doesn't keep the media keys from another player ([ADR 0016](adr/0016-show-the-music-box-in-now-playing.md)).
 - `SystemAudioTap` listens to all apps through a Core Audio tap ([ADR 0019](adr/0019-listen-to-other-apps-through-a-core-audio-tap.md)). It is the only part of the app that needs a privacy permission, so it starts only after the user turned on "Sing along with other apps". It then starts at once, so that macOS asks. Afterwards it runs only while another app plays, none uses a microphone, the Mac isn't muted and the music box is silent. The tap would hear the box, which proves nothing, and the app lets the Mac sleep while the tap runs, which would end a carol. After the first tone the lights must also be on and sing along, but they may hang behind a full-screen app. macOS shows its recording indicator while the tap runs. `AudioProcesses` asks Core Audio what the other processes do, which needs no permission. While the tap is closed, it first asks whether any output runs, and leaves the processes alone when none does. The sound stays in memory for a moment and only the tones leave the tap.
 - Pictures and songs the user adds are copied to `~/Library/Application Support/Merrylights`.
@@ -93,7 +94,7 @@ flowchart TD
     infra --> shared & core
 ```
 
-`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. `OccasionStore` answers which occasion a date has, and whoever asks passes the date. The panel and the pages ask with the time of their `TimelineView`, so they change at midnight without a timer ([ADR 0022](adr/0022-one-app-for-two-occasions.md)). There are two exceptions. A song can end when nobody is there to pass a date, so `JukeboxStore` asks a clock that `HolidayRuntime` hands it. And who changes the garland has no date to pass, so `GarlandStore` keeps the date that `Season` hands it with each tick, and the Workshop shows the occasion of that date. The stores reach macOS only through the protocols of `MerryCore`.
+`HolidayRuntime` creates every store once and hands it the macOS adapters. `.holiday(runtime)` puts the stores into the SwiftUI environment. An adapter that serves one feature is in that feature's folder, and `feature-dependencies.py` refuses one in `Infrastructure`. `Infrastructure` holds only what no single feature owns: the desktop, hot keys, the settings, the app's folders in Application Support and `Isolation`, which moves the settings and folders elsewhere when the end-to-end tests launch the app with `--isolated`. `OccasionStore` answers which occasion a date has, and whoever asks passes the date. The panel and the pages ask with the time of their `TimelineView`, so they change at midnight without a timer ([ADR 0022](adr/0022-one-app-for-two-occasions.md)). There are two exceptions. A song can end when nobody is there to pass a date, so `JukeboxStore` asks a clock that `HolidayRuntime` hands it. And who changes the garland has no date to pass, so `GarlandStore` keeps the date that `Season` hands it with each tick, and the Workshop shows the occasion of that date. The stores reach macOS only through the protocols of `MerryCore`.
 
 ```mermaid
 ---
@@ -108,10 +109,10 @@ flowchart TD
     workshop["Workshop<br>Features/Workshop<br>Garland editor"]:::module
     night["NightShow<br>Features/NightShow<br>Full-screen winter village"]:::module
     settings["Settings<br>Settings page, dark mode, occasion"]:::group
-    surprises["Surprises<br>Features/Surprises<br>Draws the short scenes"]:::module
+    surprises["Surprises<br>Features/Surprises<br>Draws the short scenes, notices the user who stops one"]:::module
     snow["Snowfall<br>Features/Snowfall<br>Draws snow, snow page"]:::module
     garland["Garland<br>Features/Garland<br>Draws charms, lights page, picture files, fade hot key"]:::module
-    infra["Infrastructure<br>desktop, settings, app folders, isolation"]:::group
+    infra["Infrastructure<br>desktop, hot keys, settings, app folders, isolation"]:::group
     menu --> main & night & garland
     main --> advent & carols & workshop & night & settings & surprises & snow & garland
     overlay --> surprises & snow & garland & infra
@@ -119,7 +120,7 @@ flowchart TD
     workshop --> garland
     night --> surprises & snow & garland
     surprises --> garland
-    carols & garland --> infra
+    carols & garland & surprises --> infra
 ```
 
 Every feature may also use the app's `Shared` folder and `MerryCore`. `Listening` holds the tap on the sound of other apps. The diagram leaves it out, because only `App` uses it. `Settings` puts the switches of `DarkMode` and the picker of `Occasion` on one page.
@@ -198,6 +199,7 @@ sequenceDiagram
 3. `FrameRate` holds the frame rates, and `FrameClock` turns the time between frames into a step. Each frame copies the stores into a `Decorations` value. The night show draws the same way with `NightShowScene`, and `NightShowController` raises its rate while a rocket rises or bursts.
 4. Snow on a moving window needs the window's place in every frame. `OverlayController` asks for it only while a mouse button is down, a window with snow on it moves or the user switches to another Space. Only the moving window, the switch and a sweep raise the rate, to `FrameRate.following` ([ADR 0014](adr/0014-follow-a-moving-window-in-every-frame.md), [0015](adr/0015-sweep-the-ground-with-a-fast-pointer.md)).
 5. While a surprise plays, a SwiftUI canvas on top draws it at the full rate of a common screen. The northern lights and the fireworks are sprites and need no canvas. `SurpriseShow.frameRate` says how often the overlay draws meanwhile.
+6. When the user stops a surprise, `ScreenScene` breaks its figures into a `Crumble` once. It reads the drawn pixels back, so a show needs no code for it. The flakes are sprites and fall at `FrameRate.following`.
 
 `CharmArt` paints charms with paths. `CharmSprites` renders each one to an image once, and `GarlandScene` collects the images it needs on a `SpriteSheet`.
 

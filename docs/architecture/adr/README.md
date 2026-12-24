@@ -25,3 +25,4 @@ Each record is one Markdown file named `NNNN-kebab-title.md`, with the sections 
 | [0020](0020-run-the-slow-tests-on-github-at-night.md) | Run the slow tests on GitHub at night | Partly replaced by 0021 |
 | [0021](0021-report-the-checks-from-a-mac-of-our-own.md) | Report the checks from a Mac of our own | Proposed |
 | [0022](0022-one-app-for-two-occasions.md) | One app for two occasions | Proposed |
+| [0023](0023-take-escape-only-while-a-surprise-shows.md) | Take Escape only while a surprise shows | Proposed |
