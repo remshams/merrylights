@@ -23,6 +23,9 @@ final class OverlayController {
     private let look: () -> GarlandLook
     private var lastLookForWindows = Date.distantPast
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
+    private lazy var stopper = SurpriseStopper(
+        isOnSurprise: { [weak self] in self?.isSurprise(at: .now) ?? false },
+        stop: { [surprises] in surprises.stop(now: .now) })
 
     init(
         garland: GarlandStore, snow: SnowStore, surprises: SurpriseStore, season: Season, sprites: CharmSprites,
@@ -72,6 +75,29 @@ final class OverlayController {
                 setLedges(of: windows, for: overlay.scene, on: screen.visibleFrame)
             }
         }
+        // Escape belongs to the other apps while nobody sees the surprise.
+        stopper.isListening = surprises.canStop && overlays.values.contains { isSeen($0) }
+    }
+
+    /// Nobody sees the overlay behind a full-screen app or while the display sleeps.
+    private func isSeen(_ overlay: Overlay) -> Bool {
+        overlay.panel.isVisible && overlay.panel.occlusionState.contains(.visible)
+    }
+
+    /// True when the pointer is on a figure of the surprise that no window covers.
+    private func isSurprise(at date: Date) -> Bool {
+        let pointer = desktop.pointer()
+        return overlays.values.contains { overlay in
+            let area = overlay.panel.frame
+            guard isSeen(overlay), let point = Desktop.point(pointer, in: area) else { return false }
+            if garland.level == .onDesktop {
+                let corner = Desktop.topLeft(of: area)
+                let place = CGPoint(x: corner.x + point.x, y: corner.y + point.y)
+                if desktop.windows().contains(where: { $0.frame.contains(place) }) { return false }
+            }
+            return overlay.scene.hasFigure(
+                decorations(pointer: nil, pointerOnScreen: nil, at: date), at: point, size: area.size, date: date)
+        }
     }
 
     /// Behind the windows, snow on top of them would float in the air.
@@ -113,9 +139,7 @@ final class OverlayController {
         }
         let surprise = isShown ? surprises.performance?.surprise : nil
         overlay.view.surprise = surprise
-        // Nobody sees the overlay behind a full-screen app or while the display sleeps.
-        let isSeen = isShown && overlay.panel.occlusionState.contains(.visible)
-        overlay.view.sprites.frameRate = isSeen ? overlay.scene.frameRate(for: surprise) : nil
+        overlay.view.sprites.frameRate = isSeen(overlay) ? overlay.scene.frameRate(for: surprise) : nil
     }
 
     private var windowLevel: NSWindow.Level {
@@ -164,7 +188,7 @@ final class OverlayController {
         let weather = snow.weather(at: date.timeIntervalSinceReferenceDate, pointer: pointerOnScreen)
         return Decorations(
             look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
-            performance: surprises.performance)
+            performance: surprises.performance, reducesMotion: desktop.reducesMotion())
     }
 }
 

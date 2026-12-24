@@ -8,6 +8,7 @@ struct Decorations {
     var weather: Weather
     var squallCount: Int
     var performance: Performance?
+    var reducesMotion = false
 }
 
 /// The decorations of one screen: snow, garland and the running surprise.
@@ -17,6 +18,8 @@ final class ScreenScene {
     private var garland: GarlandScene?
     private var snow: Snowfall?
     private var squallCount: Int?
+    /// What is left of a stopped surprise. Nil while none goes away or it only fades.
+    private var crumble: (performance: Performance, flakes: Crumble)?
     private var clock = FrameClock()
 
     init(sprites: CharmSprites) { charms = sprites }
@@ -28,7 +31,7 @@ final class ScreenScene {
     var followsWindow: Bool { snow?.followsWindow ?? false }
 
     /// True while snow moves so fast that it needs `FrameRate.following` at once.
-    var isFast: Bool { followsWindow || snow?.isSwept == true }
+    var isFast: Bool { followsWindow || snow?.isSwept == true || crumble != nil }
 
     func setLedges(_ ledges: [SnowLedge]) { snow?.setLedges(ledges) }
 
@@ -39,6 +42,7 @@ final class ScreenScene {
         let time = date.timeIntervalSinceReferenceDate
         let step = clock.step(to: time)
         advanceSnow(decorations, by: step, size: size)
+        advanceCrumble(decorations, size: size, date: date)
         guard decorations.showsGarland else {
             garland = nil
             return
@@ -53,7 +57,7 @@ final class ScreenScene {
     func sprites(_ decorations: Decorations, size: CGSize, date: Date) -> [SpriteBatch] {
         var batch = SpriteBatch()
         let set = stageSet(decorations, size: size, date: date)
-        if let set { set.surprise.show.addSky(set, to: &batch) }
+        if let set { set.addSky(to: &batch) }
         if let snow { SnowArt.addFlakes(snow, to: &batch) }
         if decorations.showsGarland {
             garland?.add(to: &batch, look: look(decorations, in: set))
@@ -62,12 +66,20 @@ final class ScreenScene {
             SnowArt.addDrifts(snow, to: &batch)
             SnowArt.addCrumbs(snow, to: &batch)
         }
+        if let crumble, let age = set?.farewell?.age { crumble.flakes.add(to: &batch, age: age) }
         return [batch]
     }
 
     func drawSurprise(_ decorations: Decorations, in context: GraphicsContext, size: CGSize, date: Date) {
-        guard let set = stageSet(decorations, size: size, date: date) else { return }
-        set.surprise.show.draw(set, context)
+        stageSet(decorations, size: size, date: date)?.draw(in: context)
+    }
+
+    /// True when a figure of the running surprise is at `point`. Lights in the sky are none.
+    func hasFigure(_ decorations: Decorations, at point: CGPoint, size: CGSize, date: Date) -> Bool {
+        guard let set = stageSet(decorations, size: size, date: date), set.surprise.show.hasFigures else {
+            return false
+        }
+        return SurprisePicture.hasFigure(set, at: point)
     }
 
     /// What the motion needs at the moment.
@@ -82,14 +94,29 @@ final class ScreenScene {
             StageSet(
                 size: size, time: max(0, performance.elapsed(at: date)), surprise: performance.surprise,
                 seed: performance.seed, garland: decorations.showsGarland ? garland?.layout : nil,
-                adventSundays: performance.adventSundays, fortune: performance.fortune)
+                adventSundays: performance.adventSundays, fortune: performance.fortune,
+                farewell: performance.sinceStop(at: date).map {
+                    Farewell(
+                        age: $0, crumbles: performance.surprise.show.hasFigures && !decorations.reducesMotion)
+                })
         }
     }
 
     private func look(_ decorations: Decorations, in set: StageSet?) -> GarlandLook {
         var look = decorations.look
-        if let set { look.effects = set.surprise.show.effects(set) }
+        if let set { look.effects = set.effects }
         return look
+    }
+
+    /// Breaks the figures once, right after the stop.
+    private func advanceCrumble(_ decorations: Decorations, size: CGSize, date: Date) {
+        guard let performance = decorations.performance, let set = stageSet(decorations, size: size, date: date),
+            set.farewell?.crumbles == true
+        else {
+            crumble = nil
+            return
+        }
+        if crumble?.performance != performance { crumble = (performance, Crumble(set)) }
     }
 
     private func advanceSnow(_ decorations: Decorations, by step: Double, size: CGSize) {

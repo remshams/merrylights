@@ -203,6 +203,8 @@ import Testing
             }
         }
 
+        func stopSurprise() { decorations.performance?.stop(at: date) }
+
         func sprites() -> [SpriteBatch] { scene.sprites(decorations, size: PerformanceTests.size, date: date) }
 
         /// Moves to the next frame.
@@ -212,6 +214,7 @@ import Testing
             // The surprise's store ends the show.
             if let performance = decorations.performance,
                 performance.elapsed(at: date) >= performance.surprise.duration
+                    || (performance.sinceStop(at: date) ?? 0) >= Performance.farewell
             {
                 decorations.performance = nil
             }
@@ -268,6 +271,19 @@ import Testing
         #expect(overlay.frameRate == .following)
         // The second half of the movement, and then long enough for lumps to fall off the screen.
         for _ in 0..<Int(FrameRate.following.rawValue * 4) { overlay.advance() }
+        #expect(overlay.frameRate == .smooth)
+    }
+
+    /// Falling flakes jump at a lower rate. But the overlay must not stay at this one.
+    @Test func overlayIsFastOnlyWhileAStoppedSurpriseCrumbles() {
+        let overlay = OverlayPlayer(runtime: runtime)
+        for _ in 0..<(20 * Self.second) { overlay.advance() }
+        overlay.apply(.surprise(.train))
+        for _ in 0..<(8 * Self.second) { overlay.advance() }
+        overlay.stopSurprise()
+        overlay.advance()
+        #expect(overlay.frameRate == .following)
+        for _ in 0..<(5 * Self.second) { overlay.advance() }
         #expect(overlay.frameRate == .smooth)
     }
 
