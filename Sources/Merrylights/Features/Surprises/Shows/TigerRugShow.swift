@@ -130,7 +130,7 @@ enum TigerRugShow: SurpriseShow {
             pose.nearFoot = CGPoint(x: 9 - 80 * kicked, y: Butler.standing - 48 * kicked)
             pose.farFoot = CGPoint(x: -9 + 34 * kicked, y: Butler.standing - 14 * kicked)
         } else {
-            pose.walk(stride: 40, lift: 34, amount: fright)
+            pose.walk(stride: 40, lift: 34, amount: fright * set.ease(kick + 0.45, kick + 0.6))
         }
         // He sinks under the last glass and breathes out.
         let catches = set.ease(kick + 0.65, kick + 0.93)

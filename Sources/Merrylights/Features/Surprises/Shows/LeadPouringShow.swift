@@ -205,7 +205,7 @@ enum LeadPouringShow: SurpriseShow {
             spoon.fill(.oval(0, -10, 70 * (1 - solid * 0.8), 10), with: .color(metal.lighter(0.4)))
         }
         // The stream, from its upper end to its lower one
-        let top = -164 + 90 * set.progress(drops + 0.45, drops + 0.75)
+        let top = -164 + 96 * set.progress(drops + 0.45, drops + 0.75)
         let end = -164 + 96 * set.progress(drops, drops + 0.3)
         guard end > top else { return }
         table.tube(.line([(-2, top), (0, end)]), 9, Paint.snow, edge: 13)
