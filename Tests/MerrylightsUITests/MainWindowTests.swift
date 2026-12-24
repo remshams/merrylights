@@ -25,7 +25,7 @@ final class MainWindowTests: EndToEndTestCase {
             "Music box",
             [
                 "Previous song", "Play", "Next song", "Volume", "Instrument", "Shuffle", "Play during the night show",
-                "Add a MIDI file…",
+                "Keep the Christmas songs after 26 December", "Add a MIDI file…",
             ]
         ),
         ("Surprises", ["How often", "Keep the Christmas surprises after 26 December", "Surprise me"]),
