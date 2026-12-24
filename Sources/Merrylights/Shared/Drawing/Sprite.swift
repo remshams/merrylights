@@ -5,7 +5,7 @@ import Foundation
 struct Sprite {
     /// The shader gets this list too, see `SpriteShader`.
     enum Kind: UInt32, CaseIterable {
-        case disc, flake, image, glow, wire, drift, driftCorner, ray, sparkle, streak
+        case disc, flake, image, glow, wire, drift, driftCorner, ray, sparkle, streak, line
     }
 
     /// The middle and half of the size, in points from the top left of the screen.
@@ -132,6 +132,17 @@ struct Sprite {
         let length = hypot(end.x - start.x, end.y - start.y)
         var sprite = Sprite(.wire, in: CGRect(x: start.x, y: start.y - 2.6, width: length, height: 5.2))
         sprite.data = SIMD2(Float(distance + length / 2), isRetro ? 1 : 0)
+        return sprite.turned(by: atan2(end.y - start.y, end.x - start.x), around: start)
+    }
+
+    /// A straight line with round ends.
+    static func line(from start: CGPoint, to end: CGPoint, width: CGFloat, color: SIMD4<Float>) -> Sprite {
+        // Half a point more leaves room for the soft edge.
+        let reach = width / 2 + 0.5
+        let length = hypot(end.x - start.x, end.y - start.y)
+        let frame = CGRect(x: start.x, y: start.y, width: length, height: 0).insetBy(dx: -reach, dy: -reach)
+        var sprite = Sprite(.line, in: frame, color: color)
+        sprite.data = SIMD2(Float(length / 2), Float(width / 2))
         return sprite.turned(by: atan2(end.y - start.y, end.x - start.x), around: start)
     }
 

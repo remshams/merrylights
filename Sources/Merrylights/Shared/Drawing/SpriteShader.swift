@@ -138,6 +138,11 @@ enum SpriteShader {
                               in.color.a * inside(dot(spot - tip, float2(-edge.y, edge.x))));
                 break;
             }
+            case Kind::line: {
+                float past = max(abs(in.place.x) - in.data.x, 0.0);
+                color = paint(in.color.rgb, in.color.a * inside(in.data.y - length(float2(past, in.place.y))));
+                break;
+            }
             case Kind::streak: {
                 float2 shape = float2(as_type<half2>(in.slice));
                 float thickness = shape.y, reach = thickness * \(Sprite.streakGlow);
