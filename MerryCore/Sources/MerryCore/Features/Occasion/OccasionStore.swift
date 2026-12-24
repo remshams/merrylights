@@ -36,6 +36,15 @@ public final class OccasionStore {
     /// The year that the New Year countdown counts to.
     func newYear(on date: Date) -> Int { NewYearCountdown.year(on: date, calendar: calendar) }
 
+    /// The midnight that the New Year countdown counts to. On 1 January it's the one that just passed.
+    func newYearsMidnight(on date: Date) -> Date { NewYearCountdown.midnight(on: date, calendar: calendar) }
+
+    /// Whether fireworks belong to a day. New Year has them whatever the user celebrates, and so has every day of a
+    /// user who chose New Year.
+    func hasFireworks(on date: Date) -> Bool {
+        choice == .newYear || Occasion(on: date, calendar: calendar) == .newYear
+    }
+
     /// One line about how far away the holiday is.
     public func countdown(on date: Date) -> String {
         switch occasion(on: date) {

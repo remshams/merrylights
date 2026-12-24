@@ -102,6 +102,18 @@ struct OccasionStoreTests {
     func theNewYearIsTheOneThatTheCountdownCountsTo(date: Date, year: Int) {
         #expect(store().newYear(on: date) == year)
     }
+
+    /// Midnight in Auckland comes half a day before the one in Greenwich.
+    @Test func newYearsMidnightIsTheOneOfTheUsersCalendar() throws {
+        let midnight = day(2027, 1, 1, hour: 0)
+        #expect(store().newYearsMidnight(on: day(2026, 12, 31, hour: 23)) == midnight)
+        #expect(store().newYearsMidnight(on: day(2027, 1, 1, hour: 23)) == midnight)
+        #expect(store().newYearsMidnight(on: day(2027, 1, 2, hour: 0)) == day(2028, 1, 1, hour: 0))
+        var auckland = utc
+        auckland.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
+        let there = OccasionStore(preferences: preferences, calendar: auckland)
+        #expect(there.newYearsMidnight(on: midnight) == midnight.addingTimeInterval(-13 * 3600))
+    }
 }
 
 struct CountdownTests {
