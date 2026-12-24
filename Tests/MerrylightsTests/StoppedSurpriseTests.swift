@@ -209,6 +209,7 @@ struct StoppedSurpriseTests {
         scene.advance(decorations, size: Self.size, to: dark)
         let (top, bottom) = CGRect(origin: .zero, size: Self.size).divided(atDistance: 300, from: .minYEdge)
         #expect(scene.showsSurprise(decorations, behind: [bottom], size: Self.size, date: dark))
+        #expect(scene.showsSurprise(decorations, behind: [top], size: Self.size, date: dark))
         #expect(!scene.showsSurprise(decorations, behind: [top, bottom], size: Self.size, date: dark))
     }
 }
