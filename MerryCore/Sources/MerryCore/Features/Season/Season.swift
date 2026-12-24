@@ -91,11 +91,7 @@ public final class Season {
     /// lights are off or the top side is bare, the standard one of the occasion. The fade preview shows the user's
     /// garland while the lights are off. `time` is on the clock of `GarlandStore.setFadedOpacity`.
     public func shownGarland(at time: Double) -> Garland? {
-        if playsWithLights {
-            if !garland.isOn || garland.garland.pattern(on: .top).isEmpty {
-                return GarlandPreset.standard(for: garland.occasion).garland
-            }
-        }
+        if borrowsGarland { return GarlandPreset.standard(for: garland.occasion).garland }
         return garland.isOn || garland.isPreviewingFade(at: time) ? garland.garland : nil
     }
 
@@ -128,6 +124,11 @@ public final class Season {
 
     /// True while a surprise plays that plays with the lights.
     private var playsWithLights: Bool { surprises.performance?.surprise.needsGarland == true }
+
+    /// True while a surprise shows a garland that isn't the user's, see `shownGarland`.
+    public var borrowsGarland: Bool {
+        playsWithLights && (!garland.isOn || garland.garland.pattern(on: .top).isEmpty)
+    }
 
     /// True while lights are on the screen that would follow another app's music. The fade preview is too short to
     /// count.

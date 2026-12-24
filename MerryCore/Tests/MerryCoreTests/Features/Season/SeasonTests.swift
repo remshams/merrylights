@@ -413,7 +413,9 @@ struct SeasonTests {
         let bareTop = Garland(left: [.builtIn(.bell)])
         garland.garland = bareTop
         #expect(season.shownGarland(at: 0) == bareTop)
+        #expect(!season.borrowsGarland)
         surprises.play(.cat, now: start)
+        #expect(season.borrowsGarland)
         #expect(season.shownGarland(at: 0) == GarlandPreset.classic.garland)
     }
 
