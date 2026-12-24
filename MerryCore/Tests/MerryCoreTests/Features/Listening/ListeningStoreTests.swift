@@ -264,6 +264,31 @@ struct ListeningStoreTests {
         #expect(makeStore().isOn)
     }
 
+    /// The tap closes in silence while the question is still on the screen.
+    @Test func theAnswerCountsAlsoAfterTheTapClosed() {
+        audio.otherApps.arePlaying = false
+        let store = makeStore()
+        var answers = 0
+        store.onAnswer = { answers += 1 }
+        store.isOn = true
+        store.update(at: 0)
+        store.update(at: ListeningStore.checkInterval)
+        #expect(!audio.isListening)
+        #expect(answers == 0)
+        audio.answer()
+        #expect(answers == 1)
+    }
+
+    /// The window would come to the front whenever another app starts to play.
+    @Test func startingAgainForMusicIsNoAnswer() {
+        let store = makeListeningStore()
+        store.onAnswer = { Issue.record("Nobody was asked") }
+        store.update(isNeeded: false, at: 1)
+        store.update(at: 2)
+        #expect(audio.starts == 2)
+        audio.answer()
+    }
+
     @Test func theOtherAppsAreCheckedOnlyNowAndThen() {
         let store = makeStore()
         store.update(at: 0)

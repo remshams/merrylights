@@ -44,6 +44,8 @@ public final class ListeningStore {
     @ObservationIgnored private var hasAsked = false
     /// The tap hears the music box until the next update stops it, and the box may start between two updates.
     @ObservationIgnored var isMusicBoxPlaying: @MainActor () -> Bool = { false }
+    /// Runs when macOS has its answer after the user turned the switch on.
+    @ObservationIgnored public var onAnswer: @MainActor () -> Void = {}
     @ObservationIgnored private var lights = ToneLights()
     @ObservationIgnored private var isNeeded = false
     @ObservationIgnored private var isChecking = false
@@ -113,6 +115,8 @@ public final class ListeningStore {
         lights = ToneLights()
         guard shouldListen else { return audio.stop() }
         audio.start { [weak self] in
+            if mustAsk { self?.onAnswer() }
+        } onTones: { [weak self] in
             self?.hear($0, at: $1)
         } onFailure: { [weak self] in
             self?.hasFailed = true
