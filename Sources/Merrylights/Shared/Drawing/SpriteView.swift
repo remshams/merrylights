@@ -8,8 +8,8 @@ enum FrameRate: Float, CaseIterable {
     case smooth = 20
     /// For swinging charms, storms, surprises and rockets of the night show that rise or burst.
     case lively = 30
-    /// For snow on a window that moves, which would trail behind it at a lower rate, and for snow that the pointer
-    /// sweeps.
+    /// For snow on a window that moves, which would trail behind it at a lower rate, for snow that the pointer sweeps, and
+    /// for a surprise that crumbles.
     case following = 60
 }
 

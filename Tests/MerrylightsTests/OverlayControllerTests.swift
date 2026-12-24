@@ -106,6 +106,19 @@ struct OverlayControllerTests {
         #expect(decorations.look.garland != GarlandPreset.bakery.garland)
     }
 
+    /// Its lights must not come back to full brightness right before it goes.
+    @Test func theGarlandOfAStoppedSurpriseFadesAwayWithTheLightsOff() {
+        let runtime = Snapshots.makeRuntime()
+        let overlay = runtime.makeOverlay()
+        runtime.surprises.play(.burnedOutBulb, now: date)
+        runtime.surprises.stop(now: date)
+        #expect(!overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look.isFaded)
+        runtime.garland.isOn = false
+        let look = overlay.decorations(pointer: nil, pointerOnScreen: nil, at: date).look
+        #expect(look.isFaded)
+        #expect(look.fadedOpacity == 0)
+    }
+
     @Test func theSnowSettingsReachTheDecorations() {
         let runtime = Snapshots.makeRuntime()
         runtime.snow.amount = 0.9

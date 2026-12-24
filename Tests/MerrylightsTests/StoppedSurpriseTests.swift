@@ -14,9 +14,12 @@ struct StoppedSurpriseTests {
     private nonisolated static let skies: [Surprise] = [.northernLights, .shootingStar, .fireworks]
     private nonisolated static let figures = Surprise.allCases.filter { !skies.contains($0) }
 
+    /// Seconds until what only fades is gone. Dates this far from the reference date aren't exact, so a little more.
+    private static let faded = Farewell.fade + 0.01
+
     private let charms = Snapshots.makeRuntime().sprites
 
-    /// The surprise in the middle of its first still, without garland and snow, so everything drawn is the surprise's.
+    /// The surprise without snow, and without garland unless asked.
     private func decorations(_ surprise: Surprise, reducesMotion: Bool = false, garland: Bool = false) -> Decorations {
         Decorations(
             look: GarlandLook(garland: GarlandPreset.classic.garland, size: 46), showsGarland: garland,
@@ -46,7 +49,7 @@ struct StoppedSurpriseTests {
         bare.performance = nil
         let garland = scene.sprites(bare, size: Self.size, date: date).flatMap(\.sprites).count
         return (
-            all.count > garland ? Array(all.suffix(all.count - garland)) : [],
+            Array(all.dropFirst(garland)),
             try canvas(of: scene, decorations, at: date)
         )
     }
@@ -91,10 +94,10 @@ struct StoppedSurpriseTests {
     @Test(arguments: figures)
     func withReducedMotionFiguresOnlyFade(surprise: Surprise) throws {
         let whole = try stopped(surprise, age: 0, reducesMotion: true)
-        let half = try stopped(surprise, age: 0.2, reducesMotion: true)
+        let half = try stopped(surprise, age: Farewell.fade / 2, reducesMotion: true)
         #expect(abs(half.canvas - whole.canvas / 2) < whole.canvas * 0.02)
         #expect(half.sprites.isEmpty)
-        #expect(try stopped(surprise, age: 0.41, reducesMotion: true).canvas == 0)
+        #expect(try stopped(surprise, age: Self.faded, reducesMotion: true).canvas == 0)
     }
 
     @Test(arguments: skies)
@@ -111,9 +114,9 @@ struct StoppedSurpriseTests {
         }
         let whole = try light(0)
         #expect(whole > 0, "\(surprise) shows nothing")
-        let half = try light(0.2)
+        let half = try light(Farewell.fade / 2)
         #expect(abs(half - whole / 2) < whole * 0.05)
-        #expect(try light(0.41) == 0)
+        #expect(try light(Self.faded) == 0)
     }
 
     /// Whenever the user stops a show, its lights come back once and stay.
@@ -168,15 +171,33 @@ struct StoppedSurpriseTests {
         #expect(!SurprisePicture.hasFigure(set, at: CGPoint(x: right.place.x + reach + 2, y: right.place.y)))
     }
 
-    /// The middle of the wreath is empty, but its candles stand right above.
+    /// The candles of the wreath stand above its middle.
     @Test(arguments: skies + [.adventWreath])
     func theSceneKnowsWhichClicksCount(surprise: Surprise) throws {
         let scene = ScreenScene(sprites: charms)
         let date = try still(surprise)
-        let hits = stride(from: 10.0, to: Self.size.height, by: 20).map { y in
-            scene.hasFigure(
-                decorations(surprise), at: CGPoint(x: Self.size.width / 2, y: y), size: Self.size, date: date)
+        func hits(behind windows: [CGRect]) -> Int {
+            stride(from: 10.0, to: Self.size.height, by: 20).count { y in
+                scene.hasFigure(
+                    decorations(surprise), at: CGPoint(x: Self.size.width / 2, y: y), behind: windows, size: Self.size,
+                    date: date)
+            }
         }
-        #expect(hits.contains(true) == (surprise == .adventWreath))
+        #expect((hits(behind: []) > 0) == (surprise == .adventWreath))
+        #expect(hits(behind: [CGRect(origin: .zero, size: Self.size)]) == 0)
+    }
+
+    /// Escape belongs to the app in front while its windows hide the whole surprise.
+    @Test func aSurpriseBehindTheWindowsIsNotSeen() throws {
+        let scene = ScreenScene(sprites: charms)
+        let date = try still(.train)
+        func isSeen(_ surprise: Surprise, behind windows: [CGRect]) -> Bool {
+            scene.showsSurprise(decorations(surprise), behind: windows, size: Self.size, date: date)
+        }
+        let (top, bottom) = CGRect(origin: .zero, size: Self.size).divided(atDistance: 300, from: .minYEdge)
+        #expect(isSeen(.train, behind: []))
+        #expect(isSeen(.train, behind: [top]))
+        #expect(!isSeen(.train, behind: [bottom]))
+        #expect(isSeen(.northernLights, behind: [bottom]))
     }
 }
