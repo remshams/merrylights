@@ -60,7 +60,7 @@ final class HolidayRuntime {
     func start() {
         overlay = makeOverlay()
         nightShowWindows = NightShowController(store: nightShow, snow: snow, sprites: sprites, look: lookNow)
-        fadeHotKey.start(garland)
+        fadeHotKey.start(garland) { [season] in season.pressFadeShortcut(at: $0, now: .now) }
         listening.onAnswer = { [weak self] in self?.bringWindowBack() }
         nowPlaying.start(jukebox) { [season] in season.obey($0, now: .now) }
         appearance = Desktop.observeDarkMode { [darkMode] in darkMode.noticeAppearance(isDark: $0) }
@@ -70,7 +70,7 @@ final class HolidayRuntime {
             let changes = Observations {
                 let switches = [
                     garland.isOn, garland.isPreviewingFade(at: UptimeClock.now), snow.isOn, nightShow.isRunning,
-                    season.needsOtherApps, listening.isOn,
+                    season.needsOtherApps, listening.isOn, surprises.canStop,
                 ]
                 return (switches, nightShow.idleMinutes, surprises.performance?.start)
             }
@@ -127,7 +127,7 @@ final class HolidayRuntime {
         let pointer = desktop.pointer()
         let surroundings = Surroundings(
             idleSeconds: Desktop.idleSeconds, pointerX: pointer.x, isPointerAtGround: Desktop.isAtGround(pointer),
-            reducesMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+            reducesMotion: desktop.reducesMotion())
         let wait = season.tick(now: .now, surroundings)
         nightShowWindows?.update()
         overlay?.update(isHidden: nightShow.isRunning)
