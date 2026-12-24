@@ -40,9 +40,11 @@ struct SurpriseCategoryTests {
             .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
             .christmasPickle,
         ]
+        let newYear: Set<Surprise> = [.fireworks]
         for surprise in Surprise.allCases {
             let expected: SurpriseCategory =
-                christmas.contains(surprise) ? .christmas : german.contains(surprise) ? .german : .winter
+                christmas.contains(surprise)
+                ? .christmas : german.contains(surprise) ? .german : newYear.contains(surprise) ? .newYear : .winter
             #expect(surprise.category == expected, "\(surprise)")
         }
     }
@@ -115,6 +117,8 @@ struct SurpriseDeckTests {
 
 @MainActor
 struct SurpriseStoreTests {
+    private let atChristmas = Surprise.allCases.filter { $0.category != .newYear }
+    private let atNewYear = Surprise.allCases.filter { [.winter, .newYear].contains($0.category) }
     private let start = day(2026, 12, 16)
 
     private func store(_ preferences: InMemoryPreferences = InMemoryPreferences()) -> SurpriseStore {
@@ -131,15 +135,13 @@ struct SurpriseStoreTests {
         }
     }
 
-    @Test func christmasDealsEverySurpriseAndNewYearOnlyTheWinterOnes() {
+    @Test func eachOccasionDealsItsOwnSurprisesAndTheWinterOnes() {
         let store = store()
-        let christmas = surprises(Surprise.allCases.count, from: store, on: day(2026, 12, 26))
-        #expect(Set(christmas) == Set(Surprise.allCases))
-        let winter = Surprise.allCases.filter { $0.category == .winter }
-        let newYear = surprises(winter.count * 2, from: store, on: day(2026, 12, 27))
-        #expect(Set(newYear.prefix(winter.count)) == Set(winter))
-        #expect(Set(newYear.suffix(winter.count)) == Set(winter))
-        #expect(Set(surprises(Surprise.allCases.count, from: store, on: day(2027, 1, 2))) == Set(Surprise.allCases))
+        #expect(Set(surprises(atChristmas.count, from: store, on: day(2026, 12, 26))) == Set(atChristmas))
+        let newYear = surprises(atNewYear.count * 2, from: store, on: day(2026, 12, 27))
+        #expect(Set(newYear.prefix(atNewYear.count)) == Set(atNewYear))
+        #expect(Set(newYear.suffix(atNewYear.count)) == Set(atNewYear))
+        #expect(Set(surprises(atChristmas.count, from: store, on: day(2027, 1, 2))) == Set(atChristmas))
     }
 
     @Test func theSwitchKeepsTheChristmasSurprisesAtNewYear() {
@@ -151,10 +153,13 @@ struct SurpriseStoreTests {
         #expect(SurpriseCategory.allCases.allSatisfy { store.turnsUp($0, on: newYear) })
     }
 
-    @Test func onlyTheWinterSurprisesTurnUpAtNewYear() {
+    @Test func aCategoryTurnsUpDuringItsOccasion() {
         let store = store()
-        #expect(SurpriseCategory.allCases.allSatisfy { store.turnsUp($0, on: day(2026, 12, 26)) })
-        #expect(SurpriseCategory.allCases.filter { store.turnsUp($0, on: day(2026, 12, 27)) } == [.winter])
+        func categories(on date: Date) -> Set<SurpriseCategory> {
+            Set(SurpriseCategory.allCases.filter { store.turnsUp($0, on: date) })
+        }
+        #expect(categories(on: day(2026, 12, 26)) == [.christmas, .german, .winter])
+        #expect(categories(on: day(2026, 12, 27)) == [.newYear, .winter])
     }
 
     @Test func aSurpriseThatPlaysGoesOnWhenNewYearBegins() {
@@ -202,13 +207,13 @@ struct SurpriseStoreTests {
         let store = store()
         var seen: [Surprise] = []
         var now = start
-        while seen.count < Surprise.allCases.count * 2 {
+        while seen.count < atChristmas.count * 2 {
             now += 1
             let before = store.performance
             store.tick(now: now)
             if before == nil, let performance = store.performance { seen.append(performance.surprise) }
         }
-        #expect(Set(seen.prefix(Surprise.allCases.count)).count == Surprise.allCases.count)
+        #expect(Set(seen.prefix(atChristmas.count)) == Set(atChristmas))
         for (first, second) in zip(seen, seen.dropFirst()) { #expect(first != second) }
     }
 

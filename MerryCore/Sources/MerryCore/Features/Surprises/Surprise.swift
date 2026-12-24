@@ -4,7 +4,7 @@ import Foundation
 public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
-    case stuckInChimney, penguinRace, yeti, drone
+    case stuckInChimney, penguinRace, yeti, drone, fireworks
 
     public var name: String {
         switch self {
@@ -29,6 +29,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .penguinRace: "Penguin sled race"
         case .yeti: "Yeti"
         case .drone: "Present drone"
+        case .fireworks: "Fireworks"
         }
     }
 
@@ -55,6 +56,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .penguinRace: "Penguins race along the bottom of the screen on their bellies. One of them trips."
         case .yeti: "Big footprints, then a shy visitor who makes a snow angel."
         case .drone: "Santa tries a delivery drone. The garland is in the way."
+        case .fireworks: "Rockets over your desktop. No bang, so the dog can stay."
         }
     }
 
@@ -72,6 +74,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
+        case .fireworks: .newYear
         }
     }
 
@@ -99,18 +102,20 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .penguinRace: 11
         case .yeti: 15
         case .drone: 14
+        case .fireworks: 17
         }
     }
 }
 
 /// What a surprise belongs to. It decides when the surprise turns up by itself.
 public enum SurpriseCategory: CaseIterable, Sendable {
-    case christmas, german, winter
+    case christmas, german, newYear, winter
 
     public var name: String {
         switch self {
         case .christmas: "Christmas"
         case .german: "German Christmas"
+        case .newYear: "New Year"
         case .winter: "Winter"
         }
     }
@@ -119,6 +124,7 @@ public enum SurpriseCategory: CaseIterable, Sendable {
     public var occasion: Occasion? {
         switch self {
         case .christmas, .german: .christmas
+        case .newYear: .newYear
         case .winter: nil
         }
     }
