@@ -7,9 +7,10 @@ protocol SurpriseShow {
     static func emblem(_ box: GraphicsContext)
     /// Moments worth a picture in `--snapshots`: a file name and seconds since the start.
     static var stills: [(name: String, time: Double)] { get }
-    /// True when the show is only sky behind the snow and the garland. It then has no canvas in front and needs fewer
-    /// frames.
+    /// True when the show is only sky behind the snow and the garland. It then has no canvas in front.
     static var isSky: Bool { get }
+    /// What the overlay needs while the show plays. Only a show without fast motion gets by with `.smooth`.
+    static var frameRate: FrameRate { get }
     /// What the show adds behind the snow and the garland.
     static func addSky(_ set: StageSet, to batch: inout SpriteBatch)
     /// What the show draws in front of them.
@@ -20,6 +21,7 @@ protocol SurpriseShow {
 
 extension SurpriseShow {
     static var isSky: Bool { false }
+    static var frameRate: FrameRate { .lively }
     static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {}
     static func draw(_ set: StageSet, _ context: GraphicsContext) {}
     static func effects(_ set: StageSet) -> GarlandEffects { GarlandEffects() }
@@ -49,6 +51,7 @@ extension Surprise {
         case .penguinRace: PenguinRaceShow.self
         case .yeti: YetiShow.self
         case .drone: DroneShow.self
+        case .fireworks: FireworksShow.self
         }
     }
 

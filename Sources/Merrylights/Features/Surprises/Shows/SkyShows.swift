@@ -5,6 +5,7 @@ import SwiftUI
 enum NorthernLightsShow: SurpriseShow {
     static let stills = [(name: "northern-lights", time: 9.0)]
     static let isSky = true
+    static let frameRate = FrameRate.smooth
 
     static func emblem(_ box: GraphicsContext) { CharmArt.draw(.snowflake, variant: 0, isLit: true, in: box) }
 
