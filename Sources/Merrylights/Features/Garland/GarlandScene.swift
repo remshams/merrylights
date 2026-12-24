@@ -32,11 +32,13 @@ struct GarlandEffects: Equatable {
 
     /// 0 is a power cut, 1 is normal. Only fade it, because a flicker adds to the flashes of the pattern.
     var power = 1.0
-    /// The charm that stays dark, counted as `HungCharm.order`.
+    /// The charm that goes dark on its own, counted as `HungCharm.order`.
     var brokenOrder: Int?
+    /// The power that this charm gets, instead of the others' `power`.
+    var brokenPower = 0.0
     var pushes: [Push] = []
 
-    func power(of charm: HungCharm) -> Double { charm.order == brokenOrder ? 0 : power }
+    func power(of charm: HungCharm) -> Double { charm.order == brokenOrder ? brokenPower : power }
 }
 
 /// How a charm shows that it is lit.
