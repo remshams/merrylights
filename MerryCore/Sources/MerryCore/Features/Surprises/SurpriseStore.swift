@@ -10,6 +10,11 @@ public final class SurpriseStore {
     private static let christmasKey = "keepsChristmasSurprises"
     /// The first surprise comes soon after the start, so a new user sees one.
     private static let firstWait = 45.0
+    /// A tick that comes later than this many seconds after midnight is too late for the fireworks. The Mac slept, for
+    /// example.
+    static let midnightPatience = 60.0
+    /// Seconds. A clock that steps back by less was only corrected.
+    static let clockCorrection = 3600.0
 
     private let preferences: any PreferenceStorage
     private let occasions: OccasionStore
@@ -17,6 +22,8 @@ public final class SurpriseStore {
     @ObservationIgnored private var random: SeededRandom
     @ObservationIgnored private var deck = SurpriseDeck()
     @ObservationIgnored private var next: Date?
+    /// The last New Year's midnight that a tick noticed.
+    @ObservationIgnored private var lastMidnight: Date?
 
     public private(set) var performance: Performance?
     public var pace: SurprisePace {
@@ -58,6 +65,20 @@ public final class SurpriseStore {
         performance = Performance(
             surprise: chosen, start: now, seed: Int(random.next() % 1000), calendar: calendar)
         next = nil
+    }
+
+    /// Lights the fireworks when the year begins, in place of a surprise that is running. Call it at every tick.
+    /// `isQuiet` holds them back for good, because it takes notice of midnight either way. So they never start late, and
+    /// only once when macOS corrects the clock.
+    func noticeMidnight(now: Date, isQuiet: Bool) {
+        let midnight = occasions.newYearsMidnight(on: now)
+        // The clock was far ahead, so the real midnight is still to come.
+        if now < midnight - Self.clockCorrection { lastMidnight = nil }
+        guard midnight != lastMidnight, (0..<Self.midnightPatience).contains(now.timeIntervalSince(midnight)) else {
+            return
+        }
+        lastMidnight = midnight
+        if !isQuiet, pace != .never { play(.fireworks, now: now) }
     }
 
     func stop() { performance = nil }
