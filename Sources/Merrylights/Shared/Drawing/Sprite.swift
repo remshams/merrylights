@@ -45,6 +45,14 @@ struct Sprite {
         return sprite
     }
 
+    /// The sprite with `opacity` times its own opacity. Only for kinds that keep one in `color`, which snow on a ledge
+    /// doesn't.
+    func faded(to opacity: Double) -> Sprite {
+        var sprite = self
+        sprite.color.w *= Float(opacity)
+        return sprite
+    }
+
     /// A picture from the batch's sheet. `shown` cuts off its right side, where 1 shows all of it.
     static func image(_ slice: Int, in frame: CGRect, opacity: Double = 1, shown: Double = 1) -> Sprite {
         var sprite = Sprite(.image, in: frame, color: SIMD4(0, 0, 0, Float(opacity)))
