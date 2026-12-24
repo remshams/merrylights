@@ -43,6 +43,7 @@ A Debug build can draw its own pictures, which needs no screen recording permiss
 app=.build/xcode/Build/Products/Debug/Merrylights.app/Contents/MacOS/Merrylights
 $app --snapshots snapshots    # every page, every surprise, every garland, every charm
 $app --film cat snapshots/cat # the frames of one surprise, 30 a second
+$app --film cat@5 snapshots/cat # the same, stopped after 5 seconds
 ```
 
 A Debug build needs half a minute or more before a song starts, because the synthesizer runs without optimization. Listen in the Release build that `scripts/install-macos-app.py` installs, where a carol takes half a second.
