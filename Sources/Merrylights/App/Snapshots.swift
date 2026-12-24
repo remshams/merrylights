@@ -41,13 +41,15 @@
 
         /// The app as it ships, without the user's settings and files. It celebrates Christmas on every day, so
         /// pictures and tests have the advent calendar. The countdown and the doors still go by today's date.
-        static func makeRuntime(audio: any SystemAudio = NoAudio()) -> HolidayRuntime {
+        static func makeRuntime(audio: any SystemAudio = NoAudio(), desktop: DesktopReader = idleDesktop)
+            -> HolidayRuntime
+        {
             let preferences = InMemoryPreferences()
             // Before the runtime starts, so no garland takes over in the first frame.
             OccasionStore(preferences: preferences).choice = .christmas
             return HolidayRuntime(
                 preferences: preferences, pictures: NoPictures(), picture: { _ in nil }, songs: NoSongs(),
-                player: SilentPlayer(), audio: audio, desktop: idleDesktop)
+                player: SilentPlayer(), audio: audio, desktop: desktop)
         }
 
         // MARK: Windows
