@@ -33,7 +33,7 @@ custom_rules:
   desktop_read_directly:
     included: (Sources/Merrylights|Tests/MerrylightsTests)
     excluded: (Sources/Merrylights/Infrastructure/Desktop/DesktopReader.swift|Sources/Merrylights/App/AppDelegate.swift)
-    regex: '\bNSEvent\.(mouseLocation|pressedMouseButtons)\b|\bDesktop\.windows\b|\bDesktopReader(\.|\s*=\s*\.)live\b|\bdesktop: \.live\b'
+    regex: '\bNSEvent\.(mouseLocation|pressedMouseButtons)\b|\bDesktop\.windows\b|\baccessibilityDisplayShouldReduceMotion\b|\bDesktopReader(\.|\s*=\s*\.)live\b|\bdesktop: \.live\b'
     excluded_match_kinds: [comment, doccomment]
     message: "Whoever works on the Mac would change what a test sees. Read it through the DesktopReader that HolidayRuntime gets, and pass Snapshots.idleDesktop or your own in a test."
   crash_in_a_test:
