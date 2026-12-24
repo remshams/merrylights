@@ -5,7 +5,7 @@ import Foundation
 struct Sprite {
     /// The shader gets this list too, see `SpriteShader`.
     enum Kind: UInt32, CaseIterable {
-        case disc, flake, image, glow, wire, drift, driftCorner, ray, sparkle
+        case disc, flake, image, glow, wire, drift, driftCorner, ray, sparkle, streak
     }
 
     /// The middle and half of the size, in points from the top left of the screen.
@@ -18,7 +18,7 @@ struct Sprite {
     /// The last number is the opacity.
     private(set) var color: SIMD4<Float>
     private let kind: UInt32
-    /// The number of an image on the sheet, the second color of a ray, or two halves for a corner.
+    /// The number of an image on the sheet, the second color of a ray, or two halves for a corner or a streak.
     private var slice: UInt32 = 0
 
     private init(_ kind: Kind, in frame: CGRect, color: SIMD4<Float> = SIMD4()) {
@@ -78,6 +78,37 @@ struct Sprite {
         var sprite = Sprite(.glow, around: center, reach: radius, color: color)
         sprite.color.w = Float(strength)
         return sprite
+    }
+
+    /// The light around a streak reaches this many times its thickness. The shader takes it from here.
+    static let streakGlow: CGFloat = 5
+
+    /// A spark with the trail behind it, which bends through `middle` and gets thinner and darker toward `tail`. The
+    /// trail may turn around on its way, so the ends can be close together with the middle far off.
+    static func streak(
+        from tail: CGPoint, through middle: CGPoint, to head: CGPoint, thickness: CGFloat, color: SIMD4<Float>,
+        opacity: Double
+    ) -> Sprite {
+        let (x, y) = (head.x - tail.x, head.y - tail.y)
+        let length = max(hypot(x, y), 0.01)
+        let center = tail.mixed(with: head, by: 0.5)
+        // The point that pulls the curve through `middle`, along the line from tail to head and across it.
+        let (right, down) = ((middle.x - center.x) * 2, (middle.y - center.y) * 2)
+        let pull = CGPoint(x: (right * x + down * y) / length, y: (down * x - right * y) / length)
+        let glow = thickness * streakGlow
+        // Along the line the curve can swing past its ends, but never farther than halfway to the pull.
+        let reach = CGSize(
+            width: max(length, length / 2 + abs(pull.x)) + glow * 2, height: abs(pull.y) + glow * 2)
+        var sprite = Sprite(
+            .streak,
+            in: CGRect(
+                x: center.x - reach.width / 2, y: center.y - reach.height / 2, width: reach.width,
+                height: reach.height),
+            color: color)
+        sprite.color.w = Float(opacity)
+        sprite.data = SIMD2(pull)
+        sprite.slice = UInt32(Float16(length / 2).bitPattern) | UInt32(Float16(thickness).bitPattern) << 16
+        return sprite.turned(by: atan2(y, x), around: center)
     }
 
     /// A strip of northern lights that glows in `color` near its lower end and fades into `top`, as 0xRRGGBB.
