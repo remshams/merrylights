@@ -34,7 +34,7 @@ enum VillageArt {
 
     // MARK: Still parts
 
-    static func drawBackdrop(of village: Village, size: CGSize, in context: GraphicsContext) {
+    static func drawSky(size: CGSize, in context: GraphicsContext) {
         let full = Path(CGRect(origin: .zero, size: size))
         context.fill(
             full,
@@ -51,6 +51,10 @@ enum VillageArt {
                 .circle(moon.center.x + x * moon.radius, moon.center.y + y * moon.radius, radius * moon.radius),
                 with: .color(Color(hex: 0xD9C9A0).opacity(0.5)))
         }
+    }
+
+    /// Everything in front of the sky: the hills, the houses and the square.
+    static func drawLand(of village: Village, size: CGSize, in context: GraphicsContext) {
         hills(size, in: context)
         for (index, house) in houses.enumerated() {
             draw(house, seed: index, hasWreath: village == .christmas, size: size, in: context)

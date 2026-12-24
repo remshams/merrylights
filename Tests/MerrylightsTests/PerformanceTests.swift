@@ -1,7 +1,7 @@
 import AppKit
-import MerryCore
 import Testing
 
+@testable import MerryCore
 @testable import Merrylights
 
 /// Keeps the decorations cheap enough to run all day (ADR 0006).
@@ -40,22 +40,48 @@ import Testing
         check(cost, of: "\(scene), \(preset)", limit: limit, drawCalls: 1)
     }
 
-    /// One draw call less means that a part is missing. At New Year that's the sleigh.
+    /// What the night show shows for a long time. The rockets go by the clock, so each night has a date.
+    enum Night {
+        case christmas, newYear, lastHourOfTheYear, bigShow
+
+        /// When the measurement starts, at no small show.
+        var date: Date {
+            let (day, hour, minute) =
+                switch self {
+                case .christmas: (16, 20, 0)
+                case .newYear: (28, 20, 0)
+                case .lastHourOfTheYear: (31, 23, 42)
+                case .bigShow: (32, 0, 5)
+                }
+            let parts = DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute)
+            return Calendar.current.date(from: parts) ?? .distantPast
+        }
+    }
+
+    /// One draw call less means that a part is missing. At New Year that's the sleigh, and rockets bring two: their
+    /// sparks and the land in front of them.
     @Test(arguments: [
-        (Village.christmas, GarlandPreset.classic, limit: 6.1, drawCalls: 6),
-        (.newYear(year: 2027), .midnight, limit: 6.4, drawCalls: 5),
+        (Night.christmas, GarlandPreset.classic, limit: 6.1, drawCalls: 6),
+        (.newYear, .midnight, limit: 6.4, drawCalls: 7),
+        (.lastHourOfTheYear, .midnight, limit: 7.2, drawCalls: 7), (.bigShow, .midnight, limit: 9.3, drawCalls: 7),
     ])
-    func nightShowFrameIsCheap(village: Village, preset: GarlandPreset, limit: Double, drawCalls: Int) {
+    func nightShowFrameIsCheap(night: Night, preset: GarlandPreset, limit: Double, drawCalls: Int) {
         let look = Self.look(preset)
+        let store = runtime.nightShow
+        runtime.occasions.choice = .automatic
+        let start = night.date.addingTimeInterval(-Double(Self.settled) / Double(Self.second))
         let scene = NightShowScene(sprites: runtime.sprites)
         var time = 0.0
         let cost = averageCost {
             time += 1 / Double(Self.second)
             scene.advance(size: Self.size, to: time, look: look, isSnowCalm: false)
         } sprites: {
-            scene.sprites(size: Self.size, time: time, village: village, greeting: "Merry Christmas", look: look)
+            let date = start.addingTimeInterval(time)
+            return scene.sprites(
+                size: Self.size, time: time, village: store.village(on: date),
+                rockets: store.rockets(at: date), greeting: "Merry Christmas", look: look)
         }
-        check(cost, of: "night show, \(village)", limit: limit, drawCalls: drawCalls)
+        check(cost, of: "night show, \(night)", limit: limit, drawCalls: drawCalls)
     }
 
     /// Plays a scene until it settles. Then takes the average cost of a frame, in millions of instructions, and the
@@ -105,8 +131,9 @@ import Testing
     private static let second = Int(FrameRate.smooth.rawValue)
     /// The frames until enough snow lies on the ground and the windows. Fewer would make the scenes look too cheap.
     private static let settled = 120 * second
-    /// The night show's sleigh flies past the moon at some time in half a minute.
-    private static let measured = 30 * second
+    /// The night show's sleigh flies past the moon at some time in half a minute, and on a quiet day of New Year one
+    /// rocket rises in this time.
+    private static let measured = RocketTimetable.quietPause * second
 
     /// Two wide windows, because more snow costs more. What comes off the first one lands on the second.
     private static let windows = [
