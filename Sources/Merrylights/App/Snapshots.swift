@@ -87,8 +87,13 @@
 
         private static func page(_ page: MainPage, _ runtime: HolidayRuntime, _ folder: URL, _ name: String) async {
             runtime.mainWindow.page = page
-            // The surprises page is long, and its last cards matter as much as its first.
-            let height: CGFloat = page == .surprises ? 1480 : 760
+            // These pages are long, and their last cards and songs matter as much as their first.
+            let height: CGFloat =
+                switch page {
+                case .surprises: 1480
+                case .music: 2850
+                default: 760
+                }
             await window(MainWindowView().holiday(runtime), CGSize(width: 980, height: height), folder, name)
         }
 
