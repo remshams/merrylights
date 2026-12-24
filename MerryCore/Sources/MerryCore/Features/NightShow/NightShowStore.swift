@@ -64,6 +64,14 @@ public final class NightShowStore {
         }
     }
 
+    /// The rockets over the village at a moment. Each one shows for `life` seconds.
+    public func rockets(at date: Date, life: Double) -> [NightRocket] {
+        guard occasions.hasFireworks(on: date) else { return [] }
+        let midnight = occasions.newYearsMidnight(on: date)
+        return RocketTimetable.rockets(
+            at: date.timeIntervalSince(midnight), life: life, opening: startedAt?.timeIntervalSince(midnight))
+    }
+
     public func start(now: Date) {
         guard !isRunning else { return }
         startedAt = now
