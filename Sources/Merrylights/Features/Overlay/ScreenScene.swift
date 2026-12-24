@@ -86,13 +86,17 @@ final class ScreenScene {
     }
 
     /// False when `windows` cover everything that the running surprise draws in front of the garland, and every charm
-    /// on the top wire whose light it took. The sky is too large for that.
+    /// whose light it took. The sky is too large for that.
     func showsSurprise(_ decorations: Decorations, behind windows: [CGRect], size: CGSize, date: Date) -> Bool {
         guard let set = stageSet(decorations, size: size, date: date) else { return false }
         if windows.isEmpty || set.surprise.isSky { return true }
         let picture = SurprisePicture(set, area: CGRect(origin: .zero, size: size), spacing: 20)
         let effects = set.effects
-        let dark = (set.garland?.charms ?? []).filter { $0.dangles && effects.power(of: $0) < 1 }.map(\.anchor)
+        // The middle of a charm, because charms at the bottom are attached right on the edge, which no window contains.
+        let dark =
+            set.garland.map { layout in
+                layout.charms.filter { effects.power(of: $0) < 1 }.map { $0.center(size: layout.charmSize) }
+            } ?? []
         return (picture.pixels.map(\.place) + dark).contains { place in !windows.contains { $0.contains(place) } }
     }
 
