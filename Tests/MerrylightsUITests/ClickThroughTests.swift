@@ -47,8 +47,7 @@ final class ClickThroughTests: EndToEndTestCase {
             "No charm over a page's row")
         let page = try XCTUnwrap(row(at: charm))
 
-        window.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: charm.x - window.frame.minX, dy: charm.y - window.frame.minY)).click()
+        click(charm, in: window)
         XCTAssertTrue(
             eventually { self.isShowing(page, in: window) },
             "The click on the charm didn't reach the \(page) row behind it")

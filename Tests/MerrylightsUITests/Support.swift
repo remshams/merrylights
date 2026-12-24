@@ -125,6 +125,12 @@ class EndToEndTestCase: XCTestCase {
         XCTAssertTrue(eventually { self.isShowing(page, in: window) }, "\(page) didn't open")
     }
 
+    /// Clicks a point of the screen, whatever covers `window` there.
+    @MainActor func click(_ point: CGPoint, in window: XCUIElement) {
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: point.x - window.frame.minX, dy: point.y - window.frame.minY)).click()
+    }
+
     /// True while the page's row in the sidebar is selected.
     @MainActor func isShowing(_ page: String, in window: XCUIElement) -> Bool {
         window.outlines.cells.containing(.staticText, identifier: page).firstMatch.isSelected
