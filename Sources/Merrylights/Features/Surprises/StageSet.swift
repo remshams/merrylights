@@ -29,6 +29,15 @@ struct StageSet {
     var ground: CGFloat { size.height }
     var duration: Double { surprise.duration }
 
+    /// The charms that hang from the top side.
+    var topCharms: [HungCharm] { garland?.charms.filter(\.dangles) ?? [] }
+
+    /// The charms on the top side that a show can put out: the lights, or all of them when none is a light.
+    var breakableCharms: [HungCharm] {
+        let lights = topCharms.filter(\.charm.isLight)
+        return lights.isEmpty ? topCharms : lights
+    }
+
     /// 0 to 1 while `time` goes from `start` to `end`.
     func progress(_ start: Double, _ end: Double) -> Double { Self.progress(start, end, at: time) }
 
@@ -74,4 +83,8 @@ struct StageSet {
             return age >= 0 && age < life ? (index, born, age) : nil
         }
     }
+}
+
+extension [HungCharm] {
+    func nearest(to x: CGFloat) -> HungCharm? { self.min { abs($0.anchor.x - x) < abs($1.anchor.x - x) } }
 }

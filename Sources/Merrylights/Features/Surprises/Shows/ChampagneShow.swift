@@ -63,10 +63,7 @@ enum ChampagneShow: SurpriseShow {
 
     /// The light on the top side that a hit of the cork meets, or another charm when none is a light.
     private static func charm(hit index: Int, _ set: StageSet) -> HungCharm? {
-        let top = set.garland?.charms.filter(\.dangles) ?? []
-        let lights = top.filter(\.charm.isLight)
-        let x = set.x(set.size.width * hits[index].x)
-        return (lights.isEmpty ? top : lights).min { abs($0.anchor.x - x) < abs($1.anchor.x - x) }
+        set.breakableCharms.nearest(to: set.x(set.size.width * hits[index].x))
     }
 
     /// Where the cork hits, as a point of a show that runs left to right.

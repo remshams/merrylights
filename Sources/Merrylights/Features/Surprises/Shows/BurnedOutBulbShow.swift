@@ -16,9 +16,7 @@ enum BurnedOutBulbShow: SurpriseShow {
 
     /// The charm on the top side that breaks, about a third along the way.
     private static func broken(_ set: StageSet) -> HungCharm? {
-        let top = set.garland?.charms.filter(\.dangles) ?? []
-        let lights = top.filter(\.charm.isLight)
-        let candidates = lights.isEmpty ? top : lights
+        let candidates = set.breakableCharms
         guard !candidates.isEmpty else { return nil }
         return candidates[(candidates.count / 3 + set.seed % 5) % candidates.count]
     }

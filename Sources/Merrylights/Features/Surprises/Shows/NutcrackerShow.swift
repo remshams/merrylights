@@ -50,10 +50,9 @@ enum NutcrackerShow: SurpriseShow {
     /// The branch of the garland that the shell hits, in screen points.
     private static func target(_ set: StageSet) -> CGPoint {
         let aim = set.x(soldierSpot(set) + 100)
-        let hung = set.garland?.charms.filter(\.dangles) ?? []
-        guard let layout = set.garland,
-            let charm = hung.min(by: { abs($0.anchor.x - aim) < abs($1.anchor.x - aim) })
-        else { return CGPoint(x: aim, y: 70) }
+        guard let layout = set.garland, let charm = set.topCharms.nearest(to: aim) else {
+            return CGPoint(x: aim, y: 70)
+        }
         return charm.center(size: layout.charmSize)
     }
 
