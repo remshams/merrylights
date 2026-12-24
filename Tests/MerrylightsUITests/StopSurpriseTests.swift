@@ -68,8 +68,8 @@ final class StopSurpriseTests: EndToEndTestCase {
         XCTAssertTrue(eventually { card.isSelected }, "The click on the arch didn't reach the card behind it")
     }
 
-    /// The longest surprise whose card shows without scrolling, which leaves the most time for the way to the recorder. `Surprise.duration`
-    /// says how long it plays. The tests can't import it, so this stays a second below.
+    /// The longest surprise whose card shows without scrolling, which leaves the most time for the way to the recorder.
+    /// `Surprise.duration` says how long it plays. The tests can't import it, so this stays a second below.
     private static let longest = "Toy express"
     private static let longestEnds: TimeInterval = 19
     private static let arch = "Schwibbogen"
