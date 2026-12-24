@@ -6,7 +6,8 @@
     /// Renders the decorations and the windows to PNG files, for review without a screen.
     ///
     /// `Merrylights --snapshots <folder>` writes the pictures and quits. `--film <surprise> <folder>` writes the
-    /// frames of one surprise, and `--icon <file>` the app icon.
+    /// frames of one surprise, and `--icon <file>` the app icon. `--film cat@5 <folder>` stops the surprise after 5
+    /// seconds.
     enum Snapshots {
         private static let screen = CGSize(width: 1600, height: 900)
         private static let start = Date(timeIntervalSinceReferenceDate: 829_000_000)
@@ -35,7 +36,8 @@
 
         /// No windows, and the pointer rests on no screen.
         static let idleDesktop = DesktopReader(
-            pointer: { CGPoint(x: -100_000, y: -100_000) }, isButtonPressed: { false }, windows: { [] })
+            pointer: { CGPoint(x: -100_000, y: -100_000) }, isButtonPressed: { false }, windows: { [] },
+            reducesMotion: { false })
 
         /// The app as it ships, without the user's settings and files. It celebrates Christmas on every day, so
         /// pictures and tests have the advent calendar. The countdown and the doors still go by today's date.
@@ -69,6 +71,9 @@
 
             still("overlay", nil, at: 160, runtime, folder)
             stills(of: Surprise.allCases.filter { $0.category != .newYear }, runtime, folder)
+            for surprise in [Surprise.sleigh, .gingerbreadChase, .candleArch] {
+                stoppedStill(surprise, runtime, folder)
+            }
             for preset in GarlandPreset.allCases {
                 runtime.garland.apply(preset)
                 still("garland-\(preset.rawValue)", nil, at: 30, runtime, folder)
@@ -166,6 +171,20 @@
             for surprise in surprises {
                 for (name, time) in surprise.show.stills { still(name, surprise, at: time, runtime, folder) }
             }
+        }
+
+        /// The surprise a moment after the user stopped it at its first still.
+        private static func stoppedStill(_ surprise: Surprise, _ runtime: HolidayRuntime, _ folder: URL) {
+            guard let still = surprise.show.stills.first else { return }
+            let scene = ScreenScene(sprites: runtime.sprites)
+            let stop = start.addingTimeInterval(still.time)
+            let end = stop.addingTimeInterval(0.25)
+            run(scene, runtime, nil, from: start.addingTimeInterval(-140), to: start)
+            var performance = Performance(surprise: surprise, start: start)
+            run(scene, runtime, performance, from: start, to: stop)
+            performance.stop(at: stop)
+            run(scene, runtime, performance, from: stop, to: end)
+            write(frame(scene, decorations(runtime, performance), at: end, scale: 1.5), folder, "\(still.name)-stopped")
         }
 
         private static let windows = [
@@ -273,15 +292,18 @@
             write(picture(at: 24.5), folder, name)
         }
 
-        private static func film(_ name: String, to folder: URL) {
-            guard let surprise = Surprise(rawValue: name) else { return }
+        private static func film(_ request: String, to folder: URL) {
+            let parts = request.split(separator: "@")
+            guard let name = parts.first, let surprise = Surprise(rawValue: String(name)) else { return }
+            let stop = parts.count > 1 ? Double(parts[1]) : nil
             let runtime = makeRuntime()
             let scene = ScreenScene(sprites: runtime.sprites)
             run(scene, runtime, nil, from: start.addingTimeInterval(-90), to: start)
-            let performance = Performance(surprise: surprise, start: start)
-            let decorations = decorations(runtime, performance)
-            for number in 0..<Int(surprise.duration * 30) {
-                let date = start.addingTimeInterval(Double(number) / 30)
+            var decorations = decorations(runtime, Performance(surprise: surprise, start: start))
+            for number in 0..<Int((stop.map { $0 + Performance.farewell } ?? surprise.duration) * 30) {
+                let time = Double(number) / 30
+                let date = start.addingTimeInterval(time)
+                if let stop, time >= stop { decorations.performance?.stop(at: date) }
                 scene.advance(decorations, size: screen, to: date)
                 write(frame(scene, decorations, at: date, scale: 0.8), folder, String(format: "%04d", number))
             }
