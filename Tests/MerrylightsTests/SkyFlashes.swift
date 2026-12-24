@@ -75,12 +75,20 @@ struct SkyFlashes {
         guard let data = image.dataProvider?.data as Data? else { return nil }
         let rows = (image.height + pixelsPerPart - 1) / pixelsPerPart
         var light = [Double](repeating: 0, count: columns * rows)
-        for y in 0..<image.height {
-            for x in 0..<min(image.width, columns * pixelsPerPart) {
-                let pixel = y * image.bytesPerRow + x * 4
-                let (blue, green, red) = (Double(data[pixel]), Double(data[pixel + 1]), Double(data[pixel + 2]))
-                let part = y / pixelsPerPart * columns + x / pixelsPerPart
-                light[part] += 0.07 * blue + 0.72 * green + 0.21 * red
+        let (width, height) = (min(image.width, columns * pixelsPerPart), image.height)
+        // A Debug build iterates over a range, and reads from Data, so slowly that the sky would hold up the other tests
+        // for minutes.
+        data.withUnsafeBytes { bytes in
+            var y = 0
+            while y < height {
+                var x = 0
+                while x < width {
+                    let pixel = y * image.bytesPerRow + x * 4
+                    let (blue, green, red) = (Double(bytes[pixel]), Double(bytes[pixel + 1]), Double(bytes[pixel + 2]))
+                    light[y / pixelsPerPart * columns + x / pixelsPerPart] += 0.07 * blue + 0.72 * green + 0.21 * red
+                    x += 1
+                }
+                y += 1
             }
         }
         return light
