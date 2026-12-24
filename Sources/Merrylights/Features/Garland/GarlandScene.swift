@@ -34,7 +34,7 @@ struct GarlandEffects: Equatable {
     var power = 1.0
     /// The charm that goes dark on its own, counted as `HungCharm.order`.
     var brokenOrder: Int?
-    /// The power that this charm gets, instead of the others' `power`.
+    /// The power that this charm gets, instead of the others' `power`. Only fade it too.
     var brokenPower = 0.0
     var pushes: [Push] = []
 
