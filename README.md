@@ -18,13 +18,13 @@ https://github.com/user-attachments/assets/1fc7414b-eb08-4857-98e9-9bf60f4d6de9
 
 ![A shaken window throws its snow off](docs/screenshots/shake-off-the-snow.png)
 
-**Music.** A built-in music box plays English and German carols, and the lights follow the notes. They can also follow Apple Music, Spotify or a video in your browser.
+**Music.** A built-in music box plays English and German carols and songs for New Year, and the lights follow the notes. They can also follow Apple Music, Spotify or a video in your browser.
 
 **Night show.** When your Mac is idle for a few minutes, a snowy village fills the screen.
 
 ![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
 
-**New Year.** From 27 December to 1 January the app counts down to New Year. The Settings page lets you choose Christmas or New Year for every day instead.
+**New Year.** From 27 December to 1 January the app counts down to New Year and plays songs that fit. The Settings page lets you choose Christmas or New Year for every day instead.
 
 Merrylights also has an advent calendar, short animated surprises and a mode that draws the decorations in 1990s pixel style.
 
