@@ -19,6 +19,9 @@ struct SurprisesPage: View {
                 Toggle("Keep the Christmas surprises after 26 December", isOn: $surprises.keepsChristmas)
                 Button("Surprise me", systemImage: "gift.fill") { surprises.play(now: .now) }
                     .buttonStyle(.borderedProminent).tint(Paint.cranberry)
+            } footer: {
+                Text(
+                    "In the way? Click it, press Escape or use the fade shortcut. It takes the hint and turns to snow.")
             }
             ForEach(SurpriseCategory.allCases, id: \.self) { category in
                 let turnsUp = surprises.turnsUp(category, on: date)

@@ -9,6 +9,9 @@ protocol SurpriseShow {
     static var stills: [(name: String, time: Double)] { get }
     /// True when the show is only sky behind the snow and the garland. It then has no canvas in front.
     static var isSky: Bool { get }
+    /// True when the user can click on something in the show, and it crumbles when they stop it. Lights in the sky only
+    /// fade.
+    static var hasFigures: Bool { get }
     /// What the overlay needs while the show plays. Only a show without fast motion gets by with `.smooth`.
     static var frameRate: FrameRate { get }
     /// What the show adds behind the snow and the garland.
@@ -21,6 +24,7 @@ protocol SurpriseShow {
 
 extension SurpriseShow {
     static var isSky: Bool { false }
+    static var hasFigures: Bool { !isSky }
     static var frameRate: FrameRate { .lively }
     static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {}
     static func draw(_ set: StageSet, _ context: GraphicsContext) {}
@@ -59,4 +63,32 @@ extension Surprise {
     }
 
     var isSky: Bool { show.isSky }
+}
+
+/// What the overlay takes from a show, also from one that goes away.
+extension StageSet {
+    func addSky(to batch: inout SpriteBatch) {
+        var sky = SpriteBatch()
+        surprise.show.addSky(self, to: &sky)
+        batch.sprites +=
+            farewell.map { farewell in sky.sprites.map { $0.faded(to: farewell.skyOpacity) } } ?? sky.sprites
+    }
+
+    func draw(in context: GraphicsContext) {
+        guard let farewell else { return surprise.show.draw(self, context) }
+        guard farewell.stageOpacity > 0 else { return }
+        var stage = context
+        stage.opacity = farewell.stageOpacity
+        // As a layer, because shows set opacities of their own and draw shapes on top of each other.
+        stage.drawLayer { surprise.show.draw(self, $0) }
+    }
+
+    var effects: GarlandEffects {
+        var effects = surprise.show.effects(self)
+        if let farewell {
+            effects.pushes = []
+            effects.recovery = farewell.recovery
+        }
+        return effects
+    }
 }

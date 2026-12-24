@@ -13,6 +13,8 @@ struct StageSet {
     var adventSundays = AdventSundays.candles
     /// What the Bleigießen reads from the metal.
     let fortune: Fortune
+    /// Nil until the user stops the show, which then stands still.
+    var farewell: Farewell?
 
     /// How far below the top edge shows push the top garland. Pushes reach far, so one height fits every charm size.
     static let garlandHeight: CGFloat = 30

@@ -46,6 +46,7 @@ enum NorthernLights {
 
 enum ShootingStarShow: SurpriseShow {
     static let stills = [(name: "shooting-stars", time: 6.4)]
+    static let hasFigures = false
 
     static func emblem(_ box: GraphicsContext) { CharmArt.draw(.star, variant: 0, isLit: true, in: box) }
 
