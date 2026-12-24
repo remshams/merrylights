@@ -68,10 +68,12 @@ extension Surprise {
 /// What the overlay takes from a show, also from one that goes away.
 extension StageSet {
     func addSky(to batch: inout SpriteBatch) {
-        var sky = SpriteBatch()
-        surprise.show.addSky(self, to: &sky)
-        batch.sprites +=
-            farewell.map { farewell in sky.sprites.map { $0.faded(to: farewell.skyOpacity) } } ?? sky.sprites
+        let first = batch.sprites.count
+        surprise.show.addSky(self, to: &batch)
+        guard let farewell else { return }
+        for index in first..<batch.sprites.count {
+            batch.sprites[index] = batch.sprites[index].faded(to: farewell.skyOpacity)
+        }
     }
 
     func draw(in context: GraphicsContext) {

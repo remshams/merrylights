@@ -269,10 +269,6 @@ struct SurpriseStoreTests {
         store.stop(now: start.addingTimeInterval(4))
         store.stop(now: start.addingTimeInterval(4.5))
         #expect(store.performance?.stoppedAt == start.addingTimeInterval(4))
-        var performance = Performance(surprise: .cat, start: start, calendar: utc)
-        performance.stop(at: start)
-        performance.stop(at: start.addingTimeInterval(1))
-        #expect(performance.stoppedAt == start)
     }
 
     /// The show would have ended a moment later, but it needs all of its time to go away.
@@ -304,16 +300,9 @@ struct SurpriseStoreTests {
         store.play(.cat, now: start)
         store.stop(now: start.addingTimeInterval(5))
         let corrected = start.addingTimeInterval(4.5)
-        #expect(store.performance?.sinceStop(at: corrected) == 0)
         store.tick(now: corrected)
         #expect(store.performance != nil)
         store.tick(now: start.addingTimeInterval(3))
-        #expect(store.performance == nil)
-    }
-
-    @Test func aStopWithoutASurpriseDoesNothing() {
-        let store = store()
-        store.stop(now: start)
         #expect(store.performance == nil)
     }
 

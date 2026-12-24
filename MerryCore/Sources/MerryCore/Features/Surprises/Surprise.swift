@@ -172,15 +172,15 @@ public struct Performance: Equatable, Sendable {
     public func elapsed(at date: Date) -> Double { (stoppedAt ?? date).timeIntervalSince(start) }
 
     /// Seconds since the user stopped the show, or nil while it plays.
-    public func sinceStop(at date: Date) -> Double? { stoppedAt.map { max(0, date.timeIntervalSince($0)) } }
+    public func sinceStop(at date: Date) -> Double? { stoppedAt.map(date.timeIntervalSince) }
 
     /// Only the first stop counts.
     public mutating func stop(at date: Date) { stoppedAt = stoppedAt ?? date }
 
     /// Also true when the clock stepped back to before the start, or the show would freeze until the clock catches up.
     func isOver(at date: Date) -> Bool {
-        guard let stoppedAt else { return !(-1..<surprise.duration).contains(elapsed(at: date)) }
-        return !(-1..<Self.farewell).contains(date.timeIntervalSince(stoppedAt))
+        if let age = sinceStop(at: date) { return !(-1..<Self.farewell).contains(age) }
+        return !(-1..<surprise.duration).contains(elapsed(at: date))
     }
 }
 
