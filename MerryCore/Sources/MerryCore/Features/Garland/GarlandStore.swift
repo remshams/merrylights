@@ -148,8 +148,9 @@ public final class GarlandStore {
     /// rule about the lights holds for every press.
     public private(set) var fadeSwitch = FadeSwitch()
 
-    /// Passes a press of the fade shortcut to `fadeSwitch`. The app calls `Season.pressFadeShortcut`, which does more. While the lights are off, a double tap can't lock the
-    /// fade, so they never come back faint without a sign of why.
+    /// Passes a press of the fade shortcut to `fadeSwitch`. While the lights are off, a double tap can't lock the fade,
+    /// so they never come back faint without a sign of why. Only `Season.pressFadeShortcut` calls it, which also stops
+    /// a surprise.
     func pressFadeShortcut(at time: Double) {
         fadeSwitch.press(at: time)
         if !isOn { fadeSwitch.unlock() }
