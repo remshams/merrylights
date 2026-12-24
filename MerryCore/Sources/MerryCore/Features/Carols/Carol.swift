@@ -8,6 +8,21 @@ public struct Carol: Identifiable, Sendable {
         case awayInAManger, oLittleTown, itCameUpon, dingDong, weThreeKings
         case oDuFroehliche, ihrKinderlein, alleJahreWieder, leiseRieselt, morgenKinder
         case klingGloeckchen, esIstEinRos, suesserDieGlocken, lasstUnsFroh, tochterZion
+        case auldLangSyne, blueDanube, radetzkyMarch, odeToJoy, champagneGalop, fledermausWaltz, desJahresLetzteStunde
+        case merryWidowWaltz, aGuidNewYear, nunDanket, theOldYear, berlinerLuft, canCan
+
+        /// The occasions on which the carol plays by itself. The main one comes first.
+        var occasions: [Occasion] {
+            switch self {
+            // The tune is older than its Christmas words. The Welsh sang it at New Year.
+            case .deckTheHalls: [.christmas, .newYear]
+            case .auldLangSyne, .blueDanube, .radetzkyMarch, .odeToJoy, .champagneGalop, .fledermausWaltz,
+                .desJahresLetzteStunde, .merryWidowWaltz, .aGuidNewYear, .nunDanket, .theOldYear,
+                .berlinerLuft, .canCan:
+                [.newYear]
+            default: [.christmas]
+            }
+        }
     }
 
     public let id: ID
