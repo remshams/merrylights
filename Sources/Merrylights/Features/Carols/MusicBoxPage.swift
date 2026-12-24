@@ -49,14 +49,13 @@ struct MusicBoxPage: View {
                 Toggle("Keep the Christmas songs after 26 December", isOn: $jukebox.keepsChristmas)
             }
             ForEach(jukebox.occasions(on: date), id: \.self) { occasion in
-                let playsByItself = jukebox.playsByItself(occasion, on: date)
                 Section {
                     ForEach(jukebox.songs(of: occasion)) { song in
                         SongRow(song: song).resting(jukebox.rests(song, on: date))
                     }
                 } header: {
                     Text("\(occasion.name) songs")
-                    if !playsByItself {
+                    if !jukebox.playsByItself(occasion, on: date) {
                         Text("They play by themselves again during \(occasion.name). A click plays one now.")
                     }
                 }
