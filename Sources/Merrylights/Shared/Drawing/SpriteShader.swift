@@ -138,6 +138,36 @@ enum SpriteShader {
                               in.color.a * inside(dot(spot - tip, float2(-edge.y, edge.x))));
                 break;
             }
+            case Kind::streak: {
+                float2 shape = float2(as_type<half2>(in.slice));
+                float thickness = shape.y, reach = thickness * \(Sprite.streakGlow);
+                float2 head = float2(shape.x, 0), pull = in.data;
+                // Short straight pieces stand for the curve, because a formula for its distance fails at tight turns.
+                // This many stay within a third of a point of it.
+                int pieces = int(clamp(ceil(sqrt(length(pull) * 1.5)), 2.0, 24.0));
+                float far = 1e9, passed = 0, spot = 0;
+                float2 from = -head;
+                for (int piece = 1; piece <= pieces; piece++) {
+                    float time = piece / float(pieces), left = 1 - time;
+                    float2 to = (time * time - left * left) * head + 2 * left * time * pull;
+                    float2 way = to - from, arm = in.place - from;
+                    float part = saturate(dot(arm, way) / max(dot(way, way), 1e-6));
+                    float distance = length(arm - way * part), size = length(way);
+                    if (distance < far) { far = distance; spot = passed + size * part; }
+                    passed += size;
+                    from = to;
+                }
+                float near = spot / max(passed, 1e-3);  // 0 at the tail and 1 at the spark.
+                float light = near * (0.35 + 0.65 * near) * in.color.a;
+                float width = thickness * mix(0.4, 1.0, near);
+                // A deeper rim keeps the trail visible on white windows and looks like an ember on dark ones.
+                float rim = saturate(1 - (far - width) / 1.8) * light * 0.6;
+                float3 hot = mix(in.color.rgb, float3(1, 0.96, 0.82), 0.75 * near * near * saturate(1 - far / width));
+                color = over(paint(hot, inside(width - far) * min(1.0, light * 1.25)),
+                             paint(in.color.rgb * in.color.rgb * 0.85, rim));
+                float glow = pow(saturate(1 - far / reach), 3.0) * light * 0.3;
+                return {over(color, paint(in.color.rgb, glow)), float4(color.a)};
+            }
             case Kind::drift: {
                 float across = in.place.x / in.halfSize.x * 0.5 + 0.5;
                 float height = mix(mix(in.color.x, in.color.y, across), mix(in.color.y, in.color.z, across), across);
