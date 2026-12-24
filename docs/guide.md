@@ -18,7 +18,9 @@ You have two garlands, one for each occasion. The New Year garland hangs up by i
 
 ## Music box
 
-Public-domain carols, English and German, played note by note on a music box, handbells or a 1995 sound card. With the "Sing along" pattern each light has a note and glows when the carol plays it.
+Public-domain carols, English and German, and songs for New Year, played note by note on a music box, handbells or a 1995 sound card. With the "Sing along" pattern each light has a note and glows when the song plays it.
+
+From 27 December to 1 January the New Year songs play and the Christmas songs rest. On every other day it's the other way around. "Deck the Halls" plays on both, because its tune is an old Welsh New Year song. A resting song is grey in the list, and a click still plays it. "Keep the Christmas songs after 26 December" lets them play during New Year too. Your own songs play on every day.
 
 You can add your own MIDI files, up to ten minutes long, and shuffle the playlist. The song shows up as Now Playing in the menu bar and in Control Center, and the media keys and headphone buttons pause it, skip it or go back.
 
@@ -42,11 +44,11 @@ The calendar has 24 doors, one a day. It goes away for New Year, and the doors y
 
 ## Night show
 
-A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It writes a greeting into the sky, one for Christmas and one for New Year. The Night show page changes the one of the current occasion. It can play the carols too, which is off at first.
+A snowy village takes over the screen after a few idle minutes. Set how many on the Night show page, or choose "Never". The show waits while an app keeps the display awake, such as a video player. Any key or click ends it. It writes a greeting into the sky, one for Christmas and one for New Year. The Night show page changes the one of the current occasion. It can play the music box too, which is off at first.
 
 ## Christmas and New Year
 
-From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away, lets the Christmas surprises rest, hangs up your New Year garland and writes "Happy New Year!" in the night show. In its village, the coming year stands in lights with a lucky pig on top, and Santa stays at home. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
+From 27 December to 1 January Merrylights celebrates New Year: it counts down to 1 January, puts the advent calendar away, lets the Christmas surprises and songs rest, hangs up your New Year garland and writes "Happy New Year!" in the night show. In its village, the coming year stands in lights with a lucky pig on top, and Santa stays at home. On every other day it is Christmas. "Celebrate" on the Settings page chooses "Christmas" or "New Year" for every day instead.
 
 ## Dark mode
 
