@@ -11,6 +11,7 @@ struct MenuBarPanel: View {
     @Environment(AdventStore.self) private var advent
     @Environment(OccasionStore.self) private var occasions
     @Environment(NightShowStore.self) private var nightShow
+    @Environment(\.dismiss) private var dismiss
     /// Opens the main window on a page.
     let open: (MainPage) -> Void
 
@@ -40,7 +41,7 @@ struct MenuBarPanel: View {
                 .buttonStyle(.borderedProminent).tint(Paint.cranberry).controlSize(.large)
                 if let door = advent.waitingDoor(on: date) {
                     Button {
-                        open(.advent)
+                        openWindow(on: .advent)
                     } label: {
                         Label("Open door \(door)", systemImage: "door.left.hand.open").frame(maxWidth: .infinity)
                     }
@@ -48,7 +49,7 @@ struct MenuBarPanel: View {
                 }
                 Divider()
                 HStack {
-                    Button("Workshop…") { open(.workshop) }
+                    Button("Workshop…") { openWindow(on: .workshop) }
                     Button("Night show") { nightShow.start(now: .now) }
                     Spacer()
                     Button("Quit") { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
@@ -57,6 +58,12 @@ struct MenuBarPanel: View {
             .padding([.horizontal, .bottom], Spacing.large)
         }
         .frame(width: 320)
+    }
+
+    /// Closes the panel too, because it floats above the window and would cover part of it.
+    private func openWindow(on page: MainPage) {
+        dismiss()
+        open(page)
     }
 
     private func header(on date: Date) -> some View {
