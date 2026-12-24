@@ -115,18 +115,7 @@ struct GarlandSceneTests {
         let count = try #require(levels.first).count
         #expect(levels.allSatisfy { $0.count == count })
         return (0..<count).map { light in
-            var (low, high, isRising) = (0.0, 0.0, false)
-            let flashes = levels.indices.filter { frame in
-                let level = levels[frame][light]
-                low = min(low, level)
-                high = max(high, level)
-                if isRising, level < high - 0.1 { (isRising, low) = (false, level) }
-                guard !isRising, level > low + 0.1 + 1e-9 else { return false }
-                (isRising, high) = (true, level)
-                return true
-            }
-            let window = Int(FlashLimit.window / Self.frame)
-            return flashes.map { start in flashes.count { (start..<start + window).contains($0) } }.max() ?? 0
+            FlashCount.most(in: levels.map { $0[light] }, change: 0.1, window: Int(FlashLimit.window / Self.frame))
         }.max() ?? 0
     }
 
