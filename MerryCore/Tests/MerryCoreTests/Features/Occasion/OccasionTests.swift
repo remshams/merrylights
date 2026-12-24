@@ -56,6 +56,19 @@ struct OccasionStoreTests {
     }
 
     /// It counts in the store's calendar. In Auckland, 27 December begins half a day earlier than in Greenwich.
+    @Test func onlyWhatBelongsToChristmasCanBeKept() {
+        let store = store()
+        for (date, now, other) in [
+            (day(2026, 12, 26), Occasion.christmas, Occasion.newYear), (day(2026, 12, 27), .newYear, .christmas),
+        ] {
+            for keepsChristmas in [false, true] {
+                #expect(store.isOn(now, on: date, keepsChristmas: keepsChristmas))
+                let isKept = keepsChristmas && other == .christmas
+                #expect(store.isOn(other, on: date, keepsChristmas: keepsChristmas) == isKept)
+            }
+        }
+    }
+
     @Test func theUsersCalendarDecidesWhenADayBegins() throws {
         var auckland = utc
         auckland.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
