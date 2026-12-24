@@ -142,10 +142,13 @@ public final class Season {
         // The idle time only falls when there was input.
         let hadInput = surroundings.idleSeconds < lastIdleSeconds
         lastIdleSeconds = surroundings.idleSeconds
+        let isQuiet = !garland.isOn || surroundings.reducesMotion
+        // The night show has fireworks of its own.
+        surprises.noticeMidnight(now: now, isQuiet: isQuiet || nightShow.isRunning)
         if nightShow.isRunning {
             if hadInput { nightShow.noticeInput(now: now) }
         } else {
-            surprises.tick(now: now, isQuiet: !garland.isOn || surroundings.reducesMotion)
+            surprises.tick(now: now, isQuiet: isQuiet)
             if snow.isOn, shake.move(to: surroundings.pointerX, at: now.timeIntervalSinceReferenceDate) {
                 // Down there, the user sweeps the snow instead.
                 if !(snow.settles && surroundings.isPointerAtGround) { snow.startSquall() }
