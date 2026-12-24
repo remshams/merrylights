@@ -158,6 +158,7 @@ struct SeasonTests {
         nightShow.start(now: start)
         tick(after: 1, idle: 1)
         #expect(jukebox.isPlaying)
+        #expect(jukebox.current == .carol(.joyToTheWorld))
         // The show outlasts the song.
         player.finish()
         player.begin()
@@ -187,17 +188,6 @@ struct SeasonTests {
         #expect(!jukebox.isPlaying)
         #expect(jukebox.bookmark?.song == .carol(.silentNight))
         #expect(jukebox.bookmark?.seconds == 20)
-    }
-
-    @Test func theNightShowGoesOnWithAPausedSongThatIsAwake() {
-        occasions.choice = .newYear
-        jukebox.playsInNightShow = true
-        jukebox.play(.carol(.odeToJoy))
-        jukebox.pause()
-        nightShow.start(now: start)
-        tick(after: 1, idle: 1)
-        #expect(jukebox.isPlaying)
-        #expect(jukebox.current == .carol(.odeToJoy))
     }
 
     @Test func mediaKeysPassOverRestingSongs() {
