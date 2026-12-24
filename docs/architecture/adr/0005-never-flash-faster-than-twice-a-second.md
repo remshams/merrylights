@@ -19,6 +19,7 @@ More than three flashes a second can trigger seizures in people with photosensit
   - No pattern and tempo turns a light on more than twice a second.
   - In "Sing along" a light answers a repeated note only when at least half a second has passed. It misses some notes of a fast tune.
   - A surprise may fade the lights, but never flicker them, because its flicker would multiply with the pattern's.
+- Fireworks have no lights that a limit could hold back. Each rocket flares up once, softly, and the timetable keeps the bursts apart. All rockets count together, in the whole sky and in each part of it. One test counts the bursts of the timetable. Another counts flashes in the drawn pixels, where bursts that follow each other quickly would add up to one long flash.
 - With Reduce Motion turned on, surprises don't start by themselves.
 
 ## Alternatives
