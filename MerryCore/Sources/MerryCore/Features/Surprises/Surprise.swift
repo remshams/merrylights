@@ -142,8 +142,11 @@ public enum SurpriseCategory: CaseIterable, Sendable {
     }
 }
 
-/// A surprise that is running.
+/// A surprise that is running, or one that the user stopped and that goes away.
 public struct Performance: Equatable, Sendable {
+    /// Seconds that a stopped surprise takes to go away.
+    public static let farewell = 0.9
+
     public let surprise: Surprise
     public let start: Date
     public let seed: Int
@@ -151,6 +154,8 @@ public struct Performance: Equatable, Sendable {
     public let adventSundays: Int
     /// What the Bleigießen reads from the metal.
     public let fortune: Fortune
+    /// When the user stopped it. Nil while it plays.
+    public private(set) var stoppedAt: Date?
 
     public init(
         surprise: Surprise, start: Date, seed: Int = 0, fortune: Fortune = .snail,
@@ -163,10 +168,20 @@ public struct Performance: Equatable, Sendable {
         adventSundays = AdventSundays.count(on: start, calendar: calendar)
     }
 
-    public func elapsed(at date: Date) -> Double { date.timeIntervalSince(start) }
+    /// Seconds of the show until `date`. A stopped show stands still.
+    public func elapsed(at date: Date) -> Double { (stoppedAt ?? date).timeIntervalSince(start) }
+
+    /// Seconds since the user stopped the show, or nil while it plays.
+    public func sinceStop(at date: Date) -> Double? { stoppedAt.map { max(0, date.timeIntervalSince($0)) } }
+
+    /// Only the first stop counts.
+    public mutating func stop(at date: Date) { stoppedAt = stoppedAt ?? date }
 
     /// Also true when the clock stepped back to before the start, or the show would freeze until the clock catches up.
-    func isOver(at date: Date) -> Bool { !(-1..<surprise.duration).contains(elapsed(at: date)) }
+    func isOver(at date: Date) -> Bool {
+        guard let stoppedAt else { return !(-1..<surprise.duration).contains(elapsed(at: date)) }
+        return !(-1..<Self.farewell).contains(date.timeIntervalSince(stoppedAt))
+    }
 }
 
 /// How often surprises happen on their own.

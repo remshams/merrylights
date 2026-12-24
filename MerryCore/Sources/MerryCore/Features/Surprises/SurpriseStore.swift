@@ -84,7 +84,14 @@ public final class SurpriseStore {
         if !isQuiet, pace != .never { play(.fireworks, now: now) }
     }
 
-    func stop() { performance = nil }
+    /// True while a surprise plays that the user can stop.
+    public var canStop: Bool { performance.map { $0.stoppedAt == nil } ?? false }
+
+    /// The user wants the surprise out of the way. It stands still and goes away.
+    public func stop(now: Date) { performance?.stop(at: now) }
+
+    /// Ends the surprise at once.
+    func end() { performance = nil }
 
     /// Ends a finished show and starts the next one when its time has come. `isQuiet` holds surprises back, for
     /// example while the lights are off.

@@ -243,6 +243,80 @@ struct SurpriseStoreTests {
         #expect(store.performance == nil)
     }
 
+    // MARK: Stopping
+
+    @Test func aStoppedShowStandsStillAndGoesAway() throws {
+        let store = store()
+        #expect(!store.canStop)
+        // Dates this close to the reference date are exact enough to compare.
+        let stop = Date(timeIntervalSinceReferenceDate: 0)
+        store.play(.cat, now: stop.addingTimeInterval(-4))
+        #expect(store.canStop)
+        #expect(try #require(store.performance).sinceStop(at: stop) == nil)
+        store.stop(now: stop)
+        #expect(!store.canStop)
+        store.tick(now: stop.addingTimeInterval(Performance.farewell - 0.1))
+        let performance = try #require(store.performance)
+        #expect(performance.elapsed(at: stop.addingTimeInterval(0.5)) == 4)
+        #expect(performance.sinceStop(at: stop.addingTimeInterval(0.5)) == 0.5)
+        store.tick(now: stop.addingTimeInterval(Performance.farewell))
+        #expect(store.performance == nil)
+    }
+
+    @Test func onlyTheFirstStopCounts() {
+        let store = store()
+        store.play(.cat, now: start)
+        store.stop(now: start.addingTimeInterval(4))
+        store.stop(now: start.addingTimeInterval(4.5))
+        #expect(store.performance?.stoppedAt == start.addingTimeInterval(4))
+        var performance = Performance(surprise: .cat, start: start, calendar: utc)
+        performance.stop(at: start)
+        performance.stop(at: start.addingTimeInterval(1))
+        #expect(performance.stoppedAt == start)
+    }
+
+    /// The show would have ended a moment later, but it needs all of its time to go away.
+    @Test func aShowThatIsStoppedNearItsEndGoesAwayToo() {
+        let store = store()
+        store.play(.cat, now: start)
+        store.stop(now: start.addingTimeInterval(Surprise.cat.duration - 0.1))
+        store.tick(now: start.addingTimeInterval(Surprise.cat.duration + 0.1))
+        #expect(store.performance != nil)
+    }
+
+    @Test func theNextSurpriseWaitsAfterAStop() throws {
+        let store = store()
+        store.play(.cat, now: start)
+        store.stop(now: start.addingTimeInterval(1))
+        let gone = start.addingTimeInterval(2)
+        store.tick(now: gone)
+        store.tick(now: gone)
+        let wait = try #require(store.pace.wait)
+        store.tick(now: gone.addingTimeInterval(wait.lowerBound - 1))
+        #expect(store.performance == nil)
+        store.tick(now: gone.addingTimeInterval(wait.upperBound))
+        #expect(store.performance != nil)
+    }
+
+    /// `Season` ticks with the time of the Mac, which can be corrected backward right after a stop.
+    @Test func aStoppedShowGoesWhenTheClockStepsBack() {
+        let store = store()
+        store.play(.cat, now: start)
+        store.stop(now: start.addingTimeInterval(5))
+        let corrected = start.addingTimeInterval(4.5)
+        #expect(store.performance?.sinceStop(at: corrected) == 0)
+        store.tick(now: corrected)
+        #expect(store.performance != nil)
+        store.tick(now: start.addingTimeInterval(3))
+        #expect(store.performance == nil)
+    }
+
+    @Test func aStopWithoutASurpriseDoesNothing() {
+        let store = store()
+        store.stop(now: start)
+        #expect(store.performance == nil)
+    }
+
     @Test func nothingHappensByItselfWhenTheUserWantsToAsk() {
         let preferences = InMemoryPreferences()
         store(preferences).pace = .never
@@ -301,7 +375,7 @@ struct SurpriseStoreTests {
     @Test func aClockThatStepsBackBringsNoSecondFireworks() {
         let store = store()
         #expect(fireworks(store, after: 0))
-        store.stop()
+        store.end()
         #expect(!fireworks(store, after: -SurpriseStore.clockCorrection))
         #expect(!fireworks(store, after: 0))
         store.noticeMidnight(now: day(2028, 1, 1, hour: 0), isQuiet: false)
@@ -312,7 +386,7 @@ struct SurpriseStoreTests {
     @Test func aClockThatWasFarAheadDoesNotCancelTheRealMidnight() {
         let store = store()
         #expect(fireworks(store, after: 0))
-        store.stop()
+        store.end()
         #expect(!fireworks(store, after: -SurpriseStore.clockCorrection - 1))
         #expect(fireworks(store, after: 0))
     }
