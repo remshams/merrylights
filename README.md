@@ -24,7 +24,11 @@ https://github.com/user-attachments/assets/1fc7414b-eb08-4857-98e9-9bf60f4d6de9
 
 ![The night show with a snowy village and the garland around it](docs/screenshots/night-show.png)
 
-**New Year.** From 27 December to 1 January the app counts down to New Year and plays songs that fit. The Settings page lets you choose Christmas or New Year for every day instead.
+**New Year.** From 27 December to 1 January the app counts down to New Year and plays songs that fit. The Settings page lets you choose Christmas or New Year for every day instead. On New Year's Eve the night show has fireworks from 18:00 to 02:00, with the big show at midnight, and the year begins with silent fireworks above your windows.
+
+![Fireworks above a window with a letter to the new year, inside a garland of rockets, clocks, stars and bulbs](docs/screenshots/new-year-fireworks.png)
+
+![The night show at midnight, with fireworks over the village and a lucky pig on top of the year 2027 in lights](docs/screenshots/new-year-night-show.png)
 
 Merrylights also has an advent calendar, short animated surprises and a mode that draws the decorations in 1990s pixel style.
 
