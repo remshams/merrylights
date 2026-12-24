@@ -242,6 +242,80 @@ struct SurpriseStoreTests {
         store.tick(now: start.addingTimeInterval(61))
         #expect(store.performance == nil)
     }
+
+    // MARK: Midnight
+
+    private let midnight = day(2027, 1, 1, hour: 0)
+
+    /// Whether the fireworks play after a tick some seconds after New Year's midnight.
+    private func fireworks(_ store: SurpriseStore, after seconds: Double, isQuiet: Bool = false) -> Bool {
+        store.noticeMidnight(now: midnight.addingTimeInterval(seconds), isQuiet: isQuiet)
+        return store.performance?.surprise == .fireworks
+    }
+
+    @Test func theYearBeginsWithFireworks() {
+        let store = store()
+        #expect(!fireworks(store, after: -0.1))
+        #expect(fireworks(store, after: 0))
+        #expect(store.performance?.start == midnight)
+    }
+
+    @Test(arguments: [day(2026, 12, 31, hour: 0), day(2027, 1, 2, hour: 0), day(2026, 12, 25, hour: 0)])
+    func otherMidnightsAreQuiet(date: Date) {
+        let store = store()
+        store.noticeMidnight(now: date, isQuiet: false)
+        #expect(store.performance == nil)
+    }
+
+    @Test(arguments: OccasionChoice.allCases)
+    func theFireworksComeWhateverTheUserCelebrates(choice: OccasionChoice) {
+        let preferences = InMemoryPreferences()
+        OccasionStore(preferences: preferences, calendar: utc).choice = choice
+        #expect(fireworks(store(preferences), after: 0))
+    }
+
+    @Test func theFireworksReplaceAnotherSurprise() {
+        let store = store()
+        store.play(.cat, now: midnight.addingTimeInterval(-2))
+        #expect(!fireworks(store, after: -1))
+        #expect(fireworks(store, after: 0))
+    }
+
+    @Test func aClockThatStepsBackBringsNoSecondFireworks() {
+        let store = store()
+        #expect(fireworks(store, after: 0))
+        store.stop()
+        #expect(!fireworks(store, after: -SurpriseStore.clockCorrection))
+        #expect(!fireworks(store, after: 0))
+        store.noticeMidnight(now: day(2028, 1, 1, hour: 0), isQuiet: false)
+        #expect(store.performance?.surprise == .fireworks)
+    }
+
+    /// Somebody set it ahead to see the fireworks.
+    @Test func aClockThatWasFarAheadDoesNotCancelTheRealMidnight() {
+        let store = store()
+        #expect(fireworks(store, after: 0))
+        store.stop()
+        #expect(!fireworks(store, after: -SurpriseStore.clockCorrection - 1))
+        #expect(fireworks(store, after: 0))
+    }
+
+    @Test func fireworksThatWouldComeTooLateDoNotCome() {
+        #expect(fireworks(store(), after: SurpriseStore.midnightPatience - 0.1))
+        #expect(!fireworks(store(), after: SurpriseStore.midnightPatience))
+    }
+
+    @Test func fireworksThatWereHeldBackDoNotComeLater() {
+        let store = store()
+        #expect(!fireworks(store, after: 0, isQuiet: true))
+        #expect(!fireworks(store, after: 1))
+    }
+
+    @Test func noFireworksComeByThemselvesWhenTheUserWantsToAsk() {
+        let store = store()
+        store.pace = .never
+        #expect(!fireworks(store, after: 0))
+    }
 }
 
 struct SurpriseWordingTests {
