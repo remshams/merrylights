@@ -4,7 +4,7 @@ import Foundation
 public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
-    case stuckInChimney, penguinRace, yeti, drone, fireworks
+    case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne
 
     public var name: String {
         switch self {
@@ -30,6 +30,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .yeti: "Yeti"
         case .drone: "Present drone"
         case .fireworks: "Fireworks"
+        case .champagne: "Champagne"
         }
     }
 
@@ -57,12 +58,16 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .yeti: "Big footprints, then a shy visitor who makes a snow angel."
         case .drone: "Santa tries a delivery drone. The garland is in the way."
         case .fireworks: "Rockets over your desktop. No bang, so the dog can stay."
+        case .champagne: "The lucky pig opens a bottle. The cork has other plans."
         }
     }
 
     /// The surprise plays with the lights on the top side.
     var needsGarland: Bool {
-        self == .burnedOutBulb || self == .cat || self == .christmasPickle || self == .drone || self == .nutcracker
+        switch self {
+        case .burnedOutBulb, .cat, .christmasPickle, .drone, .nutcracker, .champagne: true
+        default: false
+        }
     }
 
     /// The surprises page has a section for each category.
@@ -74,7 +79,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
-        case .fireworks: .newYear
+        case .fireworks, .champagne: .newYear
         }
     }
 
@@ -103,6 +108,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .yeti: 15
         case .drone: 14
         case .fireworks: 17
+        case .champagne: 14
         }
     }
 }
