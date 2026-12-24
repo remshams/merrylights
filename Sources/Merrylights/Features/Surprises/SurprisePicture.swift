@@ -38,8 +38,8 @@ struct SurprisePicture {
                 guard alpha > Self.faintest else { continue }
                 let place = CGPoint(
                     x: area.minX + (CGFloat(column) + 0.5) * spacing, y: area.minY + (CGFloat(row) + 0.5) * spacing)
-                let color = SIMD4<Float>(Float(bytes.z), Float(bytes.y), Float(bytes.x), 0) / (255 * alpha)
-                pixels.append(Pixel(place: place, color: SIMD4(color.x, color.y, color.z, 1)))
+                let color = SIMD4<Float>(Float(bytes.z), Float(bytes.y), Float(bytes.x), Float(bytes.w))
+                pixels.append(Pixel(place: place, color: color / Float(bytes.w)))
             }
         }
         self.pixels = pixels

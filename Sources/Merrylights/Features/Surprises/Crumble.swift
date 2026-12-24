@@ -18,7 +18,7 @@ struct Crumble {
     private static let spacing: CGFloat = 5
     /// More would cost too much for the largest figures. They get fewer and bigger flakes.
     static let mostFlakes = 4000
-    private static let radius: CGFloat = 2.9
+    private static let smallestRadius: CGFloat = 2.9
     /// The last flake comes loose after this many seconds.
     private static let latest = 0.12
     /// Seconds until a loose flake is white, and until it starts to melt.
@@ -32,7 +32,7 @@ struct Crumble {
         let area = CGRect(origin: .zero, size: set.size)
         let pixels = SurprisePicture(set, area: area, spacing: Self.spacing).pixels
         let step = max(1, (pixels.count + Self.mostFlakes - 1) / Self.mostFlakes)
-        radius = Self.radius * CGFloat(step).squareRoot()
+        radius = Self.smallestRadius * CGFloat(step).squareRoot()
         flakes = stride(from: 0, to: pixels.count, by: step).map { index in
             Flake(
                 start: pixels[index].place, color: pixels[index].color, delay: scatter(index, 1) * Self.latest,

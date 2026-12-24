@@ -6,7 +6,7 @@ struct Farewell {
     /// Seconds until the figures are gone and only their flakes are left.
     private static let figures = 0.16
     /// Seconds in which something fades that doesn't crumble, such as the sky.
-    private static let fade = 0.4
+    static let fade = 0.4
 
     /// Seconds since the stop.
     let age: Double
