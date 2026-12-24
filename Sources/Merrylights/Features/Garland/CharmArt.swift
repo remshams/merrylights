@@ -646,26 +646,25 @@ enum CharmArt {
     }
 
     private static func luckyPig(_ isLit: Bool, _ context: GraphicsContext) {
-        let pink = Color(hex: 0xF7A6B4)
-        let hoof = Color(hex: 0xB9566B)
-        for x in [22.0, 42] { context.paint(.oval(x, 59, 13, 8), hoof) }
-        context.paint(.blob([(32, 32), (18, 38), (15, 51), (22, 60), (42, 60), (49, 51), (46, 38)]), pink)
-        context.fill(.oval(32, 51, 20, 16), with: .color(pink.lighter(0.4)))
+        for x in [22.0, 42] { context.paint(.oval(x, 59, 13, 8), Paint.hoof) }
+        context.paint(.blob([(32, 32), (18, 38), (15, 51), (22, 60), (42, 60), (49, 51), (46, 38)]), Paint.pig)
+        context.fill(.oval(32, 51, 20, 16), with: .color(Paint.pig.lighter(0.4)))
         for side in [-1.0, 1.0] {
             context.paint(
-                .blob([(32 + side * 8, 12), (32 + side * 19, 3), (32 + side * 21, 14), (32 + side * 16, 21)]), hoof)
+                .blob([(32 + side * 8, 12), (32 + side * 19, 3), (32 + side * 21, 14), (32 + side * 16, 21)]),
+                Paint.hoof)
         }
-        context.paint(.oval(32, 25, 38, 31), pink)
+        context.paint(.oval(32, 25, 38, 31), Paint.pig)
         context.eyes(32, 21, apart: 18, size: 2.3, closedLeft: isLit, closedRight: isLit)
         for x in [17.5, 46.5] { context.fill(.circle(x, 28, 3), with: .color(Color(hex: 0xEE7088).opacity(0.7))) }
-        context.paint(.oval(32, 28, 16, 11), pink.darker(0.08), outline: 1.3)
-        for x in [29.0, 35] { context.fill(.oval(x, 28, 2.6, 4.4), with: .color(hoof.darker(0.3))) }
+        context.paint(.oval(32, 28, 16, 11), Paint.pig.darker(0.08), outline: 1.3)
+        for x in [29.0, 35] { context.fill(.oval(x, 28, 2.6, 4.4), with: .color(Paint.hoof.darker(0.3))) }
         context.smile(32, 35, width: 9, depth: 2.6)
         // The clover comes up when the pig has something to celebrate.
         let hand: (CGFloat, CGFloat) = isLit ? (55, 31) : (39, 55)
-        context.tube(.curve([(19, 43), (20, 49), (26, 51)]), 5, pink, edge: 8)
+        context.tube(.curve([(19, 43), (20, 49), (26, 51)]), 5, Paint.pig, edge: 8)
         context.ink(.line([hand, (hand.0, hand.1 - 6)]), 2.4, Paint.forest)
-        context.tube(.curve([(45, 43), isLit ? (52, 40) : (46, 50), hand]), 5, pink, edge: 8)
+        context.tube(.curve([(45, 43), isLit ? (52, 40) : (46, 50), hand]), 5, Paint.pig, edge: 8)
         cloverLeaves(hand.0, hand.1 - 10, reach: 9, cloverGreen, outline: 1, context)
     }
 
