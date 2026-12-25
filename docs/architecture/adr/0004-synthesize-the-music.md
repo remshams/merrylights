@@ -16,6 +16,7 @@ The original played MIDI files through QuickTime's instruments. The lights shoul
 
 - Carols are written as short text notation in `CarolBook`. Only public-domain tunes ship.
 - `MusicBox` adds up decaying sine partials to make three instruments and renders a whole song to samples.
+- Notes that differ only in their start and loudness share one tone. `ToneShelf` keeps the tones a song needs again, within the memory that the player's copy of the song takes later anyway.
 - The user's MIDI files go through the same path.
 
 ## Consequences
