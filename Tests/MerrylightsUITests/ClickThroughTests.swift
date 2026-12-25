@@ -25,15 +25,18 @@ final class ClickThroughTests: EndToEndTestCase {
         // The charms over the sidebar are what the Show the garland switch takes away.
         let showsGarland = try XCTUnwrap(formSwitch("Show the garland", in: window), "No switch for the garland")
         XCTAssertTrue(isOn(showsGarland), "The garland is off")
+        // fixed-wait: only a picture shows that the zoom has ended and the charms are lit
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let lit = try screenshot("Garland over the sidebar")
         showsGarland.click()
         XCTAssertTrue(eventually { !self.isOn(showsGarland) }, "The garland didn't go")
+        // fixed-wait: only a picture shows that the garland is gone
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let dark = try screenshot("Sidebar without the garland")
         showsGarland.click()
         // Without the garland, the click below would reach the sidebar anyway and prove nothing.
         XCTAssertTrue(eventually { self.isOn(showsGarland) }, "The garland didn't come back")
+        // fixed-wait: only a picture shows that the garland is back
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
 
         // A click on the row of the page that shows already would change nothing.

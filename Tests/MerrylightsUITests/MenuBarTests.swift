@@ -8,7 +8,7 @@ final class MenuBarTests: EndToEndTestCase {
         activateFinder()
         let app = launch()
         XCTAssertNotNil(overlay(of: app), "No decorations on the screen")
-        // The focus could move a moment after the icon shows up.
+        // fixed-wait: the focus could move a moment after the icon shows up, and nothing says when that is over
         RunLoop.current.run(until: Date.now.addingTimeInterval(2))
         XCTAssertEqual(frontmostApp, Self.finder, "Starting the app took the focus")
     }
@@ -54,13 +54,15 @@ final class MenuBarTests: EndToEndTestCase {
         panel.checkBoxes["Snow"].click()
         let lights = panel.checkBoxes["Lights"]
         XCTAssertEqual(lights.value as? String, "On")
-        // The charms need a moment to come on, and the last flakes to fall.
+        // fixed-wait: only a picture shows that the charms are on and the last flakes are gone
         RunLoop.current.run(until: Date.now.addingTimeInterval(4))
         let lit = try screenshot("Lights on")
         lights.click()
         XCTAssertTrue(eventually { lights.value as? String == "Off" }, "The switch stayed on")
+        // fixed-wait: only a picture shows that the garland is gone
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let dark = try screenshot("Lights off")
+        // fixed-wait: gives the rest of the screen the same time to change as between the first two pictures
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let stillDark = try screenshot("Lights still off")
         // The edges of the screen, without the panel, which shows charms of its own.

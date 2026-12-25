@@ -38,6 +38,7 @@ final class FadeTests: EndToEndTestCase {
         activateFinder()
         XCUIApplication(bundleIdentifier: Self.finder).typeKey("g", modifierFlags: [.control, .option, .command])
         XCTAssertTrue(eventually { icon.title == "Merrylights" }, "The menu bar icon still says the fade is locked")
+        // fixed-wait: only a picture shows the fade, and nothing says when it ends
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let back = try screenshot("Garland back after the next press")
 
@@ -60,6 +61,7 @@ final class FadeTests: EndToEndTestCase {
 
         // A third of a charm below the top edge of the decorations, and away from the panel at the right.
         overlay.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: 15)).hover()
+        // fixed-wait: only a picture shows the fade, and nothing says when it ends
         RunLoop.current.run(until: Date.now.addingTimeInterval(1.5))
         let overTop = try screenshot("Garland with the pointer over the top")
 
@@ -109,6 +111,7 @@ final class FadeTests: EndToEndTestCase {
         let garland = try garlandScreen(of: app)
         let window = openLightsPage(of: app)
         try XCTUnwrap(formSwitch("Show the garland", in: window), "No switch for the garland").click()
+        // fixed-wait: only a picture shows that the garland is gone
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         let slider = try XCTUnwrap(window.sliders.allElementsBoundByIndex.last, "No slider")
         // The window may cover the edges, so it belongs in the picture without the garland. On a small screen the slider
@@ -121,6 +124,7 @@ final class FadeTests: EndToEndTestCase {
         // longer than `GarlandStore.fadePreview` by then.
         let held = PictureLater(after: Self.holdSeconds)
         start.click(forDuration: 0.2, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: Self.holdSeconds + 1)
+        // fixed-wait: the preview goes on for `GarlandStore.fadePreview`, which is shorter
         RunLoop.current.run(until: Date.now.addingTimeInterval(3))
         let after = try screenshot("Slider released with the lights off")
         let shown = try keep(
@@ -141,6 +145,7 @@ final class FadeTests: EndToEndTestCase {
 
         init(after seconds: TimeInterval) {
             Thread.detachNewThread {
+                // fixed-wait: the picture belongs in the middle of a drag, which blocks the main thread
                 Thread.sleep(forTimeInterval: seconds)
                 self.shot = XCUIScreen.main.screenshot()
                 self.isDone.signal()
@@ -163,6 +168,7 @@ final class FadeTests: EndToEndTestCase {
             app.typeKey(key, modifierFlags: modifiers)
             app.typeKey(key, modifierFlags: modifiers)
             if control(Self.lockedCaption, in: window).waitForExistence(timeout: 2) { return }
+            // fixed-wait: the next try must not make a double tap with the last one
             RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         }
         XCTFail("A double tap of the keys didn't keep the garland faded")
@@ -226,7 +232,7 @@ final class FadeTests: EndToEndTestCase {
         let lights = panel.checkBoxes["Lights"]
         lights.click()
         XCTAssertTrue(eventually { lights.value as? String == "Off" }, "The lights stayed on")
-        // The last flakes fall and the charms go.
+        // fixed-wait: only a picture shows that the last flakes and the charms are gone
         RunLoop.current.run(until: Date.now.addingTimeInterval(4))
         let dark = try screenshot("Without the garland")
         lights.click()
@@ -243,6 +249,7 @@ final class FadeTests: EndToEndTestCase {
     @MainActor private func movePointerToTheMiddle(of app: XCUIApplication, wait seconds: TimeInterval) throws {
         try XCTUnwrap(overlay(of: app), "No decorations on the screen")
             .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).hover()
+        // fixed-wait: only a picture shows the fade, and nothing says when it ends
         RunLoop.current.run(until: Date.now.addingTimeInterval(seconds))
     }
 
