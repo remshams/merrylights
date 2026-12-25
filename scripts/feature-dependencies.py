@@ -34,6 +34,13 @@ TYPE_HEADER = re.compile(
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = 3
+ADVICE = """\
+Before you list a new dependency, check whether the code is in the right folder:
+- Does another feature own it? Move it there.
+- Do several features need it and none owns it, such as a helper or a view without a store? Move it to Shared.
+  Don't move a feature's own code or rules to Shared only to avoid the dependency.
+If the dependency is right, list it. For one between two features, say why it is needed in a comment above the section
+of the feature that uses the other."""
 
 
 def display(path: Path) -> str:
@@ -246,6 +253,15 @@ def cycles(edges: set[tuple[str, str]]) -> list[list[str]]:
     return sorted(found)
 
 
+def unlisted(target: Target, config: Config) -> list[tuple[str, str]]:
+    """The edges in the code that the config doesn't list, those of a folder without a section included."""
+    return sorted(
+        (source, used)
+        for source, used in target.edges
+        if used not in config.implicit and used not in config.uses.get(source, ())
+    )
+
+
 def check(target: Target, config: Config, config_path: Path) -> list[str]:
     name = display(config_path)
     problems = list(target.problems)
@@ -261,12 +277,13 @@ def check(target: Target, config: Config, config_path: Path) -> list[str]:
         problems.append(f"{name} has {section_name(target.name, node)}, but no folder has that name. Remove the section.")
 
     found = {edge for edge in target.edges if edge[1] not in config.implicit}
-    for source, used in sorted(found):
-        if source in config.uses and used not in config.uses[source]:
+    for source, used in unlisted(target, config):
+        if source in config.uses:
             problems.append(
                 with_examples(
                     f"{source} uses {used}, which {name} doesn't list."
-                    f' Add "{used}" to uses in {section_name(target.name, source)}.',
+                    " Is it needed, or does the code belong in another folder?"
+                    f' If it is needed, add "{used}" to uses in {section_name(target.name, source)}.',
                     target.edges[(source, used)],
                 )
             )
@@ -337,9 +354,12 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, tomllib.TOMLDecodeError) as error:
         print(f"Can't read {arguments.config}: {error}", file=sys.stderr)
         return 1
-    problems = check_all(extract_swift(arguments.source), configs, arguments.config)
+    targets = extract_swift(arguments.source)
+    problems = check_all(targets, configs, arguments.config)
     for problem in problems:
         print(problem, file=sys.stderr)
+    if any(unlisted(target, configs[target.name]) for target in targets if target.name in configs):
+        print(f"\n{ADVICE}", file=sys.stderr)
     if problems:
         print(f"\n{len(problems)} feature dependency problem(s). See ADR 0002.", file=sys.stderr)
         return 1
