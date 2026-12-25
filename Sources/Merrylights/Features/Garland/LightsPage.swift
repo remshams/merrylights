@@ -9,7 +9,6 @@ struct LightsPage: View {
 
     var body: some View {
         @Bindable var garland = garland
-        @Bindable var twinkle = twinkle
         @Bindable var listening = listening
         Form {
             Section {
@@ -26,12 +25,12 @@ struct LightsPage: View {
                         ) {
                             twinkle.twinkle.pattern = pattern
                         } picture: {
-                            LightStrip(twinkle: Twinkle(pattern: pattern, tempo: twinkle.twinkle.tempo), size: 18)
+                            LightStrip(twinkle: sample(of: pattern), size: 18)
                                 .frame(width: 118, height: 30).clipped()
                         }
                     }
                 }
-                Slider(value: $twinkle.twinkle.tempo, in: 0...1) {
+                Slider(value: tempo, in: 0...1) {
                     Text("Tempo")
                 } minimumValueLabel: {
                     Image(systemName: "tortoise")
@@ -93,6 +92,22 @@ struct LightsPage: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// The user's twinkle with another pattern. It keeps the place in the pattern, so it doesn't jump with the slider.
+    private func sample(of pattern: TwinklePattern) -> Twinkle {
+        var sample = twinkle.twinkle
+        sample.pattern = pattern
+        return sample
+    }
+
+    /// Passes the time along, because the pattern goes on from where it is.
+    private var tempo: Binding<Double> {
+        Binding {
+            twinkle.twinkle.tempo
+        } set: {
+            twinkle.twinkle.setTempo($0, at: .now)
+        }
     }
 
     /// Passes the time along, because a change also starts the fade preview.
