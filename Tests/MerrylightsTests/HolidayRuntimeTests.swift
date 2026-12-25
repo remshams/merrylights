@@ -15,10 +15,9 @@ struct HolidayRuntimeTests {
         runtime.start()
         #expect(runtime.nightShowTimer != nil)
         runtime.nightShow.idleMinutes = nil
-        try await Task.sleep(for: .seconds(0.2))
-        #expect(runtime.nightShowTimer == nil)
+        #expect(try await eventually { runtime.nightShowTimer == nil })
         runtime.nightShow.idleMinutes = 30
-        try await Task.sleep(for: .seconds(0.2))
+        #expect(try await eventually { runtime.nightShowTimer != nil })
         // The wait counts from the start of the runtime or from the last input, whichever was later. Other tests can hold
         // up the main actor for minutes, and somebody may use the Mac meanwhile.
         let start = try #require(runtime.nightShowTimer).fireDate.addingTimeInterval(-30 * 60)
