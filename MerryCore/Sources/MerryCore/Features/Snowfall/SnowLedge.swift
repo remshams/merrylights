@@ -92,12 +92,15 @@ public struct SnowLedge: Equatable, Sendable {
     ) -> [ClosedRange<CGFloat>] {
         let y = frame.minY
         guard y > topClearance, y < size.height - shortest else { return [] }
-        var open = [(max(0, frame.minX), min(size.width, frame.maxX))]
+        let isLongEnough = { (piece: ClosedRange<CGFloat>) in piece.upperBound - piece.lowerBound >= shortest }
+        var open = [(frame.minX...frame.maxX).clamped(to: 0...size.width)].filter(isLongEnough)
+        // Each window cuts every piece in two, and one of them is often empty. Pieces never grow, so a short one goes at
+        // once. Kept until the end, the pieces would double with every window.
         for front in windows where front.frame.minY <= y && front.frame.maxY > y {
-            open = open.flatMap { left, right in
-                [(left, min(right, front.frame.minX)), (max(left, front.frame.maxX), right)]
-            }
+            open = open.flatMap { piece in
+                [piece.clamped(to: -.infinity...front.frame.minX), piece.clamped(to: front.frame.maxX ... .infinity)]
+            }.filter(isLongEnough)
         }
-        return open.map { $0...max($0, $1) }.filter { $0.upperBound - $0.lowerBound >= shortest }
+        return open
     }
 }
