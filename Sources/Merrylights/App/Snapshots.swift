@@ -289,7 +289,9 @@
                 return SpriteRenderer.shared?.image(of: sprites, size: screen, scale: 1)
             }
             for step in stride(from: 0.0, through: 24.5, by: 0.1) {
-                scene.advance(size: screen, to: step, look: look, isSnowCalm: runtime.snow.isCalm)
+                scene.advance(
+                    size: screen, to: step, date: start.addingTimeInterval(step), look: look,
+                    isSnowCalm: runtime.snow.isCalm)
                 if abs(step - 2.2) < 0.01 { write(picture(at: step), folder, "\(name)-writes") }
             }
             write(picture(at: 24.5), folder, name)
