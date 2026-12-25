@@ -108,7 +108,7 @@
             let height: CGFloat =
                 switch page {
                 case .surprises: 1590
-                case .music: 2850
+                case .music: 4050
                 default: 760
                 }
             await window(MainWindowView().holiday(runtime), CGSize(width: 980, height: height), folder, name)
