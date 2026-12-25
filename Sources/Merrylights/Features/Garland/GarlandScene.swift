@@ -107,8 +107,10 @@ final class GarlandScene {
     /// True while the pointer or a surprise has set a charm swinging.
     var isSwinging: Bool { poses.contains { abs($0.swing.angle) > Self.calmAngle } }
 
-    /// Moves the charms and their lights. Call it once per frame before `add`.
-    func advance(by seconds: Double, time: Double, look: GarlandLook, size: CGSize) {
+    /// Moves the charms and their lights to `date`. Call it once per frame before `add`. It takes a date and no seconds,
+    /// because the lights need the clock of `Twinkle.setTempo`, and a scene can have one of its own.
+    func advance(by seconds: Double, to date: Date, look: GarlandLook, size: CGSize) {
+        let time = date.timeIntervalSinceReferenceDate
         // The first frame of a garland that shows up faded, as in the fade preview while the lights are off.
         if layout == nil, look.isFaded { shortcutFade = ShortcutFade(isFaded: true) }
         let layout = updatedLayout(look, size: size)

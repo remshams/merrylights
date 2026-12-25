@@ -57,8 +57,8 @@ private struct GarlandStrip: NSViewRepresentable {
         func frame(size: CGSize, at date: Date) -> [SpriteBatch] {
             // The layout wants a whole screen, so the strip shows only its top.
             let screen = CGSize(width: size.width, height: 600)
-            let time = date.timeIntervalSinceReferenceDate
-            scene.advance(by: clock.step(to: time), time: time, look: look, size: screen)
+            let step = clock.step(to: date.timeIntervalSinceReferenceDate)
+            scene.advance(by: step, to: date, look: look, size: screen)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
             return [batch]
