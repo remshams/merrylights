@@ -1,0 +1,3 @@
+# Adds to .swiftlint.yml of the repository, whose other rules apply here too.
+# Split a test file that covers several features by feature. When a file covers a single feature, raise the limit instead.
+file_length: 1500
