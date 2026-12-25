@@ -1,8 +1,11 @@
+import AppKit
 import MerryCore
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct MusicBoxPage: View {
+    /// Whether Tab goes to buttons and checkboxes, which "Keyboard navigation" in macOS's settings decides.
+    var tabReachesButtons = NSApplication.shared.isFullKeyboardAccessEnabled
     @Environment(JukeboxStore.self) private var jukebox
     @State private var isImporting = false
 
@@ -50,7 +53,7 @@ struct MusicBoxPage: View {
             }
             ForEach(jukebox.occasions(on: date), id: \.self) { occasion in
                 Section {
-                    ForEach(jukebox.songs(of: occasion)) { song in
+                    LazyFormRows(items: jukebox.songs(of: occasion), buildsAll: tabReachesButtons) { song in
                         SongRow(song: song).resting(jukebox.rests(song, on: date))
                     }
                 } header: {
@@ -61,7 +64,10 @@ struct MusicBoxPage: View {
                 }
             }
             Section("Your songs") {
-                ForEach(jukebox.ownSongs) { SongRow(song: $0) }
+                // Without songs, the form would show an empty row.
+                if !jukebox.ownSongs.isEmpty {
+                    LazyFormRows(items: jukebox.ownSongs, buildsAll: tabReachesButtons) { SongRow(song: $0) }
+                }
                 if let problem = jukebox.problem { Text(problem).foregroundStyle(.red) }
                 Button("Add a MIDI file…", systemImage: "plus") { isImporting = true }
             }
