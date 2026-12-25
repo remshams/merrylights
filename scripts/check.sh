@@ -1,11 +1,16 @@
 #!/bin/sh
-# Runs every check: format, lint, folder dependencies, unused code, names in the docs, the architecture page, and the
-# tests with a Debug build.
+# Runs every check: the length of AGENTS.md, format, lint, folder dependencies, unused code, names in the docs, the
+# architecture page, and the tests with a Debug build.
 # scripts/mutation-tests.py takes too long for this. GitHub runs it every night.
 # When a check besides doc-references.py starts to read the README or its images, change changes_only_the_readme in
 # scripts/mac-checks.py too. It skips this script for them.
 set -eu
 cd "$(dirname "$0")/.."
+test "$(wc -w < AGENTS.md)" -lt 500 || {
+    echo "AGENTS.md has 500 words or more, and every agent session loads it. Turn a rule into a check whose message" \
+        "names the fix, or remove what agents don't need or can find in the code." >&2
+    exit 1
+}
 scripts/lint.sh
 python3 scripts/feature-dependencies.py
 python3 scripts/unused-code.py
