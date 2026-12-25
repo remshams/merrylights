@@ -55,21 +55,35 @@ public struct Twinkle: Codable, Equatable, Sendable {
     private static let singAlongFade = 1.38
 
     public var pattern: TwinklePattern
-    /// 0 is the slowest, 1 the fastest.
-    public var tempo: Double
+    /// 0 is the slowest, 1 the fastest. Change it with `setTempo`, so that the pattern doesn't jump.
+    public private(set) var tempo: Double
+    /// Cycles that the changes of the tempo added to the pattern.
+    private var shift = 0.0
 
     public init(pattern: TwinklePattern = .singAlong, tempo: Double = 0.35) {
         self.pattern = pattern
         self.tempo = tempo
     }
 
-    var flashesPerSecond: Double {
+    /// Changes the tempo while the lights flash. The pattern goes on from the place it has reached at `date`. That place
+    /// is part of the twinkle and not of a scene, so the lights of all screens stay together.
+    public mutating func setTempo(_ tempo: Double, at date: Date) {
+        let time = date.timeIntervalSinceReferenceDate
+        let reached = cycles(at: time)
+        self.tempo = tempo
+        shift += reached - cycles(at: time)
+    }
+
+    private func cycles(at time: Double) -> Double { time * flashesPerSecond + shift }
+
+    private var flashesPerSecond: Double {
         let tempo = min(max(tempo, 0), 1)
         return Self.slowestFlashesPerSecond + (Self.fastestFlashesPerSecond - Self.slowestFlashesPerSecond) * tempo
     }
 
     /// What the pattern wants from one light. `order` counts clockwise around the screen, `count` is the number of
-    /// charms, and `notes` holds what the music sounds now, or nil while no music plays.
+    /// charms, and `notes` holds what the music sounds now, or nil while no music plays. `time` is on the clock of
+    /// `setTempo`, in seconds since the reference date.
     public func signal(
         order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]? = nil
     ) -> LightSignal {
@@ -77,7 +91,7 @@ public struct Twinkle: Codable, Equatable, Sendable {
     }
 
     private func brightness(order: Int, of count: Int, variant: Int, at time: Double, notes: [SungNote]?) -> Double {
-        let cycles = time * flashesPerSecond
+        let cycles = cycles(at: time)
         switch pattern {
         case .steady:
             return 1

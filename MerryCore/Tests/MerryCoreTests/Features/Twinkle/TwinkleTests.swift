@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import MerryCore
@@ -114,6 +115,35 @@ struct TwinkleTests {
         #expect(twinkle.signal(order: 1, of: 10, variant: 0, at: 1).brightness < 0.1)
         #expect(twinkle.signal(order: 0, of: 10, variant: 0, at: 3).brightness < 0.1)
         #expect(twinkle.signal(order: 1, of: 10, variant: 0, at: 3).brightness == 1)
+    }
+
+    /// Issue 26: each step of a dragged slider moved the pattern to an unrelated place.
+    @Test func aNewTempoMovesNoLight() {
+        forAll(seed: 26) { random in
+            (Self.lit(&random), (0..<20).map { _ in (after: random.double(0...0.5), tempo: random.double(-0.5...1.5)) })
+        } holds: { lit, changes in
+            var (twinkle, time) = (lit.twinkle, 829_000_000 + lit.start)
+            func level() -> Double {
+                twinkle.signal(order: lit.order, of: lit.count, variant: lit.order, at: time).brightness
+            }
+            return changes.allSatisfy { change in
+                time += change.after
+                let before = level()
+                twinkle.setTempo(change.tempo, at: Date(timeIntervalSinceReferenceDate: time))
+                return twinkle.tempo == change.tempo && abs(level() - before) < 1e-3
+            }
+        }
+    }
+
+    @Test func thePatternGoesOnAtTheNewTempo() {
+        var twinkle = Twinkle(pattern: .alternate, tempo: 0)
+        // The middle of the first half cycle. From here, two flashes a second take a quarter of a second to the middle
+        // of the other half.
+        twinkle.setTempo(1, at: Date(timeIntervalSinceReferenceDate: 1))
+        let levels = [1, 1.25, 1.5].map { twinkle.signal(order: 0, of: 10, variant: 0, at: $0).brightness }
+        #expect(levels[0] == 1)
+        #expect(levels[1] < 0.1)
+        #expect(levels[2] == 1)
     }
 
     @Test func theColorsTakeTurns() {
