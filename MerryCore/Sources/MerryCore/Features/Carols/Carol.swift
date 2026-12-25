@@ -8,6 +8,11 @@ public struct Carol: Identifiable, Sendable {
         case awayInAManger, oLittleTown, itCameUpon, dingDong, weThreeKings
         case oDuFroehliche, ihrKinderlein, alleJahreWieder, leiseRieselt, morgenKinder
         case klingGloeckchen, esIstEinRos, suesserDieGlocken, lasstUnsFroh, tochterZion
+        case machtHochDieTuer, kommetIhrHirten, morgenKommtDerWeihnachtsmann, froehlicheWeihnacht
+        case amWeihnachtsbaum, derChristbaum, vomHimmelHoch, vomHimmelHochOEngel, mariaDurchEinDornwald
+        case esKommtEinSchiff, oHeilandReiss, josephLieber, zuBethlehemGeboren, stillStillStill
+        case wasSollDasBedeuten, aufDemBerge, derHeilandIstGeboren, freuDichErd, lobtGott, inDulciJubilo
+        case ichStehAnDeinerKrippen, alsIchBeiMeinenSchafen, esWirdScho, wachetAuf
         case auldLangSyne, blueDanube, radetzkyMarch, odeToJoy, champagneGalop, fledermausWaltz, desJahresLetzteStunde
         case merryWidowWaltz, aGuidNewYear, nunDanket, theOldYear, berlinerLuft, canCan
 
