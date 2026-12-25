@@ -45,7 +45,9 @@ final class MainWindowTests: EndToEndTestCase {
         for page in Self.pages {
             show(page.title, in: window)
             for name in page.controls {
-                XCTAssertTrue(control(name, in: window).exists, "\(page.title) has no \(name)")
+                XCTAssertTrue(
+                    control(name, in: window).exists,
+                    "\(page.title) has no \(name). If it went on purpose, take it out of `pages`.")
             }
         }
     }
