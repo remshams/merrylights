@@ -74,7 +74,8 @@ import Testing
         var time = 0.0
         let cost = averageCost {
             time += 1 / Double(Self.second)
-            scene.advance(size: Self.size, to: time, look: look, isSnowCalm: false)
+            scene.advance(
+                size: Self.size, to: time, date: start.addingTimeInterval(time), look: look, isSnowCalm: false)
         } sprites: {
             let date = start.addingTimeInterval(time)
             return scene.sprites(
