@@ -50,3 +50,11 @@ custom_rules:
     regex: '[\w)\]}]!(?![=])'
     excluded_match_kinds: [string, comment, doccomment]
     message: "A crash makes Muter count the mutant as a build error, so the mutation tests fail. Use try #require(...)."
+  # Knows the usual ways to wait in Swift, and assertions that time out when they pass. A pause between two looks needs the
+  # comment too, because the rule sees no loops.
+  fixed_wait:
+    included: Tests/
+    # The last part finds the comment above, over a few lines.
+    regex: '(?-s)(\b(?<!func )(u|nano)?sleep\(|\bRunLoop\.(current|main)\.run\(|\basyncAfter\(|\bisInverted = true\b|(\bXCTAssertFalse\(|#expect\(\s*(try await )?!)(?=\s*.*(\.waitFor(Non)?Existence\(|\beventually ?[{(])))(?<!// fixed-wait: \S.{0,150}\n( {0,60}//.{0,150}\n){0,3}.{0,150})'
+    excluded_match_kinds: [string, comment, doccomment]
+    message: "A fixed wait is slow and can still be too short. Wait for an event with eventually or waitForExistence, and in MerryCore pass the time in. To show that something doesn't happen, wait for a later event. If the test needs the time itself, put `// fixed-wait: <reason>` above."

@@ -16,6 +16,7 @@ final class StopSurpriseTests: EndToEndTestCase {
         XCTAssertTrue(recording.waitForExistence(timeout: Self.patience), "Recording didn't start")
 
         app.typeKey(.escape, modifierFlags: [])
+        // fixed-wait: nothing on this page shows that the app has handled the first Escape
         RunLoop.current.run(until: Date.now.addingTimeInterval(1))
         XCTAssertTrue(recording.exists, "The Escape that stops a surprise also canceled the recording")
         app.typeKey(.escape, modifierFlags: [])
@@ -50,6 +51,7 @@ final class StopSurpriseTests: EndToEndTestCase {
         let arch = CGRect(x: screen.midX - 150, y: screen.maxY - 220, width: 300, height: 160)
         var start = playArch(in: window)
         show("Settings", in: window)
+        // fixed-wait: the arch stands only after some seconds of its show
         RunLoop.current.run(until: start.addingTimeInterval(Self.archStands))
         click(CGPoint(x: arch.midX, y: arch.midY), in: window)
         show("Surprises", in: window)
@@ -58,6 +60,7 @@ final class StopSurpriseTests: EndToEndTestCase {
         XCTAssertLessThan(Date.now.timeIntervalSince(start), Self.archEnds, "The arch may have ended by itself")
 
         start = playArch(in: window)
+        // fixed-wait: the arch stands only after some seconds of its show
         RunLoop.current.run(until: start.addingTimeInterval(Self.archStands))
         let behind = window.buttons.allElementsBoundByIndex.lazy
             .map { (card: $0, seen: $0.frame.intersection(arch)) }

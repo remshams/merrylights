@@ -91,6 +91,7 @@ class EndToEndTestCase: XCTestCase {
                     held.withLock { $0 = Date.now.timeIntervalSince(pressed) }
                     if !isDown { return }
                 }
+                // fixed-wait: the pause between two looks
                 Thread.sleep(forTimeInterval: 0.005)
             }
         }
@@ -167,6 +168,7 @@ class EndToEndTestCase: XCTestCase {
         let end = Date.now.addingTimeInterval(Self.patience)
         while Date.now < end {
             if condition() { return true }
+            // fixed-wait: the pause between two looks
             RunLoop.current.run(until: Date.now.addingTimeInterval(0.2))
         }
         return condition()

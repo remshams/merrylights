@@ -353,6 +353,7 @@ import Testing
         panel.orderFrontRegardless()
         defer { panel.close() }
         let began = ContinuousClock.now
+        // fixed-wait: counts the frames of a second
         try await Task.sleep(for: .seconds(1))
         let seconds = (ContinuousClock.now - began) / .seconds(1)
         // The screen rounds the rate to one it can show, for example 25 at 75 Hz.
@@ -369,7 +370,8 @@ import Testing
         #expect(!views.isEmpty)
         #expect(panels.filter(\.isVisible).count == panels.count)
 
-        // The window server needs a moment before it reports the new window as visible.
+        // fixed-wait: the window server needs a moment before it reports the new window as visible, and never does behind a
+        // sleeping display.
         try await Task.sleep(for: .seconds(0.3))
         overlay.update(isHidden: false)
         // Behind a sleeping display or a full-screen app, no panel is visible and no view may draw.
@@ -395,8 +397,9 @@ import Testing
         overlay.update(isHidden: false)
         let panels = NSApp.windows.filter { !others.contains($0) }
         defer { panels.forEach { $0.close() } }
-        // The window server needs a moment before it reports the new window as visible, and the first frame makes snow.
         for _ in 0..<2 {
+            // fixed-wait: the window server needs a moment before it reports the new window as visible, and never does
+            // behind a sleeping display. The first frame makes snow.
             try await Task.sleep(for: .seconds(0.3))
             overlay.update(isHidden: false)
         }
