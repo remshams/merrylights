@@ -46,6 +46,6 @@ $app --film cat snapshots/cat # the frames of one surprise, 30 a second
 $app --film cat@5 snapshots/cat # the same, stopped after 5 seconds
 ```
 
-A Debug build needs 10 to 20 seconds before a carol starts, and longer for a big MIDI file, because the synthesizer runs without optimization. Listen in the Release build that `scripts/install-macos-app.py` installs, where a carol takes about a tenth of a second.
+A Debug build needs a few seconds before a carol starts, and longer for a big MIDI file, which also has gaps, because the synthesizer runs without optimization. Listen in the Release build that `scripts/install-macos-app.py` installs, where a carol takes about a tenth of a second.
 
 Read [AGENTS.md](../AGENTS.md) for the rules and [the architecture document](architecture/architecture.md) for the design.

@@ -15,12 +15,6 @@ public enum Instrument: String, CaseIterable, Codable, Sendable {
 
 /// Turns a score into stereo sound. It adds up decaying sine waves, so the app ships no audio files.
 public struct MusicBox: Sendable {
-    public struct Sound: Equatable, Sendable {
-        public let left: [Float]
-        public let right: [Float]
-        public let sampleRate: Double
-    }
-
     /// One sine wave of a struck tone.
     private struct Partial {
         let ratio: Double
@@ -31,6 +25,10 @@ public struct MusicBox: Sendable {
 
     private static let tail = 2.5
     private static let silence = 0.002
+    /// Notes a second. No carol has as many, so all of them sound exactly as if each note were calculated by itself.
+    static let manyNotes = 10.0
+    /// How many samples of tones may be in memory while a song is prepared. All tones of a carol fit.
+    private static let roomForTones = 12_500_000
     /// A carol has one loudness for its tune, its bass and its chords.
     private static let loudnessesOfACarol = 3
 
@@ -42,97 +40,70 @@ public struct MusicBox: Sendable {
         self.sampleRate = sampleRate
     }
 
-    /// Throws `CancellationError` when its task is cancelled, for example because the user skipped the song.
-    public func play(_ score: Score) throws -> Sound {
-        let count = Int((score.duration + Self.tail) * sampleRate)
-        // `SpeakerPlayer` copies the sound later. The tones take a little less than that, so they add nothing to the peak.
-        var shelf = ToneShelf(room: count * 7 / 4)
-        var (left, right) = try mix(score, count: count, shelf: &shelf)
-        // The last tones would stop with a click at the end of the recording without this.
-        let fade = min(count, Int(sampleRate))
-        for index in 0..<fade {
-            let level = Float(index) / Float(fade)
-            left[count - 1 - index] *= level
-            right[count - 1 - index] *= level
+    /// Prepares the whole song on all cores, without keeping its sound. Throws `CancellationError` when its task is
+    /// cancelled, for example because the user skipped the song.
+    @concurrent
+    public func rehearse(_ score: Score) async throws -> Rendition {
+        var rendition = try await rendition(of: score)
+        // The loudest place is only known after the whole song, which is much faster with the samples of the tones.
+        let kept = rendition.tones(within: Self.roomForTones)
+        let samples = try await inParallel(Array(kept)) { [rendition] in ToneSamples(of: rendition.tones[$0]) }
+        for (tone, samples) in zip(kept, samples) { rendition.tones[tone].samples = samples }
+        let peaks = try await inParallel(rendition.pieces(from: 0, seconds: 0.5)) { [rendition] in
+            try rendition.peak(in: $0)
         }
+        for tone in rendition.tones.indices { rendition.tones[tone].samples = nil }
+        rendition.addsUpNotes = Double(rendition.voices.count) > score.duration * Self.manyNotes
         // Scale down only when the loudest chord would clip.
-        var peak: Float = 0
-        try inSteps(count) { steps in
-            for index in steps { peak = max(peak, abs(left[index]), abs(right[index])) }
-        }
-        if peak > 0.9 {
-            let gain = 0.9 / peak
-            try inSteps(count) { steps in
-                for index in steps {
-                    left[index] *= gain
-                    right[index] *= gain
+        if let peak = peaks.max(), peak > 0.9 { rendition.gain = 0.9 / peak }
+        return rendition
+    }
+
+    /// Works on each item in a task of its own, so that a busy core holds up only one of them.
+    private func inParallel<Item: Sendable, Result: Sendable>(
+        _ items: [Item], work: @escaping @Sendable (Item) throws -> Result
+    ) async throws -> [Result] {
+        try await withThrowingTaskGroup { group in
+            for (index, item) in items.enumerated() {
+                group.addTask {
+                    try Task.checkCancellation()
+                    return (index, try work(item))
                 }
             }
+            return try await group.reduce(into: []) { $0.append($1) }.sorted { $0.0 < $1.0 }.map(\.1)
         }
-        return Sound(left: left, right: right, sampleRate: sampleRate)
     }
 
-    /// Adds up all notes, without the fade and the scaling.
-    func mix(_ score: Score, count: Int, shelf: inout ToneShelf) throws -> (left: [Float], right: [Float]) {
-        var left = [Float](repeating: 0, count: count)
-        var right = left
-        let notes = keyedNotes(of: score)
-        var loudnesses: [Tone.Key: Set<Double>] = [:]
-        for (key, note) in notes { loudnesses[key, default: []].insert(note.loudness) }
-        for ((key, note), nextUse) in zip(notes, ToneShelf.nextUses(of: notes.map(\.key))) {
-            let start = Int(note.start * sampleRate)
-            let tone = try shelf.tone(for: key, nextUse: nextUse) {
-                try strike(note, loudnesses: loudnesses[key] ?? [], limit: count - start)
-            }
-            // High notes sit a little to the right, as on a comb seen from the front.
-            let side = min(max(Double(note.pitch - 72) / 40, -0.6), 0.6)
-            let level = Float(note.loudness / tone.loudness)
-            let leftGain = Float(sqrt((1 - side) / 2)) * 1.2 * level
-            let rightGain = Float(sqrt((1 + side) / 2)) * 1.2 * level
-            // The end of the sound cuts off a tone that still rings.
-            try inSteps(min(tone.ends[note.loudness] ?? tone.samples.count, count - start)) { steps in
-                Self.add(tone.samples, steps, times: leftGain, to: &left, at: start)
-                Self.add(tone.samples, steps, times: rightGain, to: &right, at: start)
-            }
-        }
-        return (left, right)
-    }
-
-    /// The notes that sound, in the order in which they are mixed, each with the key of its tone.
-    private func keyedNotes(of score: Score) -> [(key: Tone.Key, note: Score.Note)] {
+    /// The notes that sound and their tones. Notes share a tone where they can.
+    private func rendition(of score: Score) async throws -> Rendition {
+        let count = Int((score.duration + Self.tail) * sampleRate)
         let notes = score.notes.filter { $0.loudness > 0 }
+        // Scaling a tone rounds differently, so a carol gets a tone for each loudness.
         let isLikeACarol = Set(notes.map(\.loudness)).count <= Self.loudnessesOfACarol
-        let keyed = notes.map { note in
-            let decay = instrument == .soundChip ? Int((chipDecay(of: note) * 1e9).rounded()) : 0
-            let key = Tone.Key(pitch: note.pitch, decay: decay, loudness: isLikeACarol ? note.loudness : nil)
-            return (key: key, note: note)
+        var indices: [Tone.Key: Int] = [:]
+        var groups: [[Score.Note]] = []
+        let tonesOfNotes = notes.map { note in
+            let key = Tone.Key(
+                pitch: note.pitch, decay: instrument == .soundChip ? Int((chipDecay(of: note) * 1e9).rounded()) : 0,
+                loudness: isLikeACarol ? note.loudness : nil)
+            let index = indices[key] ?? groups.count
+            if index == groups.count { groups.append([]) }
+            indices[key] = index
+            groups[index].append(note)
+            return index
         }
-        if isLikeACarol { return keyed }
-        // A MIDI file can have more tones than the shelf has room for, so all notes of a tone come together. Adding
-        // them up in another order changes only the rounding.
-        return keyed.sorted {
-            ($0.key.pitch, $0.key.decay, $0.note.start) < ($1.key.pitch, $1.key.decay, $1.note.start)
+        let tones = try await inParallel(groups) { notes in
+            // The first note of a tone rings longest before the end of the song.
+            strike(notes[0], loudnesses: Set(notes.map(\.loudness)), limit: count - Int(notes[0].start * sampleRate))
         }
-    }
-
-    /// Does long work in steps, so that rendering stops soon after the user skipped the song.
-    private func inSteps(_ count: Int, work: (Range<Int>) -> Void) throws {
-        let size = 65_536
-        for start in stride(from: 0, to: count, by: size) {
-            try Task.checkCancellation()
-            work(start..<min(start + size, count))
+        // The voices keep the order of the notes, because adding them up in another one rounds differently.
+        let voices = zip(notes, tonesOfNotes).map { note, index in
+            let start = Int(note.start * sampleRate)
+            return Rendition.Voice(
+                tone: index, start: start, end: start + (tones[index].ends[note.loudness] ?? tones[index].count),
+                level: Float(note.loudness / tones[index].loudness))
         }
-    }
-
-    private static func add(
-        _ samples: ToneSamples, _ steps: Range<Int>, times gain: Float, to channel: inout [Float], at start: Int
-    ) {
-        // Checking every index would keep the compiler from adding several samples at once, hence the buffers and `&+`.
-        samples.withValues { samples in
-            channel.withUnsafeMutableBufferPointer { channel in
-                for index in steps { channel[start &+ index] += samples[index] * gain }
-            }
-        }
+        return Rendition(tones: tones, voices: voices, count: count, sampleRate: sampleRate)
     }
 
     private func chipDecay(of note: Score.Note) -> Double { min(max(0.12, note.length * 0.8), 3) }
@@ -164,47 +135,24 @@ public struct MusicBox: Sendable {
         }
     }
 
-    /// Makes one tone for notes of these loudnesses, until the loudest has faded or `limit` samples are done.
-    private func strike(_ note: Score.Note, loudnesses: Set<Double>, limit: Int) throws -> Tone {
-        var ringing = loudnesses.sorted(by: >)
-        let loudest = ringing.first ?? note.loudness
+    private func strike(_ note: Score.Note, loudnesses: Set<Double>, limit: Int) -> Tone {
         let base = 440 * pow(2, Double(note.pitch - 69) / 12)
         // Low accompaniment would drown the tune without this.
-        let gain = loudest * 0.22
-        // One lane for each partial. No instrument has more than eight.
-        var cosine = SIMD8<Double>.zero
-        var sine = SIMD8<Double>.zero
-        var turnCosine = SIMD8<Double>.zero
-        var turnSine = SIMD8<Double>.zero
-        let audible = partials(for: note).filter { base * $0.ratio < sampleRate * 0.45 }
-        for (lane, partial) in audible.enumerated() {
+        let gain = (loudnesses.max() ?? 0) * 0.22
+        var waves = Tone.Waves()
+        var step = Tone.Waves()
+        for (lane, partial) in partials(for: note).filter({ base * $0.ratio < sampleRate * 0.45 }).enumerated() {
             // Each step rotates the wave and shrinks it, which is far cheaper than calling sin per sample.
-            let step = 2 * .pi * base * partial.ratio / sampleRate
+            let angle = 2 * .pi * base * partial.ratio / sampleRate
             let shrink = exp(-1 / (partial.decay * sampleRate))
-            cosine[lane] = gain * partial.level
-            turnCosine[lane] = cos(step) * shrink
-            turnSine[lane] = sin(step) * shrink
+            waves.cosine[lane] = gain * partial.level
+            step.cosine[lane] = cos(angle) * shrink
+            step.sine[lane] = sin(angle) * shrink
         }
-        let attack = 0.002 * sampleRate
-        let samples = ToneSamples(limit: limit)
-        var ends: [Double: Int] = [:]
-        try inSteps(limit) { steps in
-            for offset in steps {
-                var sample = 0.0
-                var energy = 0.0
-                for lane in audible.indices {
-                    sample += sine[lane]
-                    energy += abs(cosine[lane]) + abs(sine[lane])
-                }
-                while let softest = ringing.last, energy * (softest / loudest) < Self.silence {
-                    ends[softest] = offset
-                    ringing.removeLast()
-                }
-                if ringing.isEmpty { return }
-                samples.append(Float(sample * min(1, Double(offset) / attack)))
-                (cosine, sine) = (cosine * turnCosine - sine * turnSine, cosine * turnSine + sine * turnCosine)
-            }
-        }
-        return Tone(samples: samples, loudness: loudest, ends: ends)
+        // High notes sit a little to the right, as on a comb seen from the front.
+        let side = min(max(Double(note.pitch - 72) / 40, -0.6), 0.6)
+        return Tone(
+            waves: waves, step: step, attack: 0.002 * sampleRate, left: Float(sqrt((1 - side) / 2)) * 1.2,
+            right: Float(sqrt((1 + side) / 2)) * 1.2, loudnesses: loudnesses, silence: Self.silence, limit: limit)
     }
 }

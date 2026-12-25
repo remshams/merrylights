@@ -29,6 +29,7 @@ Merrylights is a macOS menu bar app with one process and no server. A see-throug
 | Jukebox | The playlist and its order, the instrument, and the song that plays or is paused. The carols of the occasion play by themselves and come first. The others rest until their occasion, or until the user clicks one. A song that plays when the occasion changes plays to its end. A paused song keeps its place. Going back starts the song again, or the one before it when the song has just begun. Its page is called "Music box". | `Features/Carols/JukeboxStore.swift` |
 | Now playing | What macOS shows about the song: its title, its place and whether it plays. | `Features/Carols/NowPlaying.swift` |
 | Score | The notes of a song with start, length and pitch. | `Features/Carols/Score.swift` |
+| Rendition | A song on an instrument, ready to sound from any place. | `Features/Carols/Rendition.swift` |
 | Listening | The lights sing along with what other apps play. A detector finds the tones that start in the sound, and a light answers each one as it does for a note of a carol. The user turns it on, and macOS then asks for the permission. | `Features/Listening` |
 | Surprise | A short animated scene from a category: Christmas, German Christmas, New Year or winter. The category decides during which occasion the surprise turns up by itself. The user can ask for any surprise at any time. A performance is one run of it, with a start time, a seed, the Advent Sundays so far and a fortune. The app draws each one in a show, a file named after it such as `CatShow`, and `Surprise.show` picks the show. The user can stop a surprise with Escape, the fade shortcut or a click on a figure. The show then stands still, its figures crumble into snow and the garland gets its light back, which is its farewell. Lights in the sky and, with Reduce Motion, figures fade instead. | `Features/Surprises` |
 | Fortune | What the Bleigießen, a surprise at New Year, reads from the cooled metal: a figure and its meaning. A `Deck` deals fortunes and surprises, so each one comes up once before any repeats. | `Features/Surprises/Fortune.swift` in `MerryCore` |
@@ -242,6 +243,7 @@ sequenceDiagram
     participant Files as SongFolder
     participant Player as SpeakerPlayer
     participant Synth as MusicBox
+    participant Song as Rendition
     participant Media as NowPlayingCenter
     participant Overlay as OverlayController
     User->>Jukebox: play(song)
@@ -250,8 +252,12 @@ sequenceDiagram
         Files-->>Jukebox: MIDI data
     end
     Jukebox->>Player: play(score, instrument)
-    Player->>Synth: play(score), in the background
-    Synth-->>Player: samples
+    Player->>Synth: rehearse(score), in the background
+    Synth-->>Player: a Rendition
+    loop until the song ends, a few seconds ahead
+        Player->>Song: render(piece), in the background
+        Song-->>Player: samples
+    end
     Player-->>Jukebox: the first tone sounds
     Jukebox-->>Media: nowPlaying changed
     loop every frame
@@ -263,7 +269,7 @@ sequenceDiagram
     Player-->>Jukebox: the song ended, play the next
 ```
 
-`CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)). A paused song keeps its samples, so it goes on at once. `NowPlayingCenter` hears about each change and macOS moves the progress bar by itself in between. When a file is missing or broken, the page says why and the playlist goes on with the next song.
+`CarolBook` writes the carols as text notation and `MidiFile` reads the user's files. Both become a `Score`. The lights read the player's position every frame, which keeps "Sing along" in time ([ADR 0004](adr/0004-synthesize-the-music.md)). A `Rendition` calculates the samples of each piece when the player needs them, so no whole song is in memory. A paused song keeps its `Rendition`, so it goes on at once. `NowPlayingCenter` hears about each change and macOS moves the progress bar by itself in between. When a file is missing or broken, the page says why and the playlist goes on with the next song.
 
 ### Singing along with other apps
 

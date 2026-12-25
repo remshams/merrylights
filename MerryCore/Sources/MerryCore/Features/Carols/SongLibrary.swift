@@ -50,13 +50,13 @@ public protocol SongPlayer: AnyObject {
     /// Where the song is, in seconds, also before it sounds and while the Mac has no output device.
     var place: Double { get }
     /// Plays from a place in the song, given in seconds. `onSoundChange` gets true with the first tone, which can take
-    /// a moment because the song has to be rendered. It gets false when the Mac loses its output device. No closure
+    /// a moment because the song has to be prepared. It gets false when the Mac loses its output device. No closure
     /// runs after the song was paused, stopped or replaced.
     func play(
         _ score: Score, with instrument: Instrument, from seconds: Double,
         onSoundChange: @escaping @MainActor (Bool) -> Void,
         onEnd: @escaping @MainActor () -> Void)
-    /// Falls silent but keeps the rendered song, so it can go on at once.
+    /// Falls silent but keeps the prepared song, so it can go on at once.
     func pause()
     /// Falls silent and forgets the song.
     func stop()

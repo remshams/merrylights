@@ -101,27 +101,28 @@ struct MusicBoxTests {
         return before * before + last * last - turn * before * last
     }
 
-    private func sound(_ instrument: Instrument, _ notes: [Score.Note]) throws -> MusicBox.Sound {
-        try MusicBox(instrument: instrument, sampleRate: 16_000).play(Score(notes: notes))
+    private func sound(_ instrument: Instrument, _ notes: [Score.Note]) async throws -> (left: [Float], right: [Float])
+    {
+        try await MusicBox(instrument: instrument, sampleRate: 16_000).rehearse(Score(notes: notes)).sound()
     }
 
     @Test(arguments: Instrument.allCases)
-    func everyInstrumentPlaysInTune(instrument: Instrument) throws {
-        let sound = try sound(instrument, [.init(pitch: 69, start: 0, length: 1, loudness: 0.8, isMelody: true)])
+    func everyInstrumentPlaysInTune(instrument: Instrument) async throws {
+        let sound = try await sound(instrument, [.init(pitch: 69, start: 0, length: 1, loudness: 0.8, isMelody: true)])
         let samples = Array(sound.left.prefix(16_000))
         let right = strength(of: 440, in: samples, sampleRate: 16_000)
         #expect(right > 20 * strength(of: 415.3, in: samples, sampleRate: 16_000))
         #expect(right > 20 * strength(of: 466.2, in: samples, sampleRate: 16_000))
     }
 
-    @Test func aLoudChordDoesNotClip() throws {
+    @Test func aLoudChordDoesNotClip() async throws {
         let notes = (0..<30).map { Score.Note(pitch: 50 + $0, start: 0, length: 1, loudness: 1, isMelody: true) }
-        let sound = try sound(.handbells, notes)
+        let sound = try await sound(.handbells, notes)
         #expect((sound.left + sound.right).allSatisfy { abs($0) <= 0.91 })
     }
 
-    @Test func notesStartOnTime() throws {
-        let sound = try sound(.musicBox, [.init(pitch: 72, start: 0.5, length: 1, loudness: 0.8, isMelody: true)])
+    @Test func notesStartOnTime() async throws {
+        let sound = try await sound(.musicBox, [.init(pitch: 72, start: 0.5, length: 1, loudness: 0.8, isMelody: true)])
         let first = try #require(sound.left.firstIndex { abs($0) > 0.01 })
         #expect(abs(Double(first) / 16_000 - 0.5) < 0.005)
         #expect(sound.left.last == 0)
@@ -131,7 +132,7 @@ struct MusicBoxTests {
         let score = Carol.named(.jingleBells).score
         let task = Task.detached {
             while !Task.isCancelled { await Task.yield() }
-            return try MusicBox(instrument: .musicBox).play(score)
+            return try await MusicBox(instrument: .musicBox).rehearse(score)
         }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
