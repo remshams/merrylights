@@ -1,14 +1,20 @@
 import AVFAudio
 import MerryCore
 
-/// Renders a score in the background and plays it with some room around it.
+/// Renders a score in the background, piece by piece, and plays it with some room around it.
 final class SpeakerPlayer: SongPlayer {
+    /// How long a piece is. Shorter ones would wake the Mac more often.
+    private static let secondsOfAPiece = 2.0
+    /// How many pieces wait for their turn. A busy Mac has that long to render the next one.
+    private static let piecesAhead = 5
+
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
     private let reverb = AVAudioUnitReverb()
+    /// Prepares the song if need be and then renders each piece shortly before it sounds.
     private var rendering: Task<Void, Never>?
-    /// The rendered song and what it was rendered from. A paused song keeps it, so it can go on at once.
-    private var sound: (buffer: AVAudioPCMBuffer, score: Score, instrument: Instrument)?
+    /// The prepared song and what it was made from. A paused song keeps it, so it can go on at once.
+    private var song: (rendition: Rendition, score: Score, instrument: Instrument)?
     private var onSoundChange: (@MainActor (Bool) -> Void)?
     /// Nil while the player is paused or stopped.
     private var onEnd: (@MainActor () -> Void)?
@@ -16,8 +22,6 @@ final class SpeakerPlayer: SongPlayer {
     private var offset = 0.0
     /// When the node started. The engine forgets its position as soon as the output device changes.
     private var startedAt: SuspendingClock.Instant?
-    /// Goes up with each scheduled sound, so the end of a stopped one is ignored.
-    private var playback = 0
 
     var volume = 0.5 { didSet { engine.mainMixerNode.outputVolume = Float(volume * volume) } }
 
@@ -52,22 +56,20 @@ final class SpeakerPlayer: SongPlayer {
         self.onSoundChange = onSoundChange
         self.onEnd = onEnd
         reverb.wetDryMix = instrument == .soundChip ? 0 : 24
-        if let sound, sound.score == score, sound.instrument == instrument {
-            return schedule(sound.buffer)
-        }
-        sound = nil
+        if song?.score != score || song?.instrument != instrument { song = nil }
         rendering = Task { [weak self] in
-            guard let rendered = try? await Self.render(score, with: instrument), !Task.isCancelled,
-                let self, let buffer = Self.buffer(of: rendered)
-            else { return }
-            sound = (buffer, score, instrument)
-            schedule(buffer)
+            if self?.song == nil {
+                guard let rendition = try? await MusicBox(instrument: instrument).rehearse(score), !Task.isCancelled
+                else { return }
+                self?.song = (rendition, score, instrument)
+            }
+            await self?.sound()
         }
     }
 
     func stop() {
         pause()
-        sound = nil
+        song = nil
     }
 
     func pause() {
@@ -76,69 +78,60 @@ final class SpeakerPlayer: SongPlayer {
         onSoundChange = nil
         onEnd = nil
         startedAt = nil
-        playback += 1
         node.stop()
         engine.stop()
     }
 
-    @concurrent
-    private nonisolated static func render(_ score: Score, with instrument: Instrument) async throws -> MusicBox.Sound {
-        try MusicBox(instrument: instrument).play(score)
+    /// Plays the prepared song from `offset` to its end.
+    private func sound() async {
+        guard let rendition = song?.rendition,
+            let format = AVAudioFormat(standardFormatWithSampleRate: rendition.sampleRate, channels: 2)
+        else { return }
+        let pieces = rendition.pieces(
+            from: Int(offset * rendition.sampleRate), seconds: Self.secondsOfAPiece)
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
+        var playedPieces = stream.makeAsyncIterator()
+        for (index, piece) in pieces.enumerated() {
+            let buffer = await Self.render(piece, of: rendition, in: format)
+            if index >= Self.piecesAhead { await playedPieces.next() }
+            guard let buffer, !Task.isCancelled else { return }
+            // A Mac without an output device stays silent here. The song keeps waiting and starts when a device
+            // appears. Ending it instead would race through the whole playlist.
+            if index == 0, (try? startEngine(format)) == nil { return }
+            // Without a time, a late piece would hold back the rest of the song, and the lights would run ahead of it.
+            let time = AVAudioTime(
+                sampleTime: AVAudioFramePosition(piece.lowerBound - pieces[0].lowerBound), atRate: format.sampleRate)
+            node.scheduleBuffer(buffer, at: time, completionCallbackType: .dataPlayedBack) { _ in continuation.yield() }
+            if index == 0 {
+                do { try node.playAudio() } catch { return }
+                startedAt = .now
+                onSoundChange?(true)
+            }
+        }
+        for _ in pieces.suffix(Self.piecesAhead) { await playedPieces.next() }
+        if !Task.isCancelled { finish() }
     }
 
-    private static func buffer(of sound: MusicBox.Sound) -> AVAudioPCMBuffer? {
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: sound.sampleRate, channels: 2),
-            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sound.left.count)),
+    private func startEngine(_ format: AVAudioFormat) throws {
+        try engine.connectNode(node, to: reverb, format: format)
+        try engine.connectNode(reverb, to: engine.mainMixerNode, format: format)
+        try engine.start()
+    }
+
+    @concurrent
+    private nonisolated static func render(
+        _ piece: Range<Int>, of rendition: Rendition, in format: AVAudioFormat
+    ) async -> sending AVAudioPCMBuffer? {
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(piece.count)),
             let channels = buffer.floatChannelData
         else { return nil }
         buffer.frameLength = buffer.frameCapacity
-        for (channel, samples) in [sound.left, sound.right].enumerated() {
-            samples.withUnsafeBufferPointer { source in
-                guard let base = source.baseAddress else { return }
-                channels[channel].update(from: base, count: source.count)
-            }
-        }
-        return buffer
-    }
-
-    /// Plays the rendered song from `offset`.
-    private func schedule(_ buffer: AVAudioPCMBuffer) {
-        let first = AVAudioFramePosition(offset * buffer.format.sampleRate)
-        let remaining = AVAudioFramePosition(buffer.frameLength) - first
-        guard remaining > 0, let part = Self.tail(of: buffer, from: Int(first)) else { return finish() }
         do {
-            try engine.connectNode(node, to: reverb, format: buffer.format)
-            try engine.connectNode(reverb, to: engine.mainMixerNode, format: buffer.format)
-            try engine.start()
-        } catch {
-            // A Mac without an output device stays silent here. The song keeps waiting and starts when a device
-            // appears. Ending it instead would race through the whole playlist.
-            return
-        }
-        playback += 1
-        let current = playback
-        node.scheduleBuffer(part, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.playback == current else { return }
-                self.finish()
-            }
-        }
-        do { try node.playAudio() } catch { return }
-        startedAt = .now
-        onSoundChange?(true)
-    }
-
-    private static func tail(of buffer: AVAudioPCMBuffer, from first: Int) -> AVAudioPCMBuffer? {
-        guard first > 0 else { return buffer }
-        let count = Int(buffer.frameLength) - first
-        guard let part = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: AVAudioFrameCount(count)),
-            let source = buffer.floatChannelData, let target = part.floatChannelData
-        else { return nil }
-        part.frameLength = AVAudioFrameCount(count)
-        for channel in 0..<Int(buffer.format.channelCount) {
-            target[channel].update(from: source[channel] + first, count: count)
-        }
-        return part
+            try rendition.render(
+                piece, left: .init(start: channels[0], count: piece.count),
+                right: .init(start: channels[1], count: piece.count))
+        } catch { return nil }
+        return buffer
     }
 
     private func finish() {
@@ -149,13 +142,13 @@ final class SpeakerPlayer: SongPlayer {
 
     /// The engine stops when headphones are plugged in or out. The song goes on where it was.
     private func resumeAfterDeviceChange() {
-        guard let sound, onEnd != nil else { return }
+        guard song != nil, onEnd != nil else { return }
         // Kept in `offset`, so the time without an output device doesn't count.
         offset = placeByClock
         startedAt = nil
-        playback += 1
+        rendering?.cancel()
         node.stop()
         onSoundChange?(false)
-        schedule(sound.buffer)
+        rendering = Task { [weak self] in await self?.sound() }
     }
 }

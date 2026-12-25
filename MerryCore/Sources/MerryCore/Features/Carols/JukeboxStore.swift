@@ -41,7 +41,7 @@ public final class JukeboxStore {
     public private(set) var current: Song?
     /// Where the song goes on, in seconds. Nil unless it is paused.
     private var pausedAt: Double?
-    /// False until the player has rendered the song, and while the Mac has no output device.
+    /// False until the player has prepared the song, and while the Mac has no output device.
     private var isSounding = false
     /// Goes up when the song starts at another place. Observers of `nowPlaying` would miss that, because they can't
     /// observe the player.
