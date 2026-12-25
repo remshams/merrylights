@@ -115,7 +115,10 @@ import Testing
         }
         let summary = "A frame of \(name) costs \(String(format: "%.2f", cost.instructions)) million instructions."
         print(summary)
-        #expect(cost.instructions < limit, "\(summary)", sourceLocation: sourceLocation)
+        #expect(
+            cost.instructions < limit,
+            "\(summary) Find out what made it more expensive before you raise the limit.",
+            sourceLocation: sourceLocation)
         // Far below the limit, a part of the picture is missing, or the limit is too loose to notice anything.
         #expect(
             cost.instructions > limit * 0.8, "\(summary) Lower the limit if that's right.",
