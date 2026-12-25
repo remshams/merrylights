@@ -20,7 +20,10 @@ struct NightShowTests {
         let size = CGSize(width: 1600, height: 900)
         let look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, wind: 0)
         for step in 0...600 {
-            scene.advance(size: size, to: Double(step) / 10, look: look, isSnowCalm: isSnowCalm)
+            let time = Double(step) / 10
+            scene.advance(
+                size: size, to: time, date: Date(timeIntervalSinceReferenceDate: time), look: look,
+                isSnowCalm: isSnowCalm)
         }
         return try #require(
             scene.sprites(
