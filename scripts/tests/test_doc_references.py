@@ -12,16 +12,16 @@ CODE = "enum FrameRate {\n    static let smooth = 20\n    enum Kind {}\n}\n"
 
 
 class DocReferenceTests(unittest.TestCase):
-    def run_check(self, architecture: str) -> tuple[int, str]:
+    def run_check(self, text: str, doc: str = "docs/architecture/architecture.md") -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for path, text in {
+            for path, content in {
                 "Sources/Merrylights/Shared/FrameRate.swift": CODE,
                 "scripts/check.sh": "",
-                "docs/architecture/architecture.md": architecture,
+                doc: text,
             }.items():
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
-                (root / path).write_text(text)
+                (root / path).write_text(content)
             errors = io.StringIO()
             with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()):
                 code = checker.main(root)
@@ -80,6 +80,26 @@ class DocReferenceTests(unittest.TestCase):
             "stop. There are plenty of patterns. The first one is from 1995:\n\n"
             "- Carols\n"
         )
+        self.assertEqual(self.run_check(doc, "docs/guide.md"), (0, ""))
+
+    def test_rejects_a_measure(self):
+        measures = (
+            "7.5 frames", "**20** frames", "60 fps", "60 Hz", "100 ms", "8 px", "32 pixels", "10%", "ten percent", "15 times a second",
+            "20 times per second", "a 30-second", "1 second", "5 milliseconds", "two minutes", "1 minute", "3 hours",
+        )
+        for measure in measures:
+            with self.subTest(measure):
+                code, errors = self.run_check(f"The overlay needs {measure} here.\n")
+                self.assertEqual(code, 1)
+                self.assertIn(f'says "{measure.removeprefix("a ").removeprefix("**")}"', errors)
+
+    def test_lets_the_guides_give_measures(self):
+        for guide in ("README.md", "docs/guide.md", "docs/development.md"):
+            with self.subTest(guide):
+                self.assertEqual(self.run_check("A push takes two minutes.\n", guide), (0, ""))
+
+    def test_accepts_numbers_that_are_no_measure(self):
+        doc = "No light flashes more than twice a second. A scene has two steps. The show starts on 31 December.\n"
         self.assertEqual(self.run_check(doc), (0, ""))
 
     def test_ignores_other_code_in_a_fence(self):
