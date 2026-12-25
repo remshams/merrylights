@@ -85,6 +85,22 @@ import Testing
         check(cost, of: "night show, \(night)", limit: limit, drawCalls: drawCalls)
     }
 
+    /// The overlay looks for them in every frame while a mouse button is down. The windows lie in a pile, each a bit
+    /// lower than the one in front, so every window covers the edges of those behind it.
+    @Test func findingLedgesOnManyWindowsIsCheap() {
+        let windows = (0..<20).map { index in
+            DesktopWindow(id: index, frame: CGRect(x: 300 + 10 * index, y: 100 + 20 * index, width: 1000, height: 600))
+        }
+        // The first look also pays for what Swift prepares once.
+        var ledges = SnowLedge.ledges(of: windows, in: Self.size)
+        let cost = instructions { ledges = SnowLedge.ledges(of: windows, in: Self.size) } / 1_000_000
+        #expect(ledges.map(\.open.isEmpty) == [false] + Array(repeating: true, count: 19))
+        guard !isVirtualMac else { return print("No cost of ledges, because a virtual Mac doesn't count.") }
+        let summary = "Finding the ledges of 20 windows costs \(String(format: "%.2f", cost)) million instructions."
+        print(summary)
+        #expect(cost > 0 && cost < 3.3, "\(summary)")
+    }
+
     /// Plays a scene until it settles. Then takes the average cost of a frame, in millions of instructions, and the
     /// most draw calls that a frame needs.
     private func averageCost(
