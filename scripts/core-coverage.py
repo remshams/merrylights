@@ -41,6 +41,7 @@ def main() -> int:
         return 0
     for name, (covered, count) in sorted(files.items(), key=lambda file: file[1][0] - file[1][1])[:5]:
         print(f"{name}: {count - covered} of {count} lines not covered", file=sys.stderr)
+    print("Test these lines, or delete the ones that nothing needs.", file=sys.stderr)
     return 1
 
 
