@@ -390,17 +390,10 @@ import Testing
 
     /// Between two ticks, only the overlay that somebody covers or uncovers may change.
     @Test func eachOverlayDrawsOnlyWhileItIsSeen() async throws {
-        let others = Set(NSApp.windows)
-        let overlay = runtime.makeOverlay()
-        let area = try #require(NSScreen.screens.first).visibleFrame
-        let (left, right) = area.divided(atDistance: area.width / 2, from: .minXEdge)
-        let screens = [HalfScreen(id: 1, area: left), HalfScreen(id: 2, area: right)]
-        overlay.update(isHidden: false, screens: screens)
-        let panels = NSApp.windows.filter { !others.contains($0) }.sorted { $0.frame.minX < $1.frame.minX }
+        let (overlay, screens, panels) = try showOnTwoScreens()
         defer { panels.forEach { $0.close() } }
         let views = panels.flatMap { $0.contentView?.subviews ?? [] }.compactMap { $0 as? SpriteView }
         try #require(views.count == 2)
-        raise(panels)
 
         try await Task.sleep(for: .seconds(0.3))
         let isSeen = panels.map { $0.occlusionState.contains(.visible) }
@@ -409,7 +402,7 @@ import Testing
         panels[0].setFrameOrigin(CGPoint(x: -100_000, y: -100_000))
         try await Task.sleep(for: .seconds(0.3))
         #expect(views.map(\.frameRate) == [nil, isSeen[1] ? .smooth : nil])
-        panels[0].setFrameOrigin(left.origin)
+        panels[0].setFrameOrigin(screens[0].visibleFrame.origin)
         try await Task.sleep(for: .seconds(0.3))
         #expect(views.map(\.frameRate) == isSeen.map { $0 ? .smooth : nil })
 
@@ -417,6 +410,70 @@ import Testing
         overlay.update(isHidden: false, screens: [screens[1]])
         #expect(!panels[0].isVisible)
         #expect(views[0].frameRate == nil)
+    }
+
+    /// SwiftUI goes on with the canvas of a surprise that nobody sees, so the overlay takes it away.
+    @Test func eachOverlayPlaysASurpriseOnlyWhileItIsSeen() async throws {
+        let (overlay, screens, panels) = try showOnTwoScreens()
+        defer { panels.forEach { $0.close() } }
+        let beside = CGPoint(x: -100_000, y: -100_000)
+        /// Nothing updates the overlay meanwhile, as between two ticks.
+        func move(to origin: CGPoint) async throws {
+            panels[0].setFrameOrigin(origin)
+            try await Task.sleep(for: .seconds(0.3))
+        }
+        /// A tick while the first panel is beside the screen.
+        func tick() {
+            let hidden = HalfScreen(id: 1, area: CGRect(origin: beside, size: panels[0].frame.size))
+            overlay.update(isHidden: false, screens: [hidden, screens[1]])
+            raise(panels)
+        }
+        func expect(_ surprise: Surprise?, sourceLocation: SourceLocation = #_sourceLocation) {
+            for panel in panels {
+                let isSeen = panel.occlusionState.contains(.visible)
+                let views = panel.contentView?.subviews ?? []
+                let rates = views.compactMap { ($0 as? SpriteView)?.frameRate }
+                #expect(rates == (isSeen ? [surprise?.show.frameRate ?? .smooth] : []), sourceLocation: sourceLocation)
+                let hasCanvas = isSeen && surprise?.isSky == false
+                #expect(views.count == (hasCanvas ? 2 : 1), sourceLocation: sourceLocation)
+            }
+        }
+        try await move(to: screens[0].visibleFrame.origin)
+        let isSeen = panels[0].occlusionState.contains(.visible)
+
+        runtime.surprises.play(.train, now: .now)
+        overlay.update(isHidden: false, screens: screens)
+        raise(panels)
+        expect(.train)
+        try await move(to: beside)
+        #expect(!panels[0].occlusionState.contains(.visible))
+        expect(.train)
+        try await move(to: screens[0].visibleFrame.origin)
+        #expect(panels[0].occlusionState.contains(.visible) == isSeen)
+        expect(.train)
+
+        // Others start and end while only the second screen shows them.
+        for surprise in [Surprise.northernLights, .cat, nil] {
+            try await move(to: beside)
+            if let surprise { runtime.surprises.play(surprise, now: .now) } else { runtime.surprises.end() }
+            tick()
+            expect(surprise)
+            try await move(to: screens[0].visibleFrame.origin)
+            expect(surprise)
+        }
+    }
+
+    /// Shows the overlay on two halves of the screen, from left to right.
+    private func showOnTwoScreens() throws -> (overlay: OverlayController, screens: [NSScreen], panels: [NSWindow]) {
+        let others = Set(NSApp.windows)
+        let overlay = runtime.makeOverlay()
+        let area = try #require(NSScreen.screens.first).visibleFrame
+        let (left, right) = area.divided(atDistance: area.width / 2, from: .minXEdge)
+        let screens = [HalfScreen(id: 1, area: left), HalfScreen(id: 2, area: right)]
+        overlay.update(isHidden: false, screens: screens)
+        let panels = NSApp.windows.filter { !others.contains($0) }.sorted { $0.frame.minX < $1.frame.minX }
+        raise(panels)
+        return (overlay, screens, panels)
     }
 
     /// The night show of the user's own copy would cover the panels, and then the tests had nothing to measure.

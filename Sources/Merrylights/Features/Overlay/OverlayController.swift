@@ -50,7 +50,7 @@ final class OverlayController {
         guard let panel = notification.object as? NSPanel,
             let overlay = overlays.values.first(where: { $0.panel === panel })
         else { return }
-        updateFrameRate(of: overlay)
+        updateDrawing(of: overlay)
     }
 
     /// macOS announces another Space just before its list of windows loses those of the old one.
@@ -162,12 +162,16 @@ final class OverlayController {
                 overlay.panel.orderOut(nil)
             }
         }
-        overlay.view.surprise = isShown ? surprises.performance?.surprise : nil
-        updateFrameRate(of: overlay)
+        updateDrawing(of: overlay)
     }
 
-    private func updateFrameRate(of overlay: Overlay) {
-        overlay.view.sprites.frameRate = isSeen(overlay) ? overlay.scene.frameRate(for: overlay.view.surprise) : nil
+    /// Draws only what somebody sees. Without this, SwiftUI goes on with the canvas of a surprise behind a full-screen
+    /// app.
+    private func updateDrawing(of overlay: Overlay) {
+        let isSeen = isSeen(overlay)
+        let surprise = isSeen ? surprises.performance?.surprise : nil
+        overlay.view.surprise = surprise
+        overlay.view.sprites.frameRate = isSeen ? overlay.scene.frameRate(for: surprise) : nil
     }
 
     private var windowLevel: NSWindow.Level {
