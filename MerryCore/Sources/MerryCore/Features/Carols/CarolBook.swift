@@ -681,7 +681,7 @@ enum CarolBook {
             G4:.5 A4:.5 B4:.5 C5:.5 D5:1 D5:1 | C5:1 B4:.5 A4:.5 B4:1 A4:1 | G4:3
             """,
         chords: """
-            G:1 D:2 G:2 C:2 G:1 D:1 G:1 D:1 Em:1 A:1 D:4 | G:4 D:2 G:1 D:1 Am:1 G:1 D:2 | G:4 Am:2 G:1 D:1 G:3
+            G:1 D:2 G:2 C:2 G:1 D:1 G:1 D:1 Em:1 A:1 D:4 | G:4 G:2 D:2 Am:1 G:1 D:2 | G:4 Am:2 G:1 D:1 G:3
             """)
 
     static let inDulciJubilo = Carol(
