@@ -361,6 +361,8 @@ import Testing
     }
 
     @Test func overlayStandsStillWhenNobodySeesIt() async throws {
+        // Snow would have to melt before the overlay hides.
+        runtime.snow.isOn = false
         let others = Set(NSApp.windows)
         let overlay = runtime.makeOverlay()
         overlay.update(isHidden: false)
@@ -368,10 +370,11 @@ import Testing
         let views = panels.flatMap { $0.contentView?.subviews ?? [] }.compactMap { $0 as? SpriteView }
         #expect(!views.isEmpty)
         #expect(panels.filter(\.isVisible).count == panels.count)
+        raise(panels)
 
         // The window server needs a moment before it reports the new window as visible.
+        // Nothing updates the overlay after that, as between two ticks.
         try await Task.sleep(for: .seconds(0.3))
-        overlay.update(isHidden: false)
         // Behind a sleeping display or a full-screen app, no panel is visible and no view may draw.
         #expect(views.map(\.frameRate) == panels.map { $0.occlusionState.contains(.visible) ? .smooth : nil })
 
@@ -380,10 +383,59 @@ import Testing
         #expect(views.compactMap(\.frameRate).isEmpty)
 
         runtime.garland.isOn = false
-        runtime.snow.isOn = false
         overlay.update(isHidden: false)
         #expect(panels.filter(\.isVisible).isEmpty)
         #expect(views.compactMap(\.frameRate).isEmpty)
+    }
+
+    /// Between two ticks, only the overlay that somebody covers or uncovers may change.
+    @Test func eachOverlayDrawsOnlyWhileItIsSeen() async throws {
+        let others = Set(NSApp.windows)
+        let overlay = runtime.makeOverlay()
+        let area = try #require(NSScreen.screens.first).visibleFrame
+        let (left, right) = area.divided(atDistance: area.width / 2, from: .minXEdge)
+        let screens = [HalfScreen(id: 1, area: left), HalfScreen(id: 2, area: right)]
+        overlay.update(isHidden: false, screens: screens)
+        let panels = NSApp.windows.filter { !others.contains($0) }.sorted { $0.frame.minX < $1.frame.minX }
+        defer { panels.forEach { $0.close() } }
+        let views = panels.flatMap { $0.contentView?.subviews ?? [] }.compactMap { $0 as? SpriteView }
+        try #require(views.count == 2)
+        raise(panels)
+
+        try await Task.sleep(for: .seconds(0.3))
+        let isSeen = panels.map { $0.occlusionState.contains(.visible) }
+        #expect(views.map(\.frameRate) == isSeen.map { $0 ? .smooth : nil })
+        // To macOS, a window beside every screen is as invisible as a covered one. A cover would hide the user's work.
+        panels[0].setFrameOrigin(CGPoint(x: -100_000, y: -100_000))
+        try await Task.sleep(for: .seconds(0.3))
+        #expect(views.map(\.frameRate) == [nil, isSeen[1] ? .smooth : nil])
+        panels[0].setFrameOrigin(left.origin)
+        try await Task.sleep(for: .seconds(0.3))
+        #expect(views.map(\.frameRate) == isSeen.map { $0 ? .smooth : nil })
+
+        // The user unplugs the first screen.
+        overlay.update(isHidden: false, screens: [screens[1]])
+        #expect(!panels[0].isVisible)
+        #expect(views[0].frameRate == nil)
+    }
+
+    /// The night show of the user's own copy would cover the panels, and then the tests had nothing to measure.
+    private func raise(_ panels: [NSWindow]) {
+        for panel in panels { panel.level = NSWindow.Level(NSWindow.Level.screenSaver.rawValue + 1) }
+    }
+
+    /// The overlay listens to macOS as long as it lives, and that must not keep it alive.
+    @Test func theOverlayGoesWithItsOwner() async throws {
+        weak var gone: OverlayController?
+        do {
+            let overlay = runtime.makeOverlay()
+            overlay.update(isHidden: false)
+            try await Task.sleep(for: .seconds(0.3))
+            gone = overlay
+            #expect(gone != nil)
+            overlay.update(isHidden: false, screens: [])
+        }
+        #expect(gone == nil)
     }
 
     /// The windows of two Spaces trade places within a moment.
@@ -407,4 +459,20 @@ import Testing
             #expect(view.frameRate == (isSnowOn ? .following : .smooth))
         }
     }
+}
+
+/// A screen that shows half of the real one, because the Mac that runs the tests may have only one.
+private nonisolated final class HalfScreen: NSScreen {
+    private let id: CGDirectDisplayID
+    private let area: CGRect
+
+    init(id: CGDirectDisplayID, area: CGRect) {
+        self.id = id
+        self.area = area
+        super.init()
+    }
+
+    override var frame: CGRect { area }
+    override var visibleFrame: CGRect { area }
+    override var deviceDescription: [NSDeviceDescriptionKey: Any] { [NSDeviceDescriptionKey("NSScreenNumber"): id] }
 }
