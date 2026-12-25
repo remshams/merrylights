@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import MerryCore
 import Testing
 
@@ -11,6 +12,11 @@ struct GarlandSceneTests {
     private static let size = CGSize(width: 1920, height: 1080)
     private static let frame = 1.0 / Double(FrameRate.smooth.rawValue)
 
+    /// When a frame shows.
+    private static func date(of frame: Int) -> Date {
+        Date(timeIntervalSinceReferenceDate: 829_123_456 + Double(frame) * Self.frame)
+    }
+
     private let scene = GarlandScene(sprites: Snapshots.makeRuntime().sprites)
     private var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, fadedOpacity: 0.3)
 
@@ -18,7 +24,7 @@ struct GarlandSceneTests {
     private mutating func opacities(after seconds: Double, pointer: CGPoint?) throws -> [(Garland.Spot, Double)] {
         look.pointer = pointer
         for frame in 0..<Int(seconds / Self.frame) {
-            scene.advance(by: Self.frame, time: Double(frame) * Self.frame, look: look, size: Self.size)
+            scene.advance(by: Self.frame, to: Self.date(of: frame), look: look, size: Self.size)
         }
         let layout = try #require(scene.layout)
         return zip(layout.charms, scene.poses).map { ($0.spot, $1.opacity) }
@@ -77,7 +83,7 @@ struct GarlandSceneTests {
             look.twinkle = Twinkle(pattern: pattern)
             look.takeover = takeover.map { LightSignal($0) }
             // Far enough apart that the flash limit holds nothing back.
-            scene.advance(by: 1, time: 0, look: look, size: Self.size)
+            scene.advance(by: 1, to: Self.date(of: 0), look: look, size: Self.size)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
             return batch.sprites.count
@@ -107,8 +113,7 @@ struct GarlandSceneTests {
         var levels: [[Double]] = []
         for frame in 0..<200 {
             change(frame, &look)
-            // After hours of uptime, a slightly different tempo is a wholly different place in the pattern.
-            scene.advance(by: Self.frame, time: 100_000 + Double(frame) * Self.frame, look: look, size: Self.size)
+            scene.advance(by: Self.frame, to: Self.date(of: frame), look: look, size: Self.size)
             let lights = zip(try #require(scene.layout).charms, scene.lights)
             levels.append(lights.filter { !inCorners || Self.isInCorner($0.0) }.map(\.1.brightness))
         }
@@ -119,14 +124,38 @@ struct GarlandSceneTests {
         }.max() ?? 0
     }
 
-    /// Issue 26: every frame of a drag jumped to an unrelated point of the pattern.
+    /// A new twinkle has no memory of the place in the pattern, so each frame shows an unrelated one.
     @Test(arguments: TwinklePattern.allCases)
-    func draggingTheTempoFlashesNoLightMoreThanTwiceASecond(pattern: TwinklePattern) throws {
+    func aPatternThatJumpsFlashesNoLightMoreThanTwiceASecond(pattern: TwinklePattern) throws {
         let most = try mostFlashesInASecond { frame, look in
             look.twinkle = Twinkle(pattern: pattern, tempo: Double(frame) / 200)
         }
-        // A steady light has no tempo, so it only comes on.
+        // A steady light doesn't jump, so it only comes on.
         #expect(most == (pattern == .steady ? 1 : 2))
+    }
+
+    /// Issue 26: each step of the slider moved the pattern to an unrelated place, and the flash limit made a stutter of
+    /// it. The patterns without a hard edge show that best: no light may change faster than at the fastest tempo. The
+    /// limit holds some lights back while they come up, so the first two seconds don't count.
+    @Test(arguments: [TwinklePattern.breathe, .wave])
+    func draggingTheTempoDoesNotStutter(pattern: TwinklePattern) {
+        func biggestStep(_ tempo: (Int) -> Double) -> Double {
+            let scene = GarlandScene(sprites: Snapshots.makeRuntime().sprites)
+            var look = look
+            look.garland = Self.bulbs
+            look.twinkle = Twinkle(pattern: pattern, tempo: tempo(0))
+            var last: [Double]?
+            return (0..<200).map { frame in
+                look.twinkle.setTempo(tempo(frame), at: Self.date(of: frame))
+                scene.advance(by: Self.frame, to: Self.date(of: frame), look: look, size: Self.size)
+                let levels = scene.lights.map(\.brightness)
+                defer { last = levels }
+                return zip(last ?? levels, levels).map { abs($0 - $1) }.max() ?? 0
+            }.dropFirst(Int(2 / Self.frame)).max() ?? 0
+        }
+        let fastest = biggestStep { _ in 1 }
+        #expect(fastest > 0)
+        #expect(biggestStep { Double($0) / 200 } <= fastest)
     }
 
     /// Each part is calm by itself, and they add up.
@@ -173,7 +202,7 @@ struct GarlandSceneTests {
         for frame in 0..<200 {
             look.effects.power = frame == 0 ? 0 : 1
             look.isFaded = frame % 5 > 2
-            scene.advance(by: Self.frame, time: 0, look: look, size: Self.size)
+            scene.advance(by: Self.frame, to: Self.date(of: 0), look: look, size: Self.size)
             var batch = SpriteBatch()
             scene.add(to: &batch, look: look)
             // The dark bulbs have the opacity that the fades leave, and the lit ones on top have the light.
