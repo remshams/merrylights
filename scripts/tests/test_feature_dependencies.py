@@ -39,12 +39,22 @@ class FeatureDependencyTests(unittest.TestCase):
         code, errors = self.run_check(files, self.config("", ""))
         self.assertEqual(code, 1)
         self.assertIn("Features/Cat uses Features/Snow", errors)
+        self.assertLess(errors.index("Is it needed"), errors.index('add "Features/Snow"'))
+        self.assertEqual(errors.count(checker.ADVICE), 1)
+
+    def test_a_new_folder_with_a_dependency_gets_the_advice(self):
+        files = {"Features/Snow/Snow.swift": "struct Snow {}", "Features/Cat/Cat.swift": "struct Cat { var snow: Snow }"}
+        code, errors = self.run_check(files, '[targets.MerryCore.nodes."Features/Snow"]\nuses = []\n')
+        self.assertEqual(code, 1)
+        self.assertIn("no section for the folder Features/Cat", errors)
+        self.assertIn(checker.ADVICE, errors)
 
     def test_rejects_a_stale_entry(self):
         files = {"Features/Snow/Snow.swift": "struct Snow {}", "Features/Cat/Cat.swift": '// Snow\nlet cat = "Snow"'}
         code, errors = self.run_check(files, self.config("", '"Features/Snow"'))
         self.assertEqual(code, 1)
         self.assertIn("no file in Features/Cat uses it", errors)
+        self.assertNotIn(checker.ADVICE, errors)
 
     def test_rejects_a_cycle(self):
         files = {
