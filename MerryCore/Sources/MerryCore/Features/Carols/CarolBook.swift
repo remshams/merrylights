@@ -1,7 +1,8 @@
 /// The built-in songs, transcribed by hand from their melodies, with chords of our own.
 ///
 /// Every tune is in the public domain in Germany and the US: whoever wrote the music, or words together with it,
-/// died more than 70 years ago, and the tune was in print before 1931.
+/// died more than 70 years ago, and the tune was in print before 1931. "Der Heiland ist geboren" goes by its
+/// manuscript of about 1780 instead.
 enum CarolBook {
     static func carol(_ id: Carol.ID) -> Carol {
         switch id {
@@ -459,7 +460,7 @@ enum CarolBook {
             F4:1 A4:.5 F4:.5 G4:.5 C4:.5 | C5:1 A4:.5 C5:.5 G4:.5 A4:.5 | F4:2 R:1
             """,
         chords: """
-            F:3 F:3 F:2 C:1 F:3 | F:3 F:3 F:2 C:1 F:3 | F:3 F:2 C:1 F:3 F:2 C:1 | F:2 C:1 F:3
+            F:2 Bb:1 F:2 Bb:1 F:2 C:1 F:3 | F:2 Bb:1 F:2 Bb:1 F:2 C:1 F:3 | F:3 F:2 C:1 F:3 F:2 C:1 | F:2 C:1 F:3
             """)
 
     static let morgenKommtDerWeihnachtsmann = Carol(
@@ -576,7 +577,7 @@ enum CarolBook {
             """)
 
     static let josephLieber = Carol(
-        id: .josephLieber, title: "Joseph, lieber Joseph mein", origin: "Resonet in laudibus, 15th century",
+        id: .josephLieber, title: "Joseph, lieber Joseph mein", origin: "Resonet in laudibus, 14th century",
         beatsPerMinute: 192,
         melody: """
             A4:2 F#4:1 D4:2 F#4:1 | A4:2 B4:1 A4:3 | A4:2 F#4:1 D4:1 D4:1 F#4:1 | A4:2 B4:1 A4:3 | G4:2 G4:1 G4:2 A4:1
@@ -640,7 +641,7 @@ enum CarolBook {
             F#4:2 A4:1 D4:1 D4:2 | B4:3 G4:3 | B4:3 G4:2
             """,
         chords: """
-            N:1 G:3 D:3 G:6 D:6 G:6 | A:3 Bm:3 A:3 D:3 A:3 D:3 Em:2 A:1 D:3 | D:3 G:3 D:3 G:3 D:3 G:3 D:3 G:3
+            N:1 G:3 D:3 G:6 D:6 G:6 | A:3 Bm:3 A:3 D:3 A:3 D:3 Em:2 A:1 D:3 | D:3 G:3 D:3 G:2 D:1 D:3 G:3 D:3 G:3
             G:3 Gm:3 D:6 G:3 Gm:3 D:6 G:6 G:5
             """)
 
@@ -655,7 +656,7 @@ enum CarolBook {
             F4:1 F5:1 E5:.5 D5:.5 C5:2 C5:1 | Bb4:1 G4:1 C5:1 A4:1 F4:1 C5:.5 D5:.5 | C5:1 Bb4:1 G4:1 F4:2
             """,
         chords: """
-            N:1 F:6 F:3 C:3 C:3 F:3 C:5 F:1 | F:6 F:3 C:3 C:3 F:3 C:6 | C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:3
+            N:1 F:6 F:3 C:3 C:3 F:3 C:5 F:1 | F:6 F:3 C:3 C:3 F:3 C:6 | C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:2 F:1
             F:6 F:3 C:3 C:3 F:3 C:3 F:2
             """)
 
@@ -697,7 +698,7 @@ enum CarolBook {
             """)
 
     static let ichStehAnDeinerKrippen = Carol(
-        id: .ichStehAnDeinerKrippen, title: "Ich steh an deiner Krippen hier", origin: "Johann Sebastian Bach, 1736",
+        id: .ichStehAnDeinerKrippen, title: "Ich steh an deiner Krippen hier", origin: "Schemelli's songbook, 1736",
         beatsPerMinute: 92,
         melody: """
             G4:1 | C5:1 D5:1 Eb5:1 C5:1 | Bb4:1.5 Ab4:.5 G4:1 Bb4:1 | Eb4:1.5 D4:.5 Eb4:1 F4:1 | G4:2 G4:1 G4:1
