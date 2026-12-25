@@ -22,10 +22,15 @@ struct MainWindowViewTests {
         window.contentView = NSHostingView(rootView: MainWindowView().holiday(runtime))
         window.orderFrontRegardless()
         defer { window.close() }
-        try await Task.sleep(for: .seconds(0.5))
+        // The sidebar has selected the calendar's row.
+        #expect(try await eventually { (sidebar(in: window.contentView)?.selectedRow ?? -1) >= 0 })
         #expect(runtime.mainWindow.page == .advent)
         runtime.occasions.choice = .newYear
-        for _ in 0..<50 where runtime.mainWindow.page == .advent { try await Task.sleep(for: .seconds(0.1)) }
+        #expect(try await eventually { runtime.mainWindow.page != .advent })
         #expect(runtime.mainWindow.page == .workshop)
+    }
+
+    private func sidebar(in view: NSView?) -> NSTableView? {
+        view as? NSTableView ?? view?.subviews.lazy.compactMap { sidebar(in: $0) }.first
     }
 }
