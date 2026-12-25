@@ -39,8 +39,7 @@ final class ScreenScene {
 
     /// Moves everything to `date`. Call it once per frame before `sprites`.
     func advance(_ decorations: Decorations, size: CGSize, to date: Date) {
-        let time = date.timeIntervalSinceReferenceDate
-        let step = clock.step(to: time)
+        let step = clock.step(to: date.timeIntervalSinceReferenceDate)
         advanceSnow(decorations, by: step, size: size)
         advanceCrumble(decorations, size: size, date: date)
         guard decorations.showsGarland else {
@@ -50,7 +49,7 @@ final class ScreenScene {
         let garland = garland ?? GarlandScene(sprites: charms)
         self.garland = garland
         let set = stageSet(decorations, size: size, date: date)
-        garland.advance(by: step, time: time, look: look(decorations, in: set), size: size)
+        garland.advance(by: step, to: date, look: look(decorations, in: set), size: size)
     }
 
     /// Everything except what a surprise shows in front of the garland, see `drawSurprise`.
