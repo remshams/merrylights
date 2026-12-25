@@ -160,6 +160,10 @@ def main() -> int:
     for mutant in missed:
         print(f"Not noticed: {mutant}", file=sys.stderr)
     if missed:
+        print(
+            "Add an edge case or a test that fails for each, but don't try another seed. If no input can show the"
+            " difference, make the code simpler.",
+            file=sys.stderr)
         return 1
     print("The tests noticed every mutant.")
     return 0
