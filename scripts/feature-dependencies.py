@@ -37,8 +37,8 @@ EXAMPLES = 3
 ADVICE = """\
 Before you list a new dependency, check whether the code is in the right folder:
 - Does another feature own it? Move it there.
-- Do several features need it and none owns it, such as a helper or a view without a store? Move it to Shared.
-  Don't move a feature's own code or rules to Shared only to avoid the dependency.
+- Do several features need it and none owns it, such as a helper or a view without a store? Move it to Shared, or to
+  Infrastructure when it is a macOS adapter. Don't move a feature's own code or rules there only to avoid the dependency.
 If the dependency is right, list it. For one between two features, say why it is needed in a comment above the section
 of the feature that uses the other."""
 
