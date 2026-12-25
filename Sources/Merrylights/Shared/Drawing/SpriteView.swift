@@ -13,7 +13,7 @@ enum FrameRate: Float, CaseIterable {
     case following = 60
 }
 
-/// Plays sprite batches at a frame rate that can change at any time.
+/// Plays sprite batches at a frame rate that can change at any time. It stands still while nobody can see its window.
 final class SpriteView: NSView {
     /// Nil to stand still.
     var frameRate: FrameRate? {
@@ -30,6 +30,9 @@ final class SpriteView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
+        // From any window, because the view can move to another one.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(noticeOcclusion), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
     }
 
     @available(*, unavailable)
@@ -76,12 +79,22 @@ final class SpriteView: NSView {
         if layer.drawableSize != pixels { layer.drawableSize = pixels }
     }
 
+    /// The layer still shows the frame from before the break, or nothing in a new window. The clock's next frame can be
+    /// a few refreshes of the screen away, so the first one doesn't wait for it.
+    @objc private func noticeOcclusion() {
+        let stoodStill = clock?.isPaused == true
+        updateClock()
+        if stoodStill, clock?.isPaused == false { showFrame() }
+    }
+
     private func updateClock() {
         if let frameRate {
             clock?.preferredFrameRateRange = CAFrameRateRange(
                 minimum: frameRate.rawValue, maximum: frameRate.rawValue, preferred: frameRate.rawValue)
         }
-        clock?.isPaused = frameRate == nil
+        // macOS stops the clock of a closed or minimized window, but not of one behind other windows.
+        let isSeen = window?.occlusionState.contains(.visible) ?? false
+        clock?.isPaused = frameRate == nil || !isSeen
     }
 
     @objc private func showFrame() {
