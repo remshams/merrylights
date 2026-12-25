@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when the docs name code or files that don't exist, or count what the code lists.
+"""Fail when the docs name code or files that don't exist, or give numbers that belong in the code.
 
 The docs name the owner of a rule or a number, such as `FrameRate.smooth`, instead of repeating it. When the code
 moves or goes, the name in the docs keeps pointing at it. This check fails when a name in backticks, a relative link
@@ -13,6 +13,9 @@ or a participant of a sequence diagram names something that is gone:
 
 A count such as "29 kinds of charms" is wrong as soon as somebody adds a charm, so the docs don't give one, also not in
 a diagram.
+
+A measure such as "20 frames a second" is wrong as soon as somebody changes the constant. The documents that explain the
+code name the constant instead. The ones in `MAY_GIVE_MEASURES` are for people who use or build the app and need the number.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ DOCS = [
     "docs/architecture/architecture.md",
     "docs/architecture/adr/README.md",
 ]
+MAY_GIVE_MEASURES = {"README.md", "docs/guide.md", "docs/development.md"}
 # Where a path in the docs may start besides the document's folder, such as `Features/Carols`.
 PATH_STARTS = ["", "Sources/Merrylights", "MerryCore/Sources/MerryCore", "MerryCore"]
 # Names that are no file or code on purpose, with the reason.
@@ -61,6 +65,12 @@ COUNT = re.compile(
     r"|(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty)\b\**\s+"
     rf"(?!{TIME})(?:different\s+)?(?:kinds\s+of\s+)?(?:(?!the\b)[a-z][\w-]*\s+){{0,2}}"
     r"(?:charms?|patterns|surprises|carols|instruments|garlands|folders)\b",
+    re.IGNORECASE,
+)
+MEASURE = re.compile(
+    r"\b(?:\d+(?:\.\d+)?|two|three|four|five|ten|fifteen|twenty|thirty|sixty)\**"
+    r"(?:\s?(?:%|(?:fps|hz|ms|px)\b)"
+    r"|[\s-]+(?:seconds?|milliseconds?|minutes?|hours?|frames|percent|pixels|times\s+(?:a|per)\s+second)\b)",
     re.IGNORECASE,
 )
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -108,6 +118,13 @@ def problems_in(doc: Path, repository: Repository) -> list[str]:
     for match in COUNT.finditer(original):
         count = " ".join(match.group().split())
         found.append(f'{where(match)} says "{count}". Leave the number out, because the next one added makes it wrong.')
+    if str(doc.relative_to(repository.root)) not in MAY_GIVE_MEASURES:
+        for match in MEASURE.finditer(original):
+            measure = " ".join(match.group().split())
+            found.append(
+                f'{where(match)} says "{measure}". Name the constant that holds the number, such as `FrameRate.smooth`, or'
+                " leave the number out."
+            )
     for match in CODE_SPAN.finditer(text):
         name = match.group(1)
         if name in NOT_IN_THE_REPOSITORY:
@@ -125,7 +142,7 @@ def main(root: Path = ROOT) -> int:
     repository = Repository(root)
     found = [problem for doc in DOCS if (root / doc).exists() for problem in problems_in(root / doc, repository)]
     if not found:
-        print("The docs name only code and files that exist, and count nothing that the code lists.")
+        print("The docs name only code and files that exist, and give no numbers that belong in the code.")
         return 0
     print("The docs don't match the code. Name what took the place of a name that is gone, or drop it:", file=sys.stderr)
     for problem in found:
