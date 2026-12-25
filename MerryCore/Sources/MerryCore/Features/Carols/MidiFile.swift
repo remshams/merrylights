@@ -60,11 +60,11 @@ enum MidiFile {
         var tick = 0
         var running = 0
         while !reader.isAtEnd {
-            guard let delta = reader.variableNumber(), let first = reader.peek() else { throw .damaged }
+            // An event without a status byte repeats the running status and starts with its data.
+            guard let delta = reader.variableNumber(), let first = reader.peek(),
+                let status = first < 0x80 ? running : reader.number(1)
+            else { throw .damaged }
             tick += delta
-            let hasStatus = first >= 0x80
-            let status = hasStatus ? Int(first) : running
-            if hasStatus { _ = reader.skip(1) }
             switch status {
             case 0xFF:
                 guard let kind = reader.number(1), let length = reader.variableNumber(),
