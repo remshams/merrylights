@@ -41,6 +41,16 @@ final class OverlayController {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(noticeSpaceSwitch), name: NSWorkspace.activeSpaceDidChangeNotification,
             object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(noticeOcclusion), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+    }
+
+    /// macOS reports a window as visible only a moment after it shows. The next tick may be seconds away.
+    @objc private func noticeOcclusion(_ notification: Notification) {
+        guard let panel = notification.object as? NSPanel,
+            let overlay = overlays.values.first(where: { $0.panel === panel })
+        else { return }
+        updateFrameRate(of: overlay)
     }
 
     /// macOS announces another Space just before its list of windows loses those of the old one.
@@ -51,14 +61,15 @@ final class OverlayController {
 
     /// Matches the windows to the screens and settings. Runs at every tick, because macOS doesn't announce
     /// when the Dock moves or another app's window does.
-    func update(isHidden: Bool) {
+    func update(isHidden: Bool, screens connected: [NSScreen] = NSScreen.screens) {
         // The list of windows is the slowest thing to ask for. While one moves, `followWindows` asks more often.
         let now = Date.now
         let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > Self.lookInterval
         if looksForWindows { lastLookForWindows = now }
         var screens: [CGDirectDisplayID: NSScreen] = [:]
-        for screen in NSScreen.screens { if let id = screen.displayID { screens[id] = screen } }
+        for screen in connected { if let id = screen.displayID { screens[id] = screen } }
         for (id, overlay) in overlays where screens[id] == nil {
+            overlay.view.sprites.frameRate = nil
             overlay.panel.close()
             overlays[id] = nil
         }
@@ -151,9 +162,12 @@ final class OverlayController {
                 overlay.panel.orderOut(nil)
             }
         }
-        let surprise = isShown ? surprises.performance?.surprise : nil
-        overlay.view.surprise = surprise
-        overlay.view.sprites.frameRate = isSeen(overlay) ? overlay.scene.frameRate(for: surprise) : nil
+        overlay.view.surprise = isShown ? surprises.performance?.surprise : nil
+        updateFrameRate(of: overlay)
+    }
+
+    private func updateFrameRate(of overlay: Overlay) {
+        overlay.view.sprites.frameRate = isSeen(overlay) ? overlay.scene.frameRate(for: overlay.view.surprise) : nil
     }
 
     private var windowLevel: NSWindow.Level {
