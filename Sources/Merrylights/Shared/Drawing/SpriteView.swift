@@ -22,6 +22,9 @@ final class SpriteView: NSView {
 
     private let makeFrame: (CGSize, Date) -> [SpriteBatch]
     private var clock: CADisplayLink?
+    /// What the layer shows. Showing the same again costs the window server as much as a new picture. Nil when the layer
+    /// may show something else, and then the next frame is drawn in any case.
+    private var shownFrame: [SpriteBatch]?
 
     /// `makeFrame` moves the scene to a point in time and returns what it looks like.
     init(frameRate: FrameRate? = .smooth, makeFrame: @escaping (CGSize, Date) -> [SpriteBatch]) {
@@ -42,6 +45,7 @@ final class SpriteView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func makeBackingLayer() -> CALayer {
+        shownFrame = nil
         let layer = CAMetalLayer()
         layer.device = SpriteRenderer.shared?.device
         layer.pixelFormat = .bgra8Unorm
@@ -72,6 +76,7 @@ final class SpriteView: NSView {
     }
 
     private func fitLayer() {
+        shownFrame = nil
         guard let layer = layer as? CAMetalLayer, let window else { return }
         let scale = window.backingScaleFactor
         let pixels = CGSize(width: bounds.width * scale, height: bounds.height * scale)
@@ -88,6 +93,7 @@ final class SpriteView: NSView {
     }
 
     private func updateClock() {
+        shownFrame = nil
         if let frameRate {
             clock?.preferredFrameRateRange = CAFrameRateRange(
                 minimum: frameRate.rawValue, maximum: frameRate.rawValue, preferred: frameRate.rawValue)
@@ -99,12 +105,17 @@ final class SpriteView: NSView {
 
     @objc private func showFrame() {
         guard let layer = layer as? CAMetalLayer, !bounds.isEmpty else { return }
-        SpriteRenderer.shared?.draw(makeFrame(bounds.size, .now), on: layer, size: bounds.size)
+        // The scene moves on also when nothing in the picture changes.
+        let frame = makeFrame(bounds.size, .now)
+        guard frame != shownFrame else { return }
+        let isShown = SpriteRenderer.shared?.draw(frame, on: layer, size: bounds.size) ?? false
+        shownFrame = isShown ? frame : nil
     }
 
     /// Takes the last frame off the layer. macOS keeps it while the window is hidden and would show it for a moment when
     /// the window comes back.
     func clear() {
+        shownFrame = nil
         guard let layer = layer as? CAMetalLayer, !bounds.isEmpty else { return }
         SpriteRenderer.shared?.clear(layer)
     }

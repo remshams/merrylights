@@ -46,4 +46,31 @@ struct ShortcutFadeDrawingTests {
         let back = try cover(of: scene, after: frames, isFaded: false)
         #expect(abs(back - shown) < shown * 0.01)
     }
+
+    /// `SpriteView` doesn't draw the same picture again, so a garland that is gone costs the window server nothing.
+    @Test func aGarlandThatIsGoneStaysTheSamePictureUntilItComesBack() {
+        let scene = GarlandScene(sprites: charms)
+        var look = GarlandLook(garland: GarlandPreset.classic.garland, size: 46, wind: 0.4)
+        look.fadedOpacity = 0
+        var time = 0.0
+        func nextPicture() -> SpriteBatch {
+            let step = 1 / Double(FrameRate.smooth.rawValue)
+            time += step
+            scene.advance(by: step, time: time, look: look, size: size)
+            var batch = SpriteBatch()
+            scene.add(to: &batch, look: look)
+            return batch
+        }
+        for _ in 0..<Int(FrameRate.smooth.rawValue) { _ = nextPicture() }
+        let shown = nextPicture()
+        #expect(nextPicture() != shown)
+        look.isFaded = true
+        for _ in 0..<Int(FrameRate.smooth.rawValue) { _ = nextPicture() }
+        let gone = nextPicture()
+        // The cable stays.
+        #expect(!gone.sprites.isEmpty)
+        for _ in 0..<100 { #expect(nextPicture() == gone) }
+        look.isFaded = false
+        #expect(nextPicture() != gone)
+    }
 }

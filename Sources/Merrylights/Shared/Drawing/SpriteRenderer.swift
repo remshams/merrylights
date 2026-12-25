@@ -50,12 +50,13 @@ final class SpriteRenderer {
         self.buffer = buffer
     }
 
-    /// Shows a frame on a layer whose picture is `size` points large.
-    func draw(_ frame: [SpriteBatch], on layer: CAMetalLayer, size: CGSize) {
-        guard let drawable = layer.nextDrawable(), let commands = queue.makeCommandBuffer() else { return }
+    /// Shows a frame on a layer whose picture is `size` points large. False when the layer keeps its old picture.
+    func draw(_ frame: [SpriteBatch], on layer: CAMetalLayer, size: CGSize) -> Bool {
+        guard let drawable = layer.nextDrawable(), let commands = queue.makeCommandBuffer() else { return false }
         encode(frame, to: drawable.texture, size: size, with: commands)
         commands.present(drawable)
         commands.commit()
+        return true
     }
 
     /// Empties the layer before it returns, so a window that hides next has nothing left to show.

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// One rectangle with something in it. `SpriteShader` takes its fields from here.
-struct Sprite {
+struct Sprite: Equatable {
     /// The shader gets this list too, see `SpriteShader`.
     enum Kind: UInt32, CaseIterable {
         case disc, flake, image, glow, wire, drift, driftCorner, ray, sparkle, streak, line
