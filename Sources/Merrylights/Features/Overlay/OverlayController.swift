@@ -50,6 +50,10 @@ final class OverlayController {
         guard let panel = notification.object as? NSPanel,
             let overlay = overlays.values.first(where: { $0.panel === panel })
         else { return }
+        // Nobody looked for windows while the overlay was hidden, and the first frame needs their places.
+        if isSeen(overlay), snow.isOn, snow.settles {
+            setLedges(of: snowyWindows, for: overlay.scene, on: panel.frame)
+        }
         updateDrawing(of: overlay)
     }
 
@@ -79,10 +83,9 @@ final class OverlayController {
             let overlay = overlays[id] ?? makeOverlay()
             overlays[id] = overlay
             place(overlay, on: screen)
-            let isShown = !isHidden && hasContent(overlay)
-            show(overlay, isShown: isShown)
+            show(overlay, isShown: !isHidden && hasContent(overlay))
             // Snow that no longer settles melts where it lies.
-            if isShown, snow.isOn, snow.settles, looksForWindows {
+            if isSeen(overlay), snow.isOn, snow.settles, looksForWindows {
                 setLedges(of: windows, for: overlay.scene, on: screen.visibleFrame)
             }
         }

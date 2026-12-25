@@ -463,6 +463,38 @@ import Testing
         }
     }
 
+    /// The list of windows is slow to get. When a window moved meanwhile, its snow must be there in the first frame.
+    @Test func overlayLooksForWindowsOnlyWhileItIsSeen() async throws {
+        var looks = 0
+        let desktop = DesktopReader(
+            pointer: Snapshots.idleDesktop.pointer, isButtonPressed: { false },
+            windows: {
+                looks += 1
+                return []
+            }, reducesMotion: { false })
+        let others = Set(NSApp.windows)
+        let runtime = Snapshots.makeRuntime(desktop: desktop)
+        let overlay = runtime.makeOverlay()
+        let area = try #require(NSScreen.screens.first).visibleFrame
+        // To macOS, a window beside every screen is as invisible as a covered one.
+        let beside = HalfScreen(id: 1, area: area.offsetBy(dx: -100_000, dy: -100_000))
+        overlay.update(isHidden: false, screens: [beside])
+        let panel = try #require(NSApp.windows.first { !others.contains($0) })
+        defer { panel.close() }
+        for _ in 0..<3 {
+            try await Task.sleep(for: .seconds(0.3))
+            overlay.update(isHidden: false, screens: [beside])
+        }
+        #expect(!panel.occlusionState.contains(.visible))
+        #expect(looks == 0)
+
+        raise([panel])
+        panel.setFrameOrigin(area.origin)
+        try await Task.sleep(for: .seconds(0.3))
+        // Nothing updated the overlay, as between two ticks.
+        #expect((looks > 0) == panel.occlusionState.contains(.visible))
+    }
+
     /// Shows the overlay on two halves of the screen, from left to right.
     private func showOnTwoScreens() throws -> (overlay: OverlayController, screens: [NSScreen], panels: [NSWindow]) {
         let others = Set(NSApp.windows)
