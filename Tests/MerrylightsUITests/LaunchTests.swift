@@ -10,7 +10,8 @@ final class LaunchTests: EndToEndTestCase {
             app.windows["Merrylights"].waitForExistence(timeout: Self.patience), "The first launch showed no window")
         app.terminate()
         app = launch(name, isFirstLaunch: true)
-        RunLoop.current.run(until: Date.now.addingTimeInterval(3))
+        // The app opens its window while it starts, so before it can take the click that opens the panel.
+        _ = openPanel(of: app)
         XCTAssertFalse(app.windows["Merrylights"].exists, "The second launch showed the window again")
     }
 
