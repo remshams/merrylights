@@ -31,6 +31,8 @@ public struct MusicBox: Sendable {
 
     private static let tail = 2.5
     private static let silence = 0.002
+    /// A carol has one loudness for its tune, its bass and its chords.
+    private static let loudnessesOfACarol = 3
 
     private let instrument: Instrument
     private let sampleRate: Double
@@ -43,23 +45,9 @@ public struct MusicBox: Sendable {
     /// Throws `CancellationError` when its task is cancelled, for example because the user skipped the song.
     public func play(_ score: Score) throws -> Sound {
         let count = Int((score.duration + Self.tail) * sampleRate)
-        var left = [Float](repeating: 0, count: count)
-        var right = left
-        for note in score.notes {
-            try Task.checkCancellation()
-            // High notes sit a little to the right, as on a comb seen from the front.
-            let side = min(max(Double(note.pitch - 72) / 40, -0.6), 0.6)
-            let leftGain = Float(sqrt((1 - side) / 2)) * 1.2
-            let rightGain = Float(sqrt((1 + side) / 2)) * 1.2
-            let start = Int(note.start * sampleRate)
-            strike(note) { offset, sample in
-                let position = start + offset
-                guard position < count else { return false }
-                left[position] += sample * leftGain
-                right[position] += sample * rightGain
-                return true
-            }
-        }
+        // `SpeakerPlayer` copies the sound later. The tones take a little less than that, so they add nothing to the peak.
+        var shelf = ToneShelf(room: count * 7 / 4)
+        var (left, right) = try mix(score, count: count, shelf: &shelf)
         // The last tones would stop with a click at the end of the recording without this.
         let fade = min(count, Int(sampleRate))
         for index in 0..<fade {
@@ -68,16 +56,86 @@ public struct MusicBox: Sendable {
             right[count - 1 - index] *= level
         }
         // Scale down only when the loudest chord would clip.
-        let peak = max(left.lazy.map(abs).max() ?? 0, right.lazy.map(abs).max() ?? 0)
+        var peak: Float = 0
+        try inSteps(count) { steps in
+            for index in steps { peak = max(peak, abs(left[index]), abs(right[index])) }
+        }
         if peak > 0.9 {
             let gain = 0.9 / peak
-            for index in left.indices {
-                left[index] *= gain
-                right[index] *= gain
+            try inSteps(count) { steps in
+                for index in steps {
+                    left[index] *= gain
+                    right[index] *= gain
+                }
             }
         }
         return Sound(left: left, right: right, sampleRate: sampleRate)
     }
+
+    /// Adds up all notes, without the fade and the scaling.
+    func mix(_ score: Score, count: Int, shelf: inout ToneShelf) throws -> (left: [Float], right: [Float]) {
+        var left = [Float](repeating: 0, count: count)
+        var right = left
+        let notes = keyedNotes(of: score)
+        var loudnesses: [Tone.Key: Set<Double>] = [:]
+        for (key, note) in notes { loudnesses[key, default: []].insert(note.loudness) }
+        for ((key, note), nextUse) in zip(notes, ToneShelf.nextUses(of: notes.map(\.key))) {
+            let start = Int(note.start * sampleRate)
+            let tone = try shelf.tone(for: key, nextUse: nextUse) {
+                try strike(note, loudnesses: loudnesses[key] ?? [], limit: count - start)
+            }
+            // High notes sit a little to the right, as on a comb seen from the front.
+            let side = min(max(Double(note.pitch - 72) / 40, -0.6), 0.6)
+            let level = Float(note.loudness / tone.loudness)
+            let leftGain = Float(sqrt((1 - side) / 2)) * 1.2 * level
+            let rightGain = Float(sqrt((1 + side) / 2)) * 1.2 * level
+            // The end of the sound cuts off a tone that still rings.
+            try inSteps(min(tone.ends[note.loudness] ?? tone.samples.count, count - start)) { steps in
+                Self.add(tone.samples, steps, times: leftGain, to: &left, at: start)
+                Self.add(tone.samples, steps, times: rightGain, to: &right, at: start)
+            }
+        }
+        return (left, right)
+    }
+
+    /// The notes that sound, in the order in which they are mixed, each with the key of its tone.
+    private func keyedNotes(of score: Score) -> [(key: Tone.Key, note: Score.Note)] {
+        let notes = score.notes.filter { $0.loudness > 0 }
+        let isLikeACarol = Set(notes.map(\.loudness)).count <= Self.loudnessesOfACarol
+        let keyed = notes.map { note in
+            let decay = instrument == .soundChip ? Int((chipDecay(of: note) * 1e9).rounded()) : 0
+            let key = Tone.Key(pitch: note.pitch, decay: decay, loudness: isLikeACarol ? note.loudness : nil)
+            return (key: key, note: note)
+        }
+        if isLikeACarol { return keyed }
+        // A MIDI file can have more tones than the shelf has room for, so all notes of a tone come together. Adding
+        // them up in another order changes only the rounding.
+        return keyed.sorted {
+            ($0.key.pitch, $0.key.decay, $0.note.start) < ($1.key.pitch, $1.key.decay, $1.note.start)
+        }
+    }
+
+    /// Does long work in steps, so that rendering stops soon after the user skipped the song.
+    private func inSteps(_ count: Int, work: (Range<Int>) -> Void) throws {
+        let size = 65_536
+        for start in stride(from: 0, to: count, by: size) {
+            try Task.checkCancellation()
+            work(start..<min(start + size, count))
+        }
+    }
+
+    private static func add(
+        _ samples: ToneSamples, _ steps: Range<Int>, times gain: Float, to channel: inout [Float], at start: Int
+    ) {
+        // Checking every index would keep the compiler from adding several samples at once, hence the buffers and `&+`.
+        samples.withValues { samples in
+            channel.withUnsafeMutableBufferPointer { channel in
+                for index in steps { channel[start &+ index] += samples[index] * gain }
+            }
+        }
+    }
+
+    private func chipDecay(of note: Score.Note) -> Double { min(max(0.12, note.length * 0.8), 3) }
 
     private func partials(for note: Score.Note) -> [Partial] {
         // Low tones ring longer, as longer teeth of the comb do.
@@ -101,39 +159,52 @@ public struct MusicBox: Sendable {
         case .soundChip:
             // The first odd harmonics of a square wave.
             return [1.0, 3, 5, 7].map {
-                Partial(ratio: $0, level: 0.55 / $0, decay: min(max(0.12, note.length * 0.8), 3))
+                Partial(ratio: $0, level: 0.55 / $0, decay: chipDecay(of: note))
             }
         }
     }
 
-    /// Adds one tone sample by sample until `emit` returns false or every wave has faded.
-    private func strike(_ note: Score.Note, emit: (Int, Float) -> Bool) {
+    /// Makes one tone for notes of these loudnesses, until the loudest has faded or `limit` samples are done.
+    private func strike(_ note: Score.Note, loudnesses: Set<Double>, limit: Int) throws -> Tone {
+        var ringing = loudnesses.sorted(by: >)
+        let loudest = ringing.first ?? note.loudness
         let base = 440 * pow(2, Double(note.pitch - 69) / 12)
         // Low accompaniment would drown the tune without this.
-        let gain = note.loudness * 0.22
-        var waves: [(cosine: Double, sine: Double, turnCosine: Double, turnSine: Double)] = []
-        for partial in partials(for: note) where base * partial.ratio < sampleRate * 0.45 {
+        let gain = loudest * 0.22
+        // One lane for each partial. No instrument has more than eight.
+        var cosine = SIMD8<Double>.zero
+        var sine = SIMD8<Double>.zero
+        var turnCosine = SIMD8<Double>.zero
+        var turnSine = SIMD8<Double>.zero
+        let audible = partials(for: note).filter { base * $0.ratio < sampleRate * 0.45 }
+        for (lane, partial) in audible.enumerated() {
             // Each step rotates the wave and shrinks it, which is far cheaper than calling sin per sample.
             let step = 2 * .pi * base * partial.ratio / sampleRate
             let shrink = exp(-1 / (partial.decay * sampleRate))
-            waves.append((gain * partial.level, 0, cos(step) * shrink, sin(step) * shrink))
+            cosine[lane] = gain * partial.level
+            turnCosine[lane] = cos(step) * shrink
+            turnSine[lane] = sin(step) * shrink
         }
         let attack = 0.002 * sampleRate
-        var offset = 0
-        while true {
-            var sample = 0.0
-            var energy = 0.0
-            for index in waves.indices {
-                let wave = waves[index]
-                sample += wave.sine
-                energy += abs(wave.cosine) + abs(wave.sine)
-                waves[index].cosine = wave.cosine * wave.turnCosine - wave.sine * wave.turnSine
-                waves[index].sine = wave.cosine * wave.turnSine + wave.sine * wave.turnCosine
+        let samples = ToneSamples(limit: limit)
+        var ends: [Double: Int] = [:]
+        try inSteps(limit) { steps in
+            for offset in steps {
+                var sample = 0.0
+                var energy = 0.0
+                for lane in audible.indices {
+                    sample += sine[lane]
+                    energy += abs(cosine[lane]) + abs(sine[lane])
+                }
+                while let softest = ringing.last, energy * (softest / loudest) < Self.silence {
+                    ends[softest] = offset
+                    ringing.removeLast()
+                }
+                if ringing.isEmpty { return }
+                samples.append(Float(sample * min(1, Double(offset) / attack)))
+                (cosine, sine) = (cosine * turnCosine - sine * turnSine, cosine * turnSine + sine * turnCosine)
             }
-            if energy < Self.silence { return }
-            let fadeIn = min(1, Double(offset) / attack)
-            guard emit(offset, Float(sample * fadeIn)) else { return }
-            offset += 1
         }
+        return Tone(samples: samples, loudness: loudest, ends: ends)
     }
 }
