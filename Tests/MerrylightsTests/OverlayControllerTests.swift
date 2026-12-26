@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Foundation
 import MerryCore
 import Testing
@@ -139,6 +139,51 @@ struct OverlayControllerTests {
         #expect(
             overlay.windows(before: area)
                 == [CGRect(x: 300 - corner.x, y: 200 - corner.y, width: 400, height: 100)])
+    }
+
+    /// Until the look, an Escape goes to the app in front instead of stopping the surprise.
+    @Test func aNewSurpriseIsLookedForAtOnceAndThenOnlyNowAndThen() {
+        var looks = WindowLooks()
+        func isDue(_ now: Date, _ seenSurprise: Date?) -> Bool { looks.isDue(at: now, seenSurprise: seenSurprise) }
+        let soon = date.addingTimeInterval(WindowLooks.interval / 4)
+        let next = date.addingTimeInterval(WindowLooks.interval / 2)
+        let late = next.addingTimeInterval(WindowLooks.interval * 1.1)
+        #expect(isDue(date, nil))
+        #expect(!isDue(soon, nil))
+        #expect(isDue(soon, soon))
+        #expect(!isDue(next, soon))
+        #expect(isDue(next, next), "Another surprise took its place")
+        #expect(!isDue(next, nil), "The end of a surprise needs no look")
+        #expect(isDue(next, next), "It was hidden and is back")
+        #expect(isDue(late, nil))
+    }
+
+    /// A window covers the whole surprise, so this test never takes Escape from the Mac it runs on.
+    @Test func theOverlayLooksForWindowsWhenASurpriseStarts() async throws {
+        var looks = 0
+        let everywhere = CGRect(x: -50_000, y: -50_000, width: 100_000, height: 100_000)
+        let runtime = Snapshots.makeRuntime(
+            desktop: DesktopReader(
+                pointer: { .zero }, isButtonPressed: { false },
+                windows: {
+                    looks += 1
+                    return [DesktopWindow(id: 1, frame: everywhere)]
+                }, reducesMotion: { false }))
+        runtime.garland.level = .onDesktop
+        let others = Set(NSApp.windows)
+        let overlay = runtime.makeOverlay()
+        overlay.update(isHidden: false)
+        let panels = NSApp.windows.filter { !others.contains($0) }
+        defer { panels.forEach { $0.close() } }
+        // fixed-wait: the window server needs a moment before it reports the new window as visible, and never does behind a
+        // sleeping display.
+        try await Task.sleep(for: .seconds(0.3))
+        overlay.update(isHidden: false)
+        #expect(looks == 0)
+        runtime.surprises.play(.train, now: .now)
+        overlay.update(isHidden: false)
+        // Behind a sleeping display or a full-screen app, nobody sees the surprise.
+        #expect((looks > 0) == panels.contains { $0.occlusionState.contains(.visible) })
     }
 
     @Test func theSnowSettingsReachTheDecorations() {
