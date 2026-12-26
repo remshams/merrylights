@@ -10,10 +10,6 @@ final class OverlayController {
         let view: OverlayView
     }
 
-    /// Seconds between two looks for windows. Snow has to go along when a Space slides away, also when the user only
-    /// read before.
-    private static let lookInterval = 0.2
-
     private let garland: GarlandStore
     private let snow: SnowStore
     private let surprises: SurpriseStore
@@ -21,7 +17,7 @@ final class OverlayController {
     private let sprites: CharmSprites
     private let desktop: DesktopReader
     private let look: () -> GarlandLook
-    private var lastLookForWindows = Date.distantPast
+    private var windowLooks = WindowLooks()
     private var overlays: [CGDirectDisplayID: Overlay] = [:]
     private lazy var stopper = SurpriseStopper(
         isOnSurprise: { [weak self] in self?.isPointerOnSurprise ?? false },
@@ -53,9 +49,8 @@ final class OverlayController {
     /// when the Dock moves or another app's window does.
     func update(isHidden: Bool) {
         // The list of windows is the slowest thing to ask for. While one moves, `followWindows` asks more often.
-        let now = Date.now
-        let looksForWindows = abs(now.timeIntervalSince(lastLookForWindows)) > Self.lookInterval
-        if looksForWindows { lastLookForWindows = now }
+        let seenSurprise = overlays.values.contains(where: isSeen) ? surprises.performance?.start : nil
+        let looksForWindows = windowLooks.isDue(at: .now, seenSurprise: seenSurprise)
         var screens: [CGDirectDisplayID: NSScreen] = [:]
         for screen in NSScreen.screens { if let id = screen.displayID { screens[id] = screen } }
         for (id, overlay) in overlays where screens[id] == nil {
@@ -208,6 +203,25 @@ final class OverlayController {
         return Decorations(
             look: look, showsGarland: shownGarland != nil, weather: weather, squallCount: snow.squallCount,
             performance: surprises.performance, reducesMotion: desktop.reducesMotion())
+    }
+}
+
+/// Decides which ticks look for windows.
+struct WindowLooks {
+    /// Seconds between two looks. Snow has to go along when a Space slides away, also when the user only read before.
+    static let interval = 0.2
+
+    private var last = Date.distantPast
+    private var lastSurprise: Date?
+
+    /// `seenSurprise` is the start of the surprise that plays on a visible overlay. One that comes into view, also after
+    /// it was hidden, can't wait for the interval, because until the look an Escape goes to the app in front.
+    mutating func isDue(at now: Date, seenSurprise: Date?) -> Bool {
+        let isNew = seenSurprise != nil && seenSurprise != lastSurprise
+        lastSurprise = seenSurprise
+        guard isNew || abs(now.timeIntervalSince(last)) > Self.interval else { return false }
+        last = now
+        return true
     }
 }
 
