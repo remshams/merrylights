@@ -163,6 +163,22 @@ struct SparkPicture {
 }
 
 extension Path {
+    /// A heart that is about 200 points wide at size 1.
+    static func heart(at center: CGPoint, size: CGFloat) -> Path {
+        Path { path in
+            for side in [1.0, -1] {
+                path.move(to: CGPoint(x: 0, y: -50))
+                path.addCurve(
+                    to: CGPoint(x: side * 100, y: -45), control1: CGPoint(x: side * 18, y: -102),
+                    control2: CGPoint(x: side * 100, y: -108))
+                path.addCurve(
+                    to: CGPoint(x: 0, y: 100), control1: CGPoint(x: side * 100, y: 12),
+                    control2: CGPoint(x: side * 38, y: 52))
+            }
+        }
+        .applying(.init(translationX: center.x, y: center.y).scaledBy(x: size, y: size))
+    }
+
     /// The outline of a line that is `width` wide, without the parts where it crosses itself.
     func outlined(width: CGFloat) -> Path {
         Path(strokedPath(StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)).cgPath.normalized())

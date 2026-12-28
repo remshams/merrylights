@@ -62,6 +62,21 @@ struct SparkPig {
         return Array(zip(upper, lower)).map { (top: $0, bottom: $1) }
     }
 
+    /// The middle line of the tongue on the lower jaw while it eats.
+    var tongue: (left: CGPoint, right: CGPoint)? {
+        guard bite > 0.4 else { return nil }
+        return (CGPoint(x: -102, y: 24 + 44 * bite), CGPoint(x: -92, y: 25 + 44 * bite))
+    }
+
+    /// The radius of the white of its eye and of the pupil, and how far that can move. Nil when its eye is no ball.
+    var eyeball: (white: CGFloat, pupil: CGFloat, reach: CGFloat)? {
+        switch eye {
+        case .open: (12, 6, 5)
+        case .wide: (20, 7, 8)
+        case .happy, .inLove: nil
+        }
+    }
+
     var strokes: [SparkPicture.Stroke] {
         let jaw = 50 * max(bite, 0.4 * shock)
         let near = Path.curve([
@@ -125,23 +140,7 @@ struct SparkPig {
         case .open: .init(.circle(Self.eye.x, Self.eye.y, 13), sparks: 13, Self.plum)
         case .wide: .init(.circle(Self.eye.x, Self.eye.y, 18), sparks: 17, Self.plum)
         case .happy: .init(.curve([(-101, -20), (-88, -34), (-75, -20)]), sparks: 8, Self.plum)
-        case .inLove: .init(Self.heart(at: CGPoint(x: -88, y: -26), size: 0.17), sparks: 12, Color(hex: 0xFF2E4C))
+        case .inLove: .init(.heart(at: CGPoint(x: -88, y: -26), size: 0.17), sparks: 12, Color(hex: 0xFF2E4C))
         }
-    }
-
-    /// A heart that is about 200 points wide at size 1.
-    static func heart(at center: CGPoint, size: CGFloat) -> Path {
-        Path { path in
-            for side in [1.0, -1] {
-                path.move(to: CGPoint(x: 0, y: -50))
-                path.addCurve(
-                    to: CGPoint(x: side * 100, y: -45), control1: CGPoint(x: side * 18, y: -102),
-                    control2: CGPoint(x: side * 100, y: -108))
-                path.addCurve(
-                    to: CGPoint(x: 0, y: 100), control1: CGPoint(x: side * 100, y: 12),
-                    control2: CGPoint(x: side * 38, y: 52))
-            }
-        }
-        .applying(.init(translationX: center.x, y: center.y).scaledBy(x: size, y: size))
     }
 }

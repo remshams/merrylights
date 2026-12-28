@@ -124,6 +124,12 @@ struct DigitFigure {
     /// Where somebody else can hold on to the digit, measured from its `place`.
     func handle(_ pose: Pose) -> CGPoint { Self.leaning(Self.grounded(build.shoulders.right), pose) }
 
+    /// Where the brim of a hat on its head is, measured from the `place` of the upright digit.
+    var crown: CGPoint {
+        let face = Self.grounded(build.face)
+        return CGPoint(x: face.x, y: face.y - 36)
+    }
+
     // MARK: Figure
 
     func draw(_ pose: Pose, in context: GraphicsContext) {

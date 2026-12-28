@@ -689,8 +689,10 @@ enum OldYearShow: SurpriseShow {
         let last = row.x(row.new.count - 1)
         stage.chips(at: CGPoint(x: last - 14, y: -84), age: time - cracks, color: DigitFigure.red)
         if row.change > 0 {
-            let hand = CGPoint(x: row.x(row.change - 1) + 50, y: -170)
-            stage.impactStars(at: hand, age: time - letsGo, count: 9, reach: 60)
+            let neighbor = residentPose(row.change - 1, row)
+            let handle = DigitFigure(digit: row.new[row.change - 1], role: .resident).handle(neighbor)
+            let slapped = CGPoint(x: neighbor.place.x + handle.x, y: handle.y)
+            stage.impactStars(at: slapped, age: time - letsGo, count: 9, reach: 60)
         }
         sweat(row, stage)
         let beyond = Row.pitch / 2 + 40

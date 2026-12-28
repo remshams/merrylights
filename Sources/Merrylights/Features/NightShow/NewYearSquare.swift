@@ -19,9 +19,9 @@ enum NewYearSquare {
         }
     }
 
-    /// How many bulbs each digit from 0 to 9 has. The lines of 0 and 8 are closed.
+    /// How many bulbs each digit from 0 to 9 has.
     private static let digits = zip(DigitLine.all, [16, 9, 14, 13, 15, 13, 14, 11, 18, 14]).enumerated().map {
-        Digit($1.0, bulbs: $1.1, isClosed: [0, 8].contains($0))
+        Digit($1.0, bulbs: $1.1, isClosed: DigitLine.closed.contains($0))
     }
 
     private static func layout(_ year: Int) -> [(digit: Digit, origin: CGPoint)] {

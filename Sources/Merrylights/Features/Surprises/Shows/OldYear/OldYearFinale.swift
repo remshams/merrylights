@@ -18,8 +18,6 @@ extension OldYearShow {
     private static let hatFalls = 22.65
     private static let hatIsCaught = 22.95
     private static let sinksDown = 23.6
-    /// How high the brim of the hat is on the head of a new digit.
-    private static let headHeight: CGFloat = -250
 
     /// The hat is a little too big, but it looks good in it. And then: krk.
     static func tryingHat(_ pose: inout DigitFigure.Pose, _ row: Row) {
@@ -134,16 +132,25 @@ extension OldYearShow {
         let leg = CGPoint(x: Row.pitch - 22, y: -30 + pulledDown(time))
         let hand = shoulder.mixed(with: leg, by: StageSet.ease(isGrabbed - 0.15, isGrabbed, at: time))
         pose.rightHand = CGPoint(x: hand.x, y: hand.y + 210 * (1 - rises) - pose.place.y)
-        let role: DigitFigure.Role = last - 1 < row.change ? .resident : .new
-        DigitFigure(digit: row.new[last - 1], role: role).draw(pose, in: stage)
+        let isNew = last - 1 >= row.change
+        // Then it has become old as well.
+        if isNew { (pose.ageing, pose.moustache) = (1, 1) }
+        DigitFigure(digit: row.new[last - 1], role: isNew ? .new : .resident).draw(pose, in: stage)
     }
 
     // MARK: Hats
 
+    /// The top of the head of the last new digit.
+    private static func crown(_ row: Row) -> CGPoint {
+        let last = row.new.count - 1
+        let crown = DigitFigure(digit: row.new[last], role: .new).crown
+        return CGPoint(x: row.x(last) + crown.x, y: crown.y)
+    }
+
     /// The brim of the top hat while nobody wears it: up in the air, down beside the new one, and onto its head.
     private static func looseHatPlace(_ row: Row) -> CGPoint {
         let time = row.time
-        let head = CGPoint(x: row.x(row.new.count - 1) - 2, y: headHeight)
+        let head = crown(row)
         if time > isPulled {
             let hangs = min(time, hatFalls) - isPulled
             let falls = pow(StageSet.progress(hatFalls, hatIsCaught, at: time), 2)
@@ -152,8 +159,10 @@ extension OldYearShow {
             return CGPoint(
                 x: head.x, y: head.y - 14 * sin(hangs * 5) * (1 - falls) + 130 * falls - 34 * greets + 260 * sinks)
         }
-        let home = CGPoint(x: row.x(row.new.count) + 6, y: -236)
-        let floor = CGPoint(x: home.x - 14, y: -6)
+        // From the head of the old one, which stands behind the row.
+        let old = DigitFigure(digit: row.old[row.change], role: .old).crown
+        let home = CGPoint(x: row.x(row.new.count) + old.x, y: old.y)
+        let floor = CGPoint(x: row.x(row.new.count) - 8, y: -6)
         // Up for a while and then down, faster and faster.
         let falls = StageSet.progress(popsHat, popsHat + 1, at: time)
         let place = CGPoint(
@@ -201,7 +210,8 @@ extension OldYearShow {
         let age = row.time - wearsHat
         guard age > 0, age < 1 else { return }
         var cap = stage
-        cap.translateBy(x: row.x(row.new.count - 1) + 30 + 260 * age, y: headHeight - 420 * age + 860 * age * age)
+        let head = crown(row)
+        cap.translateBy(x: head.x + 32 + 260 * age, y: head.y - 420 * age + 860 * age * age)
         cap.rotate(by: .radians(age * 5))
         DigitFigure.cap(propeller: row.time * 26, in: cap)
     }

@@ -14,7 +14,7 @@ enum PictureRocketsShow: SurpriseShow {
     static func emblem(_ box: GraphicsContext) {
         box.fill(.box(2, 2, 60, 60, round: 14), with: .color(Color(hex: 0x1C2E5C)))
         let heart = SparkPicture.Stroke(
-            SparkPig.heart(at: CGPoint(x: 32, y: 27), size: 0.2), sparks: 26, Color(hex: 0xFF3B57))
+            .heart(at: CGPoint(x: 32, y: 27), size: 0.2), sparks: 26, Color(hex: 0xFF3B57))
         for point in heart.points {
             box.glow(at: point, radius: 4.5, color: Color(hex: 0xFF3B57), strength: 0.8)
             box.fill(.circle(point.x, point.y, 1.4), with: .color(Color(hex: 0xFF8FA0)))
@@ -61,11 +61,12 @@ enum PictureRocketsShow: SurpriseShow {
     /// It is so far away that only a star is left of it. Then the heart comes back as well.
     private static let isGone = takesOff + 1.8
     private static let twinkles = 0.7
+    /// While the star still shines, so both are one flare. Half a second later they would be two.
     private static let lastHeart = isGone + 0.35
     private static let lastHeartSinks = lastHeart + 0.6
 
     /// When light flares up in the sky. The sparks of all rockets together may do that at most twice a second.
-    static let bursts = [clover, pig, heart, year, lastDigit, cheers, lastHeart]
+    static let bursts = [clover, pig, heart, year, lastDigit, cheers, isGone, lastHeart]
 
     // MARK: Sky
 
@@ -146,7 +147,7 @@ enum PictureRocketsShow: SurpriseShow {
     // MARK: The story
 
     private static let leafColor = Color(hex: 0x22C55E)
-    private static let leaf = SparkPig.heart(at: CGPoint(x: 0, y: -62), size: 0.56)
+    private static let leaf = Path.heart(at: CGPoint(x: 0, y: -62), size: 0.56)
     private static let leafLine = SparkPicture.Stroke(leaf, sparks: 30, leafColor)
     private static let leafFilling = SparkPicture.Stroke(filling: leaf, step: 9, Color(hex: 0x86E5A6))
 
@@ -335,16 +336,13 @@ enum PictureRocketsShow: SurpriseShow {
                     from: stand.spot(top, sky), to: stand.spot(bottom, sky), width: 6 * scale,
                     color: Paint.wine.components))
         }
-        if figure.bite > 0.4 {
-            // The tongue.
+        if let tongue = figure.tongue {
             batch.sprites.append(
                 .line(
-                    from: stand.spot(CGPoint(x: -102, y: 24 + 44 * figure.bite), sky),
-                    to: stand.spot(CGPoint(x: -92, y: 25 + 44 * figure.bite), sky), width: 15 * scale,
+                    from: stand.spot(tongue.left, sky), to: stand.spot(tongue.right, sky), width: 15 * scale,
                     color: SparkPig.skin.components))
         }
-        let isWide = figure.eye == .wide
-        guard isWide || figure.eye == .open else { return }
+        guard let ball = figure.eyeball else { return }
         let middle = stand.spot(SparkPig.eye, sky)
         var target = time < heart - 1 ? sky.storyPlace(480, 330) : dudPlace(at: min(time, lastDigit), sky)
         // At last it watches the clover, then its own back, and then it can't believe the view.
@@ -352,12 +350,12 @@ enum PictureRocketsShow: SurpriseShow {
         if time > isLuckyItself + 0.25 { target = stand.spot(CGPoint(x: 200, y: -40), sky) }
         if time > takesOff { target = stand.spot(CGPoint(x: -300, y: 120), sky) }
         let way = CGPoint(x: target.x - middle.x, y: target.y - middle.y)
-        let step = (isWide ? 8 : 5) * scale / max(hypot(way.x, way.y), 1)
+        let step = ball.reach * scale / max(hypot(way.x, way.y), 1)
         batch.sprites += [
-            .disc(at: middle, radius: (isWide ? 20 : 12) * scale, color: white),
+            .disc(at: middle, radius: ball.white * scale, color: white),
             .disc(
                 at: CGPoint(x: middle.x + way.x * step, y: middle.y + way.y * step),
-                radius: (isWide ? 7 : 6) * scale, color: dark),
+                radius: ball.pupil * scale, color: dark),
         ]
     }
 
@@ -429,10 +427,10 @@ enum PictureRocketsShow: SurpriseShow {
     }
 
     private static let heartFilling = SparkPicture.Stroke(
-        filling: SparkPig.heart(at: .zero, size: 1.2), step: 10, Color(hex: 0xFF8398))
+        filling: .heart(at: .zero, size: 1.2), step: 10, Color(hex: 0xFF8398))
 
     private static let heartLine = SparkPicture.Stroke(
-        SparkPig.heart(at: .zero, size: 1.25), sparks: 74, Color(hex: 0xFF2E4C))
+        .heart(at: .zero, size: 1.25), sparks: 74, Color(hex: 0xFF2E4C))
 
     private static func heart(beat: Double) -> [SparkPicture.Stroke] {
         [heartFilling, heartLine].map { $0.scaled(by: beat) }

@@ -25,6 +25,9 @@ enum DigitLine {
         .curve([(20, 164), (64, 140), (90, 70), (78, 16), (48, 0), (12, 22), (12, 66), (46, 86), (82, 64)]),
     ]
 
+    /// The digits whose line ends where it starts.
+    static let closed: Set = [0, 8]
+
     /// The digits of a year, from left to right.
     static func digits(of year: Int) -> [Int] { String(year).compactMap(\.wholeNumberValue) }
 }
