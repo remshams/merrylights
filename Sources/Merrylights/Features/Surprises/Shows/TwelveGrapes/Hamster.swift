@@ -170,11 +170,12 @@ enum Hamster {
         }
         // The forehead stays above the cheeks.
         let skull = Path.oval(0, face - 5 * pose.fullness, 100, 88 + 12 * pose.fullness)
-        let whole = [-1.0, 1].reduce(skull) { $0.union(pouch(cheek($1, pose))) }
-        let dents = dents(pose)
+        let cheeks = [-1.0, 1].map { cheek($0, pose) }
+        let whole = cheeks.reduce(skull) { $0.union(pouch($1)) }
+        let dents = dents(cheeks, pose)
         let shape = dents.reduce(whole) { $0.subtracting($1.notch) }
         context.paint(shape, coat, outline: 0)
-        fur(pose, inside: shape, context)
+        fur(cheeks, inside: shape, context)
         context.ink(shape, 1.9)
         for dent in dents { context.ink(dent.crease, 1.7) }
         features(pose, context)
@@ -194,11 +195,10 @@ enum Hamster {
     }
 
     /// Where the edges of the doorway cut into the cheeks, from above and from below.
-    private static func dents(_ pose: Pose) -> [(notch: Path, crease: Path)] {
+    private static func dents(_ cheeks: [Cheek], _ pose: Pose) -> [(notch: Path, crease: Path)] {
         guard pose.pinch > 0.05 else { return [] }
-        return [-1.0, 1].flatMap { side in
-            let cheek = cheek(side, pose)
-            let (center, width, height) = (cheek.center, cheek.width, cheek.height)
+        return cheeks.flatMap { cheek in
+            let (side, center, width, height) = (cheek.side, cheek.center, cheek.width, cheek.height)
             let x = side * pose.jamb
             let way = (x - center.x) / (width / 2)
             // Where the cheek ends, there is nothing to press.
@@ -229,18 +229,17 @@ enum Hamster {
         }
     }
 
-    private static func fur(_ pose: Pose, inside shape: Path, _ context: GraphicsContext) {
+    private static func fur(_ cheeks: [Cheek], inside shape: Path, _ context: GraphicsContext) {
         var fur = context
         fur.clip(to: shape)
         fur.fill(.oval(0, face + 26, 62, 50), with: .color(cream))
-        for side in [-1.0, 1] {
-            let cheek = cheek(side, pose)
+        for cheek in cheeks {
             let (center, width, height) = (cheek.center, cheek.width, cheek.height)
             fur.fill(
-                .oval(center.x - side * width * 0.05, center.y + height * 0.22, width * 0.8, height * 0.7),
+                .oval(center.x - cheek.side * width * 0.05, center.y + height * 0.22, width * 0.8, height * 0.7),
                 with: .color(cream))
             fur.fill(
-                .oval(center.x + side * width * 0.06, center.y, 16 + width * 0.16, 16 + height * 0.17),
+                .oval(center.x + cheek.side * width * 0.06, center.y, 16 + width * 0.16, 16 + height * 0.17),
                 with: .color(Paint.blush.opacity(0.4 * (1 - 0.6 * cheek.squeeze))))
             bumps(cheek, fur)
         }

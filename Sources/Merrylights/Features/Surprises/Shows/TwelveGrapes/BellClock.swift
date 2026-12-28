@@ -142,7 +142,7 @@ enum BellClock {
             let angle = Double(hour) / 12 * 2 * .pi
             let spot = CGPoint(x: sin(angle) * 49, y: -cos(angle) * 49)
             // The number of each stroke stays lit.
-            let lit = min(1, max(0, pose.strokes - Double(hour - 1)))
+            let lit = StageSet.progress(Double(hour - 1), Double(hour), at: pose.strokes)
             dial.fill(.circle(spot.x, spot.y, 12 * lit), with: .color(Paint.cranberry))
             dial.draw(
                 Text(verbatim: "\(hour)").font(.system(size: 15, weight: .bold, design: .serif))
