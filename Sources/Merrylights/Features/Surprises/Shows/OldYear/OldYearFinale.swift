@@ -23,7 +23,7 @@ extension OldYearShow {
     static func tryingHat(_ pose: inout DigitFigure.Pose, _ row: Row) {
         let time = row.time
         if time < wearsHat {
-            let hat = looseHatPlace(row)
+            let hat = lostHatPlace(row)
             let reach = StageSet.ease(findsHat, findsHat + 0.3, at: time)
             pose.rightHand = CGPoint(x: 72, y: -90).mixed(
                 with: CGPoint(x: hat.x - pose.place.x + 20, y: hat.y - 4), by: reach)
@@ -131,7 +131,7 @@ extension OldYearShow {
         let shoulder = CGPoint(x: Row.pitch - 52 + taps, y: -92)
         let leg = CGPoint(x: Row.pitch - 22, y: -30 + pulledDown(time))
         let hand = shoulder.mixed(with: leg, by: StageSet.ease(isGrabbed - 0.15, isGrabbed, at: time))
-        pose.rightHand = CGPoint(x: hand.x, y: hand.y + 210 * (1 - rises) - pose.place.y)
+        pose.rightHand = CGPoint(x: hand.x, y: hand.y - 110 - pulledDown(time))
         let isNew = last - 1 >= row.change
         // Then it has become old as well.
         if isNew { (pose.ageing, pose.moustache) = (1, 1) }
@@ -147,31 +147,33 @@ extension OldYearShow {
         return CGPoint(x: row.x(last) + crown.x, y: crown.y)
     }
 
-    /// The brim of the top hat while nobody wears it: up in the air, down beside the new one, and onto its head.
-    private static func looseHatPlace(_ row: Row) -> CGPoint {
+    /// The brim of the hat that the old one lost: up in the air, down beside the new one, and onto its head.
+    private static func lostHatPlace(_ row: Row) -> CGPoint {
         let time = row.time
-        let head = crown(row)
-        if time > isPulled {
-            let hangs = min(time, hatFalls) - isPulled
-            let falls = pow(StageSet.progress(hatFalls, hatIsCaught, at: time), 2)
-            let greets = greeting(time)
-            let sinks = pow(StageSet.progress(sinksDown, sinksDown + 0.3, at: time), 2)
-            return CGPoint(
-                x: head.x, y: head.y - 14 * sin(hangs * 5) * (1 - falls) + 130 * falls - 34 * greets + 260 * sinks)
-        }
-        // From the head of the old one, which stands behind the row.
         let old = DigitFigure(digit: row.old[row.change], role: .old).crown
-        let home = CGPoint(x: row.x(row.new.count) + old.x, y: old.y)
-        let floor = CGPoint(x: row.x(row.new.count) - 8, y: -6)
+        let home = CGPoint(x: row.guestX + old.x, y: old.y)
+        let floor = CGPoint(x: row.guestX - 14, y: -6)
         // Up for a while and then down, faster and faster.
         let falls = StageSet.progress(popsHat, popsHat + 1, at: time)
         let place = CGPoint(
             x: home.x + (floor.x - home.x) * falls,
             y: min(floor.y, home.y + (floor.y - home.y) * falls - 640 * falls * (1 - falls)))
         let lift = StageSet.ease(findsHat + 0.35, wearsHat, at: time)
-        var way = place.mixed(with: head, by: lift)
+        var way = place.mixed(with: crown(row), by: lift)
         way.y -= 60 * sin(lift * .pi)
         return way
+    }
+
+    /// The brim of the hat that the new one leaves in the air: down into a hand, up for a goodbye, and gone.
+    private static func caughtHatPlace(_ row: Row) -> CGPoint {
+        let time = row.time
+        let head = crown(row)
+        let hangs = min(time, hatFalls) - isPulled
+        let falls = pow(StageSet.progress(hatFalls, hatIsCaught, at: time), 2)
+        let sinks = pow(StageSet.progress(sinksDown, sinksDown + 0.3, at: time), 2)
+        return CGPoint(
+            x: head.x,
+            y: head.y - 14 * sin(hangs * 5) * (1 - falls) + 130 * falls - 34 * greeting(time) + 260 * sinks)
     }
 
     /// How far the hat is raised for a goodbye, from 0 to 1.
@@ -187,7 +189,7 @@ extension OldYearShow {
         pose.place = CGPoint(x: row.x(row.new.count - 1), y: 320)
         pose.headgear = .bare
         pose.ageing = 1
-        let brim = looseHatPlace(row)
+        let brim = caughtHatPlace(row)
         let comes = StageSet.ease(hatFalls + 0.05, hatIsCaught, at: row.time)
         let lifted = 18 * greeting(row.time)
         pose.rightHand = CGPoint(
@@ -195,13 +197,18 @@ extension OldYearShow {
         DigitFigure(digit: row.new[row.new.count - 1], role: .new).draw(pose, in: stage)
     }
 
+    /// The top hat while nobody wears it.
     static func looseHat(_ row: Row, _ stage: GraphicsContext) {
-        guard (popsHat..<wearsHat).contains(row.time) || row.time > isPulled else { return }
+        let time = row.time
+        guard (popsHat..<wearsHat).contains(time) || time > isPulled else { return }
+        let isCaught = time > isPulled
+        let place = isCaught ? caughtHatPlace(row) : lostHatPlace(row)
         var hat = stage
-        let place = looseHatPlace(row)
         hat.translateBy(x: place.x, y: place.y)
-        let turns = StageSet.progress(popsHat, popsHat + 1, at: row.time)
-        hat.rotate(by: .radians(row.time > isPulled ? 0.14 - 0.6 * greeting(row.time) : 2 * .pi * turns - 0.1))
+        hat.rotate(
+            by: .radians(
+                isCaught
+                    ? 0.14 - 0.6 * greeting(time) : 2 * .pi * StageSet.progress(popsHat, popsHat + 1, at: time) - 0.1))
         DigitFigure.topHat(in: hat)
     }
 

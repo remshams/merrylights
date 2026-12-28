@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import MerryCore
 import Testing
 
@@ -36,7 +37,18 @@ struct OldYearTests {
         }
     }
 
+    /// From the performance to the screen. A year that gets lost on the way would be wrong in a year from now.
     @Test func theYearComesFromTheDate() throws {
-        #expect(try PictureComparison.theYearShows(in: .oldYear, at: 12, size: Self.size))
+        let scene = ScreenScene(sprites: Snapshots.makeRuntime().sprites)
+        let pictures = try [2026, 2027].map { year in
+            let start = try #require(Calendar.current.date(from: DateComponents(year: year, month: 12, day: 30)))
+            let decorations = Decorations(
+                look: GarlandLook(garland: GarlandPreset.classic.garland, size: 46), showsGarland: false,
+                weather: Weather(amount: 0), squallCount: 0, performance: Performance(surprise: .oldYear, start: start))
+            return try PictureComparison.picture(size: Self.size) {
+                scene.drawSurprise(decorations, in: $0, size: Self.size, date: start.addingTimeInterval(12))
+            }
+        }
+        #expect(PictureComparison.differ(pictures[0], pictures[1]))
     }
 }

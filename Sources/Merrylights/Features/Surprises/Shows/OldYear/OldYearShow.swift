@@ -97,8 +97,7 @@ enum OldYearShow: SurpriseShow {
             time = set.time
             new = DigitLine.digits(of: set.newYear)
             old = DigitLine.digits(of: set.newYear - 1)
-            let same = zip(old, new).prefix { $0 == $1 }.count
-            change = old.count == new.count ? min(same, new.count - 1) : 0
+            change = zip(old, new).prefix { $0 == $1 }.count
             // Room for one digit more than a year has, and for the one who holds on.
             scale = min(1.4 * set.size.height / 900, set.size.width / ((CGFloat(new.count) + 2.4) * Self.pitch), 2)
         }
@@ -109,6 +108,9 @@ enum OldYearShow: SurpriseShow {
 
         /// How far the others move aside for the new digits, as long as they stay on the screen.
         var room: CGFloat { min(distance, x(0) - 60) }
+
+        /// Where the old one stands when it is back, as one digit too many.
+        var guestX: CGFloat { x(new.count) + 6 }
 
         func x(_ index: Int) -> CGFloat {
             width / 2 + (CGFloat(index) - CGFloat(new.count) / 2) * Self.pitch
@@ -121,10 +123,7 @@ enum OldYearShow: SurpriseShow {
         stage.translateBy(x: 0, y: set.ground - 5)
         stage.scaleBy(x: row.scale, y: row.scale)
         let oldPose = oldPose(row)
-        // Behind the others, because its arm reaches across them.
-        let neighbor = row.change - 1
-        for index in 0..<row.change where index != neighbor { resident(index, row, stage) }
-        if neighbor >= 0 { resident(neighbor, row, stage) }
+        for index in 0..<row.change { resident(index, row, stage) }
         for index in row.old.indices where index > row.change { companion(index, row, oldPose, stage) }
         // The hat falls down behind it, and is there when it has left.
         if row.time < findsHat { looseHat(row, stage) }
@@ -134,7 +133,7 @@ enum OldYearShow: SurpriseShow {
         }
         newcomers(row, stage)
         // The slapping hand comes down on top of the other one.
-        if neighbor >= 0, slaps(row.time) { resident(neighbor, row, stage) }
+        if row.change > 0, slaps(row.time) { resident(row.change - 1, row, stage) }
         suitcase(row, oldPose, stage)
         if row.time > findsHat { looseHat(row, stage) }
         looseCap(row, stage)
@@ -143,28 +142,40 @@ enum OldYearShow: SurpriseShow {
         effects(row, oldPose, stage)
     }
 
-    /// Up from below the screen, and down again at the end. Both with a little squash.
-    private static func hopping(_ pose: inout DigitFigure.Pose, _ index: Int, _ row: Row, comesUp: Bool = true) {
+    /// Up from below the screen, with a little squash.
+    private static func hopIn(_ pose: inout DigitFigure.Pose, _ index: Int, _ row: Row) {
         let start = hopPause * Double(index)
-        let below: CGFloat = 320
-        if comesUp, row.time < start + hop {
+        if row.time < start + hop {
             let way = StageSet.progress(start, start + hop, at: row.time)
-            pose.place.y = below * (1 - way) - 150 * sin(way * .pi)
+            pose.place.y = 320 * (1 - way) - 150 * sin(way * .pi)
             pose.stretch = 1.08
-        } else if comesUp, row.time < start + hop + 0.4 {
+        } else if row.time < start + hop + 0.4 {
             let age = row.time - start - hop
             pose.stretch = 1 - 0.13 * exp(-age * 7) * cos(age * 22)
         }
-        let out = row.time - hopsOut - hopPause * Double(index)
-        // The last one doesn't want to go.
-        if out > 0, index < row.new.count - 1 { pose.place.y = -420 * out + 1500 * out * out }
     }
 
-    /// The whole row hops when the year is complete, and once more to say goodbye.
+    /// Down again at the end. The last one doesn't want to go.
+    private static func hopOut(_ pose: inout DigitFigure.Pose, _ index: Int, _ row: Row) {
+        let age = row.time - hopsOut - hopPause * Double(index)
+        if age > 0, index < row.new.count - 1 { pose.place.y = -420 * age + 1500 * age * age }
+    }
+
+    /// The whole row hops when the year is complete.
     private static func joy(_ index: Int, _ row: Row) -> CGFloat {
         let time = row.time - cheers - 0.12 * Double(index)
         guard time > 0, row.time < sneaksBack - 0.1 else { return 0 }
         return 46 * abs(sin(time * 7)) * (1 - StageSet.ease(1.1, 1.5, at: time))
+    }
+
+    /// Both hands up. `phase` moves the wave of the hands, so that not everybody waves at once.
+    private static func cheering(_ pose: inout DigitFigure.Pose, _ index: Int, _ row: Row, phase: Double) {
+        let wave = 12 * sin(row.time * 14 + phase)
+        pose.eyes = .happy
+        pose.mouth = .laugh
+        pose.place.y -= joy(index, row)
+        pose.leftHand = CGPoint(x: -72, y: -200 + wave)
+        pose.rightHand = CGPoint(x: 76, y: -200 - wave)
     }
 
     // MARK: The digits that stay
@@ -176,25 +187,18 @@ enum OldYearShow: SurpriseShow {
         let room = StageSet.ease(arrives - 0.9, arrives, at: time) - StageSet.ease(hits, hits + 0.3, at: time)
         pose.place = CGPoint(x: row.x(index) - row.room * room, y: 0)
         if time > arrives - 0.9, time < arrives { pose.stride = time * 14 }
-        hopping(&pose, index, row)
+        hopIn(&pose, index, row)
+        hopOut(&pose, index, row)
         switch time {
-        case ..<enters: pose.gaze = .zero
+        case ..<enters: break
         case ..<arrives:
             // Everybody looks after the newcomer as it walks past.
             pose.gaze.x = min(1, max(-1, (newX(row) - pose.place.x) / 160))
-            pose.mouth = .smile
         case ..<pushes: pose.gaze.x = 1
         case ..<(letsGo + 0.4): fighting(&pose, index, row)
         case ..<(cheers + 1.4):
             pose.gaze.x = 1
-            if time > cheers {
-                pose.eyes = .happy
-                pose.mouth = .laugh
-                pose.place.y -= joy(index, row)
-                let wave = 12 * sin(time * 14 + Double(index))
-                pose.leftHand = CGPoint(x: -72, y: -200 + wave)
-                pose.rightHand = CGPoint(x: 76, y: -200 - wave)
-            }
+            if time > cheers { cheering(&pose, index, row, phase: Double(index)) }
         case ..<leaves:
             // One after the other notices that there is a digit too many.
             let looks = StageSet.ease(stands - 0.1 * Double(index), stands + 0.4, at: time)
@@ -204,7 +208,6 @@ enum OldYearShow: SurpriseShow {
             if time > retires { pose.mouth = .smile }
         default:
             pose.gaze.x = 1
-            pose.mouth = .smile
             if time < isGone {
                 pose.eyes = .happy
                 pose.rightHand = goodbye(time, index)
@@ -223,14 +226,12 @@ enum OldYearShow: SurpriseShow {
     private static func fighting(_ pose: inout DigitFigure.Pose, _ index: Int, _ row: Row) {
         let time = row.time
         pose.gaze.x = 1
+        guard index == row.change - 1 else { return watching(&pose, index, row) }
         pose.mouth = time > hits ? .gasp : .flat
-        guard index == row.change - 1 else {
-            if time > pushes { watching(&pose, index, row) }
-            return
-        }
         // The old one pulls at it.
         pose.lean =
-            0.07 * between(row, pushes, snapsBack)
+            0.07
+            * (StageSet.ease(pushes, pushes + 0.4, at: time) - StageSet.ease(snapsBack, snapsBack + 0.15, at: time))
             + 0.12 * StageSet.ease(hits, hits + 0.3, at: time)
             - 0.12 * StageSet.ease(letsGo, letsGo + 0.2, at: time)
         pose.eyes = time > hits && time < notices ? .wide : .open
@@ -250,11 +251,6 @@ enum OldYearShow: SurpriseShow {
             pose.brows = -0.8
             pose.mouth = .gasp
         }
-    }
-
-    /// 1 between two moments, with soft edges.
-    private static func between(_ row: Row, _ start: Double, _ end: Double) -> Double {
-        StageSet.ease(start, start + 0.4, at: row.time) - StageSet.ease(end, end + 0.15, at: row.time)
     }
 
     private static func goodbye(_ time: Double, _ index: Int) -> CGPoint {
@@ -308,7 +304,7 @@ enum OldYearShow: SurpriseShow {
         let home = row.x(row.change)
         pose.place = CGPoint(x: home + pushed(row), y: 0)
         pose.mouth = .flat
-        hopping(&pose, row.change, row)
+        hopIn(&pose, row.change, row)
         if time > flies { return time < sneaksBack ? flight(pose, row) : returning(row) }
         pose.gaze.x = time > arrives - 0.8 ? -1 : 0
         if time > refuses {
@@ -321,7 +317,7 @@ enum OldYearShow: SurpriseShow {
         if time > letsGo {
             // Oh.
             let hand = StageSet.ease(letsGo, letsGo + 0.15, at: time)
-            pose.leftHand = (pose.leftHand ?? .zero).mixed(with: CGPoint(x: -50, y: -196), by: hand)
+            pose.leftHand = grip(row, pose).mixed(with: CGPoint(x: -50, y: -196), by: hand)
             pose.rightHand = CGPoint(x: 176, y: -168)
             pose.lean = 0.42 + 0.1 * hand
             pose.gaze = CGPoint(x: -0.9, y: 0.3)
@@ -359,14 +355,17 @@ enum OldYearShow: SurpriseShow {
 
     /// Its left hand holds on to the neighbor, measured from its own place. Without a neighbor it holds on to the ground.
     private static func grip(_ row: Row, _ pose: DigitFigure.Pose) -> CGPoint {
-        var spot = CGPoint(x: row.x(row.change) - 100, y: -12)
-        if row.change > 0 {
-            let neighbor = residentPose(row.change - 1, row)
-            let handle = DigitFigure(digit: row.new[row.change - 1], role: .resident).handle(neighbor)
-            spot = CGPoint(x: neighbor.place.x + handle.x, y: handle.y)
-        }
+        let spot = neighborHandle(row) ?? CGPoint(x: row.x(row.change) - 100, y: -12)
         let way = StageSet.ease(grabs, grabs + 0.25, at: row.time)
         return CGPoint(x: -60, y: -90).mixed(with: CGPoint(x: spot.x - pose.place.x, y: spot.y), by: way)
+    }
+
+    /// Where the old one holds on to its neighbor, if it has one.
+    private static func neighborHandle(_ row: Row) -> CGPoint? {
+        guard row.change > 0 else { return nil }
+        let pose = residentPose(row.change - 1, row)
+        let handle = DigitFigure(digit: row.new[row.change - 1], role: .resident).handle(pose)
+        return CGPoint(x: pose.place.x + handle.x, y: handle.y)
     }
 
     /// Like a stone from a slingshot.
@@ -384,14 +383,16 @@ enum OldYearShow: SurpriseShow {
         return pose
     }
 
+    /// Where the old one holds the suitcase.
+    private static let guestHand = CGPoint(x: -62, y: -78)
+
     /// On tiptoe back into the row, caught, comforted and off to the beach.
     private static func returning(_ row: Row) -> DigitFigure.Pose {
         let time = row.time
         var pose = DigitFigure.Pose()
-        let spot = row.x(row.new.count) + 6
         let outside = row.width + 90
         let way = StageSet.progress(sneaksBack, stands, at: time)
-        pose.place.x = outside + (spot - outside) * way
+        pose.place.x = outside + (row.guestX - outside) * way
         pose.mouth = .whistle
         if way < 1 {
             let step = way * 7 * .pi
@@ -426,16 +427,16 @@ enum OldYearShow: SurpriseShow {
             pose.stretch = 1 + 0.1 * exp(-age * 6) * cos(age * 20)
             pose.place.y = -34 * sin(StageSet.progress(0, 0.4, at: age) * .pi)
             pose.mouth = .laugh
-            let walk = max(0, time - leaves)
-            if walk > 0 {
-                pose.place.x += (outside - spot + 60) * walk / (isGone - leaves)
+            if time > leaves {
+                let walk = time - leaves
+                pose.place.x += (outside - row.guestX + 60) * walk / (isGone - leaves)
                 pose.stride = walk * 11
                 pose.place.y = -14 * abs(sin(walk * 11))
                 pose.lean = 0.06 * sin(walk * 11)
                 pose.rightHand = goodbye(time, 0)
             }
         }
-        if time > gives { pose.leftHand = CGPoint(x: -62, y: -78) }
+        if time > gives { pose.leftHand = guestHand }
         return pose
     }
 
@@ -446,7 +447,7 @@ enum OldYearShow: SurpriseShow {
         guard row.time < flies + 1.2 else { return }
         var pose = DigitFigure.Pose()
         pose.place = CGPoint(x: row.x(index) + pushed(row), y: 0)
-        hopping(&pose, index, row)
+        hopIn(&pose, index, row)
         pose.gaze.x = row.time > arrives - 0.8 ? -1 : 0
         pose.mouth = .flat
         if row.time > pushes, row.time < flies {
@@ -501,7 +502,7 @@ enum OldYearShow: SurpriseShow {
                 follower.leftHand = pose.leftHand
             } else if row.time > hopsOut {
                 follower.place.y = 0
-                hopping(&follower, index, row, comesUp: false)
+                hopOut(&follower, index, row)
             } else if row.time > arrives, row.time < letsGo {
                 follower.rightHand = CGPoint(x: Row.pitch - 40, y: -100)
             }
@@ -608,13 +609,8 @@ enum OldYearShow: SurpriseShow {
             pose.rightHand = CGPoint(x: 58 + clap, y: -118 + clap * 0.5)
             pose.mouth = .laugh
         } else {
-            let wave = 12 * sin(time * 14)
             pose.gaze = .zero
-            pose.eyes = .happy
-            pose.mouth = .laugh
-            pose.place.y -= joy(row.new.count - 1, row)
-            pose.leftHand = CGPoint(x: -72, y: -200 + wave)
-            pose.rightHand = CGPoint(x: 76, y: -200 - wave)
+            cheering(&pose, row.new.count - 1, row, phase: 0)
             pose.propeller = time * 26
         }
     }
@@ -643,13 +639,10 @@ enum OldYearShow: SurpriseShow {
 
     // MARK: Things
 
-    /// Where the suitcase stands while the digits fight.
-    private static func parkedX(_ row: Row) -> CGFloat { row.x(row.new.count - 1) - row.distance - 70 }
-
     /// The handle of the suitcase from the moment the new one puts it down until the old one has it.
     private static func suitcaseHandle(_ row: Row) -> CGPoint {
-        let parked = CGPoint(x: parkedX(row), y: -63)
-        let given = CGPoint(x: row.x(row.new.count) + 6 - 62, y: -78)
+        let parked = CGPoint(x: row.x(row.new.count - 1) - row.distance - 70, y: -63)
+        let given = CGPoint(x: row.guestX + guestHand.x, y: guestHand.y)
         let way = StageSet.ease(reaches + 0.4, gives, at: row.time)
         var place = parked.mixed(with: given, by: way)
         // Below the faces.
@@ -688,10 +681,7 @@ enum OldYearShow: SurpriseShow {
         stage.changingCloud(at: CGPoint(x: old.place.x, y: -138), age: time - retires)
         let last = row.x(row.new.count - 1)
         stage.chips(at: CGPoint(x: last - 14, y: -84), age: time - cracks, color: DigitFigure.red)
-        if row.change > 0 {
-            let neighbor = residentPose(row.change - 1, row)
-            let handle = DigitFigure(digit: row.new[row.change - 1], role: .resident).handle(neighbor)
-            let slapped = CGPoint(x: neighbor.place.x + handle.x, y: handle.y)
+        if let slapped = neighborHandle(row) {
             stage.impactStars(at: slapped, age: time - letsGo, count: 9, reach: 60)
         }
         sweat(row, stage)

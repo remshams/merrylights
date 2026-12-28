@@ -25,18 +25,26 @@ struct SparkPig {
     static let skin = Color(hex: 0xFF6FA5)
     private static let belly = Color(hex: 0xFFA9C8)
     private static let dark = Color(hex: 0xD93A78)
-    static let plum = Color(hex: 0xB3166F)
+    private static let plum = Color(hex: 0xB3166F)
+
+    /// From the forehead over the back to the belly.
+    private static let back: [(CGFloat, CGFloat)] = [
+        (-62, -66), (-20, -74), (36, -78), (88, -62), (116, -22), (114, 26), (88, 56), (36, 66), (-20, 66),
+    ]
 
     /// What is inside of its lines. Only once, because it is the same in all frames.
     private static let filling: [SparkPicture.Stroke] = {
         let body = SparkPicture.Stroke(
-            filling: .curve([
-                (-62, -66), (-20, -74), (36, -78), (88, -62), (116, -22), (114, 26), (88, 56), (36, 66), (-20, 66),
-                (-60, 60), (-88, 46), (-108, 30), (-122, 20), (-120, -20), (-112, -46), (-96, -62), (-62, -66),
-            ]), step: 8, belly)
+            filling: .curve(
+                back + [
+                    (-60, 60), (-88, 46), (-108, 30), (-122, 20), (-120, -20), (-112, -46), (-96, -62), (-62, -66),
+                ]), step: 8, belly)
+        var shade = body
+        shade.points.removeAll { $0.y <= 46 - $0.x * $0.x / 420 }
+        shade.color = Color(hex: 0xFF8DB6).components
         let snout = SparkPicture.Stroke(
             filling: .blob([(-128, -31), (-144, -27), (-150, -5), (-144, 16), (-128, 19), (-119, -6)]), step: 7, skin)
-        return [body, body.shaded(below: 46, Color(hex: 0xFF8DB6)), snout]
+        return [body, shade, snout]
     }()
 
     /// The upper lip and the lower jaw, from the snout to the corner of the mouth. The jaw drops for a bite, and a
@@ -85,13 +93,10 @@ struct SparkPig {
         ])
         let body: [SparkPicture.Stroke] =
             Self.filling + [
-                // From the forehead over the back and the belly to the chin.
+                // The back, the belly and the chin.
                 .init(
-                    .curve([
-                        (-62, -66), (-20, -74), (36, -78), (88, -62), (116, -22), (114, 26), (88, 56), (36, 66),
-                        (-20, 66),
-                        (-60, 60 + jaw * 0.2), (-86, 48 + jaw * 0.8), (-114, 34 + jaw),
-                    ]), sparks: 66, Self.skin),
+                    .curve(Self.back + [(-60, 60 + jaw * 0.2), (-86, 48 + jaw * 0.8), (-114, 34 + jaw)]), sparks: 66,
+                    Self.skin),
                 .init(.curve([(-96, -62), (-112, -46), (-124, -28)]), sparks: 6, Self.skin),
                 .init(
                     .blob([(-128, -32), (-144, -28), (-151, -5), (-145, 17), (-128, 20), (-119, -6)]), sparks: 19,
@@ -140,7 +145,7 @@ struct SparkPig {
         case .open: .init(.circle(Self.eye.x, Self.eye.y, 13), sparks: 13, Self.plum)
         case .wide: .init(.circle(Self.eye.x, Self.eye.y, 18), sparks: 17, Self.plum)
         case .happy: .init(.curve([(-101, -20), (-88, -34), (-75, -20)]), sparks: 8, Self.plum)
-        case .inLove: .init(.heart(at: CGPoint(x: -88, y: -26), size: 0.17), sparks: 12, Color(hex: 0xFF2E4C))
+        case .inLove: .init(.heart(at: CGPoint(x: -88, y: -26), size: 0.17), sparks: 12, .heartRed)
         }
     }
 }

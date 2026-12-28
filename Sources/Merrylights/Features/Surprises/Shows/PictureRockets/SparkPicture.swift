@@ -25,14 +25,6 @@ struct SparkPicture {
             tile = step * 0.6
         }
 
-        /// The sparks of the stroke that lie in the shade of a round body, in another color.
-        func shaded(below y: CGFloat, _ color: Color) -> Stroke {
-            var stroke = self
-            stroke.points.removeAll { $0.y <= y - $0.x * $0.x / 420 }
-            stroke.color = color.components
-            return stroke
-        }
-
         /// The stroke turned around the middle of the burst.
         func turned(by angle: Double) -> Stroke {
             var stroke = self
@@ -50,7 +42,7 @@ struct SparkPicture {
     }
 
     /// Seconds from the moment the picture starts to sink until its last spark is out.
-    static let sinking = 1.9
+    private static let sinking = 1.9
     /// How long a spark is on its way into a mouth.
     private static let bite = 0.35
     /// How often a spark drips an ember, and how long that glows, in seconds.
@@ -160,6 +152,11 @@ struct SparkPicture {
             x: center.x + (point.x * out + (scatter(number, 744) - 0.5) * 34 * loose) * unit,
             y: center.y + (point.y * out + (24 + 26 * scatter(number, 745)) * loose * loose + 14 * loose) * unit)
     }
+}
+
+extension Color {
+    /// The heart in the sky, and the eyes of a pig that has seen it.
+    static let heartRed = Color(hex: 0xFF2E4C)
 }
 
 extension Path {

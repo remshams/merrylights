@@ -87,6 +87,8 @@ struct DigitFigure {
     private static let thickness: CGFloat = 45
     /// The color of the new digits.
     static let red = Color(hex: 0xF0384F)
+    /// The color of their caps.
+    static let blue = Color(hex: 0x2D8CFF)
     /// The middle of the figure, around which it spins.
     private static let middle = CGPoint(x: 0, y: -130)
 
@@ -302,7 +304,7 @@ struct DigitFigure {
         switch pose.eyes {
         case .happy: face.ink(.curve([(x - 9, -3), (x, -13), (x + 9, -3)]), 4)
         case .squeezed:
-            face.ink(.line([(x - side * 8, -13), (x + side * -8 * -0.9, -6), (x - side * 8, 1)]), 4)
+            face.ink(.line([(x - side * 8, -13), (x + side * 7.2, -6), (x - side * 8, 1)]), 4)
         case .open, .wide:
             let size: CGFloat = pose.eyes == .wide ? 15.5 : 13
             let white = Path.circle(x, -6, size)
@@ -319,7 +321,7 @@ struct DigitFigure {
                 lid.ink(.line([(x - 16, -11), (x + 16, -11)]), 2)
             }
         }
-        guard let brows = pose.brows ?? (role == .old ? 0 : nil), role != .retired else { return }
+        guard let brows = pose.brows ?? (role == .old ? 0 : nil) else { return }
         let (inner, outer) = (x - side * 10, x + side * 12)
         let line = Path.curve([(inner, -23 + brows * 6), (x, -26), (outer, -22 - brows * 5)])
         if role == .old || pose.ageing > 0.2 { face.tube(line, 7, Paint.snow, edge: 10.5) } else { face.ink(line, 4.5) }
@@ -358,7 +360,7 @@ struct DigitFigure {
     /// The propeller turns in front of the viewer, so it only gets shorter and longer.
     static func cap(propeller: Double, in cap: GraphicsContext) {
         let dome = Path.blob([(-24, 0), (-20, -17), (0, -26), (20, -17), (24, 0), (0, 3)])
-        cap.paint(dome, Color(hex: 0x2D8CFF), outline: 0)
+        cap.paint(dome, Self.blue, outline: 0)
         var inside = cap
         inside.clip(to: dome)
         inside.fill(.blob([(-9, 4), (-8, -16), (0, -28), (8, -16), (9, 4)]), with: .color(Paint.gold))
@@ -411,7 +413,7 @@ struct DigitFigure {
     // MARK: Suitcase
 
     /// The suitcase hangs from its handle, which is at zero. `lid` is how far it is open, from 0 to 1.
-    static func suitcase(lid: Double = 0, in context: GraphicsContext) {
+    static func suitcase(lid: Double, in context: GraphicsContext) {
         if lid > 0 {
             context.paint(.box(-38, 8 - 46 * lid, 76, 46 * lid + 4, round: 7), Paint.crust, outline: 2)
             context.fill(.box(-32, 13 - 46 * lid, 64, 40 * lid, round: 5), with: .color(Paint.cranberry))

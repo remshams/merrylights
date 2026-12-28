@@ -24,24 +24,4 @@ enum PictureComparison {
         let changed = zip(one, other).count { abs(Int($0) - Int($1)) > 40 }
         return one.count != other.count || changed > one.count / 1000
     }
-
-    /// Whether a surprise looks different a year later, on its whole way from the performance to the screen.
-    static func theYearShows(in surprise: Surprise, at time: Double, size: CGSize) throws -> Bool {
-        let scene = ScreenScene(sprites: Snapshots.makeRuntime().sprites)
-        func picture(in year: Int) throws -> Data {
-            let start = try #require(Calendar.current.date(from: DateComponents(year: year, month: 12, day: 30)))
-            let decorations = Decorations(
-                look: GarlandLook(garland: GarlandPreset.classic.garland, size: 46), showsGarland: false,
-                weather: Weather(amount: 0), squallCount: 0, performance: Performance(surprise: surprise, start: start))
-            let date = start.addingTimeInterval(time)
-            if surprise.isSky {
-                let sprites = scene.sprites(decorations, size: size, date: date).flatMap(\.sprites)
-                return try self.picture(of: SpriteBatch(sprites: sprites), size: size)
-            }
-            return try self.picture(size: size) {
-                scene.drawSurprise(decorations, in: $0, size: size, date: date)
-            }
-        }
-        return differ(try picture(in: 2026), try picture(in: 2027))
-    }
 }

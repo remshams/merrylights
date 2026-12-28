@@ -38,17 +38,17 @@ struct PictureRocketsTests {
     }
 
     /// The story runs the other way in every second show, but a year has to be read.
-    @Test func theYearInTheSkyIsNeverMirrored() throws {
-        func differ(at time: Double) throws -> Bool {
-            try PictureComparison.differ(
-                PictureComparison.picture(of: Self.sky(at: time), size: Self.size),
-                PictureComparison.picture(of: Self.sky(at: time, seed: 1), size: Self.size))
-        }
-        #expect(try differ(at: 5))
-        #expect(try !differ(at: 14))
+    @Test func theYearIsNeverMirrored() throws {
+        #expect(try Self.differ(Self.sky(at: 5), Self.sky(at: 5, seed: 1)))
+        #expect(try !Self.differ(Self.sky(at: 14), Self.sky(at: 14, seed: 1)))
     }
 
-    @Test func theYearComesFromTheDate() throws {
-        #expect(try PictureComparison.theYearShows(in: .pictureRockets, at: 19, size: Self.size))
+    @Test func theRocketsWriteTheNewYear() throws {
+        #expect(try Self.differ(Self.sky(at: 18), Self.sky(at: 18, newYear: 2028)))
+    }
+
+    private static func differ(_ one: SpriteBatch, _ other: SpriteBatch) throws -> Bool {
+        try PictureComparison.differ(
+            PictureComparison.picture(of: one, size: size), PictureComparison.picture(of: other, size: size))
     }
 }

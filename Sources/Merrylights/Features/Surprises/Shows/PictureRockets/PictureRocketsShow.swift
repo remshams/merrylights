@@ -6,17 +6,15 @@ import SwiftUI
 /// clover's luck, and that sets the rocket on fire.
 enum PictureRocketsShow: SurpriseShow {
     static let stills = [
-        (name: "picture-rockets", time: 4.9), (name: "picture-rockets-heart", time: 9.4),
-        (name: "picture-rockets-pfft", time: 12.9), (name: "picture-rockets-year", time: 19.4),
+        (name: "picture-rockets", time: 4.9), (name: "picture-rockets-heart", time: 7.9),
+        (name: "picture-rockets-pfft", time: 12.9), (name: "picture-rockets-year", time: 18.2),
     ]
     static let isSky = true
 
     static func emblem(_ box: GraphicsContext) {
         box.fill(.box(2, 2, 60, 60, round: 14), with: .color(Color(hex: 0x1C2E5C)))
-        let heart = SparkPicture.Stroke(
-            .heart(at: CGPoint(x: 32, y: 27), size: 0.2), sparks: 26, Color(hex: 0xFF3B57))
-        for point in heart.points {
-            box.glow(at: point, radius: 4.5, color: Color(hex: 0xFF3B57), strength: 0.8)
+        for point in Path.heart(at: CGPoint(x: 32, y: 27), size: 0.2).evenPoints(26) {
+            box.glow(at: point, radius: 4.5, color: digitColors[0], strength: 0.8)
             box.fill(.circle(point.x, point.y, 1.4), with: .color(Color(hex: 0xFF8FA0)))
         }
         box.ink(.curve([(26, 62), (30, 55), (32, 48)]), 2, Paint.gold)
@@ -94,7 +92,7 @@ enum PictureRocketsShow: SurpriseShow {
         addClover(sky, to: &batch)
         addHeart(sky, to: &batch)
         addYear(sky, to: &batch)
-        addPig(sky, to: &batch)
+        if set.time < isGone { addPig(sky, to: &batch) } else { addFarewell(sky, to: &batch) }
         addLuck(sky, to: &batch)
     }
 
@@ -151,6 +149,8 @@ enum PictureRocketsShow: SurpriseShow {
     private static let leafLine = SparkPicture.Stroke(leaf, sparks: 30, leafColor)
     private static let leafFilling = SparkPicture.Stroke(filling: leaf, step: 9, Color(hex: 0x86E5A6))
 
+    private static func cloverPlace(_ sky: Sky) -> CGPoint { sky.storyPlace(480, 330) }
+
     private static func addClover(_ sky: Sky, to batch: inout SpriteBatch) {
         let mouth = pigMouth(sky)
         // The pig comes from the right, so the leaves on that side go first.
@@ -166,7 +166,7 @@ enum PictureRocketsShow: SurpriseShow {
         stem.meal = (slurps, stemPause, mouth)
         add(
             (leaves + [stem]).map { $0.scaled(by: 1.05, isMirrored: sky.set.isMirrored) }, from: clover,
-            to: .infinity, at: sky.storyPlace(480, 330), sky, to: &batch)
+            to: .infinity, at: cloverPlace(sky), sky, to: &batch)
     }
 
     /// Where the pig is, how large, and how it looks.
@@ -223,7 +223,7 @@ enum PictureRocketsShow: SurpriseShow {
             }
             stand.place = fly(time)
             let next = fly(time + 0.02)
-            if next != stand.place { stand.tilt = atan2(next.y - stand.place.y, next.x - stand.place.x) }
+            stand.tilt = atan2(next.y - stand.place.y, next.x - stand.place.x)
         }
         return stand
     }
@@ -247,10 +247,6 @@ enum PictureRocketsShow: SurpriseShow {
 
     private static func addPig(_ sky: Sky, to batch: inout SpriteBatch) {
         let time = sky.set.time
-        guard time < isGone else {
-            addFarewell(sky, to: &batch)
-            return
-        }
         let stand = pigStand(sky)
         var figure = SparkPig()
         figure.stride = stride(at: time)
@@ -293,11 +289,11 @@ enum PictureRocketsShow: SurpriseShow {
         var strokes = figure.strokes
         for index in strokes.indices {
             strokes[index].points = strokes[index].points.map(stand.turned)
-            if strokes[index].tile != nil {
+            if let tile = strokes[index].tile {
+                strokes[index].tile = tile * stand.scale
                 // So much luck makes it green in the face.
                 strokes[index].color += (leafFilling.color - strokes[index].color) * Float(0.6 * luck)
             }
-            strokes[index].tile = strokes[index].tile.map { $0 * stand.scale }
         }
         if time > takesOff - 0.45 { addTrail(stand, sky, to: &batch) }
         add(strokes, from: pig, to: .infinity, at: stand.place, grain: 0.35 + stand.scale / 2, sky, to: &batch)
@@ -344,7 +340,7 @@ enum PictureRocketsShow: SurpriseShow {
         }
         guard let ball = figure.eyeball else { return }
         let middle = stand.spot(SparkPig.eye, sky)
-        var target = time < heart - 1 ? sky.storyPlace(480, 330) : dudPlace(at: min(time, lastDigit), sky)
+        var target = time < heart - 1 ? cloverPlace(sky) : dudPlace(at: time, sky)
         // At last it watches the clover, then its own back, and then it can't believe the view.
         if time > hiccups { target = lastClover(sky) }
         if time > isLuckyItself + 0.25 { target = stand.spot(CGPoint(x: 200, y: -40), sky) }
@@ -409,7 +405,7 @@ enum PictureRocketsShow: SurpriseShow {
             ]
         }
         SparkPicture(
-            strokes: heart(beat: 0.45), bursts: lastHeart, sinks: lastHeartSinks, grain: 0.8
+            strokes: heart(size: 0.45), bursts: lastHeart, sinks: lastHeartSinks, grain: 0.8
         )
         .add(at: star, unit: sky.unit, time: time, to: &batch)
     }
@@ -430,14 +426,14 @@ enum PictureRocketsShow: SurpriseShow {
         filling: .heart(at: .zero, size: 1.2), step: 10, Color(hex: 0xFF8398))
 
     private static let heartLine = SparkPicture.Stroke(
-        .heart(at: .zero, size: 1.25), sparks: 74, Color(hex: 0xFF2E4C))
+        .heart(at: .zero, size: 1.25), sparks: 74, .heartRed)
 
-    private static func heart(beat: Double) -> [SparkPicture.Stroke] {
-        [heartFilling, heartLine].map { $0.scaled(by: beat) }
+    private static func heart(size: Double) -> [SparkPicture.Stroke] {
+        [heartFilling, heartLine].map { $0.scaled(by: size) }
     }
 
     private static func addHeart(_ sky: Sky, to batch: inout SpriteBatch) {
-        let strokes = heart(beat: 1 + 0.04 * sin((sky.set.time - heart) * 2 * .pi)).map { stroke in
+        let strokes = heart(size: 1 + 0.04 * sin((sky.set.time - heart) * 2 * .pi)).map { stroke in
             var part = stroke
             part.meal = (eatsHeart, 0.4 / Double(part.points.count), pigMouth(sky))
             return part
@@ -457,15 +453,15 @@ enum PictureRocketsShow: SurpriseShow {
 
     private static let digitFillings = digits.map { SparkPicture.Stroke(filling: $0, step: 5.6, .white) }
 
+    private static let digitLines = digits.map { SparkPicture.Stroke($0, sparks: 96, .white) }
+
     /// A fat digit that is filled with light.
     private static func strokes(of digit: Int, at index: Int, angle: Double) -> [SparkPicture.Stroke] {
         let color = index % digitColors.count
-        var filling = digitFillings[digit]
+        var (filling, line) = (digitFillings[digit], digitLines[digit])
         filling.color = digitTints[color].components
-        return [
-            filling,
-            SparkPicture.Stroke(digits[digit], sparks: 96, digitColors[color]),
-        ].map { $0.scaled(by: 1.8).turned(by: angle) }
+        line.color = digitColors[color].components
+        return [filling, line].map { $0.scaled(by: 1.8).turned(by: angle) }
     }
 
     /// Never mirrored, because it has to be read.
@@ -599,8 +595,9 @@ enum PictureRocketsShow: SurpriseShow {
         let time = sky.set.time
         let burnsOut = lastDigit + 0.3
         guard time > year - Fireworks.rise, time < burnsOut else { return }
-        func place(_ time: Double) -> CGPoint { dudPlace(at: min(time, lastDigit), sky) }
+        func place(_ time: Double) -> CGPoint { dudPlace(at: time, sky) }
         let isBack = time > ignites
+        let since = isBack ? ignites : 0
         // Bright on the way up, out on the way down.
         let fire =
             isBack
@@ -615,8 +612,8 @@ enum PictureRocketsShow: SurpriseShow {
         }
         if fire > 0.01 {
             for piece in 0..<(isBack ? 6 : 2) {
-                let end = max(time - Double(piece) * 0.12, isBack ? ignites : 0)
-                let start = max(end - 0.12, isBack ? ignites : 0)
+                let end = max(time - Double(piece) * 0.12, since)
+                let start = max(end - 0.12, since)
                 batch.sprites.append(
                     .streak(
                         from: place(start), through: place((start + end) / 2), to: place(end),
@@ -637,7 +634,7 @@ enum PictureRocketsShow: SurpriseShow {
                 + 0.5 * wakes * sin(time * 24)
             addRocket(at: now, before: CGPoint(x: now.x - sin(turn), y: now.y + cos(turn)), unit: size, to: &batch)
         } else {
-            let before = max(time - 0.05, isBack ? ignites : 0)
+            let before = max(time - 0.05, since)
             let (from, to) = (place(before), place(before + 0.05))
             addRocket(
                 at: now, before: CGPoint(x: now.x - to.x + from.x, y: now.y - to.y + from.y), unit: size, to: &batch)

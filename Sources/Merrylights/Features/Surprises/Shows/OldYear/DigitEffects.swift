@@ -36,7 +36,7 @@ extension GraphicsContext {
             (.polygon([(-6, -16), (6, -16), (6, 4), (18, 8), (16, 16), (-6, 14)]), Paint.carrot, 1.3),
             (
                 .polygon([(-18, -11), (18, -11), (20, 12), (4, 12), (0, 0), (-4, 12), (-20, 12)]),
-                Color(hex: 0x2D8CFF), 0.9
+                DigitFigure.blue, 0.9
             ),
             (.polygon([(-5, -18), (5, -18), (3, -10), (8, 10), (0, 18), (-8, 10), (-3, -10)]), Paint.wine, 0.5),
         ]
@@ -72,13 +72,13 @@ extension GraphicsContext {
     /// Confetti that shoots up at both ends of a row and flutters down to the ground at 0.
     func confetti(from left: CGFloat, to right: CGFloat, age: Double) {
         guard age > 0, age < 2.6 else { return }
-        let colors = [Paint.cranberry, Paint.gold, Color(hex: 0x2D8CFF), Paint.pine, Paint.pigCheek]
+        let colors = [Paint.cranberry, Paint.gold, DigitFigure.blue, Paint.pine, Paint.pigCheek]
+        let (middle, reach) = ((left + right) / 2, (right - left) / 2)
+        // Up from both ends of the row, and then it flutters down.
+        let out = 1 - exp(-age * 2.4)
         for index in 0..<90 {
             let side: CGFloat = index.isMultiple(of: 2) ? -1 : 1
-            let (middle, reach) = ((left + right) / 2, (right - left) / 2)
             let speed = 0.35 + 0.65 * scatter(index, 62)
-            // Up from both ends of the row, and then it flutters down.
-            let out = 1 - exp(-age * 2.4)
             let x = middle + side * (reach - reach * 1.2 * speed * out) + 16 * sin(age * 5 + Double(index))
             let y = -60 - (300 + 190 * scatter(index, 63)) * out + 130 * age * age
             guard y < 20 else { continue }
