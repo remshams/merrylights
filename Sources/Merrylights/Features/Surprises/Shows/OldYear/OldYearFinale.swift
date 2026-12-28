@@ -116,8 +116,9 @@ extension OldYearShow {
     /// Its neighbor looks over the edge. It taps the last one, takes its leg, and that's that.
     static func puller(_ row: Row, _ stage: GraphicsContext) {
         let time = row.time
-        guard time > peeks else { return }
         let last = row.new.count - 1
+        // A year has only one digit in some calendars, such as the Japanese one.
+        guard time > peeks, last > 0 else { return }
         var pose = DigitFigure.Pose()
         let rises = StageSet.ease(peeks, peeks + 0.25, at: time)
         pose.place = CGPoint(x: row.x(last - 1), y: below - 210 * rises + pulledDown(time))

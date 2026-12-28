@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import MerryCore
+import SwiftUI
 import Testing
 
 @testable import Merrylights
@@ -23,6 +24,16 @@ struct OldYearTests {
         #expect(row.old == old)
         #expect(row.new == new)
         #expect(row.change == change)
+    }
+
+    /// All last digits, all numbers of digits that change, a year that gets longer, and the short years of the Japanese
+    /// calendar. A mistake in one of them would first show in that year.
+    @Test(arguments: [9, 10, 2100, 3000, 10000] + Array(2021...2030))
+    func everyYearDrawsAtEveryMomentWithoutCrashing(newYear: Int) {
+        for time in stride(from: 0.0, through: Surprise.oldYear.duration, by: 0.5) {
+            let canvas = Canvas { context, _ in OldYearShow.draw(Self.set(at: time, newYear: newYear), context) }
+            #expect(canvas.cgImage(size: Self.size, scale: 0.1) != nil)
+        }
     }
 
     /// Most shows run the other way in every second performance. This one can't, because a year has to be read.

@@ -13,6 +13,7 @@ enum OldYearShow: SurpriseShow {
         (name: "old-year-ages", time: 19.4),
     ]
 
+    /// Any two digits will do, because an emblem doesn't know the date.
     static func emblem(_ box: GraphicsContext) {
         var stage = box
         stage.translateBy(x: 32, y: 60)
@@ -102,16 +103,14 @@ enum OldYearShow: SurpriseShow {
             new = DigitLine.digits(of: set.newYear)
             old = DigitLine.digits(of: set.newYear - 1)
             change = zip(old, new).prefix { $0 == $1 }.count
-            // Room for one digit more than a year has, and for the one who holds on.
-            scale = min(1.4 * set.size.height / 900, set.size.width / ((CGFloat(new.count) + 2.4) * Self.pitch), 2)
+            // The others move aside for the new digits on the left, and the old ones are pushed away on the right.
+            let places = CGFloat(new.count + 2 * (new.count - change)) + 0.85
+            scale = min(1.4 * set.size.height / 900, set.size.width / (places * Self.pitch), 2)
         }
 
         var width: CGFloat { self.set.size.width / scale }
         /// How many places the new digits are away from theirs when they stand beside the old ones.
-        var distance: CGFloat { CGFloat(old.count - change) * Self.pitch }
-
-        /// How far the others move aside for the new digits, as long as they stay on the screen.
-        var room: CGFloat { min(distance, x(0) - 60) }
+        var distance: CGFloat { CGFloat(new.count - change) * Self.pitch }
 
         /// Where the old one stands when it is back, as one digit too many.
         var guestX: CGFloat { x(new.count) + 6 }
@@ -162,14 +161,14 @@ enum OldYearShow: SurpriseShow {
     /// Down again at the end. The last one doesn't want to go.
     private static func hopOut(_ pose: inout DigitFigure.Pose, _ index: Int, _ row: Row) {
         let age = row.time - hopsOut - hopPause * Double(index)
-        if age > 0, index < row.new.count - 1 { pose.place.y = -420 * age + 1500 * age * age }
+        if age > 0 { pose.place.y = -420 * age + 1500 * age * age }
     }
 
     /// The whole row hops when the year is complete.
     private static func joy(_ index: Int, _ row: Row) -> CGFloat {
         let time = row.time - cheers - 0.12 * Double(index)
-        guard time > 0, row.time < sneaksBack - 0.1 else { return 0 }
-        return 46 * abs(sin(time * 7)) * (1 - StageSet.ease(1.1, 1.5, at: time))
+        guard time > 0 else { return 0 }
+        return 46 * abs(sin(time * 7)) * (1 - StageSet.ease(sneaksBack - 0.5, sneaksBack - 0.1, at: row.time))
     }
 
     /// Both hands up. `phase` moves the wave of the hands, so that not everybody waves at once.
@@ -189,7 +188,7 @@ enum OldYearShow: SurpriseShow {
         var pose = DigitFigure.Pose()
         // They make room for the new one, and the arm of the old one pulls them back.
         let room = StageSet.ease(arrives - 0.9, arrives, at: time) - StageSet.ease(hits, hits + 0.3, at: time)
-        pose.place = CGPoint(x: row.x(index) - row.room * room, y: 0)
+        pose.place = CGPoint(x: row.x(index) - row.distance * room, y: 0)
         if time > arrives - 0.9, time < arrives { pose.stride = time * 14 }
         hopIn(&pose, index, row)
         hopOut(&pose, index, row)
@@ -323,7 +322,7 @@ enum OldYearShow: SurpriseShow {
             let hand = StageSet.ease(letsGo, letsGo + 0.15, at: time)
             pose.leftHand = grip(row, pose).mixed(with: CGPoint(x: -50, y: -196), by: hand)
             pose.rightHand = CGPoint(x: 176, y: -168)
-            pose.lean = 0.42 + 0.1 * hand
+            pose.lean = hangingLean - 0.1 * (1 - hand)
             pose.gaze = CGPoint(x: -0.9, y: 0.3)
             pose.eyes = .wide
             pose.brows = -1
@@ -372,6 +371,9 @@ enum OldYearShow: SurpriseShow {
         return CGPoint(x: pose.place.x + handle.x, y: handle.y)
     }
 
+    /// How far it leans over when it hangs in the air.
+    private static let hangingLean = 0.52
+
     /// Like a stone from a slingshot.
     private static func flight(_ start: DigitFigure.Pose, _ row: Row) -> DigitFigure.Pose {
         let age = row.time - flies
@@ -379,6 +381,7 @@ enum OldYearShow: SurpriseShow {
         pose.place.x += 300 * age + (row.width - start.place.x) * 2.4 * age * age
         pose.place.y = -520 * age + 620 * age * age
         pose.spin = 9 * age
+        pose.lean = hangingLean * (1 - StageSet.ease(0, 0.4, at: age))
         pose.eyes = .wide
         pose.brows = -1
         pose.mouth = .gasp
@@ -454,9 +457,9 @@ enum OldYearShow: SurpriseShow {
         hopIn(&pose, index, row)
         pose.gaze.x = row.time > arrives - 0.8 ? -1 : 0
         pose.mouth = .flat
+        if row.time > pushes { pose.lean = leader.lean * 0.6 }
         if row.time > pushes, row.time < flies {
             pose.eyes = .wide
-            pose.lean = leader.lean * 0.6
             pose.stride = row.time * 20
         }
         if row.time > flies {
@@ -501,10 +504,9 @@ enum OldYearShow: SurpriseShow {
             follower.leftHand = nil
             // There is only one top hat.
             follower.headgear = .own
+            hopOut(&follower, index, row)
             if row.time > cheers, row.time < sneaksBack {
                 follower.leftHand = pose.leftHand
-            } else if row.time > hopsOut {
-                hopOut(&follower, index, row)
             } else if row.time > arrives, row.time < letsGo {
                 follower.rightHand = CGPoint(x: Row.pitch - 40, y: -100)
             }
