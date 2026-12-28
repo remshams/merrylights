@@ -8,10 +8,10 @@ struct FireworksTests {
     private static let size = CGSize(width: 1600, height: 900)
 
     /// Counts all rockets together (ADR 0005). The seeds go through every order of the shapes.
-    @Test(arguments: 0..<5)
-    func theSkyFlashesAtMostTwiceASecond(seed: Int) throws {
+    @Test(arguments: [Surprise.fireworks, .twelveGrapes], 0..<5)
+    func theSkyFlashesAtMostTwiceASecond(surprise: Surprise, seed: Int) throws {
         let flashes = try #require(
-            SkyFlashes(duration: Surprise.fireworks.duration, size: Self.size) { Self.sky(at: $0, seed: seed) })
+            SkyFlashes(duration: surprise.duration, size: Self.size) { Self.sky(of: surprise, at: $0, seed: seed) })
         #expect(flashes.inWholeSky <= 2)
         #expect(flashes.inOnePart <= 2)
     }
@@ -21,13 +21,13 @@ struct FireworksTests {
     }
 
     @Test func theLastSparkIsOutWhenTheShowEnds() {
-        #expect(Self.sky(at: Surprise.fireworks.duration - 0.1, seed: 0).sprites.isEmpty)
+        #expect(Self.sky(of: .fireworks, at: Surprise.fireworks.duration - 0.1, seed: 0).sprites.isEmpty)
     }
 
-    private static func sky(at time: Double, seed: Int) -> SpriteBatch {
+    private static func sky(of surprise: Surprise, at time: Double, seed: Int) -> SpriteBatch {
         var sky = SpriteBatch()
-        FireworksShow.addSky(
-            StageSet(size: size, time: time, surprise: .fireworks, seed: seed, garland: nil, fortune: .snail), to: &sky)
+        surprise.show.addSky(
+            StageSet(size: size, time: time, surprise: surprise, seed: seed, garland: nil, fortune: .snail), to: &sky)
         return sky
     }
 
