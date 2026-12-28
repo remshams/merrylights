@@ -28,12 +28,16 @@ enum GrapeMeal {
     static let count = 12
     private static let firstStroke = 3.4
     /// Seconds between two strokes. The bell takes a deep breath before the last one.
-    private static let beat = 0.85
-    static let midnight = 13.6
+    private static let beat = 0.8
+    /// The bell waits a moment longer after some strokes, so that everybody sees what happens to the grape.
+    private static let rests = [(after: 8, length: 0.15), (after: 9, length: 0.2), (after: 10, length: 0.2)]
+    static let midnight = 13.3
 
     /// `number` goes from 1 to 12.
     static func stroke(_ number: Int) -> Double {
-        number == count ? midnight : firstStroke + beat * Double(number - 1)
+        number == count
+            ? midnight
+            : firstStroke + beat * Double(number - 1) + rests.reduce(0) { $0 + ($1.after < number ? $1.length : 0) }
     }
 
     /// How many strokes the bell has struck.
@@ -57,33 +61,31 @@ enum GrapeMeal {
         // Two at once, to catch up.
         bite(5, picked: -0.25, carried: 0, [(0, Hamster.mouth, 0)]),
         bite(5, picked: 0.05, carried: 0.25, [(0.25, Hamster.mouth, 0)]),
-        // It slips out of the hand and bounces on the hat.
+        // It slips out of the hand and lands on the hat.
         bite(
             6, picked: -0.4, carried: -0.25,
             [
-                (-0.25, CGPoint(x: 50, y: -110), 0), (0, Hamster.hatTip, 70), (0.32, Hamster.hatTip, 62),
-                (0.6, Hamster.mouth, 40),
+                (-0.25, CGPoint(x: 50, y: -110), 0), (0, Hamster.hatTip, 70), (0.42, Hamster.hatTip, 0),
+                (0.72, Hamster.mouth, 34),
             ]),
         bite(7, picked: -0.05, carried: 0.2, [(0.2, Hamster.mouth, 0)]),
-        // The arm is too short by now, so it throws.
-        bite(
-            8, picked: -0.4, carried: 0.2,
-            [(-0.2, CGPoint(x: 96, y: -118), 0), (0.2, CGPoint(x: 92, y: -124), 0), (0.42, Hamster.mouth, 60)]),
+        // The cheeks are so wide that they knock against the stand.
+        bite(8, picked: 0, carried: 0, [(0.46, Hamster.mouth, 130)]),
         // It jumps off a cheek up to the bell, and the next stroke sends it back.
         bite(
             9, picked: -0.35, carried: -0.2,
             [
-                (-0.2, CGPoint(x: 100, y: -112), 0), (0.05, CGPoint(x: 74, y: -160), 34), (beat, bell, 44),
-                (beat + 0.36, Hamster.mouth, 60),
+                (-0.2, CGPoint(x: 100, y: -112), 0), (0.05, CGPoint(x: 74, y: -160), 34), (1, bell, 60),
+                (1.42, Hamster.mouth, 70),
             ]),
-        bite(10, picked: 0.46, carried: 0.68, [(0.68, Hamster.mouth, 0)]),
+        bite(10, picked: 0.5, carried: 0.68, [(0.68, Hamster.mouth, 0)]),
         // It is full. The grape has to be pushed.
         bite(
             11, picked: -0.12, carried: 0.44, [(0.1, lips, 0), (0.36, lips, 0), (0.44, Hamster.mouth, 0)], both: true),
         // The last one stays in the open mouth for a moment.
         bite(
-            12, picked: -1.05, carried: 0.1,
-            [(-0.78, offering, 0), (-0.1, offering, 0), (0.08, lips, 0), (0.3, lips, 0), (0.36, Hamster.mouth, 0)]),
+            12, picked: -0.85, carried: 0.1,
+            [(-0.6, offering, 0), (-0.1, offering, 0), (0.08, lips, 0), (0.3, lips, 0), (0.36, Hamster.mouth, 0)]),
     ]
 
     private static func bite(
