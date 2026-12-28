@@ -75,10 +75,13 @@ enum LongFuseShow: SurpriseShow {
     }
 
     static func route(_ set: StageSet) -> FuseRoute {
-        FuseRoute(set, from: boxX(set) - wickDistance, to: boxX(set) + FuseCrate.width / 2 + 5)
+        FuseRoute(set, from: boxX(set) - wickDistance, to: boxX(set) + FuseCrate.hole.x + 4)
     }
 
     // MARK: Fuse
+
+    /// The piece of the fuse from the hole to where the spool lands. It is off the spool from the start.
+    private static let unwound = FuseRoute.riser + 40
 
     /// How much of the fuse the spool has left behind, from the box to the loose end.
     private static func laid(at time: Double) -> Double {
@@ -110,7 +113,7 @@ enum LongFuseShow: SurpriseShow {
     static func spool(at time: Double, _ set: StageSet, _ route: FuseRoute) -> (point: CGPoint, wound: Double) {
         let wound = 1 - laid(at: time)
         let radius = FuseCrate.spoolRadius
-        let distance = route.length - FuseRoute.riser - 40
+        let distance = route.length - unwound
         func rolling(_ part: Double) -> CGPoint {
             let along = FuseRoute.wick + (distance - FuseRoute.wick) * (1 - part)
             let (here, next) = (route.point(at: along), route.point(at: along + 4))
@@ -144,7 +147,7 @@ enum LongFuseShow: SurpriseShow {
         }
         guard set.time < isBurnt + 1 else { return }
         let length = route.length
-        let laid = laid(at: set.time) * (length - FuseRoute.riser - 40 - FuseRoute.wick) + FuseRoute.riser + 40
+        let laid = laid(at: set.time) * (length - unwound - FuseRoute.wick) + unwound
         var from = length - laid
         if set.time > isLaid { from = FuseRoute.wick * (1 - set.ease(isLaid, isLaid + 0.25)) }
         let burnt = burnt(at: set.time) * length
@@ -171,7 +174,7 @@ enum LongFuseShow: SurpriseShow {
     private static func leash(_ set: StageSet, _ context: GraphicsContext) {
         let x = currentBoxX(at: set.time, set)
         let spool = CGPoint(x: x + FuseCrate.spoolRadius - 8, y: boxTop(set) - 17 - FuseCrate.spoolRadius)
-        let hole = CGPoint(x: x + FuseCrate.width / 2 + 5, y: set.ground - 50)
+        let hole = CGPoint(x: x + FuseCrate.hole.x + 4, y: set.ground + FuseCrate.hole.y)
         let swing = 5 * sin(set.time * 10)
         cord(
             .curve([
@@ -297,8 +300,8 @@ enum LongFuseShow: SurpriseShow {
 
     /// The hole that the spark went into smokes a little.
     private static func hole(_ set: StageSet, _ context: GraphicsContext) {
-        let hole = CGPoint(x: boxX(set) + FuseCrate.width / 2 + 8, y: set.ground - 56)
-        BurningFuse.smoke(set, in: context, rate: 7, life: 1.2, scale: 1.5) { time in
+        let hole = CGPoint(x: boxX(set) + FuseCrate.hole.x + 7, y: set.ground + FuseCrate.hole.y - 6)
+        Cloud.smoke.trail(set, in: context, rate: 7, life: 1.2, scale: 1.5) { time in
             time > isBurnt && time < swells ? hole : nil
         }
     }
@@ -313,7 +316,7 @@ enum LongFuseShow: SurpriseShow {
             guard time > rolls, time < bang else { return nil }
             return CGPoint(x: foot.x + 42 - 16 * burnt, y: foot.y - 66 + 40 * burnt)
         }
-        BurningFuse.smoke(set, in: context, rate: 24, life: 1, scale: 0.9, place: spark)
+        Cloud.smoke.trail(set, in: context, rate: 24, life: 1, scale: 0.9, place: spark)
         var rocket = context
         rocket.translateBy(x: foot.x, y: foot.y)
         rocket.rotate(by: .radians(0.12))
@@ -322,22 +325,8 @@ enum LongFuseShow: SurpriseShow {
             set, in: context, strength: set.ease(rolls, rolls + 0.4), scale: 1.2, smokes: false, place: spark)
     }
 
-    /// Where the last rocket is after the bang, from the box up to where it bursts.
-    static func escaping(at time: Double, _ set: StageSet) -> (place: CGPoint, angle: Double) {
-        let peak = Fireworks.peak(of: finale, in: set.size)
-        let way = 1 - pow(1 - StageSet.progress(bang, blooms, at: time), 1.8)
-        let from = CGPoint(x: boxX(set), y: boxTop(set))
-        // It wriggles, because nobody planned this.
-        return (
-            CGPoint(
-                x: from.x + (set.x(peak.x) - from.x) * way + 26 * sin(way * 9) * (1 - way),
-                y: from.y + (peak.y - from.y) * way),
-            0.3 * cos(way * 9) * (1 - way)
-        )
-    }
-
     private static func escape(_ set: StageSet, _ context: GraphicsContext) {
-        BurningFuse.smoke(set, in: context, rate: 60, life: 0.9, scale: 1.6) { time in
+        Cloud.smoke.trail(set, in: context, rate: 60, life: 0.9, scale: 1.6) { time in
             time > bang && time < blooms ? escaping(at: time, set).place : nil
         }
         guard set.time > bang, set.time < blooms else { return }
@@ -387,7 +376,7 @@ enum LongFuseShow: SurpriseShow {
             tube.translateBy(x: foot.x, y: foot.y)
             tube.rotate(by: .radians(side * lean))
             FuseCrate.drawTube(in: tube, side < 0 ? Paint.pine : Color(hex: 0x7A4BC2))
-            BurningFuse.smoke(set, in: context, rate: 14, life: 1.1, scale: 1) { time in
+            Cloud.smoke.trail(set, in: context, rate: 14, life: 1.1, scale: 1) { time in
                 time > drops + 0.3 && time < crashes ? CGPoint(x: foot.x + side * 11, y: foot.y - 46) : nil
             }
         }

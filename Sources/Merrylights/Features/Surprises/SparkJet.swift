@@ -35,12 +35,15 @@ struct SparkJet {
     static let silver = Paint.warm.components
 
     /// Adds the sparks that fly at the moment of `set`. `nozzle` is the mouth of the tube at a moment and the direction
-    /// in which it points in radians, where 0 is to the right.
+    /// in which it points in radians, where 0 is to the right. Both are those of a show that runs left to right, because
+    /// sprites have no `mirrored` context.
     func add(_ set: StageSet, to batch: inout SpriteBatch, nozzle: (Double) -> (point: CGPoint, angle: Double)) {
         guard set.time > start, set.time < end + life else { return }
         for (index, born, age) in set.emissions(rate: rate, life: life) where born > start && born < end {
             let power = StageSet.ease(start, start + swells, at: born) * (1 - StageSet.ease(end - fades, end, at: born))
-            let (point, direction) = nozzle(born)
+            let (mouth, heading) = nozzle(born)
+            let point = CGPoint(x: set.x(mouth.x), y: mouth.y)
+            let direction = set.isMirrored ? .pi - heading : heading
             // More of them in the middle, so the cone has a soft edge.
             let aside = 2 * Self.even(index, over: 17, salt) - 1
             let angle = direction + aside * (0.35 + 0.65 * abs(aside)) * spread

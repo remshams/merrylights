@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// The firework wheel in the box, and all the sparks of the box.
+/// The firework wheel in the box.
 extension LongFuseShow {
     struct Wheel {
         var center: CGPoint
@@ -87,89 +87,5 @@ extension LongFuseShow {
         FuseCrate.drawWheelBack(rotation: wheel.rotation, in: frame)
         if (boards..<crashes).contains(set.time) { mouse(set, route, context) }
         FuseCrate.drawWheelFront(rotation: wheel.rotation, in: frame)
-    }
-
-    // MARK: Sparks
-
-    static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {
-        guard set.time > bursts else { return }
-        let stage = Mirror(set)
-        let gravity: CGFloat = 760
-        let reach = min(set.size.height * 0.62, 640)
-        for side in [-1.0, 1] {
-            let jet = SparkJet(
-                start: bursts + 0.1, end: drops + 0.1, rate: 1000, swells: 0.5, fades: 0.9, life: 2,
-                speed: (2 * gravity * reach).squareRoot(),
-                spread: 0.34, trail: 0.22, thickness: 1.8, light: 0.6, gravity: gravity, salt: side < 0 ? 840 : 850,
-                colors: side < 0 ? [SparkJet.gold, pink, rose, pink] : [SparkJet.gold, green, mint, green])
-            jet.add(set, to: &batch) { _ in
-                let mouth = tube(side, set)
-                return stage.nozzle(CGPoint(x: mouth.x, y: mouth.y - 40), -.pi / 2 + side * lean)
-            }
-        }
-        // All at once, once.
-        SparkJet(
-            start: bursts, end: bursts + 0.3, rate: 700, swells: 0.05, fades: 0.1, life: 1.1,
-            speed: (2 * gravity * reach).squareRoot(), spread: 0.8, trail: 0.2, light: 0.7, gravity: gravity, salt: 830,
-            colors: [SparkJet.gold, SparkJet.silver]
-        ).add(set, to: &batch) { _ in stage.nozzle(CGPoint(x: boxX(set), y: boxTop(set)), -.pi / 2) }
-        flare(set, to: &batch)
-        // The tubes of the wheel would light up a place each time they pass, and it rolls fast. So the sparks leave the
-        // whole rim, evenly spread, and its light is steady (ADR 0005).
-        let rate = 1800.0
-        SparkJet(
-            start: boards - 0.15, end: crashes, rate: rate, swells: 0.4, fades: 0.2, life: 0.75, speed: 400,
-            spread: 0.2,
-            trail: 0.26, thickness: 1.9, light: 0.36, gravity: 260, salt: 860,
-            colors: [SparkJet.gold, orange, blue]
-        ).add(set, to: &batch) { time in
-            let center = wheel(at: time, set).center
-            let angle = SparkJet.even(Int((time * rate).rounded()), over: 23, 867) * 2 * .pi
-            return stage.nozzle(
-                CGPoint(
-                    x: center.x + cos(angle) * FuseCrate.wheelRadius, y: center.y + sin(angle) * FuseCrate.wheelRadius),
-                angle + .pi / 2)
-        }
-    }
-
-    /// What the last rocket has in it.
-    static let finale = Fireworks.Rocket(x: 0.5, seed: 30, scale: 1.5)
-
-    /// The fire of the last rocket, and its burst.
-    private static func flare(_ set: StageSet, to batch: inout SpriteBatch) {
-        let stage = Mirror(set)
-        SparkJet(
-            start: bang, end: blooms, rate: 600, swells: 0.1, fades: 0.2, life: 0.6, speed: 260, spread: 0.4,
-            trail: 0.14, light: 0.6, gravity: 160, salt: 890, colors: [SparkJet.gold, orange]
-        ).add(set, to: &batch) { stage.nozzle(escaping(at: $0, set).place, .pi / 2) }
-        // It has climbed already, so only the burst is left to do.
-        guard set.time > blooms else { return }
-        Fireworks.add(finale, age: Fireworks.rise + set.time - blooms, size: set.size, to: &batch)
-    }
-
-    private static let pink = Color(hex: 0xFF3D96).components
-    private static let rose = Color(hex: 0xFF86B8).components
-    private static let mint = Color(hex: 0x74DDA0).components
-    private static let green = Color(hex: 0x12B565).components
-    private static let blue = Color(hex: 0x2F86F0).components
-    private static let orange = Color(hex: 0xFF8A1E).components
-
-    /// The sprites have no `mirrored` context, so each spark starts on the mirrored side.
-    private struct Mirror {
-        let set: StageSet
-        init(_ set: StageSet) { self.set = set }
-
-        func nozzle(_ point: CGPoint, _ angle: Double) -> (point: CGPoint, angle: Double) {
-            (CGPoint(x: set.x(point.x), y: point.y), set.isMirrored ? .pi - angle : angle)
-        }
-    }
-
-    /// How far the fountains lean to the side, in radians.
-    static let lean = 0.26
-
-    /// Where the tube of a fountain stands in the box.
-    static func tube(_ side: Double, _ set: StageSet) -> CGPoint {
-        let up = set.ease(bursts, bursts + 0.25) * (1 - set.ease(crashes, crashes + 0.18))
-        return CGPoint(x: boxX(set) + side * 56, y: boxTop(set) + 60 * (1 - up))
     }
 }

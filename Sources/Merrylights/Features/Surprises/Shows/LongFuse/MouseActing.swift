@@ -219,9 +219,9 @@ extension LongFuseShow {
         pose.goggles = 1
         pose.tail = time * 9
         let wheel = wheel(at: max(time, boards), set)
-        let floor = FuseCrate.wheelRadius - 21
         pose.place = CGPoint(
-            x: wheel.center.x - sin(wheel.tilt) * floor, y: wheel.center.y + cos(wheel.tilt) * floor)
+            x: wheel.center.x - sin(wheel.tilt) * FuseCrate.wheelFloor,
+            y: wheel.center.y + cos(wheel.tilt) * FuseCrate.wheelFloor)
         guard time > boards else {
             let way = set.progress(bursts, boards)
             pose.place = seat(set).mixed(with: pose.place, by: way)
@@ -294,9 +294,9 @@ extension LongFuseShow {
     private static func tumble(_ pose: inout Mouse.Pose, _ set: StageSet) {
         let wheel = wheel(at: set.time, set)
         let turn = 2 * 2 * .pi * StageSet.smooth(StageSet.progress(0.34, 0.9, at: set.progress(rolls, crashes)))
-        let floor = FuseCrate.wheelRadius - 21
         pose.place = CGPoint(
-            x: wheel.center.x - sin(wheel.tilt + turn) * floor, y: wheel.center.y + cos(wheel.tilt + turn) * floor)
+            x: wheel.center.x - sin(wheel.tilt + turn) * FuseCrate.wheelFloor,
+            y: wheel.center.y + cos(wheel.tilt + turn) * FuseCrate.wheelFloor)
         pose.angle += turn
     }
 
@@ -400,8 +400,6 @@ extension LongFuseShow {
         match.glow(at: CGPoint(x: -28, y: -14), radius: 46, color: Paint.candleGlow, strength: 0.8 * flare)
         var flame = match
         flame.translateBy(x: -27, y: -8)
-        flame.scaleBy(x: flare, y: flare * (1 + 0.08 * sin(set.time * 13)))
-        flame.paint(.blob([(0, 5), (-8, -4), (-2, -25), (4, -14), (8, -4)]), Paint.carrot, outline: 1.4)
-        flame.fill(.blob([(0, 3), (-4, -3), (-1, -13), (4, -3)]), with: .color(Paint.warm))
+        MatchFlame.draw(size: flare, time: set.time, in: flame)
     }
 }

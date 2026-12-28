@@ -48,3 +48,7 @@ enum Foam {
         }
     }
 }
+
+extension Cloud {
+    static let foam = Cloud(shade: Color(hex: 0xF2D9A0), body: Color(hex: 0xFFF7E2), shine: .white)
+}

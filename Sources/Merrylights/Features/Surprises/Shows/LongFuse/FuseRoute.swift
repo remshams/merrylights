@@ -8,7 +8,7 @@ import SwiftUI
 struct FuseRoute {
     /// The loose end stands up like a wick.
     static let wick: CGFloat = 54
-    /// The height at which the fuse goes into the box.
+    /// How far the fuse rises from the ground to the hole in the box.
     static let riser: CGFloat = 40
     private static let inset: CGFloat = 17
     private static let radius: CGFloat = 44

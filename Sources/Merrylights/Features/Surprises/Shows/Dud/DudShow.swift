@@ -94,10 +94,7 @@ enum DudShow: SurpriseShow {
             gravity: 160, salt: 880, colors: [SparkJet.gold, SparkJet.silver, SparkJet.gold])
         jet.add(set, to: &batch) { time in
             let flight = flight(at: time, set)
-            let angle = flight.heading + .pi
-            return (
-                CGPoint(x: set.x(flight.place.x), y: flight.place.y), set.isMirrored ? .pi - angle : angle
-            )
+            return (flight.place, flight.heading + .pi)
         }
         let center = burstCenter(set)
         FishBurst(
@@ -341,12 +338,12 @@ enum DudShow: SurpriseShow {
 
     /// Its smoke rises behind the penguin, which needs its face.
     private static func fuseSmoke(_ set: StageSet, _ context: GraphicsContext) {
-        BurningFuse.smoke(set, in: context, rate: 60, life: 0.9) { smoulder(at: $0, set) }
+        Cloud.smoke.trail(set, in: context, rate: 60, life: 0.9) { smoulder(at: $0, set) }
     }
 
     /// The smoke behind the rocket, and the big puff where it goes off.
     private static func exhaust(_ set: StageSet, _ context: GraphicsContext) {
-        BurningFuse.smoke(set, in: context, rate: 70, life: 1.1, scale: 2.6) { time in
+        Cloud.smoke.trail(set, in: context, rate: 70, life: 1.1, scale: 2.6) { time in
             time > launches && time < bursts ? flight(at: time, set).place : nil
         }
         Cloud.smoke.puff(
@@ -426,9 +423,7 @@ enum DudShow: SurpriseShow {
         let flare = set.ease(strikes + 0.1, strikes + 0.25)
         guard fall == 0 else { return }
         match.glow(at: CGPoint(x: 2, y: -6), radius: 46, color: Paint.candleGlow, strength: 0.8 * flare)
-        match.scaleBy(x: flare, y: flare * (1 + 0.08 * sin(set.time * 13)))
-        match.paint(.blob([(0, 5), (-8, -4), (-2, -25), (4, -14), (8, -4)]), Paint.carrot, outline: 1.4)
-        match.fill(.blob([(0, 3), (-4, -3), (-1, -13), (4, -3)]), with: .color(Paint.warm))
+        MatchFlame.draw(size: flare, time: set.time, in: match)
     }
 
     /// From next to the penguin to the loose end of the fuse.
@@ -437,4 +432,10 @@ enum DudShow: SurpriseShow {
         let end = CGPoint(x: nozzle.x + DudRocket.fuseEnd.x, y: nozzle.y + DudRocket.fuseEnd.y + 6)
         return CGPoint(x: end.x - 26, y: end.y - 34).mixed(with: end, by: set.ease(strikes + 0.25, burns - 0.05))
     }
+}
+
+extension Cloud {
+    /// The burst of the rocket, more comic than hot.
+    static let fire = Cloud(
+        shade: Color(hex: 0xF0651E), body: Color(hex: 0xFFAE2B), shine: Color(hex: 0xFFE9A8), thins: true)
 }

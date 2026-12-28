@@ -44,7 +44,7 @@ enum Mouse {
     private static let pink = Color(hex: 0xF4A9A6)
     private static let vest = Color(hex: 0xFF7A1F)
     private static let stripe = Color(hex: 0xF4F08A)
-    private static let sootColor = Color(hex: 0x37323A)
+    fileprivate static let sootColor = Color(hex: 0x37323A)
 
     /// Draws the mouse with its feet at the origin, about 160 points high with its ears.
     static func draw(_ pose: Pose, in context: GraphicsContext) {
@@ -269,4 +269,10 @@ enum Mouse {
             head.ink(glass, 3.4, Paint.amber.lighter(0.1))
         }
     }
+}
+
+extension Cloud {
+    /// The bang in the box, which also colors the mouse.
+    static let soot = Cloud(
+        shade: Mouse.sootColor, body: Color(hex: 0x57505C), shine: Color(hex: 0x665E6C), thins: true)
 }
