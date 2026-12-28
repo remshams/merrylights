@@ -94,19 +94,23 @@ enum FuseCrate {
     static let spoolRadius: CGFloat = 40
 
     /// The wooden spool around the origin. `wound` is how much of the fuse is still on it, from 0 to 1.
-    static func drawSpool(wound: Double, in context: GraphicsContext) {
+    /// `blur` is how far its pattern runs together, as on the wheel.
+    static func drawSpool(wound: Double, blur: Double, in context: GraphicsContext) {
         context.paint(.circle(0, 0, spoolRadius), Paint.cookie, outline: 1.9)
         context.ink(.circle(0, 0, spoolRadius - 4), 1.2, Paint.crust)
+        var holes = context
+        holes.opacity *= 1 - blur
         for hole in 0..<5 {
             let angle = Double(hole) / 5 * 2 * .pi
-            context.paint(.circle(cos(angle) * 23, sin(angle) * 23, 6), Paint.cocoa, outline: 1.2)
+            holes.paint(.circle(cos(angle) * 23, sin(angle) * 23, 6), Paint.cocoa, outline: 1.2)
         }
         let coil = 13 + 20 * wound
         if wound > 0.03 {
             context.paint(.circle(0, 0, coil), Paint.snow, outline: 1.8)
             for ring in stride(from: 13.0, to: coil - 1, by: 6) {
+                context.ink(.circle(0, 0, ring + 1), 3, Paint.cranberry.opacity(0.5 * blur))
                 context.stroke(
-                    .circle(0, 0, ring + 1), with: .color(Paint.cranberry),
+                    .circle(0, 0, ring + 1), with: .color(Paint.cranberry.opacity(1 - blur)),
                     style: StrokeStyle(lineWidth: 3, dash: [7, 6]))
             }
         }
@@ -121,13 +125,15 @@ enum FuseCrate {
     static let wheelFloor = wheelRadius - 21
 
     /// The far side of the wheel with its spokes, around the origin. The runner is in front of it.
-    static func drawWheelBack(rotation: Double, in context: GraphicsContext) {
+    static func drawWheelBack(rotation: Double, blur: Double, in context: GraphicsContext) {
         var wheel = context
         wheel.rotate(by: .radians(rotation))
+        var spokes = wheel
+        spokes.opacity *= 1 - 0.75 * blur
         for spoke in 0..<6 {
             let angle = Double(spoke) / 6 * 2 * .pi
             let end = CGPoint(x: cos(angle) * (wheelRadius - 6), y: sin(angle) * (wheelRadius - 6))
-            wheel.tube(.line([(0, 0), (end.x, end.y)]), 5, Paint.amber.darker(0.15), edge: 8.4)
+            spokes.tube(.line([(0, 0), (end.x, end.y)]), 5, Paint.amber.darker(0.15), edge: 8.4)
         }
         wheel.paint(.circle(0, 0, 13), trim, outline: 1.8)
     }

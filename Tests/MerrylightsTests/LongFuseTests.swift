@@ -70,7 +70,7 @@ struct LongFuseTests {
         }
         #expect(farthest < 190, "The spark was \(farthest) points away")
         #expect(lit.count > layout.charms.count * 9 / 10)
-        let after = LongFuseShow.effects(set(Self.sizes[1], garland, seed: seed, time: LongFuseShow.isBurnt + 1))
+        let after = LongFuseShow.effects(set(Self.sizes[1], garland, seed: seed, time: LongFuseShow.isGone))
         #expect(layout.charms.allSatisfy { after.power(of: $0) == 1 })
     }
 
@@ -83,6 +83,40 @@ struct LongFuseTests {
                 var sky = SpriteBatch()
                 LongFuseShow.addSky(set(size, nil, seed: seed, time: time), to: &sky)
                 return sky
+            })
+        #expect(flashes.inWholeSky <= 2)
+        #expect(flashes.inOnePart <= 2)
+    }
+
+    /// The stripes start at the box. If they started at the end that burns, they would slide along the whole fuse and
+    /// flicker, in parts that are too small for the count of flashes (ADR 0005).
+    @Test func theStripesLieStillWhileTheFuseBurns() {
+        let route = LongFuseShow.route(set(Self.sizes[1], nil))
+        func places(from: CGFloat) -> [CGPoint] {
+            var places: [CGPoint] = []
+            route.path(from: from, to: route.length).forEach { element in
+                switch element {
+                case .move(let place), .line(let place): places.append(place)
+                default: break
+                }
+            }
+            return places
+        }
+        let (whole, half) = (places(from: 0), places(from: route.length / 2 + 3))
+        #expect(half.count > 100)
+        // The last place is the end that burns.
+        #expect(whole.starts(with: half.dropLast()))
+    }
+
+    /// The wheel while it spins up on its post, where its rim, spokes and tubes pass the same places again and again
+    /// (ADR 0005). Afterwards it rolls past each place once.
+    @Test(arguments: [CGSize(width: 1000, height: 560), CGSize(width: 1600, height: 900)])
+    func theWheelOnItsPostFlashesAtMostTwiceASecond(size: CGSize) throws {
+        let start = LongFuseShow.boards
+        let flashes = try #require(
+            SkyFlashes(duration: LongFuseShow.drops - start, size: size) { time, scale in
+                Canvas { context, _ in LongFuseShow.wheel(set(size, nil, time: start + time), context) {} }
+                    .cgImage(size: size, scale: scale)
             })
         #expect(flashes.inWholeSky <= 2)
         #expect(flashes.inOnePart <= 2)

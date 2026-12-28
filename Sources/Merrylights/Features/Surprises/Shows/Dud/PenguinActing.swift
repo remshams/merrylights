@@ -9,6 +9,24 @@ extension DudShow {
         var angle = 0.0
         var stretch = 1.0
         var pose = Penguin.Pose()
+
+        /// On the way to another pose. The face changes at once.
+        func mixed(with other: Actor, by way: Double) -> Actor {
+            func mix(_ from: Double, _ to: Double) -> Double { from + (to - from) * way }
+            func mix(_ from: CGPoint?, _ to: CGPoint?, hanging: CGPoint) -> CGPoint {
+                (from ?? hanging).mixed(with: to ?? hanging, by: way)
+            }
+            var mixed = other
+            mixed.place = place.mixed(with: other.place, by: way)
+            mixed.angle = mix(angle, other.angle)
+            mixed.stretch = mix(stretch, other.stretch)
+            mixed.pose.headTilt = mix(pose.headTilt, other.pose.headTilt)
+            mixed.pose.step = mix(pose.step, other.pose.step)
+            mixed.pose.kick = mix(pose.kick, other.pose.kick)
+            mixed.pose.leftFlipper = mix(pose.leftFlipper, other.pose.leftFlipper, hanging: hanging.left)
+            mixed.pose.rightFlipper = mix(pose.rightFlipper, other.pose.rightFlipper, hanging: hanging.right)
+            return mixed
+        }
     }
 
     static func penguin(
@@ -28,7 +46,18 @@ extension DudShow {
         return body
     }
 
+    /// Where a pose follows on another one. It takes the penguin a moment to change.
+    private static let changes = [
+        arrives, strikes, flees, hides, sneaks, looks, sighs, swings, topples - 0.15, smells, hurries,
+    ]
+
     static func actor(_ set: StageSet) -> Actor {
+        let now = scene(set)
+        guard let change = changes.last(where: { $0 <= set.time }), set.time < change + 0.12 else { return now }
+        return scene(set.at(change - 0.001)).mixed(with: now, by: set.ease(change, change + 0.12))
+    }
+
+    private static func scene(_ set: StageSet) -> Actor {
         switch set.time {
         case ..<strikes: arriving(set)
         case ..<sneaks: lighting(set)
@@ -42,7 +71,7 @@ extension DudShow {
     }
 
     /// Flippers that hang down.
-    private static let hanging = (left: CGPoint(x: -44, y: 14), right: CGPoint(x: 44, y: 14))
+    static let hanging = (left: CGPoint(x: -44, y: 14), right: CGPoint(x: 44, y: 14))
     /// Flippers over the head.
     private static let covering = (left: CGPoint(x: -17, y: -64), right: CGPoint(x: 17, y: -64))
     /// Where the flippers hold the rocket, measured from its nozzle.
@@ -165,8 +194,7 @@ extension DudShow {
             actor.pose.step = sin(step * .pi)
             actor.place.y -= 9 * abs(sin(step * .pi))
             actor.angle = 0.1
-            // It gets up from behind its flippers.
-            actor.stretch = 1.04 - 0.12 * (1 - set.ease(sneaks, sneaks + 0.2))
+            actor.stretch = 1.04
             actor.pose.eyes = .wide
             actor.pose.leftFlipper = CGPoint(x: -44, y: -18)
             actor.pose.rightFlipper = CGPoint(x: 44, y: -22)
@@ -180,7 +208,6 @@ extension DudShow {
         }
         let lean = set.ease(looks, looks + 0.25)
         let knock = max(0, sin((time - looks - 0.25) * 25)) * ((looks + 0.25..<looks + 0.75).contains(time) ? 1 : 0)
-        actor.stretch = 1.04 - 0.04 * lean
         actor.angle = 0.1 + 0.12 * lean * (1 - set.ease(sighs - 0.2, sighs))
         actor.pose.headTilt = 0.22 * lean
         actor.pose.rightFlipper = CGPoint(x: 44 + 9 * knock, y: -20)
@@ -222,10 +249,6 @@ extension DudShow {
         return actor
     }
 
-    private static func walkingOff(_ set: StageSet) -> CGFloat {
-        pickX(set) + (launchX(set) - pickX(set)) * set.progress(trudges, smells)
-    }
-
     /// Moves the flippers from hanging down to where they hold the rocket.
     private static func hold(_ actor: inout Actor, _ rocket: Spot, by amount: Double) {
         actor.pose.leftFlipper = hanging.left.mixed(with: place(on: rocket, grips.left, for: actor), by: amount)
@@ -250,7 +273,8 @@ extension DudShow {
     /// The same without what depends on the rocket: it walks over, bends down, heaves, and leaves.
     static func carryingBody(_ set: StageSet) -> Actor {
         let time = set.time
-        var actor = Actor(place: CGPoint(x: walkingOff(set), y: set.ground))
+        let trot = set.progress(trudges, smells)
+        var actor = Actor(place: CGPoint(x: pickX(set) + (launchX(set) - pickX(set)) * trot, y: set.ground))
         let bends = set.ease(lifts - 0.22, lifts - 0.02)
         if time < lifts {
             let way = set.progress(fetches, lifts - 0.2)
@@ -263,7 +287,9 @@ extension DudShow {
         actor.angle += 0.42 * bends * (1 - heaves) - 0.13 * heaves * (1 - settles)
         actor.stretch = 1 - 0.2 * bends * (1 - heaves) + 0.07 * heaves * (1 - settles)
         if time > trudges, time < smells {
-            waddle(&actor, at: time * 8.5, amount: set.ease(trudges, trudges + 0.15))
+            waddle(
+                &actor, at: time * 8.5,
+                amount: set.ease(trudges, trudges + 0.15) * (1 - set.ease(smells - 0.15, smells)))
             actor.pose.headTilt = 0.2 * set.ease(trudges, trudges + 0.3)
         }
         // It braces itself.
@@ -359,11 +385,11 @@ extension DudShow {
         let flap = 26 * sin(set.time * 34) * (1 - hangs)
         actor.pose.leftFlipper = CGPoint(x: -54 + 18 * hangs, y: -26 - 36 * hangs + flap)
         actor.pose.rightFlipper = CGPoint(x: 54 - 18 * hangs, y: -26 - 36 * hangs - flap)
-        // It pulls the cord.
-        if (opens - 0.3..<opens).contains(set.time) {
-            actor.pose.rightFlipper = CGPoint(x: 8, y: -14)
-                .mixed(with: CGPoint(x: 62, y: -30), by: set.ease(opens - 0.14, opens - 0.04))
-        }
+        // It pulls the cord, and the jerk takes its flipper up.
+        let cord = CGPoint(x: 8, y: -14)
+            .mixed(with: CGPoint(x: 62, y: -30), by: set.ease(opens - 0.14, opens - 0.04))
+        let pulls = set.ease(opens - 0.3, opens - 0.2) * (1 - set.ease(opens, opens + 0.15))
+        actor.pose.rightFlipper = actor.pose.rightFlipper?.mixed(with: cord, by: pulls)
         actor.pose.step = 0.7 * sin(set.time * (glides > 0 ? 6 : 26))
         let since = set.time - opens
         if since < 0.3 {
@@ -373,11 +399,14 @@ extension DudShow {
         } else if set.time < lands - 0.3 {
             // The fish is on its left. That is what was in there!
             let isProud = since > 1.2
+            let proud = StageSet.ease(1.2, 1.4, at: since)
             actor.pose.turn = -0.8
             actor.pose.gaze = -1
             actor.pose.eyes = isProud ? .happy : .wide
             actor.pose.beak = isProud ? 0.8 : 0.35
-            actor.pose.headTilt = isProud ? 0.13 * sin(since * 9) : -0.1
+            actor.pose.headTilt =
+                (0.13 * sin((since - 1.2) * 9) * proud - 0.1 * StageSet.ease(0.3, 0.5, at: since) * (1 - proud))
+                * (1 - set.ease(lands - 0.5, lands - 0.3))
         } else {
             actor.pose.gaze = 1
             actor.pose.eyes = .wide
@@ -467,6 +496,8 @@ extension DudShow {
 
     /// How high the hat sits above the middle of the penguin.
     private static let onHead: CGFloat = -83
+    /// How big the tip of the rocket is on the penguin.
+    private static let hatScale: CGFloat = 0.8
 
     /// Where the hat coughs up the last star.
     static func hatTip(_ set: StageSet) -> CGPoint {
@@ -487,6 +518,7 @@ extension DudShow {
             var tip = context
             tip.translateBy(x: actor.place.x, y: head - (head + 60) * left * (2 - left))
             tip.rotate(by: .radians(-2.4 * left))
+            tip.scaleBy(x: hatScale * scale, y: hatScale * scale)
             DudRocket.drawTip(wilt: 0, in: tip)
             return
         }
@@ -494,7 +526,7 @@ extension DudShow {
         var tip = cloth
         tip.translateBy(x: 0, y: onHead)
         tip.rotate(by: .radians(-0.08))
-        tip.scaleBy(x: 0.8, y: 0.8)
+        tip.scaleBy(x: hatScale, y: hatScale)
         // For a moment it looks smart.
         let droops = age - 0.3
         // It coughs once more, and one star was left.

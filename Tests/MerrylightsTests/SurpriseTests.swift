@@ -91,38 +91,57 @@ struct SurpriseTests {
         }
     }
 
-    /// Each scene starts where the last one ended. Only a bang may hide a jump.
-    @Test(arguments: [CGSize(width: 1000, height: 560), CGSize(width: 1600, height: 900)])
+    /// Each scene starts where the last one ended. Only a bang or a landing may hide a jump.
+    @Test(arguments: [
+        CGSize(width: 1000, height: 560), CGSize(width: 900, height: 1600), CGSize(width: 1600, height: 900),
+        CGSize(width: 5120, height: 1440),
+    ])
     func theMouseAndThePenguinNeverJump(size: CGSize) {
         func set(_ surprise: Surprise) -> StageSet {
             StageSet(size: size, time: 0, surprise: surprise, seed: 0, garland: nil, fortune: .snail)
         }
         let (fuse, dud) = (set(.longFuse), set(.dud))
         let route = LongFuseShow.route(fuse)
-        expectSteady(fuse, except: [LongFuseShow.bursts, LongFuseShow.bang]) { set in
+        let hits = [LongFuseShow.bursts, LongFuseShow.boards, LongFuseShow.crashes, LongFuseShow.bang]
+        expectSteady(fuse, except: hits) { set in
             let pose = LongFuseShow.pose(set, route)
-            return (pose.place, pose.angle)
+            return Figure(
+                place: pose.place, hands: [pose.leftHand, pose.rightHand], angles: [pose.angle, pose.tilt])
         }
         expectSteady(dud, except: [DudShow.bursts]) { set in
             let actor = DudShow.actor(set)
-            return (actor.place, actor.angle)
+            return Figure(
+                place: actor.place,
+                hands: [
+                    actor.pose.leftFlipper ?? DudShow.hanging.left, actor.pose.rightFlipper ?? DudShow.hanging.right,
+                ],
+                angles: [actor.angle, actor.pose.headTilt])
         }
     }
 
-    private func expectSteady(
-        _ set: StageSet, except bangs: [Double], figure: (StageSet) -> (place: CGPoint, angle: Double)
-    ) {
+    private struct Figure {
+        let place: CGPoint
+        let hands: [CGPoint]
+        let angles: [Double]
+    }
+
+    private func expectSteady(_ set: StageSet, except hits: [Double], figure: (StageSet) -> Figure) {
+        func way(_ from: CGPoint, _ to: CGPoint) -> CGFloat { hypot(to.x - from.x, to.y - from.y) }
+        // The wheel is faster on a wide screen.
+        let pace = max(1, set.size.width / 1600)
         let step = 0.001
         var last = figure(set)
         for time in stride(from: step, to: set.duration, by: step) {
             let next = figure(set.at(time))
             defer { last = next }
-            if bangs.contains(where: { abs($0 - time) < 2 * step }) { continue }
-            let way = hypot(next.place.x - last.place.x, next.place.y - last.place.y)
-            #expect(way < 8, "\(set.surprise) moves by \(way) at \(time)")
+            if hits.contains(where: { abs($0 - time) < 5 * step }) { continue }
+            let moved = way(last.place, next.place)
+            #expect(moved < 6 * pace, "\(set.surprise) moves by \(moved) at \(time)")
+            let reached = zip(last.hands, next.hands).map(way).max() ?? 0
+            #expect(reached < 4, "\(set.surprise) moves a hand by \(reached) at \(time)")
             // A full turn looks like none.
-            let turn = abs(sin((next.angle - last.angle) / 2))
-            #expect(turn < 0.1, "\(set.surprise) turns by \(turn) at \(time)")
+            let turned = zip(last.angles, next.angles).map { abs(sin(($1 - $0) / 2)) }.max() ?? 0
+            #expect(turned < 0.025 * pace, "\(set.surprise) turns by \(turned) at \(time)")
         }
     }
 }

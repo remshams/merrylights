@@ -46,6 +46,7 @@ extension LongFuseShow {
         let pushing = (left: CGPoint(x: 46, y: -62), right: CGPoint(x: 54, y: -46))
         if time < arrives {
             pose.stride = time * 15
+            pose.pace = 12 * (1 - set.ease(arrives - 0.15, arrives))
             pose.angle = 0.17 * (1 - set.ease(arrives - 0.25, arrives))
             (pose.leftHand, pose.rightHand) = pushing
             pose.gaze.x = 0.9
@@ -63,15 +64,15 @@ extension LongFuseShow {
             // On tiptoe while it is up there.
             pose.stretch = 1 + 0.05 * max(0, -pose.gaze.y)
             // It points out the way, and its foot taps.
-            let points = set.ease(unwinds, unwinds + 0.2) * (1 - set.ease(isLaid - 0.25, isLaid))
+            let lets = set.ease(unwinds, unwinds + 0.2)
+            let points = lets * (1 - set.ease(isLaid - 0.25, isLaid))
             func hand(_ side: CGFloat) -> CGPoint {
                 let isNear = pose.gaze.x * side > 0
-                return CGPoint(x: side * 33, y: -30)
+                return (side < 0 ? Mouse.resting.left : Mouse.resting.right)
                     .mixed(
                         with: CGPoint(x: side * 20 + pose.gaze.x * 42, y: -60 + pose.gaze.y * 42),
                         by: isNear ? points * min(1, abs(pose.gaze.x) * 4) : 0)
             }
-            let lets = set.ease(unwinds, unwinds + 0.2)
             pose.leftHand = pushing.left.mixed(with: hand(-1), by: lets)
             pose.rightHand = pushing.right.mixed(with: hand(1), by: lets)
         }
@@ -194,7 +195,7 @@ extension LongFuseShow {
         let up = set.ease(looksDown - 0.05, looksDown + 0.08)
         pose.angle *= 1 - up
         pose.tilt *= 1 - up
-        pose.stretch = 1 + 0.06 * up
+        pose.stretch += (1.06 - pose.stretch) * up
         pose.mouth = .smile
         pose.eyes = .peeking
         pose.gaze = CGPoint(x: 1, y: 0.9)
@@ -281,21 +282,21 @@ extension LongFuseShow {
         pose.angle += 0.16 * sin((set.time - rolls) * 13)
         pose.tilt = 0.14 * sin((set.time - rolls) * 17)
         guard part > 0.24 else { return }
+        // The legs are too slow by now, until it braces itself.
+        let dizzy = StageSet.ease(0.24, 0.28, at: part)
+        let braces = StageSet.ease(0.93, 0.96, at: part)
+        pose.leftHand = pose.leftHand.mixed(with: CGPoint(x: -50, y: -66 + 24 * sin(set.time * 23)), by: dizzy)
+            .mixed(with: CGPoint(x: 38, y: -70), by: braces)
+        pose.rightHand = pose.rightHand.mixed(with: CGPoint(x: 50, y: -66 - 24 * sin(set.time * 23)), by: dizzy)
+            .mixed(with: CGPoint(x: 52, y: -58), by: braces)
+        pose.pace += 3 * dizzy - 21 * braces
         if part < 0.93 {
-            // The legs are too slow by now.
-            pose.pace = 28
             pose.eyes = .dizzy
             pose.mouth = part < 0.55 ? .yawn : .worry
-            pose.leftHand = CGPoint(x: -50, y: -66 + 24 * sin(set.time * 23))
-            pose.rightHand = CGPoint(x: 50, y: -66 - 24 * sin(set.time * 23))
             pose.gaze = .zero
-            tumble(&pose, set)
-        } else {
-            pose.angle -= 0.3 * set.ease(crashes - 0.18, crashes - 0.05)
-            pose.pace = 7
-            pose.leftHand = CGPoint(x: 38, y: -70)
-            pose.rightHand = CGPoint(x: 52, y: -58)
         }
+        tumble(&pose, set)
+        pose.angle -= 0.3 * set.ease(crashes - 0.18, crashes - 0.05)
     }
 
     /// Then the wheel takes it along, head over heels, twice.

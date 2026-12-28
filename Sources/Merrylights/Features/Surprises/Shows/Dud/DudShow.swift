@@ -318,7 +318,7 @@ enum DudShow: SurpriseShow {
             strength: sin(set.progress(winks, winks + wink) * .pi) + set.ease(smells - 0.75, smells)
                 * (1 - set.ease(launches, launches + 0.2))
         ) { smoulder(at: $0, set) }
-        if (strikes..<burns + 0.4).contains(set.time) { match(set, context) }
+        if (strikes + 0.1..<burns + 0.4).contains(set.time) { match(set, context) }
     }
 
     /// It glows for a moment while the penguin looks at you, so you know before it does.

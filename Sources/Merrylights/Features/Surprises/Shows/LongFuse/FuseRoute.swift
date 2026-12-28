@@ -55,14 +55,15 @@ struct FuseRoute {
         return CGPoint(x: foot.x + 12 * sin(min(1, rise / Self.riser) * .pi), y: foot.y - rise)
     }
 
-    /// The piece of the fuse between two distances.
+    /// The piece of the fuse between two distances. It is drawn from the far end, which lies still while the near one
+    /// burns. Otherwise the stripes would slide along the whole fuse and flicker (ADR 0005).
     func path(from: CGFloat, to: CGFloat) -> Path {
         guard to > from else { return Path() }
         let step: CGFloat = 7
         return Path { path in
-            path.move(to: point(at: from))
-            for distance in stride(from: from + step, to: to, by: step) { path.addLine(to: point(at: distance)) }
-            path.addLine(to: point(at: to))
+            path.move(to: point(at: to))
+            for distance in stride(from: to - step, to: from, by: -step) { path.addLine(to: point(at: distance)) }
+            path.addLine(to: point(at: from))
         }
     }
 
