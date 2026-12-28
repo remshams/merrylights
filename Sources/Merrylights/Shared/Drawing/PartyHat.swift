@@ -1,12 +1,7 @@
 import SwiftUI
 
-/// A paper hat for a character, in the 64 by 64 box of its charm.
+/// A paper hat for a character, in a 64 by 64 box like that of a charm.
 struct PartyHat {
-    static let snowman = PartyHat(base: 18.5, width: 28, height: 40, paper: Paint.cranberry, dots: Paint.gold)
-    static let penguin = PartyHat(base: 16, width: 29, height: 34, paper: Color(hex: 0x2D8CFF), dots: Paint.gold)
-    static let smallPenguin = PartyHat(base: 16, width: 29, height: 34, paper: Paint.gold, dots: Paint.cranberry)
-    static let luckyPig = PartyHat(base: 11, width: 18, height: 24, paper: Paint.cranberry, dots: Paint.gold)
-
     /// The height of the brim in the box.
     let base: CGFloat
     let width: CGFloat
