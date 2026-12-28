@@ -85,7 +85,7 @@ enum OldYearShow: SurpriseShow {
     static let below: CGFloat = 320
 
     /// How far the belly throws the new ones back, and how far they go back from there for the run-up, in places.
-    private static let (thrownBack, backingOff): (CGFloat, CGFloat) = (0.4, 0.45)
+    static let (thrownBack, backingOff): (CGFloat, CGFloat) = (0.4, 0.45)
 
     /// Who stands where. All lengths are in the units of the figures.
     struct Row {
@@ -106,9 +106,9 @@ enum OldYearShow: SurpriseShow {
             new = DigitLine.digits(of: set.newYear)
             old = DigitLine.digits(of: set.newYear - 1)
             change = zip(old, new).prefix { $0 == $1 }.count
-            // On the left the others move aside for the new digits, and need some space for their hands. That is farther
-            // from the middle than the old ones are pushed on the right.
-            var places = CGFloat(new.count) / 2 + CGFloat(new.count - change) + 0.6
+            // On the left the others move aside for the new digits. On the right the old ones are pushed away, not as far,
+            // but the last one stretches out an arm.
+            var places = CGFloat(new.count) / 2 + CGFloat(new.count - change) + 0.75
             // Nobody stands on the left who would stay in the picture when the new ones are thrown back.
             if change == 0 { places += thrownBack + backingOff }
             scale = set.scale(toFit: 2 * places * Self.pitch, atMost: min(1.4 * set.size.height / 900, 2))
@@ -327,7 +327,7 @@ enum OldYearShow: SurpriseShow {
             // Oh.
             let hand = StageSet.ease(letsGo, letsGo + 0.15, at: time)
             pose.leftHand = grip(row, pose).mixed(with: hangingHands.left, by: hand)
-            pose.rightHand = hangingHands.right
+            pose.rightHand = flailing(time).mixed(with: hangingHands.right, by: hand)
             pose.lean = hangingLean - 0.1 * (1 - hand)
             pose.gaze = CGPoint(x: -0.9, y: 0.3)
             pose.eyes = .wide
@@ -356,10 +356,14 @@ enum OldYearShow: SurpriseShow {
             pose.mouth = time > notices + 0.3 ? .gasp : .effort
             pose.stride = time * 26
             pose.rightHand = CGPoint(x: 72, y: -90).mixed(
-                with: CGPoint(x: 150 + 10 * sin(time * 20), y: -178 + 8 * cos(time * 17)),
-                by: StageSet.ease(hits, hits + 0.2, at: time))
+                with: flailing(time), by: StageSet.ease(hits, hits + 0.2, at: time))
         }
         return pose
+    }
+
+    /// Its free hand while it is pushed away.
+    private static func flailing(_ time: Double) -> CGPoint {
+        CGPoint(x: 150 + 10 * sin(time * 20), y: -178 + 8 * cos(time * 17))
     }
 
     /// Its left hand holds on to the neighbor, measured from its own place. Without a neighbor it holds on to the ground.

@@ -44,7 +44,9 @@ struct OldYearTests {
         [CGSize(width: 1600, height: 900), CGSize(width: 900, height: 1600)])
     func nobodyIsPushedOffTheScreen(newYear: Int, size: CGSize) {
         let row = OldYearShow.Row(Self.set(at: 0, newYear: newYear, size: size))
-        #expect(row.x(0) - row.distance >= 85)
+        // Without a neighbor on their left, the first new digit is the one that is thrown back the farthest.
+        let thrown = row.change == 0 ? (OldYearShow.thrownBack + OldYearShow.backingOff) * OldYearShow.Row.pitch : 0
+        #expect(row.x(0) - row.distance - thrown >= 85)
     }
 
     /// Most shows run the other way in every second performance. This one can't, because a year has to be read.
