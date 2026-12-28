@@ -5,12 +5,12 @@ import SwiftUI
 /// and rockets on both sides. The middle of its foot is at zero.
 enum NewYearSquare {
     private struct Digit {
-        /// The middle line of the strokes, in a box 100 wide and 170 high.
+        /// The middle line of the strokes, see `DigitLine`.
         let line: Path
         let bulbs: [CGPoint]
 
         /// A closed line ends where it starts, so its bulbs stay away from that point.
-        init(_ line: Path, bulbs count: Int, isClosed: Bool = false) {
+        init(_ line: Path, bulbs count: Int, isClosed: Bool) {
             self.line = line
             bulbs = (0..<count).compactMap { index in
                 let share = isClosed ? (Double(index) + 0.5) / Double(count) : Double(index) / Double(count - 1)
@@ -19,39 +19,13 @@ enum NewYearSquare {
         }
     }
 
-    private static let digits = [
-        Digit(
-            .blob([(50, 0), (86, 30), (92, 85), (86, 140), (50, 170), (14, 140), (8, 85), (14, 30)]), bulbs: 16,
-            isClosed: true),
-        Digit(.line([(22, 36), (54, 2), (54, 168)]), bulbs: 9),
-        Digit(
-            Path { path in
-                path.addPath(.curve([(10, 44), (22, 10), (52, 0), (84, 14), (88, 50), (66, 90), (10, 168)]))
-                path.addLine(to: CGPoint(x: 92, y: 168))
-            }, bulbs: 14),
-        Digit(
-            .curve([(12, 14), (50, 0), (86, 22), (76, 64), (48, 80), (80, 94), (90, 134), (56, 170), (10, 154)]),
-            bulbs: 13),
-        Digit(.line([(70, 168), (70, 2), (6, 116), (96, 116)]), bulbs: 15),
-        Digit(
-            .curve([(86, 2), (22, 2), (16, 74), (54, 66), (90, 96), (84, 146), (48, 170), (10, 154)]), bulbs: 13),
-        Digit(
-            .curve([
-                (80, 6), (36, 30), (10, 100), (22, 154), (52, 170), (88, 148), (88, 104), (54, 84), (18, 106),
-            ]), bulbs: 14),
-        Digit(.line([(8, 2), (92, 2), (44, 168)]), bulbs: 11),
-        Digit(
-            .blob([
-                (50, 80), (18, 58), (20, 18), (50, 0), (80, 18), (82, 58), (50, 80), (12, 106), (14, 152), (50, 170),
-                (86, 152), (88, 106),
-            ]), bulbs: 18, isClosed: true),
-        Digit(
-            .curve([(20, 164), (64, 140), (90, 70), (78, 16), (48, 0), (12, 22), (12, 66), (46, 86), (82, 64)]),
-            bulbs: 14),
-    ]
+    /// How many bulbs each digit from 0 to 9 has. The lines of 0 and 8 are closed.
+    private static let digits = zip(DigitLine.all, [16, 9, 14, 13, 15, 13, 14, 11, 18, 14]).enumerated().map {
+        Digit($1.0, bulbs: $1.1, isClosed: [0, 8].contains($0))
+    }
 
     private static func layout(_ year: Int) -> [(digit: Digit, origin: CGPoint)] {
-        let numbers = String(year).compactMap(\.wholeNumberValue)
+        let numbers = DigitLine.digits(of: year)
         return numbers.enumerated().map { place, number in
             let shift = CGFloat(place) - CGFloat(numbers.count - 1) / 2
             return (digits[number], CGPoint(x: shift * 141 - 50, y: -190))
