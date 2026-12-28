@@ -4,6 +4,8 @@ import SwiftUI
 enum FuseCrate {
     static let width: CGFloat = 164
     static let height: CGFloat = 92
+    /// The hole on the right side that the fuse goes into, from the middle of the bottom.
+    static let hole = CGPoint(x: width / 2 + 1, y: -50)
 
     private static let wood = Color(hex: 0xC8412F)
     private static let trim = Color(hex: 0xF3C04B)
@@ -60,9 +62,8 @@ enum FuseCrate {
         context.paint(.star(0, -height / 2, outer: 9, inner: 4), Paint.gold, outline: 1)
     }
 
-    /// The hole on the right side that the fuse goes into.
     static func drawHole(in context: GraphicsContext) {
-        context.paint(.oval(width / 2 + 1, -50, 11, 17), Paint.ink, outline: 1.6)
+        context.paint(.oval(hole.x, hole.y, 11, 17), Paint.ink, outline: 1.6)
     }
 
     /// The lid lies on the origin.
@@ -115,6 +116,8 @@ enum FuseCrate {
     // MARK: Wheel
 
     static let wheelRadius: CGFloat = 126
+    /// How far from the hub the feet of a runner are.
+    static let wheelFloor = wheelRadius - 21
     /// The tubes that drive the wheel. A fixed point beside it sees each of them once a turn.
     static let jets = 3
 

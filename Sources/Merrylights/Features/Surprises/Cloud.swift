@@ -1,16 +1,11 @@
 import MerryCore
 import SwiftUI
 
-/// Foam or smoke. Its bubbles melt into one shape with one outline.
+/// Smoke, or anything else that billows. Its bubbles melt into one shape with one outline.
 struct Cloud {
     typealias Bubble = (x: CGFloat, y: CGFloat, radius: CGFloat)
 
-    static let foam = Cloud(shade: Color(hex: 0xF2D9A0), body: Color(hex: 0xFFF7E2), shine: .white)
     static let smoke = Cloud(shade: Color(hex: 0xB4BFD0), body: Color(hex: 0xDEE5EF), shine: Paint.snow, thins: true)
-    static let fire = Cloud(
-        shade: Color(hex: 0xF0651E), body: Color(hex: 0xFFAE2B), shine: Color(hex: 0xFFE9A8), thins: true)
-    static let soot = Cloud(
-        shade: Color(hex: 0x37323A), body: Color(hex: 0x57505C), shine: Color(hex: 0x665E6C), thins: true)
 
     let shade: Color
     let body: Color
@@ -46,6 +41,24 @@ struct Cloud {
             return (
                 center.x + cos(angle) * way, center.y + sin(angle) * way - 34 * age * age,
                 size * (0.6 + 0.6 * scatter(index, salt + 3)) * (0.35 + 0.65 * out) * left
+            )
+        }
+        draw(bubbles, in: context)
+    }
+
+    /// The trail of smoke of something that burns. Its puffs rise, grow, and shrink away.
+    func trail(
+        _ set: StageSet, in context: GraphicsContext, rate: Double, life: Double, scale: CGFloat = 1,
+        place: (Double) -> CGPoint?
+    ) {
+        let bubbles = set.emissions(rate: rate, life: life).compactMap { index, born, age -> Bubble? in
+            guard let from = place(born) else { return nil }
+            let way = age / life
+            let sway = (scatter(index, 821) - 0.5) * 26 * way + sin(age * 3 + Double(index)) * 3
+            let growth = (0.5 + 0.5 * StageSet.ease(0, 0.3, at: way)) * (1 - StageSet.ease(0.3, 1, at: way))
+            return (
+                from.x + sway * scale, from.y - (2 + 46 * way) * scale,
+                (4 + 9 * scatter(index, 822)) * growth * scale
             )
         }
         draw(bubbles, in: context)

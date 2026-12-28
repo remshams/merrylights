@@ -68,8 +68,6 @@ struct SurpriseTests {
     func aMirroredSurprisePushesTheGarlandAtTheMirroredSpot(surprise: Surprise) {
         let size = CGSize(width: 1920, height: 1080)
         let layout = GarlandLayout(garland: GarlandPreset.classic.garland, size: size, charmSize: 46)
-        // The fuse follows the cable, and that isn't the same on both sides of the garland.
-        let leeway = surprise == .longFuse ? 15 : 0.001
         var compared = 0
         for time in stride(from: 0.0, to: surprise.duration, by: 0.1) {
             let plain = surprise.show.effects(
@@ -80,6 +78,8 @@ struct SurpriseTests {
             ).pushes
             #expect(plain.count == mirrored.count, "\(surprise) at \(time)")
             compared += plain.count
+            // The spool rolls along the cable, and that isn't the same on both sides of the garland.
+            let leeway = surprise == .longFuse && time < LongFuseShow.isLaid ? 15 : 0.001
             for (one, other) in zip(plain, mirrored) {
                 #expect(abs(one.center.x + other.center.x - size.width) < leeway, "\(surprise) at \(time)")
                 #expect(one.reach == other.reach, "\(surprise) at \(time)")

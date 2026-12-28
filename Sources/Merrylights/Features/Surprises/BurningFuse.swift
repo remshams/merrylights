@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// The spark at the end of a burning fuse, and smoke. The glow is steady and every spark and puff lives only once, so
+/// The spark at the end of a burning fuse. The glow is steady and every spark and puff lives only once, so
 /// nothing flickers (ADR 0005).
 enum BurningFuse {
     /// Draws the spark, what flies off it and the smoke behind it. `place` says where the fuse burnt at a moment, and is
@@ -10,7 +10,7 @@ enum BurningFuse {
         _ set: StageSet, in context: GraphicsContext, strength: Double = 1, scale: CGFloat = 1,
         smokes: Bool = true, place: (Double) -> CGPoint?
     ) {
-        if smokes { smoke(set, in: context, rate: 60, life: 0.9, scale: scale, place: place) }
+        if smokes { Cloud.smoke.trail(set, in: context, rate: 60, life: 0.9, scale: scale, place: place) }
         for (index, born, age) in set.emissions(rate: 90, life: sparkLife) {
             guard let from = place(born) else { continue }
             spark(index, from: from, age: age, scale: scale, in: context)
@@ -42,22 +42,14 @@ enum BurningFuse {
             .line([(tail.x, tail.y), (head.x, head.y)]), (0.8 + 2 * left) * min(scale, 1.5),
             color.opacity(min(1, left * 2)))
     }
+}
 
-    /// The trail of smoke of something that burns. Its puffs rise, grow, and shrink away.
-    static func smoke(
-        _ set: StageSet, in context: GraphicsContext, rate: Double, life: Double, scale: CGFloat = 1,
-        cloud: Cloud = .smoke, place: (Double) -> CGPoint?
-    ) {
-        let bubbles = set.emissions(rate: rate, life: life).compactMap { index, born, age -> Cloud.Bubble? in
-            guard let from = place(born) else { return nil }
-            let way = age / life
-            let sway = (scatter(index, 821) - 0.5) * 26 * way + sin(age * 3 + Double(index)) * 3
-            let growth = (0.5 + 0.5 * StageSet.ease(0, 0.3, at: way)) * (1 - StageSet.ease(0.3, 1, at: way))
-            return (
-                from.x + sway * scale, from.y - (2 + 46 * way) * scale,
-                (4 + 9 * scatter(index, 822)) * growth * scale
-            )
-        }
-        cloud.draw(bubbles, in: context)
+/// The flame of a burning match, with its foot at the origin. It only gets a little longer and shorter (ADR 0005).
+enum MatchFlame {
+    static func draw(size: Double, time: Double, in context: GraphicsContext) {
+        var flame = context
+        flame.scaleBy(x: size, y: size * (1 + 0.08 * sin(time * 13)))
+        flame.paint(.blob([(0, 5), (-8, -4), (-2, -25), (4, -14), (8, -4)]), Paint.carrot, outline: 1.4)
+        flame.fill(.blob([(0, 3), (-4, -3), (-1, -13), (4, -3)]), with: .color(Paint.warm))
     }
 }
