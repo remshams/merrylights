@@ -46,7 +46,7 @@ struct SurpriseCategoryTests {
             .christmasPickle,
         ]
         let newYear: Set<Surprise> = [
-            .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne,
+            .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn,
         ]
         for surprise in Surprise.allCases {
             let expected: SurpriseCategory =
