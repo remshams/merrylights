@@ -81,6 +81,8 @@ struct SkyFlashes {
         guard let data = image.dataProvider?.data as Data? else { return nil }
         let rows = (image.height + pixelsPerPart - 1) / pixelsPerPart
         var light = [Double](repeating: 0, count: columns * rows)
+        // Sprites are blue first, and what SwiftUI draws is red first.
+        let (first, third) = image.byteOrderInfo == .order32Little ? (0.07, 0.21) : (0.21, 0.07)
         let (width, height) = (min(image.width, columns * pixelsPerPart), image.height)
         // A Debug build iterates over a range, and reads from Data, so slowly that the sky would hold up the other tests
         // for minutes.
@@ -90,8 +92,9 @@ struct SkyFlashes {
                 var x = 0
                 while x < width {
                     let pixel = y * image.bytesPerRow + x * 4
-                    let (blue, green, red) = (Double(bytes[pixel]), Double(bytes[pixel + 1]), Double(bytes[pixel + 2]))
-                    light[y / pixelsPerPart * columns + x / pixelsPerPart] += 0.07 * blue + 0.72 * green + 0.21 * red
+                    light[y / pixelsPerPart * columns + x / pixelsPerPart] +=
+                        first * Double(bytes[pixel]) + 0.72 * Double(bytes[pixel + 1]) + third
+                        * Double(bytes[pixel + 2])
                     x += 1
                 }
                 y += 1

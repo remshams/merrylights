@@ -73,10 +73,10 @@ extension DudShow {
             y: (y * cosine - x * sine) / (scale * actor.stretch) + Penguin.standHeight)
     }
 
-    /// Where the feet are when the middle of the body is at `center`.
-    private static func feet(ofMiddle center: CGPoint, angle: Double) -> CGPoint {
-        let height = Penguin.standHeight * scale
-        return CGPoint(x: center.x - sin(angle) * height, y: center.y + cos(angle) * height)
+    /// Puts the middle of the body at `center`.
+    private static func place(_ actor: inout Actor, middle center: CGPoint) {
+        let height = Penguin.standHeight * scale * actor.stretch
+        actor.place = CGPoint(x: center.x - sin(actor.angle) * height, y: center.y + cos(actor.angle) * height)
     }
 
     /// In with the bottle and the rocket, and a proud look when it stands.
@@ -90,14 +90,17 @@ extension DudShow {
             actor.pose.rightFlipper = CGPoint(x: 44 + 10 * down, y: 0 + 8 * down)
         } else if time < clinks {
             // It holds the stick until the rocket stands.
-            let reach = set.ease(plants, plants + 0.35) * (1 - set.ease(clinks - 0.06, clinks + 0.12))
+            let lets = set.ease(clinks - 0.16, clinks)
+            let reach = set.ease(plants, plants + 0.35) * (1 - lets)
             actor.place.x += 52 * reach
             actor.stretch = 1 + 0.07 * reach
             let spot = rocketSpot(set)
             let stick = place(on: spot, 34, for: actor)
             let grab = set.ease(plants, plants + 0.12)
             actor.pose.leftFlipper = CGPoint(x: -6, y: 4).mixed(with: CGPoint(x: -46, y: 6), by: grab)
+                .mixed(with: hanging.left, by: lets)
             actor.pose.rightFlipper = CGPoint(x: 54, y: 8).mixed(with: stick, by: grab)
+                .mixed(with: hanging.right, by: lets)
             actor.pose.gaze = -0.6
         } else {
             actor.pose.turn = 0
@@ -162,7 +165,8 @@ extension DudShow {
             actor.pose.step = sin(step * .pi)
             actor.place.y -= 9 * abs(sin(step * .pi))
             actor.angle = 0.1
-            actor.stretch = 1.04
+            // It gets up from behind its flippers.
+            actor.stretch = 1.04 - 0.12 * (1 - set.ease(sneaks, sneaks + 0.2))
             actor.pose.eyes = .wide
             actor.pose.leftFlipper = CGPoint(x: -44, y: -18)
             actor.pose.rightFlipper = CGPoint(x: 44, y: -22)
@@ -176,6 +180,7 @@ extension DudShow {
         }
         let lean = set.ease(looks, looks + 0.25)
         let knock = max(0, sin((time - looks - 0.25) * 25)) * ((looks + 0.25..<looks + 0.75).contains(time) ? 1 : 0)
+        actor.stretch = 1.04 - 0.04 * lean
         actor.angle = 0.1 + 0.12 * lean * (1 - set.ease(sighs - 0.2, sighs))
         actor.pose.headTilt = 0.22 * lean
         actor.pose.rightFlipper = CGPoint(x: 44 + 9 * knock, y: -20)
@@ -217,11 +222,11 @@ extension DudShow {
         return actor
     }
 
-    static func walkingOff(at time: Double, _ set: StageSet) -> CGFloat {
-        pickX(set) + (launchX(set) - pickX(set)) * StageSet.progress(trudges, smells, at: time)
+    private static func walkingOff(_ set: StageSet) -> CGFloat {
+        pickX(set) + (launchX(set) - pickX(set)) * set.progress(trudges, smells)
     }
 
-    /// The two places on the rocket where it holds it.
+    /// Moves the flippers from hanging down to where they hold the rocket.
     private static func hold(_ actor: inout Actor, _ rocket: Spot, by amount: Double) {
         actor.pose.leftFlipper = hanging.left.mixed(with: place(on: rocket, grips.left, for: actor), by: amount)
         actor.pose.rightFlipper = hanging.right.mixed(with: place(on: rocket, grips.right, for: actor), by: amount)
@@ -231,8 +236,8 @@ extension DudShow {
     private static func carrying(_ set: StageSet) -> Actor {
         let time = set.time
         var actor = carryingBody(set)
-        if time > lifts - 0.2 { hold(&actor, rocketSpot(set), by: set.ease(lifts - 0.2, lifts)) }
-        if time < lifts - 0.2 { return actor }
+        guard time > lifts - 0.2 else { return actor }
+        hold(&actor, rocketSpot(set), by: set.ease(lifts - 0.2, lifts))
         actor.pose.eyes = time < lifts + 0.4 ? .shut : .bored
         guard time > smells else { return actor }
         actor.pose.turn = time < smells + 0.3 ? -1 : 0
@@ -245,7 +250,7 @@ extension DudShow {
     /// The same without what depends on the rocket: it walks over, bends down, heaves, and leaves.
     static func carryingBody(_ set: StageSet) -> Actor {
         let time = set.time
-        var actor = Actor(place: CGPoint(x: walkingOff(at: time, set), y: set.ground))
+        var actor = Actor(place: CGPoint(x: walkingOff(set), y: set.ground))
         let bends = set.ease(lifts - 0.22, lifts - 0.02)
         if time < lifts {
             let way = set.progress(fetches, lifts - 0.2)
@@ -285,7 +290,7 @@ extension DudShow {
             let there = carries + (trails - carries) * pulled
             return there + (rides - there) * climbs
         }
-        let (along, up) = (blend(53, -72, 46), blend(23, 30, 56))
+        let (along, up) = (blend(48, -72, 46), blend(29.5, 30, 56))
         let heading = flight.heading * StageSet.ease(0, 0.6, at: pulled)
         let center = CGPoint(
             x: flight.place.x + cos(heading) * along + sin(heading) * up,
@@ -293,8 +298,8 @@ extension DudShow {
         // It streams behind like a flag, as long as it only holds on.
         let flutter = (0.16 * (1 - climbs) + 0.06) * sin(time * 25) * pulled
         var actor = Actor(place: .zero, angle: heading + blend(-recoil, 1.5, 1.05) + flutter)
-        actor.place = feet(ofMiddle: center, angle: actor.angle)
         actor.stretch = blend(1 - crouch, 1.2, 1.08)
+        place(&actor, middle: center)
         let rocket = (place: flight.place, angle: flight.heading + .pi / 2)
         // It slides down to the stick, and climbs up again.
         let slips = min(pulled, 1 - climbs)
@@ -348,7 +353,7 @@ extension DudShow {
         var actor = Actor(place: .zero)
         let tumble = 1 - StageSet.ease(0, falls, at: age)
         actor.angle = -2.2 * tumble + 0.2 * cos((set.time - opens) * 2.6) * calm * (1 - tumble)
-        actor.place = feet(ofMiddle: center, angle: actor.angle)
+        place(&actor, middle: center)
         actor.pose.soot = 1
         let hangs = set.ease(opens, opens + 0.2)
         let flap = 26 * sin(set.time * 34) * (1 - hangs)
@@ -387,11 +392,11 @@ extension DudShow {
         actor.pose.soot = 1
         actor.stretch = 1 - 0.18 * bounce(time - lands) - 0.2 * bounce(time - hatLands)
         let lets = set.ease(lands + 0.15, lands + 0.4)
-        let peeks = unveiled(set)
+        let unveil = unveiled(set)
         actor.pose.leftFlipper = CGPoint(x: -36, y: -62).mixed(with: hanging.left, by: lets)
-            .mixed(with: CGPoint(x: -33, y: -56), by: peeks)
+            .mixed(with: CGPoint(x: -33, y: -56), by: unveil)
         actor.pose.rightFlipper = CGPoint(x: 36, y: -62).mixed(with: hanging.right, by: lets)
-            .mixed(with: CGPoint(x: 33, y: -56), by: peeks)
+            .mixed(with: CGPoint(x: 33, y: -56), by: unveil)
         actor.pose.turn = 0
         actor.pose.eyes = time < lands + 0.3 ? .open : .bored
         guard time > leaves else { return actor }

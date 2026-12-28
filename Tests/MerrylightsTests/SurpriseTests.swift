@@ -90,4 +90,39 @@ struct SurpriseTests {
             #expect(compared > 0, "\(surprise) pushed nothing, so there was nothing to compare")
         }
     }
+
+    /// Each scene starts where the last one ended. Only a bang may hide a jump.
+    @Test(arguments: [CGSize(width: 1000, height: 560), CGSize(width: 1600, height: 900)])
+    func theMouseAndThePenguinNeverJump(size: CGSize) {
+        func set(_ surprise: Surprise) -> StageSet {
+            StageSet(size: size, time: 0, surprise: surprise, seed: 0, garland: nil, fortune: .snail)
+        }
+        let (fuse, dud) = (set(.longFuse), set(.dud))
+        let route = LongFuseShow.route(fuse)
+        expectSteady(fuse, except: [LongFuseShow.bursts, LongFuseShow.bang]) { set in
+            let pose = LongFuseShow.pose(set, route)
+            return (pose.place, pose.angle)
+        }
+        expectSteady(dud, except: [DudShow.bursts]) { set in
+            let actor = DudShow.actor(set)
+            return (actor.place, actor.angle)
+        }
+    }
+
+    private func expectSteady(
+        _ set: StageSet, except bangs: [Double], figure: (StageSet) -> (place: CGPoint, angle: Double)
+    ) {
+        let step = 0.001
+        var last = figure(set)
+        for time in stride(from: step, to: set.duration, by: step) {
+            let next = figure(set.at(time))
+            defer { last = next }
+            if bangs.contains(where: { abs($0 - time) < 2 * step }) { continue }
+            let way = hypot(next.place.x - last.place.x, next.place.y - last.place.y)
+            #expect(way < 8, "\(set.surprise) moves by \(way) at \(time)")
+            // A full turn looks like none.
+            let turn = abs(sin((next.angle - last.angle) / 2))
+            #expect(turn < 0.1, "\(set.surprise) turns by \(turn) at \(time)")
+        }
+    }
 }

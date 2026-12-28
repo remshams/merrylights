@@ -68,7 +68,11 @@ extension LongFuseShow {
         ).add(set, to: &batch) { (escaping(at: $0, set).place, .pi / 2) }
         // It has climbed already, so only the burst is left to do.
         guard set.time > blooms else { return }
+        let first = batch.sprites.count
         Fireworks.add(finale, age: Fireworks.rise + set.time - blooms, size: set.size, to: &batch)
+        // The last sparks go out with the show.
+        let left = 1 - set.ease(set.duration - 0.8, set.duration)
+        for index in first..<batch.sprites.count { batch.sprites[index] = batch.sprites[index].faded(to: left) }
     }
 
     private static let pink = Color(hex: 0xFF3D96).components

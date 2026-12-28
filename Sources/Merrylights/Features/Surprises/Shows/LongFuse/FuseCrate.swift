@@ -132,16 +132,18 @@ enum FuseCrate {
         wheel.paint(.circle(0, 0, 13), trim, outline: 1.8)
     }
 
-    /// The rim with its tubes.
-    static func drawWheelFront(rotation: Double, in context: GraphicsContext) {
+    /// The rim with its tubes. `blur` is how far its stripes run together, from 0 to 1. On a fast wheel they would flicker
+    /// (ADR 0005).
+    static func drawWheelFront(rotation: Double, blur: Double, in context: GraphicsContext) {
         var wheel = context
         wheel.rotate(by: .radians(rotation))
         let rim = Path.circle(0, 0, wheelRadius - 8)
         wheel.ink(rim, 19)
         wheel.ink(rim, 15, trim)
+        wheel.ink(rim, 15, Paint.cranberry.opacity(0.5 * blur))
         let circumference = 2 * .pi * (wheelRadius - 8)
         wheel.stroke(
-            rim, with: .color(Paint.cranberry),
+            rim, with: .color(Paint.cranberry.opacity(1 - blur)),
             style: StrokeStyle(lineWidth: 15, dash: [circumference / 24, circumference / 24]))
         for jet in 0..<3 {
             var tube = wheel
