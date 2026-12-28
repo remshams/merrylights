@@ -63,6 +63,7 @@ extension Surprise {
         case .tigersTurn: TigersTurnShow.self
         case .longFuse: LongFuseShow.self
         case .dud: DudShow.self
+        case .twelveGrapes: TwelveGrapesShow.self
         }
     }
 

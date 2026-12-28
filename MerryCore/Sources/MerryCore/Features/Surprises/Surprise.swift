@@ -6,7 +6,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
     case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne, tigerRug, leadPouring
     case tableForOne, tigersTurn
-    case longFuse, dud
+    case longFuse, dud, twelveGrapes
 
     public var name: String {
         switch self {
@@ -39,6 +39,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigersTurn: "The tiger's turn"
         case .longFuse: "The long fuse"
         case .dud: "The dud"
+        case .twelveGrapes: "Twelve grapes"
         }
     }
 
@@ -73,6 +74,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigersTurn: "The rug has had enough of shoes. It would like to serve now."
         case .longFuse: "A mouse takes no chances. Its fuse goes once around the screen."
         case .dud: "A penguin lights a rocket. Then it waits. And waits."
+        case .twelveGrapes: "Spain eats a grape at every stroke of midnight. A hamster has other plans."
         }
     }
 
@@ -93,7 +95,8 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
-        case .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn, .longFuse, .dud: .newYear
+        case .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn, .longFuse, .dud, .twelveGrapes:
+            .newYear
         }
     }
 
@@ -129,6 +132,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigersTurn: 22
         case .longFuse: 25.7
         case .dud: 24.2
+        case .twelveGrapes: 26.5
         }
     }
 }
