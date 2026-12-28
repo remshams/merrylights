@@ -16,7 +16,7 @@ enum TigerRugShow: SurpriseShow {
         var top = box
         top.translateBy(x: 32, y: 20)
         top.scaleBy(x: 0.42, y: 0.42)
-        glass(in: top)
+        Drinks.glass(in: top)
     }
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
@@ -254,9 +254,11 @@ enum TigerRugShow: SurpriseShow {
             x: rugX(set) + TigerRug.tailTop.x, y: floor(set) + TigerRug.tailTop.y - 18)
         guard let turn = throwing.lastIndex(where: { time >= $0.start }) else {
             let hand = butler(set).tray
-            spinning(at: hand, turns: 0, context, plate)
+            Drinks.spinning(at: hand, turns: 0, context, Drinks.plate)
             for slot in glasses {
-                spinning(at: CGPoint(x: hand.x + slot, y: hand.y - 2), turns: 0, context) { glass(in: $0) }
+                Drinks.spinning(at: CGPoint(x: hand.x + slot, y: hand.y - 2), turns: 0, context) {
+                    Drinks.glass(in: $0)
+                }
             }
             return
         }
@@ -267,8 +269,8 @@ enum TigerRugShow: SurpriseShow {
 
         // On the slip he holds on to the tray, and only the glasses fly.
         let way = turn == 1 ? 1 : set.progress(begin, end)
-        let place = way < 1 ? arc(start, holder(at: end), way, height: isLast ? 190 : 130) : holder(at: time)
-        spinning(at: place, turns: isLast ? -way : way, context, plate)
+        let place = way < 1 ? Drinks.arc(start, holder(at: end), way, height: isLast ? 190 : 130) : holder(at: time)
+        Drinks.spinning(at: place, turns: isLast ? -way : way, context, Drinks.plate)
 
         for (index, slot) in glasses.enumerated() {
             // The rug gets the last glass of the second round. The butler fetches a new one.
@@ -279,27 +281,11 @@ enum TigerRugShow: SurpriseShow {
             let goal =
                 isForTheRug ? headTop(set) : holder(at: max(time, landing)).applying(.init(translationX: slot, y: -2))
             let from = CGPoint(x: start.x + slot, y: start.y - 2)
-            spinning(
-                at: arc(from, goal, way, height: 190 + 50 * CGFloat(index)),
+            Drinks.spinning(
+                at: Drinks.arc(from, goal, way, height: 190 + 50 * CGFloat(index)),
                 turns: [1, -2, 2][index] * way, context
-            ) { glass(in: $0) }
+            ) { Drinks.glass(in: $0) }
         }
-    }
-
-    private static func arc(_ from: CGPoint, _ to: CGPoint, _ way: Double, height: CGFloat) -> CGPoint {
-        let point = from.mixed(with: to, by: way)
-        return CGPoint(x: point.x, y: point.y - 4 * height * way * (1 - way))
-    }
-
-    /// Draws something that stands on `point` and turns around its middle.
-    private static func spinning(
-        at point: CGPoint, turns: Double, _ context: GraphicsContext, _ draw: (GraphicsContext) -> Void
-    ) {
-        var thing = context
-        thing.translateBy(x: point.x, y: point.y - 20)
-        thing.rotate(by: .radians(turns * 2 * .pi))
-        thing.translateBy(x: 0, y: 20)
-        draw(thing)
     }
 
     /// When the rug starts to drink.
@@ -314,29 +300,6 @@ enum TigerRugShow: SurpriseShow {
         var falling = context
         falling.translateBy(x: headTop(set).x + 90 * fall, y: headTop(set).y - 60 * sin(.pi * fall) + 130 * fall * fall)
         falling.rotate(by: .radians(fall * 4))
-        glass(full: 1 - set.ease(sips, 9.7), in: falling)
-    }
-
-    /// The plate stands on the origin.
-    private static func plate(in context: GraphicsContext) {
-        context.paint(.oval(0, 2, 104, 13), Paint.shade, outline: 1.6)
-        context.fill(.oval(0, 0.5, 86, 7), with: .color(Paint.snow))
-    }
-
-    private static func glass(full: Double = 1, in context: GraphicsContext) {
-        context.paint(.oval(0, -2, 20, 5), Paint.ice, outline: 1.2)
-        context.paint(.box(-1.5, -20, 3, 18), Paint.ice, outline: 1)
-        let bowl = Path { path in
-            path.move(to: CGPoint(x: -9, y: -48))
-            path.addCurve(
-                to: CGPoint(x: 9, y: -48), control1: CGPoint(x: -9, y: -10), control2: CGPoint(x: 9, y: -10))
-            path.closeSubpath()
-        }
-        context.fill(bowl, with: .color(Paint.ice.opacity(0.7)))
-        var wine = context
-        wine.clip(to: bowl)
-        wine.fill(.box(-10, -18 - 26 * full, 20, 40), with: .color(Paint.gold.lighter(0.15)))
-        context.ink(bowl, 1.4)
-        context.gloss(.box(-6, -44, 2.4, 14, round: 1), 0.8)
+        Drinks.glass(full: 1 - set.ease(sips, 9.7), in: falling)
     }
 }

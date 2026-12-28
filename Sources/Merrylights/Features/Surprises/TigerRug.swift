@@ -16,26 +16,56 @@ enum TigerRug {
         var crawl = 0.0
         var tipsy = 0.0
         var tongue = 0.0
+        /// How far its mouth is open.
+        var mouth = 0.0
         var time = 0.0
+        /// 0 lies flat. At 1 it stands on its hind paws, still as flat as a rug. The head comes off the floor first.
+        var rise = 0.0
 
         /// How far the hide lifts at `x`. The wave runs from the head to the tail.
         fileprivate func wave(_ x: CGFloat) -> CGFloat { crawl * 16 * max(0, sin(x / 45 + time * 11)) }
+
+        /// Where a point of the flat hide is while the rug peels off the floor.
+        func peeled(_ x: CGFloat, _ y: CGFloat) -> (CGFloat, CGFloat) {
+            guard rise > 0, x > TigerRug.heel else { return (x, y) }
+            let steps = 24
+            let step = (x - TigerRug.heel) / CGFloat(steps)
+            var spine = CGPoint(x: TigerRug.heel, y: TigerRug.spine)
+            var turn = 0.0
+            for index in 0..<steps {
+                let way = (Double(index) + 0.5) * step / (TigerRug.headX - TigerRug.heel)
+                turn = .pi / 2 * StageSet.ease(0.75 * (1 - way), 0.75 * (1 - way) + 0.25, at: rise)
+                spine.x += step * cos(turn)
+                spine.y -= step * sin(turn)
+            }
+            return (spine.x + (y - TigerRug.spine) * sin(turn), spine.y + (y - TigerRug.spine) * cos(turn))
+        }
     }
+
+    /// Where the hide leaves the floor when the rug gets up, and how high its middle is.
+    static let heel: CGFloat = -150
+    private static let spine: CGFloat = -27
 
     /// The head from the middle of the hide.
     static let headX: CGFloat = 150
     /// Where a raised tail ends.
     static let tailTop = CGPoint(x: -190, y: -210)
 
-    private static let orange = Color(hex: 0xF2922E)
-    private static let cream = Color(hex: 0xFFF1D6)
+    static let orange = Color(hex: 0xF2922E)
+    static let cream = Color(hex: 0xFFF1D6)
 
     /// The hide lies around the origin on the ground, with the head at the right end.
     static func draw(_ pose: Pose, in context: GraphicsContext) {
         tail(pose, context)
         hide(pose, context)
+        drawHead(pose, in: context)
+    }
+
+    /// Only the head, where `draw` has it. It goes over somebody who lies on the rug.
+    static func drawHead(_ pose: Pose, in context: GraphicsContext) {
         var head = context
-        head.translateBy(x: headX, y: -44 - pose.headLift)
+        let (x, y) = pose.peeled(headX, -44)
+        head.translateBy(x: x, y: y - pose.headLift)
         head.scaleBy(x: 1 + 0.18 * pose.squash, y: 1 - 0.22 * pose.squash)
         self.head(pose, head)
     }
@@ -57,14 +87,8 @@ enum TigerRug {
             (78, -58), (112, -80), (138, -84), (144, -70), (122, -50), (140, -30), (124, -12), (152, 2), (152, 15),
             (124, 17), (78, 0), (20, -5), (-60, -5), (-130, 0), (-184, 15), (-214, 14), (-212, 1), (-166, -14),
         ]
-        let hide = Path.blob(outline.map { ($0.0, $0.1 - pose.wave($0.0)) })
-        // The scalloped edge says rug, and not a tiger that takes a nap.
-        for (width, color) in [(19.0, Paint.ink), (15.5, Paint.cranberry)] {
-            context.stroke(
-                hide, with: .color(color),
-                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: [0.1, 12.5]))
-            context.ink(hide, width - 6, color)
-        }
+        let hide = Path.blob(outline.map { pose.peeled($0.0, $0.1 - pose.wave($0.0)) })
+        scallops(hide, context)
         context.paint(hide, orange, outline: 0)
         var inside = context
         inside.clip(to: hide)
@@ -75,19 +99,29 @@ enum TigerRug {
             let upper = [(x - 7, -64.0), (x + 7, -64), (x + 5, -40), (tip, -31), (x - 2, -40)]
             let lower = [(x + 4, 8.0), (x + 18, 8), (x + 11, -12), (x + 8, -21), (x + 3, -11)]
             for stripe in [upper, lower] {
-                inside.fill(.blob(stripe.map { ($0.0, $0.1 - lift) }), with: .color(Paint.ink))
+                inside.fill(.blob(stripe.map { pose.peeled($0.0, $0.1 - lift) }), with: .color(Paint.ink))
             }
         }
         for (x, y) in [(-184.0, -64.0), (118, -70), (-186, 6), (126, 8)] {
-            inside.ink(.line([(x - 5, y - 14), (x + 3, y + 14)]), 5)
+            inside.ink(.line([pose.peeled(x - 5, y - 14), pose.peeled(x + 3, y + 14)]), 5)
         }
         context.ink(hide, 1.6)
         // Claws
         for (x, y, side) in [(-207.0, -66.0, -1.0), (141, -78, 1), (-213, 8, -1), (152, 9, 1)] {
             for toe in [-5.0, 0, 5] {
                 let height = y + toe - pose.wave(x)
-                context.ink(.line([(x - side, height), (x + side * 6, height)]), 1.8)
+                context.ink(.line([pose.peeled(x - side, height), pose.peeled(x + side * 6, height)]), 1.8)
             }
+        }
+    }
+
+    /// The scalloped edge says rug, and not a tiger that takes a nap.
+    static func scallops(_ hide: Path, _ context: GraphicsContext) {
+        for (width, color) in [(19.0, Paint.ink), (15.5, Paint.cranberry)] {
+            context.stroke(
+                hide, with: .color(color),
+                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: [0.1, 12.5]))
+            context.ink(hide, width - 6, color)
         }
     }
 
@@ -144,6 +178,9 @@ enum TigerRug {
     }
 
     private static func muzzle(_ pose: Pose, _ context: GraphicsContext) {
+        if pose.mouth > 0 {
+            context.paint(.oval(0, 27 + 6 * pose.mouth, 26, 10 + 18 * pose.mouth), Paint.wine, outline: 1.6)
+        }
         if pose.tongue > 0 {
             context.paint(.box(-7, 28, 14, 14 * pose.tongue + 4, round: 6), Paint.blush, outline: 1.4)
         }
