@@ -62,6 +62,7 @@ extension Surprise {
         case .tableForOne: TableForOneShow.self
         case .tigersTurn: TigersTurnShow.self
         case .oldYear: OldYearShow.self
+        case .pictureRockets: PictureRocketsShow.self
         }
     }
 

@@ -11,7 +11,7 @@ struct StoppedSurpriseTests {
     private static let size = CGSize(width: 1280, height: 720)
     private static let start = Date(timeIntervalSinceReferenceDate: 829_000_000)
     /// `SurpriseShow.hasFigures` lives on the main actor, where the arguments of a test can't read it.
-    private nonisolated static let skies: [Surprise] = [.northernLights, .shootingStar, .fireworks]
+    private nonisolated static let skies: [Surprise] = [.northernLights, .shootingStar, .fireworks, .pictureRockets]
     private nonisolated static let figures = Surprise.allCases.filter { !skies.contains($0) }
 
     /// Seconds until what only fades is gone. Dates this far from the reference date aren't exact, so a little more.

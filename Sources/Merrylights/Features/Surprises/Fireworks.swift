@@ -28,22 +28,24 @@ enum Fireworks {
     static func add(_ rocket: Rocket, age: Double, size: CGSize, to batch: inout SpriteBatch) {
         guard age > 0, age < life else { return }
         let peak = CGPoint(x: size.width * rocket.x, y: size.height * (0.17 + 0.2 * scatter(rocket.seed, 701)))
-        climb(rocket, age: age, peak: peak, size: size, to: &batch)
+        climb(to: peak, seed: rocket.seed, age: age, size: size, to: &batch)
         guard age > rise else { return }
         let reach = min(size.width, size.height * 1.6) * 0.15 * rocket.scale
         Burst(center: peak, reach: reach, seed: rocket.seed, age: age - rise).add(to: &batch)
     }
 
-    private static func climb(
-        _ rocket: Rocket, age: Double, peak: CGPoint, size: CGSize, to batch: inout SpriteBatch
-    ) {
+    /// Where a rocket is `age` seconds after its launch, on its way to `peak`.
+    static func climb(to peak: CGPoint, seed: Int, at age: Double, size: CGSize) -> CGPoint {
+        let left = 1 - StageSet.progress(0, rise, at: age)
+        let lean = (scatter(seed, 703) - 0.5) * size.width * 0.06
+        return CGPoint(x: peak.x + lean * left, y: peak.y + (size.height + 20 - peak.y) * pow(left, 1.7))
+    }
+
+    /// The trail of a rocket on its way to `peak`, which it reaches after `rise` seconds. `seed` picks its curve.
+    static func climb(to peak: CGPoint, seed: Int, age: Double, size: CGSize, to batch: inout SpriteBatch) {
         let fade = 1 - StageSet.progress(rise - 0.15, rise + 0.35, at: age)
-        guard fade > 0 else { return }
-        let lean = (scatter(rocket.seed, 703) - 0.5) * size.width * 0.06
-        func place(_ time: Double) -> CGPoint {
-            let left = 1 - StageSet.progress(0, rise, at: time)
-            return CGPoint(x: peak.x + lean * left, y: peak.y + (size.height + 20 - peak.y) * pow(left, 1.7))
-        }
+        guard age > 0, fade > 0 else { return }
+        func place(_ time: Double) -> CGPoint { climb(to: peak, seed: seed, at: time, size: size) }
         batch.sprites.append(
             .streak(
                 from: place(age - 0.36), through: place(age - 0.18), to: place(age), thickness: 2.6,
