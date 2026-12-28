@@ -84,6 +84,9 @@ enum OldYearShow: SurpriseShow {
     /// So far down, nobody sees a digit.
     static let below: CGFloat = 320
 
+    /// How far the belly throws the new ones back, and how far they go back from there for the run-up, in places.
+    private static let (thrownBack, backingOff): (CGFloat, CGFloat) = (0.4, 0.45)
+
     /// Who stands where. All lengths are in the units of the figures.
     struct Row {
         static let pitch: CGFloat = 146
@@ -103,9 +106,12 @@ enum OldYearShow: SurpriseShow {
             new = DigitLine.digits(of: set.newYear)
             old = DigitLine.digits(of: set.newYear - 1)
             change = zip(old, new).prefix { $0 == $1 }.count
-            // The others move aside for the new digits on the left, and the old ones are pushed away on the right.
-            let places = CGFloat(new.count + 2 * (new.count - change)) + 0.85
-            scale = min(1.4 * set.size.height / 900, set.size.width / (places * Self.pitch), 2)
+            // On the left the others move aside for the new digits, and need some space for their hands. That is farther
+            // from the middle than the old ones are pushed on the right.
+            var places = CGFloat(new.count) / 2 + CGFloat(new.count - change) + 0.6
+            // Nobody stands on the left who would stay in the picture when the new ones are thrown back.
+            if change == 0 { places += thrownBack + backingOff }
+            scale = set.scale(toFit: 2 * places * Self.pitch, atMost: min(1.4 * set.size.height / 900, 2))
         }
 
         var width: CGFloat { self.set.size.width / scale }
@@ -320,8 +326,8 @@ enum OldYearShow: SurpriseShow {
         if time > letsGo {
             // Oh.
             let hand = StageSet.ease(letsGo, letsGo + 0.15, at: time)
-            pose.leftHand = grip(row, pose).mixed(with: CGPoint(x: -50, y: -196), by: hand)
-            pose.rightHand = CGPoint(x: 176, y: -168)
+            pose.leftHand = grip(row, pose).mixed(with: hangingHands.left, by: hand)
+            pose.rightHand = hangingHands.right
             pose.lean = hangingLean - 0.1 * (1 - hand)
             pose.gaze = CGPoint(x: -0.9, y: 0.3)
             pose.eyes = .wide
@@ -373,6 +379,7 @@ enum OldYearShow: SurpriseShow {
 
     /// How far it leans over when it hangs in the air.
     private static let hangingLean = 0.52
+    private static let hangingHands = (left: CGPoint(x: -50, y: -196), right: CGPoint(x: 176, y: -168))
 
     /// Like a stone from a slingshot.
     private static func flight(_ start: DigitFigure.Pose, _ row: Row) -> DigitFigure.Pose {
@@ -385,8 +392,10 @@ enum OldYearShow: SurpriseShow {
         pose.eyes = .wide
         pose.brows = -1
         pose.mouth = .gasp
-        pose.leftHand = CGPoint(x: -90 - 200 * exp(-age * 8), y: -170)
-        pose.rightHand = CGPoint(x: 95, y: -190)
+        let way = StageSet.ease(0, 0.4, at: age)
+        // The arm that held on stays behind for a moment.
+        pose.leftHand = hangingHands.left.mixed(with: CGPoint(x: -90 - 190 * sin(way * .pi), y: -170), by: way)
+        pose.rightHand = hangingHands.right.mixed(with: CGPoint(x: 95, y: -190), by: way)
         return pose
     }
 
@@ -457,15 +466,14 @@ enum OldYearShow: SurpriseShow {
         hopIn(&pose, index, row)
         pose.gaze.x = row.time > arrives - 0.8 ? -1 : 0
         pose.mouth = .flat
-        if row.time > pushes { pose.lean = leader.lean * 0.6 }
-        if row.time > pushes, row.time < flies {
+        if row.time > pushes {
+            pose.lean = leader.lean * 0.6
             pose.eyes = .wide
             pose.stride = row.time * 20
         }
         if row.time > flies {
             pose.place.y = leader.place.y
             pose.spin = leader.spin * 0.8
-            pose.eyes = .wide
             pose.mouth = .gasp
         }
         DigitFigure(digit: row.old[index], role: .old).draw(pose, in: stage)
@@ -485,8 +493,8 @@ enum OldYearShow: SurpriseShow {
         case ..<snapsBack: return beside + max(0, pushed(row))
         case ..<hits:
             let thrown = StageSet.progress(snapsBack, lands, at: time)
-            let back = beside + 0.55 * Row.pitch * (1 - thrown) - 0.4 * Row.pitch * thrown
-            let away = -0.45 * Row.pitch * StageSet.ease(backsOff, charges - 0.05, at: time)
+            let back = beside + 0.55 * Row.pitch * (1 - thrown) - thrownBack * Row.pitch * thrown
+            let away = -backingOff * Row.pitch * StageSet.ease(backsOff, charges - 0.05, at: time)
             let run = pow(StageSet.progress(charges, hits, at: time), 1.6)
             return (back + away) + (beside - back - away) * run
         default: return beside + (goal - beside) * (1 - exp(-(time - hits) * 9))

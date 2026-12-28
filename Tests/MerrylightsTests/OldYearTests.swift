@@ -10,7 +10,9 @@ import Testing
 struct OldYearTests {
     private static let size = CGSize(width: 1600, height: 900)
 
-    private static func set(at time: Double, seed: Int = 0, newYear: Int = 2027) -> StageSet {
+    private static func set(
+        at time: Double, seed: Int = 0, newYear: Int = 2027, size: CGSize = size
+    ) -> StageSet {
         StageSet(
             size: size, time: time, surprise: .oldYear, seed: seed, garland: nil, fortune: .snail, newYear: newYear)
     }
@@ -34,6 +36,15 @@ struct OldYearTests {
             let canvas = Canvas { context, _ in OldYearShow.draw(Self.set(at: time, newYear: newYear), context) }
             #expect(canvas.cgImage(size: Self.size, scale: 0.1) != nil)
         }
+    }
+
+    /// The more digits change, the farther the others move aside. A waving hand reaches 85 points.
+    @Test(
+        arguments: [2027, 2030, 2100, 3000, 10000],
+        [CGSize(width: 1600, height: 900), CGSize(width: 900, height: 1600)])
+    func nobodyIsPushedOffTheScreen(newYear: Int, size: CGSize) {
+        let row = OldYearShow.Row(Self.set(at: 0, newYear: newYear, size: size))
+        #expect(row.x(0) - row.distance >= 85)
     }
 
     /// Most shows run the other way in every second performance. This one can't, because a year has to be read.
