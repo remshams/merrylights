@@ -559,8 +559,8 @@ enum TableForOneShow: SurpriseShow {
         pose.nod = pose.nod * (1 - way) - 0.1 * way
         pose.flap = 0.5 * sin(.pi * way)
         let kick = 0.5 * way * (1 - set.ease(lands, lands + 0.35))
-        pose.nearFoot = CGPoint(x: 9 + 70 * kick, y: Butler.standing - 24 * kick)
-        pose.farFoot = CGPoint(x: -9 + 30 * kick, y: Butler.standing)
+        pose.nearFoot = CGPoint(x: Butler.Pose.stance + 70 * kick, y: Butler.standing - 24 * kick)
+        pose.farFoot = CGPoint(x: -Butler.Pose.stance + 30 * kick, y: Butler.standing)
         let hugs = set.ease(drops + 0.08, drops + 0.6)
         let hold = pose.reach(clutch(pose, set))
         pose.nearHand = pose.nearHand.mixed(with: hold, by: set.ease(tips, tips + 0.12))

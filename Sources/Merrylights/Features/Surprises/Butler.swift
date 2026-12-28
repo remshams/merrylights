@@ -5,7 +5,10 @@ enum Butler {
     enum Mood { case proud, shocked, relieved, careful, sly, tipsy, asleep }
 
     /// He is drawn looking to the right. Hands and feet are relative to his hip, before `lean` and `angle` turn them.
-    struct Pose {
+    struct Pose: Biped {
+        static let leg: CGFloat = 121
+        static let stance: CGFloat = 9
+
         /// The ground below his hip.
         var place = CGPoint.zero
         var isLeft = false
@@ -16,8 +19,8 @@ enum Butler {
         /// Bends him forward at the hip.
         var lean = 0.0
         var nod = 0.0
-        var nearFoot = CGPoint(x: 9, y: standing)
-        var farFoot = CGPoint(x: -9, y: standing)
+        var nearFoot = CGPoint(x: stance, y: standing)
+        var farFoot = CGPoint(x: -stance, y: standing)
         /// Turns the near shoe, for a leg that is up in the air.
         var nearShoe = 0.0
         /// The hand that carries the tray.
@@ -42,14 +45,6 @@ enum Butler {
             return CGPoint(x: hand.x, y: hand.y - 15)
         }
 
-        /// Where a point of his upper body is on the stage.
-        func onStage(_ point: CGPoint) -> CGPoint {
-            let turn = angle + lean
-            let x = point.x * cos(turn) - point.y * sin(turn)
-            let y = point.x * sin(turn) + point.y * cos(turn)
-            return CGPoint(x: place.x + (isLeft ? -x : x), y: place.y - hip + y)
-        }
-
         /// Where a point of the stage is on his upper body, for a hand that has to be there.
         func reach(_ point: CGPoint) -> CGPoint {
             let turn = angle + lean
@@ -70,17 +65,6 @@ enum Butler {
             let lips = onHead(CGPoint(x: 31, y: -4))
             let turn = tilt - angle - lean
             return CGPoint(x: lips.x - reach * sin(turn), y: lips.y + reach * cos(turn))
-        }
-
-        /// Puts the feet where a step has them after the way he has come, so that they never slide. `amount` is 0 when he
-        /// stands.
-        mutating func walk(stride: CGFloat, lift: CGFloat, amount: CGFloat = 1) {
-            let (near, far) = Gait.feet(
-                after: isLeft ? -place.x : place.x, stride: stride, lift: lift, standing: 9, amount: amount)
-            let grounded = near.y == 0 ? near.x : far.x
-            hip = min(hip, sqrt(Butler.leg * Butler.leg - grounded * grounded))
-            nearFoot = CGPoint(x: near.x, y: hip + near.y)
-            farFoot = CGPoint(x: far.x, y: hip + far.y)
         }
 
         /// Falls flat on his face. At an `amount` of 1 he lies there with his chin up. `kicking` moves his legs against
@@ -105,7 +89,6 @@ enum Butler {
     static let shoulder = CGPoint(x: 2, y: -80)
     /// The head turns around it.
     private static let neck = CGPoint(x: 7, y: -98)
-    private static let leg: CGFloat = 121
 
     private static let coat = Color(hex: 0x1F8A85)
     private static let trousers = Color(hex: 0x59638A)
@@ -116,12 +99,7 @@ enum Butler {
         _ pose: Pose, in context: GraphicsContext, near: (GraphicsContext) -> Void = { _ in },
         far: (GraphicsContext) -> Void = { _ in }
     ) {
-        var body = context
-        body.translateBy(x: pose.place.x, y: pose.place.y - pose.hip)
-        body.scaleBy(x: pose.isLeft ? -1 : 1, y: 1)
-        body.rotate(by: .radians(pose.angle))
-        var top = body
-        top.rotate(by: .radians(pose.lean))
+        let (body, top) = pose.halves(of: context)
 
         hold(far, at: pose.farHand, top)
         arm(to: pose.farHand, color: coat.darker(0.15), top)
@@ -145,27 +123,10 @@ enum Butler {
 
     // MARK: Limbs
 
-    /// The knee or the elbow between two points.
-    static func joint(_ from: CGPoint, _ to: CGPoint, half: CGFloat, bend: CGFloat) -> CGPoint {
-        let (x, y) = (to.x - from.x, to.y - from.y)
-        let length = max(1, hypot(x, y))
-        let out = sqrt(max(0, half * half - length * length / 4)) * bend / length
-        return CGPoint(x: (from.x + to.x) / 2 + y * out, y: (from.y + to.y) / 2 - x * out)
-    }
-
-    static func limb(_ from: CGPoint, _ joint: CGPoint, _ to: CGPoint) -> Path {
-        Path { path in
-            path.move(to: from)
-            path.addLine(to: from.mixed(with: joint, by: 0.72))
-            path.addQuadCurve(to: joint.mixed(with: to, by: 0.28), control: joint)
-            path.addLine(to: to)
-        }
-    }
-
     private static func arm(to hand: CGPoint, color: Color, _ context: GraphicsContext) {
-        let elbow = joint(shoulder, hand, half: 50, bend: -1)
+        let elbow = Gait.joint(shoulder, hand, half: 50, bend: -1)
         let wrist = elbow.mixed(with: hand, by: 0.86)
-        context.tube(limb(shoulder, elbow, wrist), 14, color, edge: 17.5)
+        context.tube(Gait.limb(shoulder, elbow, wrist), 14, color, edge: 17.5)
         context.tube(.line([(wrist.x, wrist.y), (wrist.x, wrist.y)]), 13, Paint.snow, edge: 16)
         context.ball(hand.x, hand.y, fist, Paint.snow)
     }
@@ -174,8 +135,8 @@ enum Butler {
         to foot: CGPoint, from x: CGFloat, hip: CGFloat, shoe turn: Double, color: Color, _ context: GraphicsContext
     ) {
         let (start, ankle) = (CGPoint(x: x, y: -4), CGPoint(x: foot.x, y: foot.y - 12))
-        let knee = joint(start, ankle, half: 58, bend: 1)
-        context.tube(limb(start, knee, ankle), 17, color, edge: 21)
+        let knee = Gait.joint(start, ankle, half: 58, bend: 1)
+        context.tube(Gait.limb(start, knee, ankle), 17, color, edge: 21)
         var shoe = context
         shoe.translateBy(x: ankle.x, y: ankle.y)
         // The toes hang down while the foot is off the ground.
