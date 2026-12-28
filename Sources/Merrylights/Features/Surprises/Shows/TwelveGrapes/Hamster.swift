@@ -100,8 +100,12 @@ enum Hamster {
         let phase = pose.stride.map { $0 + (side > 0 ? 0 : .pi) }
         let x = side * 20 + 10 * (phase.map { sin($0) } ?? 0)
         let y = -5 - 8 * max(0, phase.map { cos($0) } ?? 0)
+        self.foot(at: CGPoint(x: x, y: y), side, in: context)
+    }
+
+    static func foot(at place: CGPoint, _ side: CGFloat, in context: GraphicsContext) {
         var foot = context
-        foot.translateBy(x: x, y: y)
+        foot.translateBy(x: place.x, y: place.y)
         foot.paint(.blob([(-13, 5), (-14, -2), (-4, -8), (8, -7), (15, -1), (14, 5)]), paw, outline: 1.6)
         for toe in [-6.0, 0, 6] { foot.ink(.line([(toe + side * 3, 1), (toe + side * 3, 5)]), 1.2) }
     }
@@ -168,7 +172,9 @@ enum Hamster {
         let skin = Path.oval(center.x, center.y, width, height)
         // The outer grapes make dents.
         return [-0.85, -0.1, 0.65].enumerated().reduce(skin) { path, lump in
-            let size = min(width, height) * 0.23 * StageSet.ease(1.5, 5, at: side < 0 ? pose.left : pose.right)
+            let size =
+                min(width, height) * 0.23 * StageSet.ease(1.5, 5, at: side < 0 ? pose.left : pose.right)
+                * (1 - 0.9 * (side < 0 ? pose.leftSqueeze : pose.rightSqueeze))
             let spot = CGPoint(
                 x: center.x + side * cos(lump.element) * (width / 2 - size * 0.84),
                 y: center.y + sin(lump.element) * (height / 2 - size * 0.84))
@@ -183,15 +189,30 @@ enum Hamster {
             let (center, width, height) = cheek(side, pose)
             let x = side * pose.jamb
             let way = (x - center.x) / (width / 2)
-            guard abs(way) < 0.85 else { return [(notch: Path, crease: Path)]() }
-            let half = height / 2 * sqrt(1 - way * way)
+            // Where the cheek ends, there is nothing to press.
+            let isInside = 1 - StageSet.ease(0.4, 0.7, at: abs(way))
+            guard isInside > 0.05 else { return [(notch: Path, crease: Path)]() }
+            // The skin rolls into the dent from both sides.
+            func rim(_ x: CGFloat) -> CGFloat {
+                let way = (x - center.x) / (width / 2)
+                return height / 2 * sqrt(max(0, 1 - way * way)) + 2
+            }
+            let depth = 20 * pose.pinch * isInside
+            let reach = 24 * isInside
             return [-1.0, 1].map { end in
-                let edge = center.y + end * (half + 12)
-                let tip = center.y + end * (half - 26 * pose.pinch)
-                return (
-                    .oval(x, edge, 17, 2 * abs(edge - tip)),
-                    .curve([(x, tip), (x + side * 3, tip - end * 9), (x + side * 2, tip - end * 20)])
-                )
+                let tip = center.y + end * (rim(x) - (end < 0 ? depth : depth * 0.5))
+                let notch = Path { path in
+                    path.move(to: CGPoint(x: x - reach, y: center.y + end * (rim(x) + 30)))
+                    path.addLine(to: CGPoint(x: x - reach, y: center.y + end * rim(x - reach)))
+                    path.addQuadCurve(
+                        to: CGPoint(x: x, y: tip), control: CGPoint(x: x - 3, y: center.y + end * rim(x - 10)))
+                    path.addQuadCurve(
+                        to: CGPoint(x: x + reach, y: center.y + end * rim(x + reach)),
+                        control: CGPoint(x: x + 3, y: center.y + end * rim(x + 10)))
+                    path.addLine(to: CGPoint(x: x + reach, y: center.y + end * (rim(x) + 30)))
+                    path.closeSubpath()
+                }
+                return (notch, .curve([(x, tip), (x + side * 2, tip - end * 6), (x + side * 2, tip - end * 12)]))
             }
         }
     }
@@ -207,20 +228,23 @@ enum Hamster {
                 with: .color(cream))
             fur.fill(
                 .oval(center.x + side * width * 0.06, center.y, 16 + width * 0.16, 16 + height * 0.17),
-                with: .color(Paint.blush.opacity(0.55)))
-            bumps(side < 0 ? pose.left : pose.right, side, in: (center, width, height), fur)
+                with: .color(Paint.blush.opacity(0.4 * (1 - 0.6 * (side < 0 ? pose.leftSqueeze : pose.rightSqueeze)))))
+            // Pressed together, the cheeks would only look muddy.
+            let strength = 1 - 0.75 * (side < 0 ? pose.leftSqueeze : pose.rightSqueeze)
+            bumps(side < 0 ? pose.left : pose.right, side, strength: strength, in: (center, width, height), fur)
         }
         fur.gloss(.oval(-22, face - 30, 30, 11), 0.35)
     }
 
     /// The grapes show through the skin.
     private static func bumps(
-        _ grapes: Double, _ side: CGFloat, in cheek: (center: CGPoint, width: CGFloat, height: CGFloat),
+        _ grapes: Double, _ side: CGFloat, strength: Double,
+        in cheek: (center: CGPoint, width: CGFloat, height: CGFloat),
         _ context: GraphicsContext
     ) {
         guard grapes > 1.2 else { return }
         for index in 0..<6 {
-            let shows = min(1, max(0, grapes - Double(index) - 0.4) * 2)
+            let shows = min(1, max(0, grapes - Double(index) - 0.4) * 2) * strength
             guard shows > 0 else { continue }
             let angle = Double(index) * 2.4 + 0.6
             let way = 0.17 + 0.028 * Double(index)

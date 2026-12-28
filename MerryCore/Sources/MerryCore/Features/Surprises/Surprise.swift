@@ -132,7 +132,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigersTurn: 22
         case .longFuse: 25.7
         case .dud: 24.2
-        case .twelveGrapes: 26.5
+        case .twelveGrapes: 25.2
         }
     }
 }
