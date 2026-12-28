@@ -32,7 +32,7 @@ enum BurnedOutBulbShow: SurpriseShow {
         case ..<lightsOn: effects.power = 0.02
         default: effects.power = set.ease(lightsOn, lightsOn + 0.5)
         }
-        if set.time < removal, set.time > 0.6 { effects.brokenOrder = broken.order }
+        if set.time < removal, set.time > 0.6 { effects.ownPower[broken.order] = 0 }
         return effects
     }
 

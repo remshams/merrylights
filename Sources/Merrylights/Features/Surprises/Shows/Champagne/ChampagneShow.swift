@@ -13,7 +13,7 @@ enum ChampagneShow: SurpriseShow {
         bottle.translateBy(x: 24, y: 62)
         bottle.rotate(by: .degrees(14))
         bottle.scaleBy(x: 0.2, y: 0.2)
-        Foam.draw(
+        Cloud.foam.draw(
             [(-16, -250, 22), (14, -262, 26), (-4, -286, 24), (24, -296, 15), (-24, -276, 12)], in: bottle)
         drawBottle(bulge: 0, fizz: 1, time: 0, in: bottle)
         var cork = box
@@ -88,9 +88,8 @@ enum ChampagneShow: SurpriseShow {
         if (crash - 0.05..<crash + 0.35).contains(set.time) {
             for side in [-1.0, 1] { push(at: bottleX(set) + side * 110, reach: 260, strength: side * -110) }
         }
-        if set.time > hits[0].time {
-            effects.brokenOrder = charm(hit: 0, set)?.order
-            effects.brokenPower = set.ease(lightReturns, lightReturns + 0.8)
+        if set.time > hits[0].time, let charm = charm(hit: 0, set) {
+            effects.ownPower[charm.order] = set.ease(lightReturns, lightReturns + 0.8)
         }
         return effects
     }
@@ -357,7 +356,7 @@ enum ChampagneShow: SurpriseShow {
         let size = set.ease(pops + 0.6, plugs) * (1 - set.ease(set.duration - 1.2, set.duration - 0.1))
         guard size > 0.01 else { return }
         let count = 18
-        let bubbles = (0..<count).map { index -> Foam.Bubble in
+        let bubbles = (0..<count).map { index -> Cloud.Bubble in
             let place = Double(index) / Double(count - 1) * 2 - 1
             let radius = (11 + 15 * scatter(index, 41)) * (1 - 0.55 * place * place) * size
             return (
@@ -365,7 +364,7 @@ enum ChampagneShow: SurpriseShow {
                 y: set.ground - radius * 0.35 + sin(set.time * 3 + Double(index)) * 1.2, radius: radius
             )
         }
-        Foam.draw(bubbles, in: context)
+        Cloud.foam.draw(bubbles, in: context)
     }
 
     /// The pig's clover comes down after it.

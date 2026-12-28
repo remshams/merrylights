@@ -96,10 +96,10 @@ enum LuckyPig {
             CharmArt.draw(.clover, variant: 0, isLit: false, in: $0)
         }
         guard pose.foam > 0 else { return }
-        let hat: [Foam.Bubble] = [(-20, -42, 13), (-4, -48, 16), (14, -46, 14), (26, -38, 10), (6, -60, 11)].map {
+        let hat: [Cloud.Bubble] = [(-20, -42, 13), (-4, -48, 16), (14, -46, 14), (26, -38, 10), (6, -60, 11)].map {
             ($0, $1, $2 * pose.foam)
         }
-        Foam.draw(hat, in: head)
+        Cloud.foam.draw(hat, in: head)
     }
 
     private static func eye(at x: CGFloat, _ pose: Pose, in head: GraphicsContext) {

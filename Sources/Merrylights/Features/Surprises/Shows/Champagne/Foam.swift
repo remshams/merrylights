@@ -1,25 +1,8 @@
 import MerryCore
 import SwiftUI
 
-/// Champagne foam. Its bubbles melt into one shape with one outline.
+/// Champagne foam on its way out of the bottle.
 enum Foam {
-    typealias Bubble = (x: CGFloat, y: CGFloat, radius: CGFloat)
-
-    static func draw(_ bubbles: [Bubble], in context: GraphicsContext) {
-        /// Every bubble as one path, so each color is a single fill however many bubbles there are.
-        func fill(_ color: Color, _ circle: (Bubble) -> Path) {
-            var path = Path()
-            for bubble in bubbles where bubble.radius > 0.5 { path.addPath(circle(bubble)) }
-            context.fill(path, with: .color(color))
-        }
-        fill(Paint.ink) { .circle($0.x, $0.y, $0.radius + 1.7) }
-        fill(Color(hex: 0xF2D9A0)) { .circle($0.x, $0.y, $0.radius) }
-        fill(Color(hex: 0xFFF7E2)) {
-            .circle($0.x - $0.radius * 0.12, $0.y - $0.radius * 0.16, $0.radius * 0.84)
-        }
-        fill(.white) { .circle($0.x - $0.radius * 0.34, $0.y - $0.radius * 0.38, $0.radius * 0.24) }
-    }
-
     /// A jet from the mouth of a bottle that gets weaker and dies down.
     struct Jet {
         let start: Double
@@ -35,7 +18,7 @@ enum Foam {
         func draw(from mouth: CGPoint, _ set: StageSet, in context: GraphicsContext) {
             guard set.time > start, set.time < end + Self.life else { return }
             let drops = set.emissions(rate: 210, life: Self.life).filter { $0.born > start && $0.born < end }
-            var foam: [Bubble] = []
+            var foam: [Cloud.Bubble] = []
             for (index, born, age) in drops {
                 let spot = place(index, born: born, age: age, from: mouth)
                 guard spot.y < set.ground + 10 else { continue }
@@ -48,7 +31,7 @@ enum Foam {
                     foam.append((spot.x, spot.y, (8 + growth) * left))
                 }
             }
-            Foam.draw(foam, in: context)
+            Cloud.foam.draw(foam, in: context)
         }
 
         private func place(_ index: Int, born: Double, age: Double, from mouth: CGPoint) -> CGPoint {
