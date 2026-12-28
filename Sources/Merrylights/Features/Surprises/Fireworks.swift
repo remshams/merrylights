@@ -27,11 +27,16 @@ enum Fireworks {
     /// Draws a rocket that was launched `age` seconds ago from the lower edge of the sky.
     static func add(_ rocket: Rocket, age: Double, size: CGSize, to batch: inout SpriteBatch) {
         guard age > 0, age < life else { return }
-        let peak = CGPoint(x: size.width * rocket.x, y: size.height * (0.17 + 0.2 * scatter(rocket.seed, 701)))
+        let peak = peak(of: rocket, in: size)
         climb(rocket, age: age, peak: peak, size: size, to: &batch)
         guard age > rise else { return }
         let reach = min(size.width, size.height * 1.6) * 0.15 * rocket.scale
         Burst(center: peak, reach: reach, seed: rocket.seed, age: age - rise).add(to: &batch)
+    }
+
+    /// Where a rocket bursts.
+    static func peak(of rocket: Rocket, in size: CGSize) -> CGPoint {
+        CGPoint(x: size.width * rocket.x, y: size.height * (0.17 + 0.2 * scatter(rocket.seed, 701)))
     }
 
     private static func climb(
