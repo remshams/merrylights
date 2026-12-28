@@ -62,14 +62,14 @@ struct SparkPicture {
         for stroke in strokes {
             for (index, point) in stroke.points.enumerated() {
                 number += 1
+                let eaten = stroke.meal.map { $0.time + Double(index) * $0.pause } ?? .infinity
+                guard time < eaten else { continue }
                 var light = light(number, at: time)
                 guard light > 0.01 else { continue }
                 var head = place(point, number, time: time, center: center, unit: unit)
                 var tail = place(point, number, time: max(bursts, time - 0.13), center: center, unit: unit)
                 if let meal = stroke.meal {
-                    let gone = meal.time + Double(index) * meal.pause
-                    guard time < gone else { continue }
-                    let way = StageSet.progress(gone - Self.bite, gone, at: time)
+                    let way = StageSet.progress(eaten - Self.bite, eaten, at: time)
                     tail = tail.mixed(with: meal.mouth, by: max(0, way * way - 0.12))
                     head = head.mixed(with: meal.mouth, by: way * way)
                     // They would flash in the mouth if they were all bright there.
@@ -136,7 +136,7 @@ struct SparkPicture {
     private func light(_ number: Int, at time: Double) -> Double {
         let last = sinks + 0.5 + (Self.sinking - 1.3) * scatter(number, 742)
         let glimmer = 0.9 + 0.1 * sin(time * 4 + Double(number) * 2.4)
-        return StageSet.ease(bursts, bursts + 0.3, at: time) * (1 - StageSet.ease(last, last + 0.8, at: time)) * glimmer
+        return StageSet.ease(bursts, bursts + 0.4, at: time) * (1 - StageSet.ease(last, last + 0.8, at: time)) * glimmer
     }
 
     /// How far the sparks are on their way to their places. They shoot a little too far first.

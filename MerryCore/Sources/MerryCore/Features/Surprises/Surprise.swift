@@ -128,7 +128,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tableForOne: 28
         case .tigersTurn: 22
         case .oldYear: 24
-        case .pictureRockets: 27.3
+        case .pictureRockets: 27.5
         }
     }
 }

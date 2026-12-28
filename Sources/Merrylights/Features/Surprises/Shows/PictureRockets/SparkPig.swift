@@ -67,7 +67,7 @@ struct SparkPig {
     var throat: [(top: CGPoint, bottom: CGPoint)] {
         guard bite > 0.05 || shock > 0.5 else { return [] }
         let (upper, lower) = (Self.line(lip).evenPoints(12), Self.line(jawLine).evenPoints(12))
-        return Array(zip(upper, lower)).map { (top: $0, bottom: $1) }
+        return zip(upper, lower).map { (top: $0, bottom: $1) }
     }
 
     /// The middle line of the tongue on the lower jaw while it eats.

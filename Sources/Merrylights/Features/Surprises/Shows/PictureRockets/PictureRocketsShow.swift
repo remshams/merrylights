@@ -23,7 +23,7 @@ enum PictureRocketsShow: SurpriseShow {
     // MARK: Moments
 
     /// When the pictures burst.
-    private static let clover = 1.3
+    private static let clover = Fireworks.rise
     private static let pig = 2.4
     private static let heart = 7.0
     private static let year = 11.0
@@ -57,7 +57,7 @@ enum PictureRocketsShow: SurpriseShow {
     private static let isLuckyItself = hiccups + 1.3
     private static let takesOff = isLuckyItself + 0.9
     /// It is so far away that only a star is left of it. Then the heart comes back as well.
-    private static let isGone = takesOff + 1.8
+    private static let isGone = takesOff + 2.0
     private static let twinkles = 0.7
     /// While the star still shines, so both are one flare. Half a second later they would be two.
     private static let lastHeart = isGone + 0.35
@@ -222,8 +222,9 @@ enum PictureRocketsShow: SurpriseShow {
                 return loop(from: place, to: farAway(sky), by: way, radius: 125, sky)
             }
             stand.place = fly(time)
-            let next = fly(time + 0.02)
-            stand.tilt = atan2(next.y - stand.place.y, next.x - stand.place.x)
+            // Not at once, because the way has a corner after the loop.
+            let (last, next) = (fly(time - 0.1), fly(time + 0.1))
+            stand.tilt = atan2(next.y - last.y, next.x - last.x)
         }
         return stand
     }
@@ -304,15 +305,16 @@ enum PictureRocketsShow: SurpriseShow {
     private static func addTrail(_ stand: Stand, _ sky: Sky, to batch: inout SpriteBatch) {
         // First only a spark.
         let fire = sky.set.ease(takesOff - 0.45, takesOff + 0.1)
-        for piece in 0..<5 {
-            let from = CGPoint(x: 125 + 46 * CGFloat(piece) * fire, y: 10 * sin(sky.set.time * 9 + Double(piece)))
-            let to = CGPoint(x: from.x + 12 + 38 * fire, y: from.y * 0.5)
+        // In one piece, because a trail of single sparks would flicker wherever it passes.
+        let wave = 16 * sin(sky.set.time * 9) * fire
+        for (length, thickness, color) in [(12 + 230 * fire, 7.0, leafColor), (12 + 60 * fire, 5, Paint.gold)] {
+            func spot(_ way: Double, _ y: Double) -> CGPoint {
+                stand.spot(CGPoint(x: 95 + length * way, y: y), sky)
+            }
             batch.sprites.append(
                 .streak(
-                    from: stand.spot(to, sky), through: stand.spot(from.mixed(with: to, by: 0.5), sky),
-                    to: stand.spot(from, sky), thickness: 7 * sky.unit,
-                    color: (piece == 0 ? Paint.gold : leafColor).components,
-                    opacity: (0.9 - 0.17 * Double(piece)) * (piece == 0 ? 1 : fire)))
+                    from: spot(1, -wave), through: spot(0.5, wave), to: spot(0, 0), thickness: thickness * sky.unit,
+                    color: color.components, opacity: 0.6))
         }
     }
 
@@ -482,7 +484,7 @@ enum PictureRocketsShow: SurpriseShow {
         addPfft(sky, to: &batch)
         addDud(sky, to: &batch)
         // It is in such a hurry that it hangs askew at first, and it brings a shower of sparks.
-        let since = max(0, time - lastDigit - 0.6)
+        let since = max(0, time - lastDigit - 0.85)
         let askew = 0.35 * exp(-since * 3.2) * cos(since * 5)
         var goal = dudGoal(sky)
         goal.y -= hop(latecomer, sky)
@@ -559,10 +561,11 @@ enum PictureRocketsShow: SurpriseShow {
         let top = goal.y + 20 * unit
         switch time {
         case ..<fizzles:
-            // It gets slower than the others, and staggers.
+            // It gets slower than the others, and staggers until it stands still in the air.
             let left = 1 - StageSet.progress(year - Fireworks.rise, fizzles, at: time)
+            let staggers = sin(left * 16) * (1 - left) * StageSet.ease(0, 0.5, at: left)
             return CGPoint(
-                x: goal.x + sin(left * 16) * 16 * unit * (1 - left),
+                x: goal.x + staggers * 16 * unit,
                 y: top + (sky.set.size.height + 20 - top) * pow(left, 1.9))
         case ..<ignites:
             let way = StageSet.progress(fizzles + 0.15, lies, at: time)

@@ -7,9 +7,11 @@ import Testing
 
 @MainActor
 struct PictureRocketsTests {
-    private static let size = CGSize(width: 1600, height: 900)
+    private nonisolated static let size = CGSize(width: 1600, height: 900)
 
-    private static func sky(at time: Double, seed: Int = 0, newYear: Int = 2027) -> SpriteBatch {
+    private static func sky(
+        at time: Double, seed: Int = 0, newYear: Int = 2027, size: CGSize = size
+    ) -> SpriteBatch {
         var sky = SpriteBatch()
         PictureRocketsShow.addSky(
             StageSet(
@@ -18,12 +20,17 @@ struct PictureRocketsTests {
         return sky
     }
 
-    /// Counts the light of all pictures together (ADR 0005). An 8 has the most sparks.
-    @Test(arguments: [(seed: 0, newYear: 2027), (1, 2888)])
-    func thePicturesFlashAtMostTwiceASecond(seed: Int, newYear: Int) throws {
+    /// Counts the light of all pictures together (ADR 0005). An 8 has the most sparks, and the seed picks the shapes of
+    /// the two ordinary bursts. In each shape of a screen, other lights pass the same part of the sky.
+    @Test(arguments: [
+        (seed: 0, newYear: 2027, size: size), (1, 2888, size), (4, 2027, size),
+        (4, 2888, CGSize(width: 900, height: 1600)), (2, 2027, CGSize(width: 1440, height: 900)),
+        (3, 2031, CGSize(width: 5120, height: 1440)),
+    ])
+    func thePicturesFlashAtMostTwiceASecond(seed: Int, newYear: Int, size: CGSize) throws {
         let flashes = try #require(
-            SkyFlashes(duration: Surprise.pictureRockets.duration, size: Self.size) {
-                Self.sky(at: $0, seed: seed, newYear: newYear)
+            SkyFlashes(duration: Surprise.pictureRockets.duration, size: size) {
+                Self.sky(at: $0, seed: seed, newYear: newYear, size: size)
             })
         #expect(flashes.inWholeSky <= 2)
         #expect(flashes.inOnePart <= 2)
