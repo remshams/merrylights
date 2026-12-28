@@ -147,14 +147,10 @@ enum TigerRugShow: SurpriseShow {
 
     /// Lands flat on his face and slides on.
     private static func dive(_ pose: inout Butler.Pose, _ set: StageSet, from start: Double) {
-        let fall = set.ease(start, start + 0.38)
+        let fall = set.ease(start, start + Butler.fallTime)
         let kicking = sin((set.time - start) * 15) * 16 * (1 - set.ease(start + 0.9, start + 1.5))
-        pose.angle = 1.5 * fall
-        pose.hip = Butler.standing + (25 - Butler.standing) * fall
-        pose.place.y -= 62 * sin(.pi * set.progress(start, start + 0.38))
-        pose.nearFoot = CGPoint(x: -4 + kicking, y: Butler.standing - 4)
-        pose.farFoot = CGPoint(x: -4 - kicking, y: Butler.standing - 4)
-        pose.nod = -0.95 * fall
+        pose.fall(fall, kicking: kicking)
+        pose.place.y -= Butler.fallHeight * sin(.pi * set.progress(start, start + Butler.fallTime))
         pose.farHand = Butler.behindTheBack.mixed(with: CGPoint(x: 14, y: -176), by: fall)
         pose.flap = 0.8 * fall
         (pose.mood, pose.gaze) = (.shocked, CGPoint(x: 0.4, y: -0.8))
@@ -242,8 +238,6 @@ enum TigerRugShow: SurpriseShow {
 
     // MARK: The tray
 
-    private static let glasses: [CGFloat] = [-30, 0, 30]
-
     /// When the tray or its glasses leave the hand, and when the tray is caught.
     private static let throwing: [(start: Double, end: Double)] = [(kick, 3.95), (slip, 8.3), (tangle, 17)]
 
@@ -255,7 +249,7 @@ enum TigerRugShow: SurpriseShow {
         guard let turn = throwing.lastIndex(where: { time >= $0.start }) else {
             let hand = butler(set).tray
             Drinks.spinning(at: hand, turns: 0, context, Drinks.plate)
-            for slot in glasses {
+            for slot in Drinks.slots {
                 Drinks.spinning(at: CGPoint(x: hand.x + slot, y: hand.y - 2), turns: 0, context) {
                     Drinks.glass(in: $0)
                 }
@@ -272,7 +266,7 @@ enum TigerRugShow: SurpriseShow {
         let place = way < 1 ? Drinks.arc(start, holder(at: end), way, height: isLast ? 190 : 130) : holder(at: time)
         Drinks.spinning(at: place, turns: isLast ? -way : way, context, Drinks.plate)
 
-        for (index, slot) in glasses.enumerated() {
+        for (index, slot) in Drinks.slots.enumerated() {
             // The rug gets the last glass of the second round. The butler fetches a new one.
             let isForTheRug = turn == 1 && index == 2 && time < 9.7
             if isForTheRug, time >= sips { continue }

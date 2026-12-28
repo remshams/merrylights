@@ -45,7 +45,9 @@ struct SurpriseCategoryTests {
             .nutcracker, .smokerMan, .candlePyramid, .nikolausBoots, .christkind, .adventWreath, .candleArch,
             .christmasPickle,
         ]
-        let newYear: Set<Surprise> = [.fireworks, .champagne, .tigerRug, .leadPouring]
+        let newYear: Set<Surprise> = [
+            .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne,
+        ]
         for surprise in Surprise.allCases {
             let expected: SurpriseCategory =
                 christmas.contains(surprise)

@@ -26,6 +26,9 @@ struct StageSet {
             fortune: fortune)
     }
 
+    /// The scale at which a show that is `width` wide fits on the stage. It never grows beyond `most`.
+    func scale(toFit width: CGFloat, atMost most: CGFloat) -> CGFloat { min(most, size.width / width) }
+
     /// Every second show runs the other way.
     var isMirrored: Bool { !seed.isMultiple(of: 2) }
     var ground: CGFloat { size.height }
