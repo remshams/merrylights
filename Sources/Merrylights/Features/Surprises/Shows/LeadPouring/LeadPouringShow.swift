@@ -268,28 +268,10 @@ enum LeadPouringShow: SurpriseShow {
 
     // MARK: The fortune
 
-    /// Not mirrored, because it has to be read.
     private static func scroll(_ set: StageSet, _ context: GraphicsContext) {
-        let open = set.ease(reads + 0.9, reads + 1.6)
-        guard open > 0.01 else { return }
-        let name = context.resolve(
-            Text(set.fortune.name).font(TextRole.script(34)).foregroundStyle(Paint.wine))
-        let meaning = context.resolve(
-            Text(set.fortune.meaning).font(.system(size: 19, weight: .medium, design: .serif))
-                .foregroundStyle(Paint.ink))
-        let room = CGSize(width: 900, height: 100)
-        let width = max(name.measure(in: room).width, meaning.measure(in: room).width) + 70
         var scroll = context
         scroll.translateBy(x: set.size.width / 2, y: set.ground - 208 + 340 * (1 - presence(set)))
-        var paper = scroll
-        paper.clip(to: .box(-width / 2 * open, -80, width * open, 160))
-        paper.fill(.box(-width / 2, -46, width, 92), with: .color(Color(hex: 0xFFF8E6)))
-        paper.ink(.box(-width / 2 - 9, -46, width + 18, 92))
-        paper.ink(.box(-width / 2 + 6, -40, width - 12, 80, round: 4), 1.3, Paint.gold)
-        paper.draw(name, at: CGPoint(x: 0, y: -14))
-        paper.draw(meaning, at: CGPoint(x: 0, y: 20))
-        for side in [-1.0, 1] {
-            scroll.paint(.box(side * width / 2 * open - 7, -52, 14, 104, round: 7), Paint.gold)
-        }
+        Scroll(title: set.fortune.name, line: set.fortune.meaning)
+            .draw(open: set.ease(reads + 0.9, reads + 1.6), in: scroll)
     }
 }
