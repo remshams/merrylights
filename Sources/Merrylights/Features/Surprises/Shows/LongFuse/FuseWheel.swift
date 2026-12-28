@@ -82,6 +82,6 @@ extension LongFuseShow {
         frame.scaleBy(x: wheel.size, y: wheel.size)
         FuseCrate.drawWheelBack(rotation: wheel.rotation, in: frame)
         if (boards..<crashes).contains(set.time) { mouse(set, route, context) }
-        FuseCrate.drawWheelFront(rotation: wheel.rotation, in: frame)
+        FuseCrate.drawWheelFront(rotation: wheel.rotation, blur: set.ease(boards, boards + 0.4), in: frame)
     }
 }

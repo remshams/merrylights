@@ -1,7 +1,7 @@
 import MerryCore
 import SwiftUI
 
-/// The spark at the end of a burning fuse. The glow is steady and every spark and puff lives only once, so
+/// The spark at the end of a burning fuse. The glow is steady and every spark lives only once, so
 /// nothing flickers (ADR 0005).
 enum BurningFuse {
     /// Draws the spark and what flies off it. `place` says where the fuse burnt at a moment, and is

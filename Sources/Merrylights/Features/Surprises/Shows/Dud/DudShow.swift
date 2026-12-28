@@ -113,7 +113,7 @@ enum DudShow: SurpriseShow {
         let isInHand = time < clinks || time > topples
         if !isInHand { rocket(set, stage) }
         fuseSmoke(set, stage)
-        if (launches..<bursts).contains(time) { exhaust(set, stage) }
+        if time > launches { exhaust(set, stage) }
         let actor = actor(set)
         penguin(actor, set, stage) { body in
             guard isInHand, time < bursts else { return }
@@ -266,8 +266,8 @@ enum DudShow: SurpriseShow {
             let age = time - launches
             guard age < 2 else { return }
             bottle.translateBy(
-                x: bottleX(set) + 40 - set.size.width * 0.5 * age,
-                y: set.ground - 26 - 90 * abs(sin(age * 6)) * exp(-age * 1.5))
+                x: bottleX(set) + 67 - set.size.width * 0.5 * age,
+                y: set.ground - 23 - 90 * abs(sin(age * 6)) * exp(-age * 1.5))
             bottle.rotate(by: .radians(.pi / 2 - age * 13))
             bottle.translateBy(x: 0, y: 44)
         } else {
@@ -341,7 +341,7 @@ enum DudShow: SurpriseShow {
     /// The smoke behind the rocket, and the big puff where it goes off.
     private static func exhaust(_ set: StageSet, _ context: GraphicsContext) {
         Cloud.smoke.trail(set, in: context, rate: 70, life: 1.1, scale: 2.6) { time in
-            time > launches ? flight(at: time, set).place : nil
+            (launches..<bursts).contains(time) ? flight(at: time, set).place : nil
         }
         Cloud.smoke.puff(
             from: flight(at: launches, set).place, age: set.time - launches, life: 1.1, count: 26,

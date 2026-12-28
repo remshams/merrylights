@@ -6,13 +6,14 @@ import Testing
 
 struct DudTests {
     /// The fire of the flight and the fish, which all light up over the same windows (ADR 0005).
-    @Test func theLateFireworksFlashAtMostTwiceASecond() throws {
-        let size = CGSize(width: 1600, height: 900)
+    @Test(arguments: [CGSize(width: 1600, height: 900), CGSize(width: 1600, height: 2400)], [0, 1])
+    func theLateFireworksFlashAtMostTwiceASecond(size: CGSize, seed: Int) throws {
         let flashes = try #require(
             SkyFlashes(duration: Surprise.dud.duration, size: size) { time in
                 var sky = SpriteBatch()
                 DudShow.addSky(
-                    StageSet(size: size, time: time, surprise: .dud, seed: 0, garland: nil, fortune: .snail), to: &sky)
+                    StageSet(size: size, time: time, surprise: .dud, seed: seed, garland: nil, fortune: .snail),
+                    to: &sky)
                 return sky
             })
         #expect(flashes.inWholeSky <= 2)

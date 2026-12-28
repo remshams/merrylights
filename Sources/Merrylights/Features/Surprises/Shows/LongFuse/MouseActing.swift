@@ -12,7 +12,7 @@ extension LongFuseShow {
         Mouse.draw(pose, in: mouse)
     }
 
-    private static func pose(_ set: StageSet, _ route: FuseRoute) -> Mouse.Pose {
+    static func pose(_ set: StageSet, _ route: FuseRoute) -> Mouse.Pose {
         switch set.time {
         case ..<isLaid: layingPose(set, route)
         case ..<relaxes: lightingPose(set)
@@ -71,7 +71,9 @@ extension LongFuseShow {
                         with: CGPoint(x: side * 20 + pose.gaze.x * 42, y: -60 + pose.gaze.y * 42),
                         by: isNear ? points * min(1, abs(pose.gaze.x) * 4) : 0)
             }
-            (pose.leftHand, pose.rightHand) = (hand(-1), hand(1))
+            let lets = set.ease(unwinds, unwinds + 0.2)
+            pose.leftHand = pushing.left.mixed(with: hand(-1), by: lets)
+            pose.rightHand = pushing.right.mixed(with: hand(1), by: lets)
         }
         return pose
     }
@@ -125,7 +127,7 @@ extension LongFuseShow {
             pose.place = pose.place.mixed(with: seat(set), by: hop)
             pose.place.y -= 130 * sin(hop * .pi)
             pose.angle = 0.2 * sin(hop * 2 * .pi)
-            pose.stretch = 1 - 0.24 * crouch + 0.16 * sin(hop * .pi)
+            pose.stretch = 1 - 0.09 * (1 - down) - 0.24 * crouch + 0.16 * sin(hop * .pi)
             pose.leftHand = ears.left.mixed(with: Mouse.resting.left, by: down)
                 .mixed(with: CGPoint(x: -20, y: -22), by: crouch).mixed(with: tossed.left, by: arms)
             pose.rightHand = ears.right.mixed(with: Mouse.resting.right, by: down)
@@ -276,8 +278,8 @@ extension LongFuseShow {
     /// Around the screen: it still keeps up, then it gets dizzy, and then it sees where this ends.
     private static func ride(_ pose: inout Mouse.Pose, _ set: StageSet) {
         let part = set.progress(rolls, crashes)
-        pose.angle += 0.16 * sin(set.time * 13)
-        pose.tilt = 0.14 * sin(set.time * 17)
+        pose.angle += 0.16 * sin((set.time - rolls) * 13)
+        pose.tilt = 0.14 * sin((set.time - rolls) * 17)
         guard part > 0.24 else { return }
         if part < 0.93 {
             // The legs are too slow by now.
