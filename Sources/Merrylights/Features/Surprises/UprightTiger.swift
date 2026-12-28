@@ -46,7 +46,7 @@ enum UprightTiger {
             let (near, far) = Gait.feet(
                 after: isLeft ? -place.x : place.x, stride: stride, lift: lift, standing: 17, amount: amount)
             let grounded = near.y == 0 ? near.x : far.x
-            hip = min(hip, sqrt(max(0, UprightTiger.leg * UprightTiger.leg - grounded * grounded)))
+            hip = min(hip, sqrt(UprightTiger.leg * UprightTiger.leg - grounded * grounded))
             nearFoot = CGPoint(x: near.x, y: hip + near.y)
             farFoot = CGPoint(x: far.x, y: hip + far.y)
         }
@@ -90,13 +90,13 @@ enum UprightTiger {
 
     // MARK: Limbs
 
-    /// Black rings around a limb, `parts` of the way along it.
+    /// Black rings around a limb.
     private static func rings(
         _ from: CGPoint, _ joint: CGPoint, _ to: CGPoint, width: CGFloat, _ context: GraphicsContext
     ) {
         for (start, end, part) in [(from, joint, 0.55), (joint, to, 0.05), (joint, to, 0.5)] {
             let place = start.mixed(with: end, by: part)
-            let length = max(1, hypot(end.x - start.x, end.y - start.y))
+            let length = hypot(end.x - start.x, end.y - start.y)
             let (x, y) = (-(end.y - start.y) / length * width / 2, (end.x - start.x) / length * width / 2)
             // They end before the inside of the limb, like the stripes of the hide.
             context.ink(.line([(place.x + x, place.y + y), (place.x - x * 0.2, place.y - y * 0.2)]), 5)
@@ -111,7 +111,8 @@ enum UprightTiger {
         context.tube(Butler.limb(shoulder, elbow, hand), 21, color, edge: 25)
         rings(shoulder, elbow, hand, width: 21, context)
         context.ball(hand.x, hand.y, 14, TigerRug.cream.darker(shade), outline: 1.8)
-        let side: CGFloat = hand.x < shoulder.x ? -1 : 1
+        // The claws point away from the shoulder. They turn over while the paw passes it.
+        let side = min(1, max(-1, (hand.x - shoulder.x) / 12))
         for toe in [-6.0, 0, 6] {
             context.ink(.line([(hand.x + side * 7, hand.y + toe), (hand.x + side * 13, hand.y + toe * 1.1)]), 1.6)
         }

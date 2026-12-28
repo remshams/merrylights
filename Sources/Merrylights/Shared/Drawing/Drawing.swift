@@ -44,6 +44,8 @@ extension CGPoint {
     func mixed(with other: CGPoint, by amount: CGFloat) -> CGPoint {
         CGPoint(x: x + (other.x - x) * amount, y: y + (other.y - y) * amount)
     }
+
+    func moved(by way: CGPoint) -> CGPoint { CGPoint(x: x + way.x, y: y + way.y) }
 }
 
 /// Short names for paths. Pictures are drawn in a 64 by 64 box.

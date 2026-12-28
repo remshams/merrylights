@@ -8,6 +8,8 @@ enum TigerRug {
         var eyes = Eyes.dozing
         var gaze = CGPoint.zero
         var headLift: CGFloat = 0
+        /// Radians the head turns. Below 0, the mouth goes to the right.
+        var nod = 0.0
         /// Above 0, something presses on its head. Below 0, the head springs back.
         var squash = 0.0
         /// 0 lies flat, 1 stands straight up.
@@ -66,6 +68,7 @@ enum TigerRug {
         var head = context
         let (x, y) = pose.peeled(headX, -44)
         head.translateBy(x: x, y: y - pose.headLift)
+        head.rotate(by: .radians(pose.nod))
         head.scaleBy(x: 1 + 0.18 * pose.squash, y: 1 - 0.22 * pose.squash)
         self.head(pose, head)
     }

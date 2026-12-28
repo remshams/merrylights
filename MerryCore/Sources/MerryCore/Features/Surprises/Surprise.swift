@@ -5,7 +5,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
     case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne, tigerRug, leadPouring
-    case tableForOne
+    case tableForOne, tigersTurn
 
     public var name: String {
         switch self {
@@ -35,6 +35,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigerRug: "Tiger rug"
         case .leadPouring: "Bleigießen"
         case .tableForOne: "Table for one"
+        case .tigersTurn: "The tiger's turn"
         }
     }
 
@@ -66,6 +67,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigerRug: "The butler serves the drinks. The rug lies in wait."
         case .leadPouring: "Hot metal, cold water, and a shadow that knows your future."
         case .tableForOne: "Four guests, none of them here. Somebody has to drink their champagne."
+        case .tigersTurn: "The rug has had enough of shoes. It would like to serve now."
         }
     }
 
@@ -86,7 +88,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
-        case .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne: .newYear
+        case .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn: .newYear
         }
     }
 
@@ -119,6 +121,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigerRug: 20
         case .leadPouring: 16
         case .tableForOne: 28
+        case .tigersTurn: 22
         }
     }
 }
