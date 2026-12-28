@@ -34,6 +34,8 @@ enum BellClock {
     static let step: CGFloat = 12
     static let roof: CGFloat = 500
     static let bell = CGPoint(x: 0, y: -398)
+    /// Where something bounces off the bell.
+    static let rim = CGPoint(x: 32, y: -393)
 
     private static let doorHeight: CGFloat = 196
     private static let dialHeight: CGFloat = 272

@@ -69,6 +69,16 @@ enum TwelveGrapesShow: SurpriseShow {
     /// Above the hamster.
     private static let scrollPlace = CGPoint(x: 170, y: -318)
 
+    /// The rim of the bell, from where the hamster stands when the ninth grape gets there.
+    static let bell: CGPoint = {
+        let eaten = 8.0 / Double(GrapeMeal.count)
+        return CGPoint(
+            x: (clockX + BellClock.rim.x - standing(eaten)) / scale, y: BellClock.rim.y / scale)
+    }()
+
+    /// Where it eats. The cheeks need room.
+    private static func standing(_ fullness: Double) -> CGFloat { homeX - 40 * fullness }
+
     /// How dark it is behind the door.
     private static let shade = 0.14
     private static let textSize = 1.1
@@ -150,7 +160,8 @@ enum TwelveGrapesShow: SurpriseShow {
             }
         }
         foot.impactStars(
-            at: CGPoint(x: 46, y: BellClock.bell.y + 18), age: set.time - GrapeMeal.stroke(10), count: 14, reach: 130)
+            at: CGPoint(x: BellClock.rim.x + 14, y: BellClock.rim.y + 13), age: set.time - GrapeMeal.stroke(10),
+            count: 14, reach: 130)
         stage.impactStars(
             at: CGPoint(x: standX - 66, y: -plate - 44), age: set.time - GrapeMeal.stroke(8), count: 6, reach: 44)
     }
@@ -482,8 +493,7 @@ enum TwelveGrapesShow: SurpriseShow {
 
     private static func eats(_ pose: inout Hamster.Pose, _ set: StageSet) {
         let time = set.time
-        // The cheeks need room.
-        pose.place.x = homeX - 40 * pose.fullness
+        pose.place.x = standing(pose.fullness)
         pose.gaze = CGPoint(x: -0.8, y: -0.8)
         pose.mouth = pose.fullness < 0.3 ? .smile : .shut
         // From the panic on it gets worse.
@@ -497,7 +507,7 @@ enum TwelveGrapesShow: SurpriseShow {
             if age > 0.02, age < 0.3, time < GrapeMeal.stroke(4) { pose.eyes = .happy }
         }
         carries(&pose, set)
-        enjoysTooLong(&pose, set, from: GrapeMeal.bites[2].eaten + 0.25, until: GrapeMeal.stroke(4) + 0.3)
+        enjoysTooLong(&pose, set, from: GrapeMeal.bites[2].eaten + 0.25, until: GrapeMeal.wakesUp)
         doesTricks(&pose, set)
         lastGrape(&pose, set)
     }
@@ -546,7 +556,7 @@ enum TwelveGrapesShow: SurpriseShow {
     }
 
     private static func alarm(at place: CGPoint, _ set: StageSet, _ stage: GraphicsContext) {
-        let age = set.time - GrapeMeal.stroke(4) - 0.3
+        let age = set.time - GrapeMeal.wakesUp
         guard age > 0, age < 0.6 else { return }
         var mark = stage
         mark.translateBy(x: place.x + 74, y: -232 - 14 * StageSet.ease(0, 0.12, at: age))
@@ -562,7 +572,7 @@ enum TwelveGrapesShow: SurpriseShow {
         let stroke = GrapeMeal.stroke
         pose.stretch -= 0.1 * swing(time - stroke(6), speed: 18, drag: 9)
         // It balances the grape on its hat.
-        if time > stroke(6), time < stroke(6) + 0.42 {
+        if time > stroke(6), time < stroke(6) + GrapeMeal.balance {
             pose.eyes = .wide
             pose.angle += 0.035 * sin((time - stroke(6)) * 24)
         }
@@ -573,7 +583,7 @@ enum TwelveGrapesShow: SurpriseShow {
         pose.angle += 0.12 * knock
         pose.sway.x += 1.2 * swing(time - stroke(8), speed: 14, drag: 4)
         // The grape at the bell comes back with a swing.
-        let (cheekHit, lands) = (stroke(9) + 0.05, stroke(10) + 0.42)
+        let (cheekHit, lands) = (GrapeMeal.leavesCheek, GrapeMeal.comesBack)
         pose.sway.y += 0.9 * swing(time - cheekHit, speed: 17, drag: 5)
         pose.sway.x += 1.3 * swing(time - lands, speed: 12, drag: 3)
         pose.angle += 0.09 * swing(time - lands, speed: 12, drag: 3)
@@ -616,7 +626,7 @@ enum TwelveGrapesShow: SurpriseShow {
     }
 
     private static func goesHome(_ pose: inout Hamster.Pose, _ set: StageSet) {
-        let start = homeX - 40
+        let start = standing(1)
         let step = (set.time - leaves) * 9.5
         let walk = set.ease(leaves, leaves + 0.1) - set.ease(turnsAround - 0.1, turnsAround)
         pose.place.x = start + (clockX - start) * set.ease(leaves, turnsAround)

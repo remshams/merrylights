@@ -42,7 +42,7 @@ enum Hamster {
         var worry = 0.0
 
         /// How full both cheeks are, from 0 to 1.
-        var fullness: Double { min(1, (left + right) / 12) }
+        var fullness: Double { min(1, (left + right) / Double(GrapeMeal.count)) }
     }
 
     /// Where a grape goes in.
@@ -61,8 +61,11 @@ enum Hamster {
     /// The middle of its head.
     private static let face: CGFloat = -112
 
+    /// How many grapes a cheek holds.
+    private static let pouchful = GrapeMeal.count / 2
+
     /// The radius of a cheek with this many grapes. The first ones show the most.
-    private static func radius(of grapes: Double) -> CGFloat { 13 + 66 * pow(max(0, grapes) / 6, 0.62) }
+    private static func radius(of grapes: Double) -> CGFloat { 13 + 66 * pow(max(0, grapes) / Double(pouchful), 0.62) }
 
     /// `side` is -1 for the cheek on the left in the picture and 1 for the other.
     private static func cheek(_ side: CGFloat, _ pose: Pose) -> (center: CGPoint, width: CGFloat, height: CGFloat) {
@@ -243,7 +246,7 @@ enum Hamster {
         _ context: GraphicsContext
     ) {
         guard grapes > 1.2 else { return }
-        for index in 0..<6 {
+        for index in 0..<pouchful {
             let shows = min(1, max(0, grapes - Double(index) - 0.4) * 2) * strength
             guard shows > 0 else { continue }
             let angle = Double(index) * 2.4 + 0.6

@@ -45,10 +45,16 @@ enum GrapeMeal {
 
     // MARK: Bites
 
+    /// Until then it enjoys the third grape and misses the fourth stroke.
+    static let wakesUp = stroke(4) + 0.3
+    /// How long the sixth grape balances on the hat.
+    static let balance = 0.42
+    /// The ninth grape bounces off a cheek, and comes back from the bell after the tenth stroke.
+    static let leavesCheek = stroke(9) + 0.05
+    static let comesBack = stroke(10) + 0.42
+
     /// In front of the mouth.
     private static let lips = CGPoint(x: 0, y: Hamster.mouth.y + 1)
-    /// The rim of the bell, from where the hamster stands by then.
-    static let bell = CGPoint(x: -232, y: -342)
     /// It holds the last grape up and looks at it.
     private static let offering = CGPoint(x: 62, y: -168)
 
@@ -65,7 +71,7 @@ enum GrapeMeal {
         bite(
             6, picked: -0.4, carried: -0.25,
             [
-                (-0.25, CGPoint(x: 50, y: -110), 0), (0, Hamster.hatTip, 70), (0.42, Hamster.hatTip, 0),
+                (-0.25, CGPoint(x: 50, y: -110), 0), (0, Hamster.hatTip, 70), (balance, Hamster.hatTip, 0),
                 (0.72, Hamster.mouth, 34),
             ]),
         bite(7, picked: -0.05, carried: 0.2, [(0.2, Hamster.mouth, 0)]),
@@ -75,8 +81,8 @@ enum GrapeMeal {
         bite(
             9, picked: -0.35, carried: -0.2,
             [
-                (-0.2, CGPoint(x: 100, y: -112), 0), (0.05, CGPoint(x: 74, y: -160), 34), (1, bell, 60),
-                (1.42, Hamster.mouth, 70),
+                (-0.2, CGPoint(x: 100, y: -112), 0), (leavesCheek - stroke(9), CGPoint(x: 74, y: -160), 34),
+                (stroke(10) - stroke(9), TwelveGrapesShow.bell, 60), (comesBack - stroke(9), Hamster.mouth, 70),
             ]),
         bite(10, picked: 0.5, carried: 0.68, [(0.68, Hamster.mouth, 0)]),
         // It is full. The grape has to be pushed.
