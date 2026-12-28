@@ -92,14 +92,15 @@ enum TwelveGrapesShow: SurpriseShow {
     // MARK: Sky
 
     /// They burst together, when the last grape is down.
-    private static let bursts = GrapeMeal.midnight + 0.4
-    private static let rockets: [(x: CGFloat, scale: Double)] = [(0.2, 0.9), (0.52, 1.15), (0.83, 0.95)]
+    static let launches: [(time: Double, x: CGFloat, scale: Double)] = {
+        let time = GrapeMeal.midnight + 0.4 - Fireworks.rise
+        return [(time, 0.2, 0.9), (time, 0.52, 1.15), (time, 0.83, 0.95)]
+    }()
 
     static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {
-        for (index, rocket) in rockets.enumerated() {
-            Fireworks.add(
-                Fireworks.Rocket(x: rocket.x, seed: set.seed + index, scale: rocket.scale),
-                age: set.time - bursts + Fireworks.rise, size: set.size, to: &batch)
+        for (index, launch) in launches.enumerated() {
+            let rocket = Fireworks.Rocket(x: launch.x, seed: set.seed + index, scale: launch.scale)
+            Fireworks.add(rocket, age: set.time - launch.time, size: set.size, to: &batch)
         }
     }
 
