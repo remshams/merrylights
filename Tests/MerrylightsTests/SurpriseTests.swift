@@ -110,10 +110,12 @@ struct SurpriseTests {
         }
         expectSteady(dud, except: [DudShow.bursts]) { set in
             let actor = DudShow.actor(set)
+            let (left, right) = (DudShow.hanging.left, DudShow.hanging.right)
             return Figure(
                 place: actor.place,
                 hands: [
-                    actor.pose.leftFlipper ?? DudShow.hanging.left, actor.pose.rightFlipper ?? DudShow.hanging.right,
+                    actor.pose.leftFlipper ?? CGPoint(x: left.x, y: left.y - actor.pose.flap),
+                    actor.pose.rightFlipper ?? CGPoint(x: right.x, y: right.y + actor.pose.flap),
                 ],
                 angles: [actor.angle, actor.pose.headTilt])
         }

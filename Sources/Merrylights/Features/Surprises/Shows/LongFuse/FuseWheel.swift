@@ -12,10 +12,11 @@ extension LongFuseShow {
         var size = 1.0
     }
 
-    /// The turn of the wheel on its post, faster and faster.
+    /// The turn of the wheel on its post, faster and faster. No more than two of its tubes pass a place in a second
+    /// (ADR 0005).
     private static func spin(at time: Double) -> Double {
         let age = max(0, time - boards)
-        return 2.4 * age + 2.4 * age * age
+        return 2.4 * age + 0.5 * age * age
     }
 
     /// How far the post bends to the side under it.

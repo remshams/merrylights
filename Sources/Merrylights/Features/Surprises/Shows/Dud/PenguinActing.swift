@@ -13,18 +13,21 @@ extension DudShow {
         /// On the way to another pose. The face changes at once.
         func mixed(with other: Actor, by way: Double) -> Actor {
             func mix(_ from: Double, _ to: Double) -> Double { from + (to - from) * way }
-            func mix(_ from: CGPoint?, _ to: CGPoint?, hanging: CGPoint) -> CGPoint {
-                (from ?? hanging).mixed(with: to ?? hanging, by: way)
+            func mix(_ from: CGPoint?, _ to: CGPoint?, _ hanging: CGPoint, _ side: Double) -> CGPoint? {
+                if from == nil, to == nil { return nil }
+                func hangs(_ flap: Double) -> CGPoint { CGPoint(x: hanging.x, y: hanging.y + side * flap) }
+                return (from ?? hangs(pose.flap)).mixed(with: to ?? hangs(other.pose.flap), by: way)
             }
             var mixed = other
             mixed.place = place.mixed(with: other.place, by: way)
             mixed.angle = mix(angle, other.angle)
             mixed.stretch = mix(stretch, other.stretch)
             mixed.pose.headTilt = mix(pose.headTilt, other.pose.headTilt)
+            mixed.pose.flap = mix(pose.flap, other.pose.flap)
             mixed.pose.step = mix(pose.step, other.pose.step)
             mixed.pose.kick = mix(pose.kick, other.pose.kick)
-            mixed.pose.leftFlipper = mix(pose.leftFlipper, other.pose.leftFlipper, hanging: hanging.left)
-            mixed.pose.rightFlipper = mix(pose.rightFlipper, other.pose.rightFlipper, hanging: hanging.right)
+            mixed.pose.leftFlipper = mix(pose.leftFlipper, other.pose.leftFlipper, hanging.left, -1)
+            mixed.pose.rightFlipper = mix(pose.rightFlipper, other.pose.rightFlipper, hanging.right, 1)
             return mixed
         }
     }
