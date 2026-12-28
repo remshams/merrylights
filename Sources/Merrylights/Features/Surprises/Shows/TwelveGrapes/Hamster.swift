@@ -49,9 +49,10 @@ enum Hamster {
     static let mouth = CGPoint(x: 0, y: -92)
     /// The top of its head, between the ears.
     static let crown = CGPoint(x: 0, y: -158)
-    /// Where something bounces off its hat.
+    /// Where a grape lands on its hat.
     static let hatTip = CGPoint(x: 0, y: -212)
     static let hat = PartyHat(base: 40, width: 30, height: 40, paper: Color(hex: 0x2D8CFF), dots: Paint.gold)
+    static let hatSize: CGFloat = 74
     static let coat = Color(hex: 0xEBA24C)
 
     static let grape = Color(hex: 0x9CCB3B)
@@ -166,7 +167,9 @@ enum Hamster {
             context.fill(.circle(ear.x + side, ear.y + 1, 9.5), with: .color(paw))
         }
         if pose.hasHat {
-            context.picture(at: CGPoint(x: crown.x, y: crown.y - 11 * pose.fullness), size: 74) { hat.draw(in: $0) }
+            context.picture(at: CGPoint(x: crown.x, y: crown.y - 11 * pose.fullness), size: hatSize) {
+                hat.draw(in: $0)
+            }
         }
         // The forehead stays above the cheeks.
         let skull = Path.oval(0, face - 5 * pose.fullness, 100, 88 + 12 * pose.fullness)
