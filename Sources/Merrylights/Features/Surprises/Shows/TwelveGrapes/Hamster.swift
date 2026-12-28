@@ -65,18 +65,29 @@ enum Hamster {
     private static let pouchful = GrapeMeal.count / 2
 
     /// The radius of a cheek with this many grapes. The first ones show the most.
-    private static func radius(of grapes: Double) -> CGFloat { 13 + 66 * pow(max(0, grapes) / Double(pouchful), 0.62) }
+    private static func radius(of grapes: Double) -> CGFloat { 13 + 66 * pow(grapes / Double(pouchful), 0.62) }
 
-    /// `side` is -1 for the cheek on the left in the picture and 1 for the other.
-    private static func cheek(_ side: CGFloat, _ pose: Pose) -> (center: CGPoint, width: CGFloat, height: CGFloat) {
-        let radius = radius(of: side < 0 ? pose.left : pose.right)
-        let squeeze = side < 0 ? pose.leftSqueeze : pose.rightSqueeze
+    private struct Cheek {
+        /// -1 for the cheek on the left in the picture and 1 for the other.
+        let side: Double
+        let grapes: Double
+        let squeeze: Double
+        let center: CGPoint
+        let width: CGFloat
+        let height: CGFloat
+    }
+
+    private static func cheek(_ side: Double, _ pose: Pose) -> Cheek {
+        let (grapes, squeeze) = side < 0 ? (pose.left, pose.leftSqueeze) : (pose.right, pose.rightSqueeze)
+        let radius = radius(of: grapes)
         let x = 30 + 0.64 * radius
         let center = CGPoint(
             x: side * (x + (34 - x) * squeeze) + pose.sway.x * radius * 0.2,
             y: face + 13 + radius * 0.22 + pose.sway.y * radius * 0.2 - pose.press * 12)
         let width = radius * 2 * (1 - 0.18 * pose.press)
-        return (center, width + (62 - width) * squeeze, radius * 1.74 * (1 + 0.16 * pose.press))
+        return Cheek(
+            side: side, grapes: grapes, squeeze: squeeze, center: center, width: width + (62 - width) * squeeze,
+            height: radius * 1.74 * (1 + 0.16 * pose.press))
     }
 
     static func draw(_ pose: Pose, in context: GraphicsContext) {
@@ -159,7 +170,7 @@ enum Hamster {
         }
         // The forehead stays above the cheeks.
         let skull = Path.oval(0, face - 5 * pose.fullness, 100, 88 + 12 * pose.fullness)
-        let whole = [-1.0, 1].reduce(skull) { $0.union(pouch($1, pose)) }
+        let whole = [-1.0, 1].reduce(skull) { $0.union(pouch(cheek($1, pose))) }
         let dents = dents(pose)
         let shape = dents.reduce(whole) { $0.subtracting($1.notch) }
         context.paint(shape, coat, outline: 0)
@@ -170,18 +181,15 @@ enum Hamster {
         for side in pose.hasRightArm ? [-1.0, 1] : [-1] { arm(side, pose, in: context) }
     }
 
-    private static func pouch(_ side: CGFloat, _ pose: Pose) -> Path {
-        let (center, width, height) = cheek(side, pose)
-        let skin = Path.oval(center.x, center.y, width, height)
+    private static func pouch(_ cheek: Cheek) -> Path {
+        let (center, width, height) = (cheek.center, cheek.width, cheek.height)
+        let size = min(width, height) * 0.23 * StageSet.ease(1.5, 5, at: cheek.grapes) * (1 - 0.9 * cheek.squeeze)
         // The outer grapes make dents.
-        return [-0.85, -0.1, 0.65].enumerated().reduce(skin) { path, lump in
-            let size =
-                min(width, height) * 0.23 * StageSet.ease(1.5, 5, at: side < 0 ? pose.left : pose.right)
-                * (1 - 0.9 * (side < 0 ? pose.leftSqueeze : pose.rightSqueeze))
-            let spot = CGPoint(
-                x: center.x + side * cos(lump.element) * (width / 2 - size * 0.84),
-                y: center.y + sin(lump.element) * (height / 2 - size * 0.84))
-            return path.union(.circle(spot.x, spot.y, size))
+        return [-0.85, -0.1, 0.65].reduce(.oval(center.x, center.y, width, height)) { path, angle in
+            path.union(
+                .circle(
+                    center.x + cheek.side * cos(angle) * (width / 2 - size * 0.84),
+                    center.y + sin(angle) * (height / 2 - size * 0.84), size))
         }
     }
 
@@ -189,7 +197,8 @@ enum Hamster {
     private static func dents(_ pose: Pose) -> [(notch: Path, crease: Path)] {
         guard pose.pinch > 0.05 else { return [] }
         return [-1.0, 1].flatMap { side in
-            let (center, width, height) = cheek(side, pose)
+            let cheek = cheek(side, pose)
+            let (center, width, height) = (cheek.center, cheek.width, cheek.height)
             let x = side * pose.jamb
             let way = (x - center.x) / (width / 2)
             // Where the cheek ends, there is nothing to press.
@@ -225,33 +234,30 @@ enum Hamster {
         fur.clip(to: shape)
         fur.fill(.oval(0, face + 26, 62, 50), with: .color(cream))
         for side in [-1.0, 1] {
-            let (center, width, height) = cheek(side, pose)
+            let cheek = cheek(side, pose)
+            let (center, width, height) = (cheek.center, cheek.width, cheek.height)
             fur.fill(
                 .oval(center.x - side * width * 0.05, center.y + height * 0.22, width * 0.8, height * 0.7),
                 with: .color(cream))
             fur.fill(
                 .oval(center.x + side * width * 0.06, center.y, 16 + width * 0.16, 16 + height * 0.17),
-                with: .color(Paint.blush.opacity(0.4 * (1 - 0.6 * (side < 0 ? pose.leftSqueeze : pose.rightSqueeze)))))
-            // Pressed together, the cheeks would only look muddy.
-            let strength = 1 - 0.75 * (side < 0 ? pose.leftSqueeze : pose.rightSqueeze)
-            bumps(side < 0 ? pose.left : pose.right, side, strength: strength, in: (center, width, height), fur)
+                with: .color(Paint.blush.opacity(0.4 * (1 - 0.6 * cheek.squeeze))))
+            bumps(cheek, fur)
         }
         fur.gloss(.oval(-22, face - 30, 30, 11), 0.35)
     }
 
     /// The grapes show through the skin.
-    private static func bumps(
-        _ grapes: Double, _ side: CGFloat, strength: Double,
-        in cheek: (center: CGPoint, width: CGFloat, height: CGFloat),
-        _ context: GraphicsContext
-    ) {
-        guard grapes > 1.2 else { return }
+    private static func bumps(_ cheek: Cheek, _ context: GraphicsContext) {
+        guard cheek.grapes > 1.2 else { return }
+        // Pressed together, the cheeks would only look muddy.
+        let strength = 1 - 0.75 * cheek.squeeze
         for index in 0..<pouchful {
-            let shows = min(1, max(0, grapes - Double(index) - 0.4) * 2) * strength
+            let shows = min(1, max(0, cheek.grapes - Double(index) - 0.4) * 2) * strength
             guard shows > 0 else { continue }
             let angle = Double(index) * 2.4 + 0.6
             let way = 0.17 + 0.028 * Double(index)
-            let x = cheek.center.x + side * cheek.width * (cos(angle) * way + 0.08)
+            let x = cheek.center.x + cheek.side * cheek.width * (cos(angle) * way + 0.08)
             let y = cheek.center.y + sin(angle) * way * cheek.height
             context.fill(
                 .circle(x, y, 14),
