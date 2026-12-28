@@ -124,16 +124,22 @@ enum FuseCrate {
     /// How far from the hub the feet of a runner are.
     static let wheelFloor = wheelRadius - 21
 
-    /// The far side of the wheel with its spokes, around the origin. The runner is in front of it.
+    /// The far side of the wheel with its spokes, around the origin. The runner is in front of it. `blur` is how far the
+    /// spokes run together to an even haze, from 0 to 1. On a fast wheel they would flicker (ADR 0005).
     static func drawWheelBack(rotation: Double, blur: Double, in context: GraphicsContext) {
         var wheel = context
         wheel.rotate(by: .radians(rotation))
+        let stained = Paint.amber.darker(0.15)
+        let haze = Gradient(colors: [stained.opacity(0.8 * blur), stained.opacity(0.25 * blur)])
+        wheel.fill(
+            .circle(0, 0, wheelRadius - 8),
+            with: .radialGradient(haze, center: .zero, startRadius: 0, endRadius: wheelRadius / 2))
         var spokes = wheel
         spokes.opacity *= 1 - blur
         for spoke in 0..<6 {
             let angle = Double(spoke) / 6 * 2 * .pi
             let end = CGPoint(x: cos(angle) * (wheelRadius - 6), y: sin(angle) * (wheelRadius - 6))
-            spokes.tube(.line([(0, 0), (end.x, end.y)]), 5, Paint.amber.darker(0.15), edge: 8.4)
+            spokes.tube(.line([(0, 0), (end.x, end.y)]), 5, stained, edge: 8.4)
         }
         wheel.paint(.circle(0, 0, 13), trim, outline: 1.8)
     }
