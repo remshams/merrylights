@@ -33,8 +33,8 @@ enum TwelveGrapesShow: SurpriseShow {
     private static let turnsAround = 15.2
     /// First it goes backwards, then with a run-up.
     private static let bumps = 15.4
-    /// How long the cheeks stick to the door frame before it bounces off.
-    private static let contact = 0.2
+    /// Until then the cheeks stick to the door frame.
+    private static let bouncesOff = bumps + 0.2
     private static let runsUp = 15.95
     private static let bumpsAgain = 16.3
     /// One cheek gets in, and the other one has to follow.
@@ -42,9 +42,11 @@ enum TwelveGrapesShow: SurpriseShow {
     /// Two shoves move the other one a little, the third one does it.
     private static let shoves = [17, 17.25]
     private static let pops = 17.5
+    private static let cheeksAreIn = pops + 0.16
     /// The hat follows.
     private static let pulls = 18.2
     private static let slams = 18.55
+    private static let isShut = slams + 0.09
     /// What went in arrives at the bell.
     private static let thirteenth = 19.4
     private static let hatLands = 20.35
@@ -63,6 +65,7 @@ enum TwelveGrapesShow: SurpriseShow {
     private static let standX: CGFloat = 262
     private static let plate: CGFloat = 78
     private static let scale: CGFloat = 1.15
+    private static let hatSize = 74 * scale
     private static let grapeRadius: CGFloat = 13
     /// The size of the hamster when it stands at the door, farther back.
     private static let depth = 0.8
@@ -87,7 +90,7 @@ enum TwelveGrapesShow: SurpriseShow {
 
     /// They burst together, when the last grape is down.
     private static let bursts = GrapeMeal.midnight + 0.4
-    static let rockets: [(x: CGFloat, scale: Double)] = [(0.2, 0.9), (0.52, 1.15), (0.83, 0.95)]
+    private static let rockets: [(x: CGFloat, scale: Double)] = [(0.2, 0.9), (0.52, 1.15), (0.83, 0.95)]
 
     static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {
         for (index, rocket) in rockets.enumerated() {
@@ -124,12 +127,12 @@ enum TwelveGrapesShow: SurpriseShow {
         let clock = clock(set)
         let tower = BellClock.frame(clock, foot)
         // The hat shoots out behind the roof and comes down on top of it.
-        let hatRises = (thirteenth..<thirteenth + 0.45).contains(set.time)
-        if hatRises { hat(set, tower) }
+        let hatRises = set.time < thirteenth + 0.45
+        if hatRises { flyingHat(set, tower) }
         BellClock.draw(clock, isMirrored: set.isMirrored, in: tower)
         inTheDoorway(set, pose, clock, stage, tower)
         if !isAtTheDoor(set.time) { hamster(pose, set, stage) }
-        if set.time >= thirteenth, !hatRises { hat(set, tower) }
+        if !hatRises { flyingHat(set, tower) }
     }
 
     private static func inTheDoorway(
@@ -137,19 +140,19 @@ enum TwelveGrapesShow: SurpriseShow {
         _ tower: GraphicsContext
     ) {
         // It stands in front of the open door, and behind the closed one.
-        let isOutside = set.time > stepsOut && set.time < pops + 0.16
+        let isOutside = set.time > stepsOut && set.time < cheeksAreIn
         if isOutside { BellClock.door(clock, in: tower) }
         if isAtTheDoor(set.time) { atTheDoor(pose, set, tower) }
         looksOut(set, tower)
         // What it pulls in is behind the closing door.
-        if set.time < thirteenth { hat(set, tower) }
+        hatInTheDoorway(set, tower)
         if set.time > grabs { stand(set, stage) }
         if !isOutside { BellClock.door(clock, in: tower) }
         if set.time <= grabs { stand(set, stage) }
     }
 
     private static func isAtTheDoor(_ time: Double) -> Bool {
-        time < walks || time >= bumpsAgain || (bumps..<bumps + contact).contains(time)
+        time < walks || time >= bumpsAgain || (bumps..<bouncesOff).contains(time)
     }
 
     private static func impacts(_ set: StageSet, _ stage: GraphicsContext, _ foot: GraphicsContext) {
@@ -171,6 +174,11 @@ enum TwelveGrapesShow: SurpriseShow {
         age > 0 ? sin(age * speed) * exp(-age * drag) : 0
     }
 
+    /// Goes from 0 to 1, at first too far, and quivers.
+    static func spring(_ age: Double, speed: Double, drag: Double) -> Double {
+        age > 0 ? 1 - exp(-age * drag) * cos(age * speed) : 0
+    }
+
     // MARK: Clock
 
     /// It has feet like the one inside, and it leaves with everything. On a very wide screen it sinks before the edge.
@@ -181,7 +189,7 @@ enum TwelveGrapesShow: SurpriseShow {
         let exit = min(1000, set.size.width / 2 + clockX + 260)
         foot.translateBy(x: -exit * way * (0.35 + 0.65 * way), y: 0)
         for side in [-1.0, 1] {
-            let lift = way > 0 ? 16 * max(0, side * sin(step)) : 0
+            let lift = 16 * max(0, side * sin(step))
             let x = side * 58 - (way > 0 ? 20 * side * cos(step) : 0)
             foot.tube(.line([(side * 58, -height - 20), (x, -10 - lift)]), 30, Hamster.coat, edge: 34)
             var shoe = foot
@@ -189,7 +197,7 @@ enum TwelveGrapesShow: SurpriseShow {
             shoe.scaleBy(x: 2, y: 2)
             Hamster.foot(at: .zero, side, in: shoe)
         }
-        foot.translateBy(x: 0, y: -height - (way > 0 ? 8 * abs(sin(step)) : 0))
+        foot.translateBy(x: 0, y: -height - 8 * abs(sin(step)))
         foot.rotate(by: .radians(0.07 * sin(step)))
     }
 
@@ -209,7 +217,7 @@ enum TwelveGrapesShow: SurpriseShow {
         pose.swing +=
             0.7 * set.ease(midnight - 0.9, midnight - 0.25) * (1 - set.progress(midnight - 0.12, midnight))
         pose.door =
-            set.ease(opens, opens + 0.25) - set.progress(slams, slams + 0.09)
+            set.ease(opens, opens + 0.25) - set.progress(slams, isShut)
             + set.ease(peeks, peeks + 0.2) - set.progress(locks, locks + 0.09)
         for bump in [bumps, bumpsAgain, firstCheek] + shoves {
             pose.lean += 0.02 * swing(time - bump, speed: 30, drag: 6)
@@ -225,7 +233,6 @@ enum TwelveGrapesShow: SurpriseShow {
 
     /// What went in climbs up inside the walls, rings the bell and comes out again in part.
     private static func swallow(_ pose: inout BellClock.Pose, _ set: StageSet) {
-        guard set.time > firstCheek else { return }
         // In the end the clock has cheeks of its own, which breathe.
         let settles = set.ease(thirteenth + 0.1, thirteenth + 0.5)
         // It stops behind the dial, and the clock tries to hold it.
@@ -234,7 +241,7 @@ enum TwelveGrapesShow: SurpriseShow {
         pose.bulgeHeight = settles > 0 ? 110 : 90 + 170 * climbs
         pose.lean += 0.012 * holds * sin(set.time * 55)
         pose.bulge =
-            66 * (0.12 * pushedIn(set) + 0.38 * set.ease(pops, pops + 0.16) + 0.5 * set.ease(slams, slams + 0.1))
+            66 * (0.12 * pushedIn(set) + 0.38 * set.ease(pops, cheeksAreIn) + 0.5 * set.ease(slams, slams + 0.1))
             * (1 - set.ease(thirteenth - 0.06, thirteenth + 0.1))
             + (50 + 22 * set.ease(locks - 0.06, locks + 0.1) + 6 * sin(set.time * 3) + 34
                 * swing(set.time - locks, speed: 13, drag: 3)) * settles
@@ -252,7 +259,7 @@ enum TwelveGrapesShow: SurpriseShow {
         let isThirteenth = set.time >= thirteenth
         let isLast = count == GrapeMeal.count
         let age = set.time - (isThirteenth ? thirteenth : GrapeMeal.stroke(count))
-        let life = isThirteenth || isLast ? 1.1 : 0.7
+        let life = isLast ? 1.1 : 0.7
         guard age < life else { return }
         let fade = 1 - StageSet.ease(life * 0.5, life, at: age)
         for side in [-1.0, 1] {
@@ -267,7 +274,7 @@ enum TwelveGrapesShow: SurpriseShow {
                 foot.ink(arc, 3.6, Paint.gold.opacity(fade))
             }
         }
-        let size = (1 - exp(-age * 9) * cos(age * 16)) * (isLast ? 1.3 : 1)
+        let size = spring(age, speed: 16, drag: 9) * (isLast ? 1.3 : 1)
         var badge = foot
         badge.translateBy(x: 178, y: BellClock.bell.y - 34 - 16 * age / life)
         badge.scaleBy(x: set.isMirrored ? -size : size, y: size)
@@ -304,9 +311,7 @@ enum TwelveGrapesShow: SurpriseShow {
         stage.translateBy(x: standX, y: 0)
         stage.rotate(by: .radians(-1.1 * way))
         stage.scaleBy(x: 1 - 0.45 * way, y: 1 - 0.45 * way)
-        stage.translateBy(x: -standX, y: 0)
         // A cheek knocked against it.
-        stage.translateBy(x: standX, y: 0)
         stage.rotate(by: .radians(0.13 * swing(set.time - GrapeMeal.stroke(8), speed: 13, drag: 4)))
         stage.translateBy(x: -standX, y: 0)
         let porcelain = Color(hex: 0xF4F1FA)
@@ -338,7 +343,7 @@ enum TwelveGrapesShow: SurpriseShow {
     private static func longArm(_ set: StageSet, _ stage: GraphicsContext) {
         let pull = set.progress(grabs, locks)
         let reach = 0.55 * set.ease(peeks + 0.25, peeks + 0.4) + 0.45 * set.ease(grabs - 0.15, grabs) - pull * pull
-        guard reach > 0.01, pull < 1 else { return }
+        guard reach > 0.01 else { return }
         let start = CGPoint(x: clockX + 26, y: -66)
         let pat = 9 * sin(set.progress(peeks + 0.4, grabs - 0.15) * 2 * .pi)
         let hand = start.mixed(with: CGPoint(x: standX - 84, y: -plate - pat), by: reach)
@@ -381,9 +386,7 @@ enum TwelveGrapesShow: SurpriseShow {
     // MARK: Hamster
 
     private static func hamster(_ pose: Hamster.Pose, _ set: StageSet, _ context: GraphicsContext) {
-        var hamster = moved(context, to: pose)
-        hamster.scaleBy(
-            x: scale * pose.size * (2 - pose.stretch), y: scale * pose.size * pose.stretch)
+        let hamster = placed(pose, in: context)
         Hamster.draw(pose, in: hamster)
         for (index, bite) in GrapeMeal.bites.enumerated() {
             guard let place = GrapeMeal.place(of: bite, from: home(of: index, pose), at: set.time) else { continue }
@@ -393,11 +396,12 @@ enum TwelveGrapesShow: SurpriseShow {
         }
     }
 
-    private static func moved(_ context: GraphicsContext, to pose: Hamster.Pose) -> GraphicsContext {
-        var moved = context
-        moved.translateBy(x: pose.place.x, y: pose.place.y)
-        moved.rotate(by: .radians(pose.angle))
-        return moved
+    private static func placed(_ pose: Hamster.Pose, in context: GraphicsContext) -> GraphicsContext {
+        var hamster = context
+        hamster.translateBy(x: pose.place.x, y: pose.place.y)
+        hamster.rotate(by: .radians(pose.angle))
+        hamster.scaleBy(x: scale * pose.size * (2 - pose.stretch), y: scale * pose.size * pose.stretch)
+        return hamster
     }
 
     /// The place of a grape on the stand, as the hamster sees it.
@@ -407,39 +411,28 @@ enum TwelveGrapesShow: SurpriseShow {
 
     /// `tower` is the clock. The body fits through its door, the head only at first.
     private static func atTheDoor(_ pose: Hamster.Pose, _ set: StageSet, _ tower: GraphicsContext) {
-        guard set.time > opens, set.time < slams + 0.09 else { return }
+        guard set.time > opens, set.time < isShut else { return }
         var room = tower
         room.clip(to: BellClock.doorway)
-        if set.time < walks {
-            let size = 0.86 + (scale - 0.86) * set.ease(stepsOut, walks)
-            var hamster = moved(set.time < stepsOut ? room : tower, to: pose)
-            hamster.scaleBy(x: size, y: size)
-            Hamster.draw(pose, in: hamster)
-        } else {
-            var hamster = moved(room, to: pose)
-            hamster.scaleBy(x: scale * pose.size, y: scale * pose.size)
-            Hamster.body(pose, in: hamster)
-            // Its face is outside until both cheeks are in.
-            if set.time < pops + 0.16 {
-                hamster = moved(tower, to: pose)
-                hamster.scaleBy(x: scale * pose.size, y: scale * pose.size)
-            }
-            Hamster.head(pose, in: hamster)
-        }
+        let stepsThrough = (stepsOut..<walks).contains(set.time)
+        // Its face is outside until both cheeks are in.
+        let isFaceInside = set.time < stepsOut || set.time >= cheeksAreIn
+        Hamster.body(pose, in: placed(pose, in: stepsThrough ? tower : room))
+        Hamster.head(pose, in: placed(pose, in: isFaceInside ? room : tower))
     }
 
-    /// The hat catches on the arch, and a paw pulls it in. The thirteenth stroke throws it out of the belfry.
-    private static func hat(_ set: StageSet, _ tower: GraphicsContext) {
-        guard set.time > pops else { return }
-        let size = 74 * scale
-        if set.time < thirteenth {
-            guard set.time < slams + 0.09 else { return }
-            let place = hatAtTheDoor(set)
-            let tugs = set.progress(pulls - 0.2, pulls)
-            tower.picture(at: place, size: size, angle: 0.12 + 0.12 * sin(tugs * 4 * .pi)) { Hamster.hat.draw(in: $0) }
-            if set.time > pulls - 0.3 { Hamster.hand(at: CGPoint(x: place.x - 12, y: place.y + 16), in: tower) }
-            return
+    /// The hat catches on the arch, and a paw pulls it in.
+    private static func hatInTheDoorway(_ set: StageSet, _ tower: GraphicsContext) {
+        guard set.time > pops, set.time < isShut else { return }
+        let tugs = set.progress(pulls - 0.2, pulls)
+        tower.picture(at: hatAtTheDoor(set), size: hatSize, angle: 0.12 + 0.12 * sin(tugs * 4 * .pi)) {
+            Hamster.hat.draw(in: $0)
         }
+        if set.time > pulls - 0.3 { Hamster.hand(at: pawOnTheHat(set), in: tower) }
+    }
+
+    /// The thirteenth stroke throws it out of the belfry, and it lands on the roof.
+    private static func flyingHat(_ set: StageSet, _ tower: GraphicsContext) {
         let way = set.progress(thirteenth + 0.12, hatLands)
         guard way > 0 else { return }
         let from = CGPoint(x: -10, y: -BellClock.roof + 40)
@@ -447,9 +440,14 @@ enum TwelveGrapesShow: SurpriseShow {
         let arc = 4 * way * (1 - way)
         let hop = max(0, swing(set.time - locks, speed: 7, drag: 2.5))
         tower.picture(
-            at: CGPoint(x: place.x - 40 * arc, y: place.y - 150 * arc - 70 * hop), size: size,
+            at: CGPoint(x: place.x - 40 * arc, y: place.y - 150 * arc - 70 * hop), size: hatSize,
             angle: 0.18 + 4 * .pi * (way - 1) + 0.25 * swing(set.time - locks, speed: 13, drag: 3)
         ) { Hamster.hat.draw(in: $0) }
+    }
+
+    private static func pawOnTheHat(_ set: StageSet) -> CGPoint {
+        let hat = hatAtTheDoor(set)
+        return CGPoint(x: hat.x - 12, y: hat.y + 16)
     }
 
     /// From the head up to the arch, and later down in front of the chest.
@@ -463,6 +461,7 @@ enum TwelveGrapesShow: SurpriseShow {
         var pose = Hamster.Pose()
         pose.left = GrapeMeal.grapes(inLeft: true, at: set.time)
         pose.right = GrapeMeal.grapes(inLeft: false, at: set.time)
+        (pose.leftHand, pose.rightHand) = (rest(-1, pose), rest(1, pose))
         switch set.time {
         case ..<arrives: comes(&pose, set)
         case ..<leaves: eats(&pose, set)
@@ -475,7 +474,9 @@ enum TwelveGrapesShow: SurpriseShow {
 
     private static func comes(_ pose: inout Hamster.Pose, _ set: StageSet) {
         guard set.time >= walks else {
-            pose.place.y = -BellClock.step * (1 - set.ease(stepsOut, walks))
+            let isOut = set.ease(stepsOut, walks)
+            pose.place.y = -BellClock.step * (1 - isOut)
+            pose.size = (0.86 + (scale - 0.86) * isOut) / scale
             pose.gaze.x = set.time < stepsOut ? 0 : 1
             return
         }
@@ -507,7 +508,7 @@ enum TwelveGrapesShow: SurpriseShow {
             if age > 0.02, age < 0.3, time < GrapeMeal.stroke(4) { pose.eyes = .happy }
         }
         carries(&pose, set)
-        enjoysTooLong(&pose, set, from: GrapeMeal.bites[2].eaten + 0.25, until: GrapeMeal.wakesUp)
+        enjoysTooLong(&pose, set)
         doesTricks(&pose, set)
         lastGrape(&pose, set)
     }
@@ -519,7 +520,6 @@ enum TwelveGrapesShow: SurpriseShow {
             set.ease($0.picked - 0.22, $0.picked) - set.ease($0.picked, $0.picked + 0.25)
         }
         pose.place.x += 26 * (reach.max() ?? 0)
-        (pose.leftHand, pose.rightHand) = (rest(-1, pose), rest(1, pose))
         for (index, bite) in GrapeMeal.bites.enumerated() {
             let home = home(of: index, pose)
             let place = GrapeMeal.place(of: bite, from: home, at: time)
@@ -541,9 +541,8 @@ enum TwelveGrapesShow: SurpriseShow {
     }
 
     /// The third grape was so good that it misses a stroke.
-    private static func enjoysTooLong(
-        _ pose: inout Hamster.Pose, _ set: StageSet, from start: Double, until end: Double
-    ) {
+    private static func enjoysTooLong(_ pose: inout Hamster.Pose, _ set: StageSet) {
+        let (start, end) = (GrapeMeal.bites[2].eaten + 0.25, GrapeMeal.wakesUp)
         let bliss = set.ease(start, start + 0.2) - set.ease(end, end + 0.12)
         pose.angle += 0.09 * sin((set.time - start) * 6) * bliss
         pose.leftHand = pose.leftHand.mixed(with: CGPoint(x: -54, y: -92), by: bliss)
@@ -637,29 +636,27 @@ enum TwelveGrapesShow: SurpriseShow {
         pose.sway = CGPoint(x: -1.3 * sin(step - 0.9) * walk, y: 0.7 * sin(step * 2) * walk)
         pose.eyes = .happy
         pose.mouth = .shut
-        (pose.leftHand, pose.rightHand) = (rest(-1, pose), rest(1, pose))
     }
 
     /// Against the door it is measured from the clock. It bounces off, looks at its cheeks and takes a run-up.
     private static func triesAgain(_ pose: inout Hamster.Pose, _ set: StageSet) {
         let time = set.time
         pose.mouth = .shut
-        pose.eyes = time < bumps + contact ? .squeezed : .wide
-        pose.pinch = 1 - set.ease(bumps + contact - 0.03, bumps + contact)
-        (pose.leftHand, pose.rightHand) = (rest(-1, pose), rest(1, pose))
-        let back = set.progress(bumps + contact, bumps + contact + 0.35)
+        pose.eyes = time < bouncesOff ? .squeezed : .wide
+        pose.pinch = 1 - set.ease(bouncesOff - 0.03, bouncesOff)
+        let back = set.progress(bouncesOff, bouncesOff + 0.35)
         let run = set.progress(runsUp, bumpsAgain)
         // One cheek, the other cheek, and it understands.
         pose.gaze.x =
             (2 * set.ease(bumps + 0.42, bumps + 0.48) - set.ease(bumps + 0.26, bumps + 0.32))
             * (1 - set.ease(runsUp - 0.1, runsUp))
         pose.place = CGPoint(
-            x: time < bumps + contact ? 0 : clockX,
+            x: time < bouncesOff ? 0 : clockX,
             y: -BellClock.step * (1 - back) - 34 * sin(.pi * back) + 14 * sin(.pi * min(1, run * 1.6))
                 - 60 * sin(.pi * max(0, run - 0.4) / 0.6))
         pose.size =
             depth + (1 - depth)
-            * (set.ease(bumps + contact, bumps + contact + 0.35) - set.ease(runsUp + 0.18, bumpsAgain))
+            * (set.ease(bouncesOff, bouncesOff + 0.35) - set.ease(runsUp + 0.18, bumpsAgain))
         pose.stretch = 1 - 0.14 * sin(.pi * min(1, run * 2))
         pose.sway.y = 0.9 * swing(time - bumps, speed: 17, drag: 4) + 0.6 * sin(run * 6)
         pose.worry = set.ease(bumps, bumps + 0.4)
@@ -693,19 +690,16 @@ enum TwelveGrapesShow: SurpriseShow {
         // The hands push the last cheek.
         pose.rightHand = pose.rightHand.mixed(with: CGPoint(x: 104 - 26 * shove + 3 * sin(age * 30), y: -84), by: half)
         // A paw gets the hat.
-        let hat = hatAtTheDoor(set)
+        let paw = pawOnTheHat(set)
         pose.leftHand = pose.leftHand.mixed(
-            with: CGPoint(x: (hat.x - 12) / scale, y: (hat.y + 16 + BellClock.step) / scale),
+            with: CGPoint(x: paw.x / scale, y: (paw.y + BellClock.step) / scale),
             by: set.ease(pulls - 0.42, pulls - 0.3))
         if set.time > pulls + 0.16 { pose.eyes = .happy }
     }
 
     /// How many shoves the second cheek got. It gives in a little to each one and springs back a little.
     private static func pushedIn(_ set: StageSet) -> Double {
-        shoves.reduce(0) { sum, shove in
-            let age = set.time - shove
-            return age > 0 ? sum + 1 - exp(-9 * age) * cos(16 * age) : sum
-        }
+        shoves.reduce(0) { $0 + spring(set.time - $1, speed: 16, drag: 9) }
     }
 
     // MARK: Text

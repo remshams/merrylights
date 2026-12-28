@@ -18,7 +18,7 @@ enum GrapeMeal {
         let carried: Double
         let hops: [Hop]
         /// Both hands hold it.
-        var isHeldByBoth = false
+        let isHeldByBoth: Bool
         /// It is in the mouth.
         var eaten: Double { hops.last?.time ?? picked }
     }
@@ -105,7 +105,7 @@ enum GrapeMeal {
 
     /// Where a grape is after it left its `home` on the stand. Nil before that and once it is eaten.
     static func place(of bite: Bite, from home: CGPoint, at time: Double) -> CGPoint? {
-        guard time >= bite.picked, time < bite.eaten else { return nil }
+        guard time >= bite.picked else { return nil }
         var from = Hop(time: bite.picked, place: home)
         for hop in bite.hops {
             if time < hop.time {
@@ -124,8 +124,7 @@ enum GrapeMeal {
     static func grapes(inLeft isLeft: Bool, at time: Double) -> Double {
         bites.enumerated().reduce(0) { sum, bite in
             guard bite.offset.isMultiple(of: 2) == isLeft else { return sum }
-            let age = time - bite.element.eaten
-            return age > 0 ? sum + 1 - exp(-6 * age) * cos(13 * age) : sum
+            return sum + TwelveGrapesShow.spring(time - bite.element.eaten, speed: 13, drag: 6)
         }
     }
 }
