@@ -107,7 +107,7 @@
             // These pages are long, and their last cards and songs matter as much as their first.
             let height: CGFloat =
                 switch page {
-                case .surprises: 1670
+                case .surprises: 1750
                 case .music: 4050
                 default: 760
                 }
