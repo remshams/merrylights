@@ -124,7 +124,7 @@ enum LongFuseShow: SurpriseShow {
             let along = FuseRoute.wick + (distance - FuseRoute.wick) * (1 - part)
             // It is too big to follow every kink at a pin.
             let (last, here, next) = (
-                route.point(at: along - 30), route.point(at: along), route.point(at: along + 30)
+                route.point(at: max(FuseRoute.wick, along - 30)), route.point(at: along), route.point(at: along + 30)
             )
             let gap = hypot(next.x - last.x, next.y - last.y)
             // To the right of the way is the middle of the screen.

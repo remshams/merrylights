@@ -108,11 +108,18 @@ struct LongFuseTests {
         #expect(whole.starts(with: half.dropLast()))
     }
 
-    /// The wheel while it spins up on its post, where its rim, spokes and tubes pass the same places again and again
-    /// (ADR 0005). Afterwards it rolls past each place once.
+    /// The wheel while it spins up on its post, where the same places see it turn again and again (ADR 0005). Afterwards
+    /// it rolls past each place once.
     @Test(arguments: [CGSize(width: 1000, height: 560), CGSize(width: 1600, height: 900)])
     func theWheelOnItsPostFlashesAtMostTwiceASecond(size: CGSize) throws {
         let start = LongFuseShow.boards
+        // A tube is too small for the count below.
+        for time in stride(from: start, to: LongFuseShow.drops, by: 0.1) {
+            func turn(at time: Double) -> Double {
+                LongFuseShow.wheel(at: min(time, LongFuseShow.drops), set(size, nil)).rotation / (2 * .pi)
+            }
+            #expect((turn(at: time + 1) - turn(at: time)) * Double(FuseCrate.tubes) <= 2)
+        }
         let flashes = try #require(
             SkyFlashes(duration: LongFuseShow.drops - start, size: size) { time, scale in
                 Canvas { context, _ in LongFuseShow.wheel(set(size, nil, time: start + time), context) {} }
