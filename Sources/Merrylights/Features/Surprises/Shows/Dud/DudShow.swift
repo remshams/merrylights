@@ -112,7 +112,7 @@ enum DudShow: SurpriseShow {
         // Behind the penguin, or in its flippers.
         let isInHand = time < clinks || time > topples
         if !isInHand { rocket(set, stage) }
-        if time > topples { fuseSmoke(set, stage) }
+        fuseSmoke(set, stage)
         if (launches..<bursts).contains(time) { exhaust(set, stage) }
         let actor = actor(set)
         penguin(actor, set, stage) { body in
@@ -123,10 +123,8 @@ enum DudShow: SurpriseShow {
         fire(set, stage)
         fizzle(set, stage)
         thud(set, stage)
-        if time > bursts {
-            parachute(set, actor, stage)
-            lastStar(set, stage)
-        }
+        parachute(set, actor, stage)
+        lastStar(set, stage)
         // The bang covers how the penguin gets off the rocket. The sparks fly on through it.
         let early = 0.12
         Cloud.fire.puff(
@@ -309,7 +307,7 @@ enum DudShow: SurpriseShow {
 
     private static func fire(_ set: StageSet, _ context: GraphicsContext) {
         let nozzle = standing(at: 0, set).place
-        BurningFuse.draw(set, in: context, scale: 0.9, smokes: false) { time in
+        BurningFuse.draw(set, in: context, scale: 0.9) { time in
             guard time >= burns, time < isBurnt else { return nil }
             let spot = DudRocket.fuse(burntFuse(at: time))
             return CGPoint(x: nozzle.x + spot.x, y: nozzle.y + spot.y)
@@ -318,8 +316,7 @@ enum DudShow: SurpriseShow {
         BurningFuse.draw(
             set, in: context,
             strength: sin(set.progress(winks, winks + wink) * .pi) + set.ease(smells - 0.75, smells)
-                * (1 - set.ease(launches, launches + 0.2)),
-            smokes: false
+                * (1 - set.ease(launches, launches + 0.2))
         ) { smoulder(at: $0, set) }
         if (strikes..<burns + 0.4).contains(set.time) { match(set, context) }
     }
@@ -344,10 +341,10 @@ enum DudShow: SurpriseShow {
     /// The smoke behind the rocket, and the big puff where it goes off.
     private static func exhaust(_ set: StageSet, _ context: GraphicsContext) {
         Cloud.smoke.trail(set, in: context, rate: 70, life: 1.1, scale: 2.6) { time in
-            time > launches && time < bursts ? flight(at: time, set).place : nil
+            time > launches ? flight(at: time, set).place : nil
         }
         Cloud.smoke.puff(
-            from: tuckedNozzle(carryingBody(set.at(launches))), age: set.time - launches, life: 1.1, count: 26,
+            from: flight(at: launches, set).place, age: set.time - launches, life: 1.1, count: 26,
             reach: 120,
             size: 30, salt: 905, angles: (.pi * 0.85)...(.pi * 1.4), in: context)
     }
@@ -429,7 +426,8 @@ enum DudShow: SurpriseShow {
     /// From next to the penguin to the loose end of the fuse.
     static func matchTip(_ set: StageSet) -> CGPoint {
         let nozzle = standing(at: 0, set).place
-        let end = CGPoint(x: nozzle.x + DudRocket.fuseEnd.x, y: nozzle.y + DudRocket.fuseEnd.y + 6)
+        let fuseEnd = DudRocket.fuse(0)
+        let end = CGPoint(x: nozzle.x + fuseEnd.x, y: nozzle.y + fuseEnd.y + 6)
         return CGPoint(x: end.x - 26, y: end.y - 34).mixed(with: end, by: set.ease(strikes + 0.25, burns - 0.05))
     }
 }

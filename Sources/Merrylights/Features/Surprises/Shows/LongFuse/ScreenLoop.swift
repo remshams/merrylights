@@ -47,30 +47,23 @@ struct ScreenLoop {
     }
 
     func place(at distance: CGFloat) -> Place {
-        for (turn, side) in Side.allCases.enumerated() {
-            let heading = .pi + Double(turn) * .pi / 2
-            let along = distance - start(of: side)
-            if along <= length(of: side) || side == .bottomRight {
-                let from = corner(before: side)
-                return Place(
-                    point: CGPoint(x: from.x + cos(heading) * along, y: from.y + sin(heading) * along),
-                    heading: heading)
-            }
-            let bend = along - length(of: side)
-            guard bend < arc else { continue }
-            let end = corner(before: side)
-            let reach = length(of: side)
-            let turned = Double(bend / arc) * .pi / 2
-            // Around the center of the corner, which lies to the right of the way.
-            let center = CGPoint(
-                x: end.x + cos(heading) * reach - sin(heading) * radius,
-                y: end.y + sin(heading) * reach + cos(heading) * radius)
+        let sides = Side.allCases
+        let turn = sides.lastIndex { distance >= start(of: $0) } ?? 0
+        let side = sides[turn]
+        let heading = .pi + Double(turn) * .pi / 2
+        let from = corner(before: side)
+        let (along, reach) = (distance - start(of: side), length(of: side))
+        guard along > reach, side != .bottomRight else {
             return Place(
-                point: CGPoint(
-                    x: center.x + sin(heading + turned) * radius, y: center.y - cos(heading + turned) * radius),
-                heading: heading + turned)
+                point: CGPoint(x: from.x + cos(heading) * along, y: from.y + sin(heading) * along), heading: heading)
         }
-        return Place(point: CGPoint(x: size.width / 2, y: size.height - inset), heading: .pi)
+        // Around the center of the corner, which lies to the right of the way.
+        let turned = heading + Double((along - reach) / arc) * .pi / 2
+        let center = CGPoint(
+            x: from.x + cos(heading) * reach - sin(heading) * radius,
+            y: from.y + sin(heading) * reach + cos(heading) * radius)
+        return Place(
+            point: CGPoint(x: center.x + sin(turned) * radius, y: center.y - cos(turned) * radius), heading: turned)
     }
 
     /// Where a side begins on the screen.

@@ -20,10 +20,10 @@ struct FishBurst {
         let light = StageSet.ease(0, 0.5, at: age) * (1 - StageSet.ease(Self.life * 0.66, Self.life, at: age))
         batch.sprites.append(.glow(at: center, radius: reach * 1.6, color: Self.gold, strength: 0.45 * light))
         // Its body glows, so it is a fish and not a drawing of one.
-        for (x, y, size) in [(0.55, 0.0, 0.5), (0.15, 0, 0.55), (-0.25, 0, 0.36), (-0.8, 0, 0.34)] {
+        for (x, size) in [(0.55, 0.5), (0.15, 0.55), (-0.25, 0.36), (-0.8, 0.34)] {
             batch.sprites.append(
                 .glow(
-                    at: place(CGPoint(x: x, y: y), at: age), radius: reach * size, color: Self.gold,
+                    at: place(CGPoint(x: x, y: 0), at: age), radius: reach * size, color: Self.gold,
                     strength: 0.5 * light))
         }
         rays(to: &batch)

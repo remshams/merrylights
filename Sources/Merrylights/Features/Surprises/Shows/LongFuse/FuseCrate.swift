@@ -9,6 +9,7 @@ enum FuseCrate {
 
     private static let wood = Color(hex: 0xC8412F)
     private static let trim = Color(hex: 0xF3C04B)
+    private static let blue = Color(hex: 0x2D6BD8)
 
     /// The inside of the open box, behind whatever is in it. The box stands on the origin.
     static func drawInside(in context: GraphicsContext) {
@@ -53,7 +54,7 @@ enum FuseCrate {
         context.paint(.circle(0, -height / 2, 31), Paint.snow, outline: 1.6)
         for ray in 0..<10 {
             let angle = Double(ray) / 10 * 2 * .pi
-            let color = ray.isMultiple(of: 2) ? Paint.cranberry : Color(hex: 0x2D6BD8)
+            let color = ray.isMultiple(of: 2) ? Paint.cranberry : blue
             context.ink(
                 .line([
                     (cos(angle) * 10, -height / 2 + sin(angle) * 10), (cos(angle) * 23, -height / 2 + sin(angle) * 23),
@@ -83,7 +84,7 @@ enum FuseCrate {
     /// A small rocket with a fuse on its side. It stands on the origin.
     static func drawRocket(hasFuse: Bool = true, in context: GraphicsContext) {
         if hasFuse { context.ink(.curve([(12, -22), (28, -28), (34, -48), (40, -62)]), 3) }
-        context.paint(.box(-14, -66, 28, 82, round: 3), Color(hex: 0x2D6BD8), outline: 1.8)
+        context.paint(.box(-14, -66, 28, 82, round: 3), blue, outline: 1.8)
         for y in [-50.0, -32] { context.ink(.line([(-13, y), (13, y - 6)]), 5, Paint.snow) }
         context.paint(.blob([(-20, -64), (0, -104), (20, -64), (0, -61)]), wood, outline: 1.8)
     }
@@ -118,8 +119,6 @@ enum FuseCrate {
     static let wheelRadius: CGFloat = 126
     /// How far from the hub the feet of a runner are.
     static let wheelFloor = wheelRadius - 21
-    /// The tubes that drive the wheel. A fixed point beside it sees each of them once a turn.
-    static let jets = 3
 
     /// The far side of the wheel with its spokes, around the origin. The runner is in front of it.
     static func drawWheelBack(rotation: Double, in context: GraphicsContext) {
@@ -144,15 +143,13 @@ enum FuseCrate {
         wheel.stroke(
             rim, with: .color(Paint.cranberry),
             style: StrokeStyle(lineWidth: 15, dash: [circumference / 24, circumference / 24]))
-        for jet in 0..<jets {
+        for jet in 0..<3 {
             var tube = wheel
-            tube.rotate(by: .radians(angle(ofJet: jet)))
+            tube.rotate(by: .radians(Double(jet) / 3 * 2 * .pi))
             tube.translateBy(x: wheelRadius - 6, y: 0)
-            tube.paint(.box(-10, -24, 20, 44, round: 4), Color(hex: 0x2D6BD8), outline: 1.8)
+            tube.paint(.box(-10, -24, 20, 44, round: 4), blue, outline: 1.8)
             tube.ink(.line([(-9, 2), (9, -4)]), 4, Paint.gold)
             tube.paint(.oval(0, -24, 20, 7), Paint.ink, outline: 1.4)
         }
     }
-
-    static func angle(ofJet jet: Int) -> Double { Double(jet) / Double(jets) * 2 * .pi }
 }

@@ -121,21 +121,21 @@ enum Mouse {
         context.paint(.oval(x + 5, -5 - lift, 28, 11), foot, outline: 1.6)
     }
 
-    /// An arm of a mouse that is out of sight.
+    /// An arm of a sooty mouse that is out of sight.
     static func drawArm(
-        from shoulder: CGPoint, to hand: CGPoint, soot: Double, scale: CGFloat, in context: GraphicsContext
+        from shoulder: CGPoint, to hand: CGPoint, scale: CGFloat, in context: GraphicsContext
     ) {
-        let fur = fur.mix(with: sootColor, by: soot)
+        let fur = fur.mix(with: sootColor, by: 1)
         context.tube(.line([(shoulder.x, shoulder.y), (hand.x, hand.y)]), 10 * scale, fur, edge: 13.4 * scale)
         context.paint(
-            .circle(hand.x, hand.y, 7.6 * scale), pink.mix(with: sootColor, by: soot * 0.6), outline: 1.5)
+            .circle(hand.x, hand.y, 7.6 * scale), pink.mix(with: sootColor, by: 0.6), outline: 1.5)
     }
 
-    /// A leg of a mouse that is out of sight.
-    static func drawFoot(from hip: CGPoint, to foot: CGPoint, soot: Double, in context: GraphicsContext) {
+    /// A leg of a sooty mouse that is out of sight.
+    static func drawFoot(from hip: CGPoint, to foot: CGPoint, in context: GraphicsContext) {
         context.tube(
-            .line([(hip.x, hip.y), (foot.x, foot.y)]), 12, fur.mix(with: sootColor, by: soot), edge: 15.4)
-        context.paint(.oval(foot.x + 5, foot.y, 30, 13), pink.mix(with: sootColor, by: soot * 0.6), outline: 1.6)
+            .line([(hip.x, hip.y), (foot.x, foot.y)]), 12, fur.mix(with: sootColor, by: 1), edge: 15.4)
+        context.paint(.oval(foot.x + 5, foot.y, 30, 13), pink.mix(with: sootColor, by: 0.6), outline: 1.6)
     }
 
     // MARK: Head

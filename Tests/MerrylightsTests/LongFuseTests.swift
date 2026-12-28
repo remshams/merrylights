@@ -96,7 +96,7 @@ struct LongFuseTests {
             SkyFlashes(duration: 12, size: size) { time, scale in
                 Canvas { context, _ in
                     let set = set(size, nil, time: time)
-                    BurningFuse.draw(set, in: context, scale: LongFuseShow.sparkScale(set)) { time in
+                    LongFuseShow.burningEnd(set, context) { time in
                         moves ? LongFuseShow.spark(at: time, route) : CGPoint(x: 800, y: 450)
                     }
                 }.cgImage(size: size, scale: scale)

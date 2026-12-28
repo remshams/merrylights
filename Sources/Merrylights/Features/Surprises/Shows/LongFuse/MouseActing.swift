@@ -17,9 +17,10 @@ extension LongFuseShow {
         case ..<isLaid: layingPose(set, route)
         case ..<relaxes: lightingPose(set)
         case ..<isBurnt: waitingPose(set, route)
-        case ..<bursts: wakingPose(set, route)
+        case ..<bursts: wakingPose(set)
         case ..<crashes: flyingPose(set)
-        default: landingPose(set)
+        case ...bang: divingPose(set)
+        default: cheeringPose(set)
         }
     }
 
@@ -33,7 +34,7 @@ extension LongFuseShow {
 
     private static func standing(_ set: StageSet) -> Mouse.Pose {
         var pose = Mouse.Pose()
-        pose.place = CGPoint(x: currentBoxX(at: min(set.time, arrives), set) - mouseDistance, y: set.ground)
+        pose.place = CGPoint(x: currentBoxX(at: set.time, set) - mouseDistance, y: set.ground)
         pose.tail = set.time * 4
         return pose
     }
@@ -58,7 +59,7 @@ extension LongFuseShow {
             pose.gaze.x = 0.9
             pose.mouth = .grin
         } else {
-            look(&pose, at: spool(at: time, set, route).point)
+            look(&pose, at: spool(at: time, set, route))
             // On tiptoe while it is up there.
             pose.stretch = 1 + 0.05 * max(0, -pose.gaze.y)
             // It points out the way, and its foot taps.
@@ -76,6 +77,10 @@ extension LongFuseShow {
     }
 
     private static let ears = (left: CGPoint(x: -44, y: -112), right: CGPoint(x: 44, y: -112))
+    /// The hands up in the air when it jumps on the box.
+    private static let tossed = (left: CGPoint(x: -52, y: -98), right: CGPoint(x: 52, y: -98))
+    /// The hand that holds up the head.
+    private static let chin = CGPoint(x: 31, y: -79)
     private static let striking = CGPoint(x: -52, y: -62)
 
     /// Goggles down, match, and then the fingers go into the ears.
@@ -104,7 +109,7 @@ extension LongFuseShow {
         return pose
     }
 
-    private static func seat(_ set: StageSet) -> CGPoint { CGPoint(x: boxX(set), y: boxTop(set) - 17) }
+    private static func seat(_ set: StageSet) -> CGPoint { CGPoint(x: boxX(set), y: lidTop(set)) }
 
     /// Nothing yet. The mouse follows the spark, gets bored, sits down on the box and falls asleep there.
     private static func waitingPose(_ set: StageSet, _ route: FuseRoute) -> Mouse.Pose {
@@ -122,9 +127,9 @@ extension LongFuseShow {
             pose.angle = 0.2 * sin(hop * 2 * .pi)
             pose.stretch = 1 - 0.24 * crouch + 0.16 * sin(hop * .pi)
             pose.leftHand = ears.left.mixed(with: Mouse.resting.left, by: down)
-                .mixed(with: CGPoint(x: -20, y: -22), by: crouch).mixed(with: CGPoint(x: -52, y: -98), by: arms)
+                .mixed(with: CGPoint(x: -20, y: -22), by: crouch).mixed(with: tossed.left, by: arms)
             pose.rightHand = ears.right.mixed(with: Mouse.resting.right, by: down)
-                .mixed(with: CGPoint(x: 20, y: -22), by: crouch).mixed(with: CGPoint(x: 52, y: -98), by: arms)
+                .mixed(with: CGPoint(x: 20, y: -22), by: crouch).mixed(with: tossed.right, by: arms)
             // The feet are ready before it lands.
             pose.isSitting = hop > 0.45
             pose.dangle = 2
@@ -136,7 +141,7 @@ extension LongFuseShow {
             pose.eyes = time > sits + 0.35 ? .bored : .open
         } else if time < sleeps {
             let yawn = sin(set.progress(yawns, sleeps) * .pi)
-            pose.rightHand = CGPoint(x: 31, y: -79).mixed(with: CGPoint(x: 24, y: -72), by: min(1, yawn * 1.6))
+            pose.rightHand = chin.mixed(with: CGPoint(x: 24, y: -72), by: min(1, yawn * 1.6))
             pose.gaze = CGPoint(x: 0, y: -0.3)
             pose.tilt = 0.12 - 0.3 * yawn
             pose.eyes = yawn > 0.3 ? .squeezed : .bored
@@ -155,9 +160,9 @@ extension LongFuseShow {
         pose.dangle = since * 6 * (1 - 0.4 * set.ease(yawns, sleeps))
         pose.stretch = 1 - 0.22 * exp(-since * 9) * cos(since * 18)
         let rest = set.ease(sits + 0.05, sits + 0.3)
-        pose.leftHand = CGPoint(x: -52, y: -98)
+        pose.leftHand = tossed.left
             .mixed(with: CGPoint(x: -40, y: -8 - 7 * max(0, sin(since * 14)) * (1 - set.ease(yawns, sleeps))), by: rest)
-        pose.rightHand = CGPoint(x: 52, y: -98).mixed(with: CGPoint(x: 31, y: -79), by: rest)
+        pose.rightHand = tossed.right.mixed(with: chin, by: rest)
         // Its head follows the spark until it can't be bothered any more.
         pose.tilt = 0.12 * rest + 0.2 * pose.gaze.x * rest * (1 - set.ease(yawns - 0.25, yawns))
     }
@@ -171,14 +176,14 @@ extension LongFuseShow {
         pose.stretch = 1 - 0.06 * nod + 0.035 * breath
         pose.dangle = 0.4 * breath
         pose.leftHand = CGPoint(x: -40, y: -8)
-        pose.rightHand = CGPoint(x: 31, y: -79).mixed(with: CGPoint(x: 38, y: -12), by: nod)
+        pose.rightHand = chin.mixed(with: CGPoint(x: 38, y: -12), by: nod)
         pose.eyes = .asleep
         pose.mouth = breath > 0.3 && nod == 1 ? .gasp : .smile
         pose.gaze = CGPoint(x: 0.3 * nod, y: 0.3)
     }
 
     /// Silence. One eye opens and looks for the fuse, then both look at the box, and then at you.
-    private static func wakingPose(_ set: StageSet, _ route: FuseRoute) -> Mouse.Pose {
+    private static func wakingPose(_ set: StageSet) -> Mouse.Pose {
         let time = set.time
         var pose = standing(set)
         sit(&pose, set)
@@ -206,9 +211,13 @@ extension LongFuseShow {
         return pose
     }
 
-    /// Where a mouse stands whose middle is at `center` when it is turned by `angle`.
-    private static func feet(ofMiddle center: CGPoint, angle: Double) -> CGPoint {
-        CGPoint(x: center.x - sin(angle) * middleHeight, y: center.y + cos(angle) * middleHeight)
+    /// Where the feet of a mouse are, `distance` below a point, when it is turned by `angle` around that point.
+    private static func feet(_ distance: CGFloat, below center: CGPoint, angle: Double) -> CGPoint {
+        CGPoint(x: center.x - sin(angle) * distance, y: center.y + cos(angle) * distance)
+    }
+    /// The place of a hand on the screen, for a mouse that stands upright.
+    private static func spot(of hand: CGPoint, _ pose: Mouse.Pose) -> CGPoint {
+        CGPoint(x: pose.place.x + hand.x * mouseScale, y: pose.place.y + hand.y * mouseScale)
     }
     private static let middleHeight: CGFloat = 80 * mouseScale
 
@@ -219,9 +228,7 @@ extension LongFuseShow {
         pose.goggles = 1
         pose.tail = time * 9
         let wheel = wheel(at: max(time, boards), set)
-        pose.place = CGPoint(
-            x: wheel.center.x - sin(wheel.tilt) * FuseCrate.wheelFloor,
-            y: wheel.center.y + cos(wheel.tilt) * FuseCrate.wheelFloor)
+        pose.place = feet(FuseCrate.wheelFloor, below: wheel.center, angle: wheel.tilt)
         guard time > boards else {
             let way = set.progress(bursts, boards)
             pose.place = seat(set).mixed(with: pose.place, by: way)
@@ -260,8 +267,7 @@ extension LongFuseShow {
             pose.rightHand = pose.rightHand.mixed(with: CGPoint(x: 50, y: -98 - 8 * sin(time * 17)), by: up)
         }
         pose.eyes = isFun ? .happy : .wide
-        pose.mouth = isFun ? .grin : time < drops ? .worry : .gasp
-        if time < boards + 0.4 { pose.mouth = .gasp }
+        pose.mouth = isFun ? .grin : (creaks..<drops).contains(time) ? .worry : .gasp
         if (creaks..<drops).contains(time) { pose.gaze = CGPoint(x: 0.2, y: 1) }
         if time > rolls { ride(&pose, set) }
         return pose
@@ -294,41 +300,43 @@ extension LongFuseShow {
     private static func tumble(_ pose: inout Mouse.Pose, _ set: StageSet) {
         let wheel = wheel(at: set.time, set)
         let turn = 2 * 2 * .pi * StageSet.smooth(StageSet.progress(0.34, 0.9, at: set.progress(rolls, crashes)))
-        pose.place = CGPoint(
-            x: wheel.center.x - sin(wheel.tilt + turn) * FuseCrate.wheelFloor,
-            y: wheel.center.y + cos(wheel.tilt + turn) * FuseCrate.wheelFloor)
+        pose.place = feet(FuseCrate.wheelFloor, below: wheel.center, angle: wheel.tilt + turn)
         pose.angle += turn
     }
 
-    /// Out of the wheel and head first into the box. It comes up black, and very happy.
-    private static func landingPose(_ set: StageSet) -> Mouse.Pose {
+    /// Out of the wheel and head first into the box.
+    private static func divingPose(_ set: StageSet) -> Mouse.Pose {
         let time = set.time
         var pose = Mouse.Pose()
         pose.goggles = 1
-        guard time > bang else {
-            // For a moment it sticks to the rim.
-            let sticks = 0.1
-            let way = set.progress(crashes + sticks, dives)
-            let stop = set.ease(crashes, crashes + sticks)
-            let hub = wheel(at: crashes, set).center
-            let from = CGPoint(x: hub.x + 34 * stop, y: hub.y + 12)
-            let above = CGPoint(x: boxX(set), y: boxTop(set) - 98 * mouseScale)
-            var center = from.mixed(with: above, by: way)
-            center.y -= 210 * sin(way * .pi)
-            // It gets stuck, with its legs in the air.
-            center.y += 88 * set.progress(dives, dives + 0.12) + 120 * pow(set.progress(slips, bang), 2)
-            pose.angle = 0.35 * stop + (.pi - 0.35) * way
-            pose.stretch = way > 0 ? 1 + 0.14 * sin(way * .pi) : 1 - 0.2 * stop
-            pose.place = feet(ofMiddle: center, angle: pose.angle)
-            pose.leftHand = CGPoint(x: -50, y: -88)
-            pose.rightHand = CGPoint(x: 50, y: -88)
-            pose.stride = time * 27
-            pose.pace = 17
-            pose.legs = 10 * way
-            pose.eyes = .wide
-            pose.mouth = .gasp
-            return pose
-        }
+        // For a moment it sticks to the rim.
+        let sticks = 0.1
+        let way = set.progress(crashes + sticks, dives)
+        let stop = set.ease(crashes, crashes + sticks)
+        let hub = wheel(at: crashes, set).center
+        let from = CGPoint(x: hub.x + 34 * stop, y: hub.y + 12)
+        let above = CGPoint(x: boxX(set), y: boxTop(set) - 98 * mouseScale)
+        var center = from.mixed(with: above, by: way)
+        center.y -= 210 * sin(way * .pi)
+        // It gets stuck, with its legs in the air.
+        center.y += 88 * set.progress(dives, dives + 0.12) + 120 * pow(set.progress(slips, bang), 2)
+        pose.angle = 0.35 * stop + (.pi - 0.35) * way
+        pose.stretch = way > 0 ? 1 + 0.14 * sin(way * .pi) : 1 - 0.2 * stop
+        pose.place = feet(middleHeight, below: center, angle: pose.angle)
+        pose.leftHand = CGPoint(x: -50, y: -88)
+        pose.rightHand = CGPoint(x: 50, y: -88)
+        pose.stride = time * 27
+        pose.pace = 17
+        pose.legs = 10 * way
+        pose.eyes = .wide
+        pose.mouth = .gasp
+        return pose
+    }
+
+    /// It comes up black, and very happy.
+    private static func cheeringPose(_ set: StageSet) -> Mouse.Pose {
+        let time = set.time
+        var pose = Mouse.Pose()
         let up = set.ease(popsUp, popsUp + 0.22)
         let pushed = 160 * set.ease(bonks, bonks + 0.14)
         pose.soot = 1
@@ -339,14 +347,11 @@ extension LongFuseShow {
         pose.leftHand = CGPoint(x: -40, y: -62).mixed(with: CGPoint(x: -24, y: -104), by: lift)
         pose.rightHand = CGPoint(x: 40, y: -62).mixed(with: CGPoint(x: 52, y: -108 - 5 * sin(time * 12)), by: cheer)
         pose.tilt = 0.09 * sin((time - cheers) * 6) * cheer
-        pose.eyes = cheer > 0.5 ? .happy : time < cleans ? .wide : .open
+        pose.eyes = time < blooms + 0.2 ? .wide : cheer > 0.5 ? .happy : .open
         pose.mouth = cheer > 0.2 ? .grin : .worry
         // Where did it go? Oh! And there is something else up there.
         if time > cleans { pose.gaze = CGPoint(x: 0, y: -1) }
-        if time > cleans, time < blooms + 0.2 {
-            pose.eyes = .wide
-            pose.mouth = .gasp
-        }
+        if time > cleans, time < blooms + 0.2 { pose.mouth = .gasp }
         if time > bonks - 0.45 {
             pose.eyes = .wide
             pose.mouth = .smile
@@ -355,30 +360,28 @@ extension LongFuseShow {
     }
 
     /// Where the hand with the sparkler is. It stays outside when the lid falls on the mouse, and leaves with the box.
-    private static func sparklerHand(at time: Double, _ set: StageSet, _ route: FuseRoute) -> CGPoint {
-        let pose = landingPose(set.at(min(time, bonks)))
-        let up = CGPoint(
-            x: pose.place.x + pose.rightHand.x * mouseScale, y: pose.place.y + pose.rightHand.y * mouseScale)
+    private static func sparklerHand(at time: Double, _ set: StageSet) -> CGPoint {
+        let pose = cheeringPose(set.at(min(time, bonks)))
         let out = CGPoint(
             x: currentBoxX(at: time, set) + 56, y: boxTop(set) - 62 - 6 * sin((time - bonks) * 16))
-        return up.mixed(with: out, by: StageSet.ease(bonks, bonks + 0.14, at: time))
+        return spot(of: pose.rightHand, pose).mixed(with: out, by: StageSet.ease(bonks, bonks + 0.14, at: time))
     }
 
     /// It has brought one more.
-    static func sparkler(_ set: StageSet, _ route: FuseRoute, _ context: GraphicsContext) {
+    static func sparkler(_ set: StageSet, _ context: GraphicsContext) {
         guard set.time > cheers else { return }
         func tip(_ time: Double) -> CGPoint {
-            let hand = sparklerHand(at: time, set, route)
+            let hand = sparklerHand(at: time, set)
             return CGPoint(x: hand.x + 17, y: hand.y - 52)
         }
-        let (hand, end) = (sparklerHand(at: set.time, set, route), tip(set.time))
+        let (hand, end) = (sparklerHand(at: set.time, set), tip(set.time))
         context.tube(.line([(hand.x, hand.y), (end.x, end.y)]), 2.6, Paint.shade, edge: 5.4)
         if set.time > bonks + 0.05 {
             Mouse.drawArm(
-                from: CGPoint(x: currentBoxX(at: set.time, set) + 46, y: boxTop(set) + 20), to: hand, soot: 1,
+                from: CGPoint(x: currentBoxX(at: set.time, set) + 46, y: boxTop(set) + 20), to: hand,
                 scale: mouseScale, in: context)
         }
-        BurningFuse.draw(set, in: context, strength: set.ease(cheers, cheers + 0.3), scale: 1.25, smokes: false) {
+        BurningFuse.draw(set, in: context, strength: set.ease(cheers, cheers + 0.3), scale: 1.25) {
             $0 > cheers ? tip($0) : nil
         }
     }
@@ -386,8 +389,7 @@ extension LongFuseShow {
     /// The match in the hand of the mouse, which then falls to the ground.
     static func match(_ set: StageSet, _ context: GraphicsContext) {
         let pose = lightingPose(set.at(min(set.time, burns + 0.12)))
-        let hand = CGPoint(
-            x: pose.place.x + pose.leftHand.x * mouseScale, y: pose.place.y + pose.leftHand.y * mouseScale)
+        let hand = spot(of: pose.leftHand, pose)
         let fall = max(0, set.time - burns - 0.12)
         var match = context
         match.opacity *= 1 - set.ease(burns + 0.2, burns + 0.35)
