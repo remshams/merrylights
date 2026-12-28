@@ -28,7 +28,7 @@ enum TigerRug {
         fileprivate func wave(_ x: CGFloat) -> CGFloat { crawl * 16 * max(0, sin(x / 45 + time * 11)) }
 
         /// Where a point of the flat hide is while the rug peels off the floor.
-        func peeled(_ x: CGFloat, _ y: CGFloat) -> (CGFloat, CGFloat) {
+        fileprivate func peeled(_ x: CGFloat, _ y: CGFloat) -> (CGFloat, CGFloat) {
             guard rise > 0, x > TigerRug.heel else { return (x, y) }
             let steps = 24
             let step = (x - TigerRug.heel) / CGFloat(steps)

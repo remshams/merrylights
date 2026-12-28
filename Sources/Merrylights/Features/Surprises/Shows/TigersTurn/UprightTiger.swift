@@ -3,7 +3,10 @@ import SwiftUI
 /// The tiger rug on its hind legs. It is still a rug: flat, made of felt, and with the scalloped edge around it.
 enum UprightTiger {
     /// It is drawn looking to the right. Hands and feet are relative to its hip, before `lean` and `angle` turn them.
-    struct Pose {
+    struct Pose: Biped {
+        static let leg: CGFloat = 78
+        static let stance: CGFloat = 17
+
         /// The ground below its hip.
         var place = CGPoint.zero
         var isLeft = false
@@ -14,8 +17,8 @@ enum UprightTiger {
         /// Bends it forward at the hip.
         var lean = 0.0
         var nod = 0.0
-        var nearFoot = CGPoint(x: 17, y: standing)
-        var farFoot = CGPoint(x: -17, y: standing)
+        var nearFoot = CGPoint(x: stance, y: standing)
+        var farFoot = CGPoint(x: -stance, y: standing)
         /// The paw that carries the tray.
         var nearHand = carrying
         var farHand = behindTheBack
@@ -32,24 +35,6 @@ enum UprightTiger {
             let hand = onStage(nearHand)
             return CGPoint(x: hand.x, y: hand.y - 17)
         }
-
-        /// Where a point of its upper body is on the stage.
-        func onStage(_ point: CGPoint) -> CGPoint {
-            let turn = angle + lean
-            let x = point.x * cos(turn) - point.y * sin(turn)
-            let y = point.x * sin(turn) + point.y * cos(turn)
-            return CGPoint(x: place.x + (isLeft ? -x : x), y: place.y - hip + y)
-        }
-
-        /// Puts the feet where a step has them after the way it has come. `amount` is 0 when it stands.
-        mutating func walk(stride: CGFloat, lift: CGFloat, amount: CGFloat = 1) {
-            let (near, far) = Gait.feet(
-                after: isLeft ? -place.x : place.x, stride: stride, lift: lift, standing: 17, amount: amount)
-            let grounded = near.y == 0 ? near.x : far.x
-            hip = min(hip, sqrt(UprightTiger.leg * UprightTiger.leg - grounded * grounded))
-            nearFoot = CGPoint(x: near.x, y: hip + near.y)
-            farFoot = CGPoint(x: far.x, y: hip + far.y)
-        }
     }
 
     static let standing: CGFloat = 74
@@ -57,17 +42,11 @@ enum UprightTiger {
     static let behindTheBack = CGPoint(x: -52, y: -38)
     /// The bow tie, from the hip.
     static let collar = CGPoint(x: 5, y: -112)
-    private static let leg: CGFloat = 78
     private static let nearShoulder = CGPoint(x: 30, y: -88)
     private static let farShoulder = CGPoint(x: -28, y: -88)
 
     static func draw(_ pose: Pose, in context: GraphicsContext) {
-        var body = context
-        body.translateBy(x: pose.place.x, y: pose.place.y - pose.hip)
-        body.scaleBy(x: pose.isLeft ? -1 : 1, y: 1)
-        body.rotate(by: .radians(pose.angle))
-        var top = body
-        top.rotate(by: .radians(pose.lean))
+        let (body, top) = pose.halves(of: context)
 
         tail(pose, body)
         arm(from: farShoulder, to: pose.farHand, bend: 1, shade: 0.12, top)
@@ -107,8 +86,8 @@ enum UprightTiger {
         from shoulder: CGPoint, to hand: CGPoint, bend: CGFloat, shade: Double, _ context: GraphicsContext
     ) {
         let color = TigerRug.orange.darker(shade)
-        let elbow = Butler.joint(shoulder, hand, half: 42, bend: bend)
-        context.tube(Butler.limb(shoulder, elbow, hand), 21, color, edge: 25)
+        let elbow = Gait.joint(shoulder, hand, half: 42, bend: bend)
+        context.tube(Gait.limb(shoulder, elbow, hand), 21, color, edge: 25)
         rings(shoulder, elbow, hand, width: 21, context)
         context.ball(hand.x, hand.y, 14, TigerRug.cream.darker(shade), outline: 1.8)
         // The claws point away from the shoulder. They turn over while the paw passes it.
@@ -123,8 +102,8 @@ enum UprightTiger {
     ) {
         let color = TigerRug.orange.darker(shade)
         let (start, ankle) = (CGPoint(x: x, y: -10), CGPoint(x: foot.x, y: foot.y - 11))
-        let knee = Butler.joint(start, ankle, half: 38, bend: 1)
-        context.tube(Butler.limb(start, knee, ankle), 26, color, edge: 30)
+        let knee = Gait.joint(start, ankle, half: 38, bend: 1)
+        context.tube(Gait.limb(start, knee, ankle), 26, color, edge: 30)
         rings(start, knee, ankle, width: 26, context)
         var paw = context
         paw.translateBy(x: ankle.x, y: ankle.y)

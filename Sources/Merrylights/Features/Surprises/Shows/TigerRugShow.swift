@@ -127,8 +127,8 @@ enum TigerRugShow: SurpriseShow {
             let kicked = sin(.pi * flight)
             pose.angle = 0.35 * kicked
             pose.place.y -= 46 * kicked
-            pose.nearFoot = CGPoint(x: 9 - 80 * kicked, y: Butler.standing - 48 * kicked)
-            pose.farFoot = CGPoint(x: -9 + 34 * kicked, y: Butler.standing - 14 * kicked)
+            pose.nearFoot = CGPoint(x: Butler.Pose.stance - 80 * kicked, y: Butler.standing - 48 * kicked)
+            pose.farFoot = CGPoint(x: -Butler.Pose.stance + 34 * kicked, y: Butler.standing - 14 * kicked)
         } else {
             pose.walk(stride: 40, lift: 34, amount: fright * set.ease(kick + 0.45, kick + 0.6))
         }
@@ -185,8 +185,8 @@ enum TigerRugShow: SurpriseShow {
             pose.hip = Butler.standing - crouch * bent
             (pose.lean, pose.nod) = (0.2 * bent, 0.1 * bent)
             pose.nearHand = Butler.carrying.mixed(with: guarding, by: bent)
-            pose.nearFoot = CGPoint(x: 9 + 84 * height, y: pose.hip - 34 * height)
-            pose.farFoot = CGPoint(x: -9 - 84 * height, y: pose.hip - 34 * height)
+            pose.nearFoot = CGPoint(x: Butler.Pose.stance + 84 * height, y: pose.hip - 34 * height)
+            pose.farFoot = CGPoint(x: -Butler.Pose.stance - 84 * height, y: pose.hip - 34 * height)
             pose.farHand = Butler.behindTheBack.mixed(with: CGPoint(x: -78, y: -108), by: height)
             (pose.mood, pose.gaze) = (.careful, CGPoint(x: 0.2, y: 1))
             return
