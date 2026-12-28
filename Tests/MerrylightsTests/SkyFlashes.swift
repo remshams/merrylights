@@ -21,16 +21,23 @@ struct SkyFlashes {
     /// Draws `frame` without a background, so what it measures is only the light of the sprites. Nil when the sky stays
     /// dark, because then there is nothing to measure.
     init?(duration: Double, size: CGSize, frame: (Double) -> SpriteBatch) {
+        self.init(duration: duration, size: size) { time, scale in
+            SpriteRenderer.shared?.image(of: [frame(time)], size: size, scale: scale)
+        }
+    }
+
+    /// The same for light that isn't made of sprites. `picture` draws a moment at a scale, without a background.
+    init?(duration: Double, size: CGSize, picture: (Double, CGFloat) -> CGImage?) {
         let times = (0..<Int(duration * Double(Self.rate))).map { Double($0) / Double(Self.rate) }
         let burst = stride(from: Fireworks.rise, to: Fireworks.life, by: 0.1)
         guard
-            let sky = Self.light(at: times, size: size, frame: frame),
+            let sky = Self.light(at: times, size: size, picture: picture),
             let rocket = Self.light(
                 at: Array(burst), size: size,
-                frame: { age in
+                picture: { age, scale in
                     var batch = SpriteBatch()
                     Fireworks.add(Fireworks.Rocket(x: 0.5, seed: 0, scale: 1), age: age, size: size, to: &batch)
-                    return batch
+                    return SpriteRenderer.shared?.image(of: [batch], size: size, scale: scale)
                 }),
             sky.joined().contains(where: { $0 > 0 }),
             let rocketInAPart = rocket.joined().max(), let rocketInTheSky = rocket.map(Self.sum).max()
@@ -57,13 +64,12 @@ struct SkyFlashes {
     private static func sum(_ parts: [Double]) -> Double { parts.reduce(0, +) }
 
     /// The light in each part of the sky, for each time.
-    private static func light(at times: [Double], size: CGSize, frame: (Double) -> SpriteBatch) -> [[Double]]? {
-        guard let renderer = SpriteRenderer.shared else { return nil }
+    private static func light(at times: [Double], size: CGSize, picture: (Double, CGFloat) -> CGImage?) -> [[Double]]? {
         let scale = CGFloat(columns * pixelsPerPart) / size.width
         var light: [[Double]] = []
         for time in times {
             guard
-                let image = renderer.image(of: [frame(time)], size: size, scale: scale),
+                let image = picture(time, scale),
                 let parts = self.light(of: image)
             else { return nil }
             light.append(parts)

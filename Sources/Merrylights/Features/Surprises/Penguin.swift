@@ -74,7 +74,7 @@ enum Penguin {
                 .curve([(side * 29, -14), (side * 40, 2), (side * 44, 16 + swing)]), 11, Paint.iron.lighter(0.1),
                 edge: 14)
         }
-        let white = Paint.snow.mix(with: Paint.iron, by: 0.12 * pose.soot)
+        let white = Paint.snow.mix(with: Paint.iron, by: 0.3 * pose.soot)
         context.paint(
             .blob([(0, -30), (-26, -22), (-33, 4), (-27, 34), (0, 44), (27, 34), (33, 4), (26, -22)]), Paint.iron)
         var belly = context
@@ -83,11 +83,11 @@ enum Penguin {
         belly.fill(shirt, with: .color(white))
         if pose.soot > 0 {
             belly.clip(to: shirt)
-            smudge([(-19, 14, 20, 13), (13, 27, 24, 12), (17, 2, 13, 18), (-6, 32, 14, 9)], pose, in: belly)
+            smudge([(-17, 18, 11, 8), (15, 29, 13, 7), (12, 3, 7, 9)], pose, in: belly)
         }
         context.tube(.curve([(-27, -24), (0, -17), (27, -24)]), 10, scarf, edge: 13)
         context.tube(.curve([(15, -19), (22, 0), (16, 15)]), 9, scarf, edge: 12)
-        if pose.soot > 0 { smudge([(-14, -20, 12, 6), (17, 9, 9, 8)], pose, in: context) }
+        if pose.soot > 0 { smudge([(-14, -20, 8, 3.5), (17, 9, 4.5, 6)], pose, in: context) }
         head(pose, white, in: context)
         held(context)
         for (side, tip) in [(-1.0, pose.leftFlipper), (1.0, pose.rightFlipper)] {
@@ -104,18 +104,17 @@ enum Penguin {
     private static func smudge(
         _ spots: [(CGFloat, CGFloat, CGFloat, CGFloat)], _ pose: Pose, in context: GraphicsContext
     ) {
+        var path = Path()
         for (x, y, width, height) in spots {
-            var spot = context
-            spot.translateBy(x: x, y: y)
-            spot.scaleBy(x: width, y: height)
-            let black = Paint.iron.darker(0.5)
-            spot.fill(
-                .circle(0, 0, 1),
-                with: .radialGradient(
-                    Gradient(colors: [black.opacity(0.8 * pose.soot), black.opacity(0)]), center: .zero,
-                    startRadius: 0.1,
-                    endRadius: 1))
+            // Three blots that run into each other.
+            for (dx, dy, size) in [(0.0, 0.0, 0.62), (0.5, -0.3, 0.36), (-0.52, 0.25, 0.3)] {
+                path.addEllipse(
+                    in: CGRect(
+                        x: x + (dx - size) * width, y: y + (dy - size) * height, width: 2 * size * width,
+                        height: 2 * size * height))
+            }
         }
+        context.fill(path, with: .color(Paint.iron.opacity(0.62 * pose.soot)))
     }
 
     private static func feet(_ pose: Pose, in context: GraphicsContext) {
@@ -155,7 +154,7 @@ enum Penguin {
         face.translateBy(x: middle - 6 + (pose.turn < 0 ? -4 * pose.turn : 0) - (1 - abs(pose.turn)) * 2, y: 0)
         face.fill(.blob([(4, -32), (-12, -28), (-15, -16), (4, -8), (19, -16), (16, -28)]), with: .color(white))
         if pose.soot > 0 {
-            smudge([(-10, -14, 13, 11), (15, -21, 12, 13), (2, -30, 15, 7)], pose, in: face)
+            smudge([(-9, -11, 7, 5), (14, -26, 7, 6)], pose, in: face)
             // It had its eyes shut.
             for side in [-1.0, 1] { head.fill(.circle(middle + side * 7.5, -22, 7.6), with: .color(Paint.snow)) }
         }
