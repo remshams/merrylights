@@ -19,7 +19,7 @@ enum Gait {
     }
 
     /// How wide a figure looks that turns around on the spot. `way` goes from 0 to 1.
-    static func width(turning way: Double) -> CGFloat { max(0.65, abs(1 - 2 * way)) }
+    static func width(turning way: Double) -> CGFloat { max(0.78, abs(1 - 2 * way)) }
 }
 
 extension GraphicsContext {

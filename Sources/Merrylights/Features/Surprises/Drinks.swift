@@ -12,13 +12,18 @@ enum Drinks {
     /// Where a hand holds a glass, above its foot.
     static let grip: CGFloat = 15
 
+    /// How high the rim of a glass is.
+    static let rim: CGFloat = 48
+    /// Where the glasses stand on the plate.
+    static let slots: [CGFloat] = [-30, 0, 30]
+
     static func glass(full: Double = 1, in context: GraphicsContext) {
         context.paint(.oval(0, -2, 20, 5), Paint.ice, outline: 1.2)
         context.paint(.box(-1.5, -20, 3, 18), Paint.ice, outline: 1)
         let bowl = Path { path in
-            path.move(to: CGPoint(x: -9, y: -48))
+            path.move(to: CGPoint(x: -9, y: -rim))
             path.addCurve(
-                to: CGPoint(x: 9, y: -48), control1: CGPoint(x: -9, y: -10), control2: CGPoint(x: 9, y: -10))
+                to: CGPoint(x: 9, y: -rim), control1: CGPoint(x: -9, y: -10), control2: CGPoint(x: 9, y: -10))
             path.closeSubpath()
         }
         context.fill(bowl, with: .color(Paint.ice.opacity(0.7)))
@@ -30,7 +35,7 @@ enum Drinks {
     }
 
     /// Where a bottle ends, above the hand that holds it.
-    static let mouth = CGPoint(x: 0, y: -66)
+    static let mouth: CGFloat = 66
 
     /// A bottle around the hand that holds it.
     static func bottle(in context: GraphicsContext) {

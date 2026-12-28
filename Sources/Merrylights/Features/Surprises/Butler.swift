@@ -30,6 +30,8 @@ enum Butler {
         /// How many trips have ruined his looks.
         var mess = 0
         var hasPlaster = true
+        /// How long the strands are that stand up once his hair is a mess. They can shoot up.
+        var strands = 1.0
         /// How red the drinks have made his nose and his cheeks.
         var tipsy = 0.0
         var hasBow = true
@@ -56,9 +58,10 @@ enum Butler {
         }
 
         /// Where a point of his head is on his upper body.
-        private func onHead(_ point: CGPoint) -> CGPoint {
+        func onHead(_ point: CGPoint) -> CGPoint {
             CGPoint(
-                x: 7 + point.x * cos(nod) - point.y * sin(nod), y: -98 + point.x * sin(nod) + point.y * cos(nod))
+                x: Butler.neck.x + point.x * cos(nod) - point.y * sin(nod),
+                y: Butler.neck.y + point.x * sin(nod) + point.y * cos(nod))
         }
 
         /// Where his hand has to be so that something he drinks from is at his lips. `reach` is how far its rim is from
@@ -79,12 +82,29 @@ enum Butler {
             nearFoot = CGPoint(x: near.x, y: hip + near.y)
             farFoot = CGPoint(x: far.x, y: hip + far.y)
         }
+
+        /// Falls flat on his face. At an `amount` of 1 he lies there with his chin up. `kicking` moves his legs against
+        /// each other.
+        mutating func fall(_ amount: Double, kicking: CGFloat) {
+            angle = 1.5 * amount
+            hip = Butler.standing + (25 - Butler.standing) * amount
+            nod = -0.95 * amount
+            nearFoot = CGPoint(x: -4 + kicking, y: Butler.standing - 4)
+            farFoot = CGPoint(x: -4 - kicking, y: Butler.standing - 4)
+        }
     }
 
     static let standing: CGFloat = 119
+    /// The radius of his hands.
+    static let fist: CGFloat = 9
+    /// How long he falls, and how high he flies on the way.
+    static let fallTime = 0.38
+    static let fallHeight: CGFloat = 62
     static let carrying = CGPoint(x: 92, y: -86)
     static let behindTheBack = CGPoint(x: -30, y: -22)
     static let shoulder = CGPoint(x: 2, y: -80)
+    /// The head turns around it.
+    private static let neck = CGPoint(x: 7, y: -98)
     private static let leg: CGFloat = 121
 
     private static let coat = Color(hex: 0x1F8A85)
@@ -110,7 +130,7 @@ enum Butler {
         leg(to: pose.nearFoot, from: 5, hip: pose.hip, shoe: pose.nearShoe, color: trousers, body)
         torso(pose, top)
         var neck = top
-        neck.translateBy(x: 7, y: -98)
+        neck.translateBy(x: self.neck.x, y: self.neck.y)
         neck.rotate(by: .radians(pose.nod))
         head(pose, neck)
         hold(near, at: pose.nearHand, top)
@@ -147,7 +167,7 @@ enum Butler {
         let wrist = elbow.mixed(with: hand, by: 0.86)
         context.tube(limb(shoulder, elbow, wrist), 14, color, edge: 17.5)
         context.tube(.line([(wrist.x, wrist.y), (wrist.x, wrist.y)]), 13, Paint.snow, edge: 16)
-        context.ball(hand.x, hand.y, 9, Paint.snow)
+        context.ball(hand.x, hand.y, fist, Paint.snow)
     }
 
     private static func leg(
@@ -249,7 +269,8 @@ enum Butler {
     private static func quiff(_ pose: Pose, _ context: GraphicsContext) {
         if pose.mess > 0 {
             for (x, y, tilt) in [(-20.0, -76.0, -9.0), (-6, -86, -5), (14, -92, 5)] {
-                context.tube(.curve([(x, y), (x + tilt * 0.4, y - 12), (x + tilt * 1.6, y - 18)]), 3, hair, edge: 6)
+                let (middle, tip) = (y - 12 * pose.strands, y - 18 * pose.strands)
+                context.tube(.curve([(x, y), (x + tilt * 0.4, middle), (x + tilt * 1.6, tip)]), 3, hair, edge: 6)
             }
         }
         curls([(-19, -63, 10), (-8, -73, 12), (7, -80, 14), (23, -78, 12), (33, -70, 7.5)], context)
