@@ -73,15 +73,16 @@ extension LongFuseShow {
         }
     }
 
-    /// The wheel and, while it runs in there, the mouse.
-    static func wheel(_ set: StageSet, _ route: FuseRoute, _ context: GraphicsContext) {
+    /// The wheel. `runner` draws who runs in it.
+    static func wheel(_ set: StageSet, _ context: GraphicsContext, runner: () -> Void) {
         let wheel = wheel(at: set.time, set)
         guard wheel.center.x > -FuseCrate.wheelRadius - 40 else { return }
+        let blur = set.ease(boards, boards + 0.4)
         var frame = context
         frame.translateBy(x: wheel.center.x, y: wheel.center.y)
         frame.scaleBy(x: wheel.size, y: wheel.size)
-        FuseCrate.drawWheelBack(rotation: wheel.rotation, in: frame)
-        if (boards..<crashes).contains(set.time) { mouse(set, route, context) }
-        FuseCrate.drawWheelFront(rotation: wheel.rotation, blur: set.ease(boards, boards + 0.4), in: frame)
+        FuseCrate.drawWheelBack(rotation: wheel.rotation, blur: blur, in: frame)
+        runner()
+        FuseCrate.drawWheelFront(rotation: wheel.rotation, blur: blur, in: frame)
     }
 }
