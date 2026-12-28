@@ -22,7 +22,7 @@ enum Penguin {
         /// Where the tips of the flippers are, or nil while they hang down and flap.
         var leftFlipper: CGPoint?
         var rightFlipper: CGPoint?
-        /// How far the right foot kicks out, from 0 to 1.
+        /// How far the right foot kicks out. Negative numbers swing it back.
         var kick: Double = 0
         /// How black the feathers are, from 0 to 1.
         var soot: Double = 0

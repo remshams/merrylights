@@ -9,9 +9,9 @@ struct SparkJet {
     /// Sparks a second.
     let rate: Double
     /// Seconds until the jet has its full power.
-    var swells = 0.9
+    let swells: Double
     /// Seconds in which it dies down.
-    var fades = 1.0
+    let fades: Double
     /// Seconds until a spark is out.
     let life: Double
     /// Points per second.
@@ -23,7 +23,7 @@ struct SparkJet {
     /// The thickness of the widest sparks.
     var thickness: CGFloat = 1.7
     /// How bright a spark is, from 0 to 1. Many faint sparks give a steadier light than a few bright ones.
-    var light = 1.0
+    let light: Double
     /// Points per second, gained in each second.
     let gravity: CGFloat
     /// Separates the sparks of one jet from those of another.

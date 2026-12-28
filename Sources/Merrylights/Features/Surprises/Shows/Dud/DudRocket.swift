@@ -5,12 +5,8 @@ enum DudRocket {
     static let bottleHeight: CGFloat = 88
     /// How far the nozzle is above the ground when the rocket stands in the bottle.
     static let nozzleHeight: CGFloat = bottleHeight + 42
-    static let length: CGFloat = 150
 
-    /// Where the loose end of the fuse is, measured from the nozzle.
-    static var fuseEnd: CGPoint { fuse(0) }
-
-    /// A place on the fuse, from its loose end at 0 to the nozzle at 1.
+    /// A place on the fuse, measured from the nozzle, from its loose end at 0 to the nozzle at 1.
     static func fuse(_ way: Double) -> CGPoint {
         CGPoint(x: -58 * (1 - way), y: 26 * sin(way * .pi) - 8 * (1 - way))
     }

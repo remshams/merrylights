@@ -8,7 +8,7 @@ import SwiftUI
 struct FuseRoute {
     /// The loose end stands up like a wick.
     static let wick: CGFloat = 54
-    /// How far the fuse rises from the ground to the hole in the box.
+    /// How far the fuse rises from where it lies to `FuseCrate.hole`.
     static let riser: CGFloat = 40
     private static let inset: CGFloat = 17
     private static let radius: CGFloat = 44
@@ -19,7 +19,8 @@ struct FuseRoute {
     /// The distances on the loop where the fuse leaves the wick and where it reaches the box.
     private let start: CGFloat
     private let end: CGFloat
-    private let decorated: Set<Garland.Side>
+    /// The sides with charms. The fuse lies on the ground at the bottom, whatever stands there.
+    private let decorated: Set<ScreenLoop.Side>
 
     init(_ set: StageSet, from: CGFloat, to box: CGFloat) {
         self.set = set
@@ -28,12 +29,12 @@ struct FuseRoute {
         end = loop.length - (box - set.size.width / 2)
         decorated = Set(
             (set.garland?.charms ?? []).compactMap { charm in
-                guard case .side(let side) = charm.spot else { return nil }
                 // The route runs left to right, also in a mirrored show.
-                return switch side {
-                case .left where set.isMirrored: .right
-                case .right where set.isMirrored: .left
-                default: side
+                switch charm.spot {
+                case .side(.left): set.isMirrored ? .right : .left
+                case .side(.right): set.isMirrored ? .left : .right
+                case .side(.top): .top
+                default: nil
                 }
             })
     }
@@ -73,7 +74,7 @@ struct FuseRoute {
 
     /// The pins of the sides without charms, as distances.
     var pins: [CGFloat] {
-        [ScreenLoop.Side.left, .top, .right].filter { !isDecorated($0) }.flatMap { side in
+        [ScreenLoop.Side.left, .top, .right].filter { !decorated.contains($0) }.flatMap { side in
             let count = Self.swags(on: loop.length(of: side))
             return (0...count).map { index in
                 loop.start(of: side) + loop.length(of: side) * CGFloat(index) / CGFloat(count) - start + Self.wick
@@ -82,15 +83,6 @@ struct FuseRoute {
     }
 
     private static func swags(on length: CGFloat) -> Int { max(1, Int((length / pinDistance).rounded())) }
-
-    private func isDecorated(_ side: ScreenLoop.Side) -> Bool {
-        switch side {
-        case .left: decorated.contains(.left)
-        case .top: decorated.contains(.top)
-        case .right: decorated.contains(.right)
-        case .bottomLeft, .bottomRight: decorated.contains(.bottom)
-        }
-    }
 
     private func hung(at distance: CGFloat) -> CGPoint {
         let place = loop.place(at: distance)
@@ -110,9 +102,9 @@ struct FuseRoute {
         let twist = 3.5 * sin(along / 7.5)
         switch side {
         case .bottomLeft, .bottomRight: return 2.5 * sin(along / 24)
-        case .top where isDecorated(.top):
+        case .top where decorated.contains(.top):
             return (set.garland?.topWireY(at: set.x(point.x)) ?? Self.inset) + 3 - Self.inset + twist
-        case .left where isDecorated(side), .right where isDecorated(side): return twist
+        case .left where decorated.contains(side), .right where decorated.contains(side): return twist
         case .left, .top, .right:
             let part = (along / length * CGFloat(Self.swags(on: length))).truncatingRemainder(dividingBy: 1)
             return (side == .top ? 22 : 9) * 4 * part * (1 - part)

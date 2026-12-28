@@ -65,6 +65,8 @@ enum LongFuseShow: SurpriseShow {
 
     static func boxX(_ set: StageSet) -> CGFloat { set.size.width / 2 }
     static func boxTop(_ set: StageSet) -> CGFloat { set.ground - FuseCrate.height }
+    /// The top of the closed box.
+    static func lidTop(_ set: StageSet) -> CGFloat { boxTop(set) - 17 }
 
     /// The box is pushed in from the left. In the end it runs off to the right.
     static func currentBoxX(at time: Double, _ set: StageSet) -> CGFloat {
@@ -110,26 +112,22 @@ enum LongFuseShow: SurpriseShow {
     static func sparkScale(_ set: StageSet) -> CGFloat { 1.8 + 0.8 * set.ease(isBurnt - 0.7, isBurnt) }
 
     /// The spool, from the lid of the box to the loose end.
-    static func spool(at time: Double, _ set: StageSet, _ route: FuseRoute) -> (point: CGPoint, wound: Double) {
-        let wound = 1 - laid(at: time)
+    static func spool(at time: Double, _ set: StageSet, _ route: FuseRoute) -> CGPoint {
         let radius = FuseCrate.spoolRadius
         let distance = route.length - unwound
         func rolling(_ part: Double) -> CGPoint {
             let along = FuseRoute.wick + (distance - FuseRoute.wick) * (1 - part)
             let (here, next) = (route.point(at: along), route.point(at: along + 4))
-            let gap = max(0.01, hypot(next.x - here.x, next.y - here.y))
+            let gap = hypot(next.x - here.x, next.y - here.y)
             // To the right of the way is the middle of the screen.
             return CGPoint(
                 x: here.x - (next.y - here.y) / gap * radius, y: here.y + (next.x - here.x) / gap * radius)
         }
-        if time < shoves { return (CGPoint(x: currentBoxX(at: time, set), y: boxTop(set) - 17 - radius), 1) }
-        if time < unwinds {
-            let fall = StageSet.progress(shoves, unwinds, at: time)
-            let from = CGPoint(x: boxX(set), y: boxTop(set) - 17 - radius)
-            let to = rolling(0)
-            return (CGPoint(x: from.x + (to.x - from.x) * fall, y: from.y + (to.y - from.y) * fall * fall), 1)
-        }
-        return (rolling(laid(at: time)), wound)
+        guard time < unwinds else { return rolling(laid(at: time)) }
+        let fall = StageSet.progress(shoves, unwinds, at: time)
+        let from = CGPoint(x: currentBoxX(at: time, set), y: lidTop(set) - radius)
+        let to = rolling(0)
+        return CGPoint(x: from.x + (to.x - from.x) * fall, y: from.y + (to.y - from.y) * fall * fall)
     }
 
     static func cord(_ path: Path, scale: CGFloat = 1, in context: GraphicsContext) {
@@ -157,7 +155,6 @@ enum LongFuseShow: SurpriseShow {
             context.ball(spot.x, spot.y, 6.5, Paint.gold, outline: 1.6)
         }
         cord(route.path(from: from, to: length), in: context)
-        guard set.time > burns else { return }
         // What is burnt is thin and black and falls apart.
         let ember: CGFloat = 210
         for piece in 0..<10 {
@@ -173,7 +170,7 @@ enum LongFuseShow: SurpriseShow {
     /// The end of the fuse is in the box from the start, so what is on the spool can only be a fuse.
     private static func leash(_ set: StageSet, _ context: GraphicsContext) {
         let x = currentBoxX(at: set.time, set)
-        let spool = CGPoint(x: x + FuseCrate.spoolRadius - 8, y: boxTop(set) - 17 - FuseCrate.spoolRadius)
+        let spool = CGPoint(x: x + FuseCrate.spoolRadius - 8, y: lidTop(set) - FuseCrate.spoolRadius)
         let hole = CGPoint(x: x + FuseCrate.hole.x + 4, y: set.ground + FuseCrate.hole.y)
         let swing = 5 * sin(set.time * 10)
         cord(
@@ -187,13 +184,13 @@ enum LongFuseShow: SurpriseShow {
 
     static func effects(_ set: StageSet) -> GarlandEffects {
         var effects = GarlandEffects()
-        guard set.garland != nil else { return effects }
+        guard let garland = set.garland else { return effects }
+        let route = route(set)
         let time = set.time
         // The mouse wants it dark, and the spark lights each charm again when it comes by.
         if time < burns { effects.power = 1 - set.ease(strikes - 0.2, burns) }
-        if (burns..<isBurnt + 1).contains(time) { effects.ownPower = relit(set) }
+        if (burns..<isBurnt + 1).contains(time) { effects.ownPower = relit(garland, set, route) }
         guard (unwinds..<crashes).contains(time) else { return effects }
-        let route = route(set)
         func push(at point: CGPoint, reach: CGFloat, strength: Double) {
             guard point.y < 160 else { return }
             effects.pushes.append(
@@ -201,16 +198,14 @@ enum LongFuseShow: SurpriseShow {
                     center: CGPoint(x: set.x(point.x), y: StageSet.garlandHeight), reach: reach,
                     strength: set.isMirrored ? -strength : strength))
         }
-        if time < isLaid { push(at: spool(at: time, set, route).point, reach: 130, strength: 90) }
+        if time < isLaid { push(at: spool(at: time, set, route), reach: 130, strength: 90) }
         if let spark = spark(at: time, route) { push(at: spark, reach: 110, strength: -45) }
         if time > rolls { push(at: wheel(at: time, set).center, reach: 260, strength: 190) }
         return effects
     }
 
-    private static func relit(_ set: StageSet) -> [Int: Double] {
-        guard let garland = set.garland else { return [:] }
-        let route = route(set)
-        return garland.charms.reduce(into: [:]) { power, charm in
+    private static func relit(_ garland: GarlandLayout, _ set: StageSet, _ route: FuseRoute) -> [Int: Double] {
+        garland.charms.reduce(into: [:]) { power, charm in
             let center = charm.center(size: garland.charmSize)
             let part = route.distance(passing: CGPoint(x: set.x(center.x), y: center.y)) / route.length
             let passes = moment(burnt: part)
@@ -243,11 +238,18 @@ enum LongFuseShow: SurpriseShow {
         stage.impactStars(
             at: CGPoint(x: boxX(set) - mouseDistance - 30, y: set.ground - 60), age: time - isLaid, count: 8, reach: 60)
         if time > strikes, time < burns + 0.35 { match(set, stage) }
-        BurningFuse.draw(set, in: stage, scale: sparkScale(set)) { spark(at: $0, route) }
+        burningEnd(set, stage) { spark(at: $0, route) }
         stage.impactStars(
             at: CGPoint(x: boxX(set) - FuseCrate.width / 2, y: set.ground - 60), age: time - crashes, count: 12,
             reach: 110)
         if time > sleeps, time < wakes { snores(set, stage) }
+    }
+
+    /// The spark on its way around the screen, with its smoke.
+    static func burningEnd(_ set: StageSet, _ context: GraphicsContext, place: (Double) -> CGPoint?) {
+        let scale = sparkScale(set)
+        Cloud.smoke.trail(set, in: context, rate: 60, life: 0.9, scale: scale, place: place)
+        BurningFuse.draw(set, in: context, scale: scale, place: place)
     }
 
     /// What is behind the front of the box: the fountains, the wheel until it is up, the smoke, and in the end the mouse.
@@ -274,7 +276,7 @@ enum LongFuseShow: SurpriseShow {
             angles: -(.pi)...0, in: inside)
         inside.impactStars(at: top, age: set.time - bang, count: 16, reach: 300)
         if set.time < bonks + 0.25 { mouse(set, route, inside) }
-        sparkler(set, route, inside)
+        sparkler(set, inside)
     }
 
     // MARK: Box
@@ -313,7 +315,7 @@ enum LongFuseShow: SurpriseShow {
         let foot = CGPoint(x: boxX(set) + 6, y: boxTop(set) + 70 * (1 - up))
         let burnt = set.progress(rolls, dives)
         func spark(_ time: Double) -> CGPoint? {
-            guard time > rolls, time < bang else { return nil }
+            guard time > rolls else { return nil }
             return CGPoint(x: foot.x + 42 - 16 * burnt, y: foot.y - 66 + 40 * burnt)
         }
         Cloud.smoke.trail(set, in: context, rate: 24, life: 1, scale: 0.9, place: spark)
@@ -322,7 +324,7 @@ enum LongFuseShow: SurpriseShow {
         rocket.rotate(by: .radians(0.12))
         FuseCrate.drawRocket(in: rocket)
         BurningFuse.draw(
-            set, in: context, strength: set.ease(rolls, rolls + 0.4), scale: 1.2, smokes: false, place: spark)
+            set, in: context, strength: set.ease(rolls, rolls + 0.4), scale: 1.2, place: spark)
     }
 
     private static func escape(_ set: StageSet, _ context: GraphicsContext) {
@@ -337,7 +339,7 @@ enum LongFuseShow: SurpriseShow {
         FuseCrate.drawRocket(hasFuse: false, in: rocket)
     }
 
-    /// The box is hit, trembles before it opens and takes a hit from the wheel and two from the mouse.
+    /// The box gets a bump from the mouse, trembles before it opens and takes a hit from the wheel, the last rocket and the lid.
     private static func joltOfTheBox(_ set: StageSet) -> Double {
         let hits = [shoves, bursts, crashes, bang, bonks + 0.12].map { hit -> Double in
             let age = set.time - hit
@@ -350,13 +352,10 @@ enum LongFuseShow: SurpriseShow {
 
     /// Somebody in there gets up and carries it.
     private static func hopOfTheBox(_ set: StageSet) -> CGFloat {
-        jumpOfTheBox(set) + 20 * set.ease(runs - 0.25, runs) + 7 * abs(sin((set.time - runs) * 22))
+        // The bang lifts it off the ground.
+        46 * sin(set.progress(bang, bang + 0.3) * .pi) + 20 * set.ease(runs - 0.25, runs) + 7
+            * abs(sin((set.time - runs) * 22))
             * set.ease(runs, runs + 0.05)
-    }
-
-    /// The bang lifts it off the ground.
-    private static func jumpOfTheBox(_ set: StageSet) -> CGFloat {
-        46 * sin(set.progress(bang, bang + 0.3) * .pi)
     }
 
     /// The feet under the box when it runs, from the bottom of the box.
@@ -365,7 +364,7 @@ enum LongFuseShow: SurpriseShow {
         for side in [-1.0, 1] {
             let phase = step + (side > 0 ? 0 : .pi)
             let foot = CGPoint(x: side * 17 + 20 * sin(phase), y: hopOfTheBox(set) - 7 - 11 * max(0, cos(phase)))
-            Mouse.drawFoot(from: CGPoint(x: side * 15, y: -10), to: foot, soot: 1, in: crate)
+            Mouse.drawFoot(from: CGPoint(x: side * 15, y: -10), to: foot, in: crate)
         }
     }
 
@@ -402,27 +401,29 @@ enum LongFuseShow: SurpriseShow {
     private static func post(_ set: StageSet, _ context: GraphicsContext) {
         let foot = CGPoint(x: boxX(set), y: boxTop(set) + 14)
         let top = wheel(at: min(set.time, drops), set).center
-        guard set.time > drops else {
-            // The middle stays behind.
-            let bend = (top.x - foot.x) * 0.35
-            let crack = CGPoint(x: foot.x + bend * 0.4, y: (foot.y + top.y) / 2)
-            context.tube(
-                .curve([(foot.x, foot.y), (foot.x + bend * 0.4, (foot.y + top.y) / 2), (top.x, top.y)]), 9,
-                Paint.cookie,
-                edge: 13)
-            guard set.time > creaks else { return }
-            // It creaks, and splinters.
-            context.ink(
-                .line([
-                    (crack.x - 8, crack.y - 7), (crack.x + 1, crack.y - 1), (crack.x - 3, crack.y + 3),
-                    (crack.x + 8, crack.y + 8),
-                ]), 2.4)
-            for creak in cracks {
-                context.impactStars(at: crack, age: set.time - creak, count: 6, reach: 60)
-                chips(at: crack, age: set.time - creak, context)
-            }
-            return
+        guard set.time < drops else { return brokenPost(set, from: foot, to: top, context) }
+        // The middle stays behind.
+        let bend = (top.x - foot.x) * 0.35
+        let crack = CGPoint(x: foot.x + bend * 0.4, y: (foot.y + top.y) / 2)
+        context.tube(
+            .curve([(foot.x, foot.y), (crack.x, crack.y), (top.x, top.y)]), 9, Paint.cookie, edge: 13)
+        guard set.time > creaks else { return }
+        // It creaks, and splinters.
+        context.ink(
+            .line([
+                (crack.x - 8, crack.y - 7), (crack.x + 1, crack.y - 1), (crack.x - 3, crack.y + 3),
+                (crack.x + 8, crack.y + 8),
+            ]), 2.4)
+        for creak in cracks {
+            context.impactStars(at: crack, age: set.time - creak, count: 6, reach: 60)
+            chips(at: crack, age: set.time - creak, context)
         }
+    }
+
+    /// The stump sinks into the box and the rest flies off.
+    private static func brokenPost(
+        _ set: StageSet, from foot: CGPoint, to top: CGPoint, _ context: GraphicsContext
+    ) {
         let age = set.time - drops
         let middle = (foot.y + top.y) / 2
         let sinks = 90 * set.ease(drops + 0.25, rolls)
@@ -450,7 +451,8 @@ enum LongFuseShow: SurpriseShow {
             return
         }
         let up = set.time - bursts
-        if up < 1.6 {
+        // Until it is out of the widest screen, or back on the ground.
+        if up < 2.6 {
             var lid = stage
             lid.translateBy(x: boxX(set) + 900 * up, y: boxTop(set) - 20 - 950 * up + 420 * up * up)
             lid.rotate(by: .radians(up * 9))
@@ -483,7 +485,7 @@ enum LongFuseShow: SurpriseShow {
     private static func spool(_ set: StageSet, _ route: FuseRoute, _ context: GraphicsContext) {
         let time = set.time
         guard time < isLaid + 0.8 else { return }
-        var (point, wound) = spool(at: min(time, isLaid), set, route)
+        var point = spool(at: time, set, route)
         // The empty spool bounces off the mouse and rolls out on the left.
         let gone = pow(set.progress(isLaid, isLaid + 0.8), 1.3)
         let way = (point.x + 60) * gone
@@ -492,7 +494,7 @@ enum LongFuseShow: SurpriseShow {
         var reel = context
         reel.translateBy(x: point.x, y: point.y)
         reel.rotate(by: .radians(laid(at: time) * route.length / FuseCrate.spoolRadius - way / FuseCrate.spoolRadius))
-        FuseCrate.drawSpool(wound: wound, in: reel)
+        FuseCrate.drawSpool(wound: 1 - laid(at: time), in: reel)
     }
 
     private static func snores(_ set: StageSet, _ context: GraphicsContext) {

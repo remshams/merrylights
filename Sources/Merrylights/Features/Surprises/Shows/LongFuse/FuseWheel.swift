@@ -12,10 +12,6 @@ extension LongFuseShow {
         var size = 1.0
     }
 
-    static func hub(_ set: StageSet) -> CGPoint {
-        CGPoint(x: boxX(set), y: boxTop(set) - 16 - FuseCrate.wheelRadius)
-    }
-
     /// The turn of the wheel on its post, faster and faster.
     private static func spin(at time: Double) -> Double {
         let age = max(0, time - boards)
@@ -35,7 +31,7 @@ extension LongFuseShow {
 
     static func wheel(at time: Double, _ set: StageSet) -> Wheel {
         let radius = FuseCrate.wheelRadius
-        let hub = hub(set)
+        let hub = CGPoint(x: boxX(set), y: boxTop(set) - 16 - radius)
         let ground = set.ground - radius
         /// Beside the box, on the right and on the left.
         let beside = FuseCrate.width / 2 + radius + 4

@@ -4,14 +4,13 @@ import SwiftUI
 /// The sparks behind the box: its fountains, its wheel and its last rocket.
 extension LongFuseShow {
     static func addSky(_ set: StageSet, to batch: inout SpriteBatch) {
-        guard set.time > bursts else { return }
         let gravity: CGFloat = 760
-        let reach = min(set.size.height * 0.62, 640)
+        let speed = (2 * gravity * min(set.size.height * 0.62, 640)).squareRoot()
         for side in [-1.0, 1] {
             let jet = SparkJet(
                 start: bursts + 0.1, end: drops + 0.1, rate: 1000, swells: 0.5, fades: 0.9, life: 2,
-                speed: (2 * gravity * reach).squareRoot(),
-                spread: 0.34, trail: 0.22, thickness: 1.8, light: 0.6, gravity: gravity, salt: side < 0 ? 840 : 850,
+                speed: speed, spread: 0.34, trail: 0.22, thickness: 1.8, light: 0.6, gravity: gravity,
+                salt: side < 0 ? 840 : 850,
                 colors: side < 0 ? [SparkJet.gold, pink, rose, pink] : [SparkJet.gold, green, mint, green])
             jet.add(set, to: &batch) { _ in
                 let mouth = tube(side, set)
@@ -21,7 +20,7 @@ extension LongFuseShow {
         // All at once, once.
         SparkJet(
             start: bursts, end: bursts + 0.3, rate: 700, swells: 0.05, fades: 0.1, life: 1.1,
-            speed: (2 * gravity * reach).squareRoot(), spread: 0.8, trail: 0.2, light: 0.7, gravity: gravity, salt: 830,
+            speed: speed, spread: 0.8, trail: 0.2, light: 0.7, gravity: gravity, salt: 830,
             colors: [SparkJet.gold, SparkJet.silver]
         ).add(set, to: &batch) { _ in (CGPoint(x: boxX(set), y: boxTop(set)), -.pi / 2) }
         flare(set, to: &batch)

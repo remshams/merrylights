@@ -4,13 +4,12 @@ import SwiftUI
 /// The spark at the end of a burning fuse. The glow is steady and every spark and puff lives only once, so
 /// nothing flickers (ADR 0005).
 enum BurningFuse {
-    /// Draws the spark, what flies off it and the smoke behind it. `place` says where the fuse burnt at a moment, and is
+    /// Draws the spark and what flies off it. `place` says where the fuse burnt at a moment, and is
     /// nil when it didn't. `strength` is 0 to 1, for a spark that lights up or goes out.
     static func draw(
         _ set: StageSet, in context: GraphicsContext, strength: Double = 1, scale: CGFloat = 1,
-        smokes: Bool = true, place: (Double) -> CGPoint?
+        place: (Double) -> CGPoint?
     ) {
-        if smokes { Cloud.smoke.trail(set, in: context, rate: 60, life: 0.9, scale: scale, place: place) }
         for (index, born, age) in set.emissions(rate: 90, life: sparkLife) {
             guard let from = place(born) else { continue }
             spark(index, from: from, age: age, scale: scale, in: context)
