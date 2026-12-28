@@ -17,7 +17,8 @@ struct SurpriseTests {
             var last = 10.0
             for frame in 0..<Int(surprise.duration * 30) {
                 let set = StageSet(
-                    size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout, fortune: .snail)
+                    size: size, time: Double(frame) / 30, surprise: surprise, seed: 0, garland: layout, fortune: .snail,
+                    newYear: 2027)
                 let effects = surprise.show.effects(set)
                 // In tenths, because nobody sees smaller changes.
                 let power = (effects.power(of: charm) * 10).rounded()
@@ -38,7 +39,8 @@ struct SurpriseTests {
         var darkFrames = 0
         for frame in 0..<Int(Surprise.champagne.duration * 30) {
             let set = StageSet(
-                size: size, time: Double(frame) / 30, surprise: .champagne, seed: 0, garland: layout, fortune: .snail)
+                size: size, time: Double(frame) / 30, surprise: .champagne, seed: 0, garland: layout, fortune: .snail,
+                newYear: 2027)
             let effects = ChampagneShow.effects(set)
             let dark = layout.charms.filter { effects.power(of: $0) == 0 }
             #expect(dark.count <= 1)
@@ -48,7 +50,7 @@ struct SurpriseTests {
         #expect((75...105).contains(darkFrames), "\(darkFrames) of 30 a second")
         let end = StageSet(
             size: size, time: Surprise.champagne.duration, surprise: .champagne, seed: 0, garland: layout,
-            fortune: .snail)
+            fortune: .snail, newYear: 2027)
         #expect(layout.charms.allSatisfy { ChampagneShow.effects(end).power(of: $0) == 1 })
     }
 
@@ -67,10 +69,14 @@ struct SurpriseTests {
         var compared = 0
         for time in stride(from: 0.0, to: surprise.duration, by: 0.1) {
             let plain = surprise.show.effects(
-                StageSet(size: size, time: time, surprise: surprise, seed: 0, garland: layout, fortune: .snail)
+                StageSet(
+                    size: size, time: time, surprise: surprise, seed: 0, garland: layout, fortune: .snail, newYear: 2027
+                )
             ).pushes
             let mirrored = surprise.show.effects(
-                StageSet(size: size, time: time, surprise: surprise, seed: 1, garland: layout, fortune: .snail)
+                StageSet(
+                    size: size, time: time, surprise: surprise, seed: 1, garland: layout, fortune: .snail, newYear: 2027
+                )
             ).pushes
             #expect(plain.count == mirrored.count, "\(surprise) at \(time)")
             compared += plain.count

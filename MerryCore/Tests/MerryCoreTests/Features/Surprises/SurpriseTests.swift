@@ -31,6 +31,15 @@ struct AdventSundaysTests {
         let performance = Performance(surprise: .cat, start: day(2026, 12, 12, hour: 23), calendar: utc)
         #expect(performance.adventSundays == 2)
     }
+
+    /// On 1 January it's the year that has just begun, and in the middle of the year the next one.
+    @Test(arguments: [
+        (day(2026, 12, 28), 2027), (day(2026, 12, 31, hour: 23), 2027), (day(2027, 1, 1, hour: 0), 2027),
+        (day(2027, 1, 2), 2028), (day(2029, 6, 15), 2030),
+    ])
+    func aPerformanceKnowsTheNewYear(date: Date, year: Int) {
+        #expect(Performance(surprise: .cat, start: date, calendar: utc).newYear == year)
+    }
 }
 
 struct SurpriseCategoryTests {
@@ -46,7 +55,7 @@ struct SurpriseCategoryTests {
             .christmasPickle,
         ]
         let newYear: Set<Surprise> = [
-            .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn,
+            .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn, .oldYear,
         ]
         for surprise in Surprise.allCases {
             let expected: SurpriseCategory =

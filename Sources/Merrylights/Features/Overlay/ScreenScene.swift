@@ -111,7 +111,7 @@ final class ScreenScene {
             StageSet(
                 size: size, time: max(0, performance.elapsed(at: date)), surprise: performance.surprise,
                 seed: performance.seed, garland: decorations.showsGarland ? garland?.layout : nil,
-                adventSundays: performance.adventSundays, fortune: performance.fortune,
+                adventSundays: performance.adventSundays, fortune: performance.fortune, newYear: performance.newYear,
                 farewell: performance.sinceStop(at: date).map {
                     Farewell(
                         age: $0, crumbles: performance.surprise.show.hasFigures && !decorations.reducesMotion)

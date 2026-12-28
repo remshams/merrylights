@@ -128,6 +128,7 @@ struct StoppedSurpriseTests {
             for age in [0, 0.2, 0.4, 0.6, Performance.farewell] {
                 let effects = StageSet(
                     size: Self.size, time: time, surprise: surprise, seed: 0, garland: layout, fortune: .snail,
+                    newYear: 2027,
                     farewell: Farewell(age: age, crumbles: true)
                 ).effects
                 #expect(effects.pushes.isEmpty)
@@ -144,7 +145,7 @@ struct StoppedSurpriseTests {
         let set = StageSet(
             size: Self.size, time: try #require(surprise.show.stills.first).time, surprise: surprise, seed: 0,
             garland: GarlandLayout(garland: GarlandPreset.classic.garland, size: Self.size, charmSize: 46),
-            fortune: .snail)
+            fortune: .snail, newYear: 2027)
         let area = CGRect(origin: .zero, size: Self.size)
         let figure = SurprisePicture(set, area: area, spacing: 5).pixels.map(\.place)
         try #require(!figure.isEmpty)
@@ -163,7 +164,8 @@ struct StoppedSurpriseTests {
 
     @Test func theToleranceReachesALittleBesideAFigure() throws {
         // The wreath hangs in the middle, so its right end is on the stage.
-        let set = StageSet(size: Self.size, time: 7, surprise: .adventWreath, seed: 0, garland: nil, fortune: .snail)
+        let set = StageSet(
+            size: Self.size, time: 7, surprise: .adventWreath, seed: 0, garland: nil, fortune: .snail, newYear: 2027)
         let area = CGRect(origin: .zero, size: Self.size)
         let right = try #require(SurprisePicture(set, area: area, spacing: 1).pixels.max { $0.place.x < $1.place.x })
         let reach = SurprisePicture.tolerance

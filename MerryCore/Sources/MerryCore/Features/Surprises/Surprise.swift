@@ -5,7 +5,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
     case sleigh, burnedOutBulb, cat, gingerbreadChase, train, snowballFight, reindeer, northernLights, shootingStar
     case nutcracker, smokerMan, candlePyramid, nikolausBoots, christkind, adventWreath, candleArch, christmasPickle
     case stuckInChimney, penguinRace, yeti, drone, fireworks, champagne, tigerRug, leadPouring
-    case tableForOne, tigersTurn
+    case tableForOne, tigersTurn, oldYear
 
     public var name: String {
         switch self {
@@ -36,6 +36,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .leadPouring: "Bleigießen"
         case .tableForOne: "Table for one"
         case .tigersTurn: "The tiger's turn"
+        case .oldYear: "The old year won't leave"
         }
     }
 
@@ -68,6 +69,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .leadPouring: "Hot metal, cold water, and a shadow that knows your future."
         case .tableForOne: "Four guests, none of them here. Somebody has to drink their champagne."
         case .tigersTurn: "The rug has had enough of shoes. It would like to serve now."
+        case .oldYear: "The new year has arrived. Its place is still taken."
         }
     }
 
@@ -88,7 +90,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
             .german
         case .burnedOutBulb, .cat, .snowballFight, .reindeer, .northernLights, .shootingStar, .penguinRace, .yeti:
             .winter
-        case .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn: .newYear
+        case .fireworks, .champagne, .tigerRug, .leadPouring, .tableForOne, .tigersTurn, .oldYear: .newYear
         }
     }
 
@@ -122,6 +124,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .leadPouring: 16
         case .tableForOne: 28
         case .tigersTurn: 22
+        case .oldYear: 24
         }
     }
 }
@@ -159,6 +162,8 @@ public struct Performance: Equatable, Sendable {
     public let seed: Int
     /// The candles that burn on the Adventskranz, worked out once so that the show doesn't change at midnight.
     public let adventSundays: Int
+    /// The year that is coming, or that has just begun on 1 January. Worked out once too.
+    public let newYear: Int
     /// What the Bleigießen reads from the metal.
     public let fortune: Fortune
     /// When the user stopped it. Nil while it plays.
@@ -173,6 +178,7 @@ public struct Performance: Equatable, Sendable {
         self.seed = seed
         self.fortune = fortune
         adventSundays = AdventSundays.count(on: start, calendar: calendar)
+        newYear = NewYearCountdown.year(on: start, calendar: calendar)
     }
 
     /// Seconds of the show until `date`. A stopped show stands still.

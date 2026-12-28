@@ -12,6 +12,11 @@
         private static let screen = CGSize(width: 1600, height: 900)
         private static let start = Date(timeIntervalSinceReferenceDate: 829_000_000)
 
+        /// New Year's surprises play shortly before New Year, so the year in them is the one of the other pictures.
+        private static func start(of surprise: Surprise?) -> Date {
+            surprise?.category == .newYear ? evening(30) : start
+        }
+
         static func renderIfAsked() -> Bool {
             let arguments = CommandLine.arguments
             if let index = arguments.firstIndex(of: "--snapshots"), arguments.count > index + 1 {
@@ -195,6 +200,7 @@
             _ folder: URL
         ) {
             let scene = ScreenScene(sprites: runtime.sprites)
+            let start = start(of: surprise)
             var end = start.addingTimeInterval(time)
             // Snow needs a few minutes to pile up before the picture is taken.
             run(scene, runtime, nil, from: start.addingTimeInterval(-140), to: start)
@@ -303,6 +309,7 @@
             let stop = parts.count > 1 ? Double(parts[1]) : nil
             let runtime = makeRuntime()
             let scene = ScreenScene(sprites: runtime.sprites)
+            let start = start(of: surprise)
             run(scene, runtime, nil, from: start.addingTimeInterval(-90), to: start)
             var decorations = decorations(runtime, Performance(surprise: surprise, start: start))
             for number in 0..<Int((stop.map { $0 + Performance.farewell } ?? surprise.duration) * 30) {

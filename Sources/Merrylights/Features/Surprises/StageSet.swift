@@ -13,6 +13,8 @@ struct StageSet {
     var adventSundays = AdventSundays.candles
     /// What the Bleigießen reads from the metal.
     let fortune: Fortune
+    /// The year that is coming or has just begun, see `Performance.newYear`.
+    let newYear: Int
     /// Nil until the user stops the show, which then stands still.
     var farewell: Farewell?
 
@@ -23,7 +25,7 @@ struct StageSet {
     func at(_ time: Double) -> StageSet {
         StageSet(
             size: size, time: time, surprise: surprise, seed: seed, garland: garland, adventSundays: adventSundays,
-            fortune: fortune)
+            fortune: fortune, newYear: newYear)
     }
 
     /// The scale at which a show that is `width` wide fits on the stage. It never grows beyond `most`.

@@ -17,7 +17,8 @@ struct SurpriseShowTests {
         for (seed, garland) in [(0, layout), (1, layout), (0, nil)] {
             for time in stride(from: 0.0, through: surprise.duration, by: 0.25) {
                 let set = StageSet(
-                    size: size, time: time, surprise: surprise, seed: seed, garland: garland, fortune: .snail)
+                    size: size, time: time, surprise: surprise, seed: seed, garland: garland, fortune: .snail,
+                    newYear: 2027)
                 var batch = SpriteBatch()
                 surprise.show.addSky(set, to: &batch)
                 _ = surprise.show.effects(set)
