@@ -129,7 +129,7 @@ enum FuseCrate {
         var wheel = context
         wheel.rotate(by: .radians(rotation))
         var spokes = wheel
-        spokes.opacity *= 1 - 0.75 * blur
+        spokes.opacity *= 1 - blur
         for spoke in 0..<6 {
             let angle = Double(spoke) / 6 * 2 * .pi
             let end = CGPoint(x: cos(angle) * (wheelRadius - 6), y: sin(angle) * (wheelRadius - 6))
