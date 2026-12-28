@@ -56,7 +56,7 @@ enum TwelveGrapesShow: SurpriseShow {
     /// Full, the clock gets up and leaves.
     private static let getsUp = 23.0
     private static let walksOff = 23.4
-    private static let sinks = 25.0
+    private static let isGone = 25.0
 
     // MARK: Places, measured from the middle of the ground
 
@@ -65,7 +65,7 @@ enum TwelveGrapesShow: SurpriseShow {
     private static let standX: CGFloat = 262
     private static let plate: CGFloat = 78
     private static let scale: CGFloat = 1.15
-    private static let hatSize = 74 * scale
+    private static let hatSize = Hamster.hatSize * scale
     private static let grapeRadius: CGFloat = 13
     /// The size of the hamster when it stands at the door, farther back.
     private static let depth = 0.8
@@ -81,6 +81,9 @@ enum TwelveGrapesShow: SurpriseShow {
 
     /// Where it eats. The cheeks need room.
     private static func standing(_ fullness: Double) -> CGFloat { homeX - 40 * fullness }
+
+    /// If the edge of the screen is farther away, the clock sinks on the way.
+    private static let longestWalk: CGFloat = 1000
 
     /// How dark it is behind the door.
     private static let shade = 0.14
@@ -104,8 +107,9 @@ enum TwelveGrapesShow: SurpriseShow {
 
     static func draw(_ set: StageSet, _ context: GraphicsContext) {
         var stage = set.mirrored(context)
-        let hidden = 1 - set.ease(0, 0.8) + set.ease(sinks, set.duration - 0.1)
-        stage.translateBy(x: set.size.width / 2, y: set.ground - 6 + 600 * hidden)
+        let isDown = walkToTheEdge(set) > longestWalk ? set.ease(isGone - 0.6, isGone + 0.1) : 0
+        stage.translateBy(
+            x: set.size.width / 2, y: set.ground - 6 + 600 * (1 - set.ease(0, 0.8)) + 700 * isDown)
 
         var foot = stage
         foot.translateBy(x: clockX, y: 0)
@@ -181,13 +185,12 @@ enum TwelveGrapesShow: SurpriseShow {
 
     // MARK: Clock
 
-    /// It has feet like the one inside, and it leaves with everything. On a very wide screen it sinks before the edge.
+    /// It has feet like the one inside, and it leaves with everything. On a wide screen it sinks on the way.
     private static func walksOff(_ set: StageSet, _ isUp: Double, _ foot: inout GraphicsContext) {
         let height: CGFloat = 50 * isUp
-        let way = set.progress(walksOff, sinks)
+        let way = set.progress(walksOff, isGone)
         let step = max(0, set.time - walksOff) * 14
-        let exit = min(1000, set.size.width / 2 + clockX + 260)
-        foot.translateBy(x: -exit * way * (0.35 + 0.65 * way), y: 0)
+        foot.translateBy(x: -min(longestWalk, walkToTheEdge(set)) * way * (0.35 + 0.65 * way), y: 0)
         for side in [-1.0, 1] {
             let lift = 16 * max(0, side * sin(step))
             let x = side * 58 - (way > 0 ? 20 * side * cos(step) : 0)
@@ -200,6 +203,8 @@ enum TwelveGrapesShow: SurpriseShow {
         foot.translateBy(x: 0, y: -height - 8 * abs(sin(step)))
         foot.rotate(by: .radians(0.07 * sin(step)))
     }
+
+    private static func walkToTheEdge(_ set: StageSet) -> CGFloat { set.size.width / 2 + clockX + 260 }
 
     private static func clock(_ set: StageSet) -> BellClock.Pose {
         let (time, midnight) = (set.time, GrapeMeal.midnight)
