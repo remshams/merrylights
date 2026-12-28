@@ -9,7 +9,7 @@ final class StopSurpriseTests: EndToEndTestCase {
     @MainActor func testOnlyTheFirstEscapeIsTaken() throws {
         let app = launch()
         let window = openWindow(of: app)
-        play(Self.longest, in: window)
+        play(Self.northernLights, in: window)
         let start = Date.now
         show("Lights", in: window)
         window.scrollViews.element(boundBy: 1).scroll(byDeltaX: 0, deltaY: -600)
@@ -26,20 +26,20 @@ final class StopSurpriseTests: EndToEndTestCase {
             window.buttons["⌃⌥⌘G"].waitForExistence(timeout: Self.patience), "The next Escape didn't reach the window")
 
         show("Surprises", in: window)
-        XCTAssertFalse(card(Self.longest, in: window).isSelected, "The surprise still plays")
-        XCTAssertLessThan(Date.now.timeIntervalSince(start), Self.longestEnds, "The surprise may have ended by itself")
+        XCTAssertFalse(card(Self.northernLights, in: window).isSelected, "The surprise still plays")
+        XCTAssertLessThan(Date.now.timeIntervalSince(start), Self.lightsEnd, "The surprise may have ended by itself")
     }
 
     /// Escape works while another app is in front.
     @MainActor func testEscapeInAnotherAppStopsASurprise() throws {
         let app = launch()
         let window = openWindow(of: app)
-        let card = play(Self.longest, in: window)
+        let card = play(Self.northernLights, in: window)
         let start = Date.now
         activateFinder()
         XCUIApplication(bundleIdentifier: Self.finder).typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(eventually { !card.isSelected }, "Escape didn't stop the surprise")
-        XCTAssertLessThan(Date.now.timeIntervalSince(start), Self.longestEnds, "The surprise may have ended by itself")
+        XCTAssertLessThan(Date.now.timeIntervalSince(start), Self.lightsEnd, "The surprise may have ended by itself")
     }
 
     /// A click on the candle arch stops it, and what is behind the arch gets the click too.
@@ -75,11 +75,11 @@ final class StopSurpriseTests: EndToEndTestCase {
         XCTAssertTrue(eventually { card.isSelected }, "The click on the arch didn't reach the card behind it")
     }
 
-    /// The longest surprise, which leaves the most time for the way to the recorder. It is only light in the sky, so no
+    /// A long surprise, which leaves enough time for the way to the recorder. It is only light in the sky, so no
     /// click on the way can stop it. `Surprise.duration` says how long it plays. The tests can't import it, so this stays
     /// a second below.
-    private static let longest = "Northern lights"
-    private static let longestEnds: TimeInterval = 21
+    private static let northernLights = "Northern lights"
+    private static let lightsEnd: TimeInterval = 21
     private static let arch = "Schwibbogen"
     /// Seconds after which the arch stands, and a second less than its `Surprise.duration`.
     private static let archStands: TimeInterval = 5
