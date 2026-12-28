@@ -74,7 +74,7 @@ public enum Surprise: String, CaseIterable, Codable, Sendable {
         case .tigersTurn: "The rug has had enough of shoes. It would like to serve now."
         case .longFuse: "A mouse takes no chances. Its fuse goes once around the screen."
         case .dud: "A penguin lights a rocket. Then it waits. And waits."
-        case .twelveGrapes: "Spain eats a grape at every stroke of midnight. A hamster has other plans."
+        case .twelveGrapes: "Spain eats a grape at every stroke of midnight. This hamster is saving them for later."
         }
     }
 
