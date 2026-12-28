@@ -16,8 +16,9 @@ struct FireworksTests {
         #expect(flashes.inOnePart <= 2)
     }
 
-    @Test func theTimetableKeepsTheBurstsApart() {
+    @Test func theTimetablesKeepTheBurstsApart() {
         #expect(SkyFlashes.mostBursts(of: FireworksShow.launches.map(\.time)) <= 2)
+        #expect(SkyFlashes.mostBursts(of: TwelveGrapesShow.launches.map(\.time)) <= 2)
     }
 
     @Test func theLastSparkIsOutWhenTheShowEnds() {
