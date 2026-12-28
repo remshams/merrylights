@@ -14,7 +14,7 @@ extension GraphicsContext {
             let star = Path.star(
                 point.x + cos(angle) * distance, point.y + sin(angle) * distance + 60 * age * age, outer: size,
                 inner: size * 0.42)
-            paint(star, index.isMultiple(of: 2) ? Paint.gold : Paint.snow, outline: 1)
+            paint(star, index.isMultiple(of: 2) ? Paint.gold : Paint.snow, outline: min(1, size / 5))
         }
     }
 }
