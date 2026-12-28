@@ -4,6 +4,7 @@ import MerryCore
 /// Renders a score in the background and plays it with some room around it.
 final class SpeakerPlayer: SongPlayer {
     private let speaker: Speaker
+    private let now: @Sendable () -> SuspendingClock.Instant
     private var rendering: Task<Void, Never>?
     /// The rendered song and what it was rendered from. A paused song keeps it, so it can go on at once.
     private var sound: (buffer: AVReadOnlyAudioPCMBuffer, score: Score, instrument: Instrument)?
@@ -24,9 +25,13 @@ final class SpeakerPlayer: SongPlayer {
         }
     }
 
-    /// Tests pass an engine and a node of their own.
-    init(engine: AVAudioEngine = AVAudioEngine(), node: AVAudioPlayerNode = AVAudioPlayerNode()) {
+    /// Tests pass an engine, a node and a time of their own.
+    init(
+        engine: AVAudioEngine = AVAudioEngine(), node: AVAudioPlayerNode = AVAudioPlayerNode(),
+        now: @escaping @Sendable () -> SuspendingClock.Instant = { .now }
+    ) {
         speaker = Speaker(engine: engine, node: node)
+        self.now = now
         NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
         ) { [weak self] _ in
@@ -43,7 +48,7 @@ final class SpeakerPlayer: SongPlayer {
     var place: Double { position ?? placeByClock }
 
     /// Where the song is by the clock, for when the engine has forgotten its position.
-    private var placeByClock: Double { offset + (startedAt.map { $0.duration(to: .now) / .seconds(1) } ?? 0) }
+    private var placeByClock: Double { offset + (startedAt.map { $0.duration(to: now()) / .seconds(1) } ?? 0) }
 
     func play(
         _ score: Score, with instrument: Instrument, from seconds: Double,
@@ -113,11 +118,11 @@ final class SpeakerPlayer: SongPlayer {
         let reportEnd: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in if let self, self.playback == current { self.finish() } }
         }
-        perform { [weak self] in
+        perform { [weak self, now] in
             // A Mac without an output device stays silent here. The song keeps waiting and starts when a device
             // appears. Ending it instead would race through the whole playlist.
             guard $0.start(buffer, from: first, hasRoom: instrument != .soundChip, onEnd: reportEnd) else { return }
-            let started = SuspendingClock.now
+            let started = now()
             Task { @MainActor in
                 guard let self, self.playback == current else { return }
                 self.startedAt = started

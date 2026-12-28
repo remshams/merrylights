@@ -10,6 +10,7 @@ struct SpeakerPlayerTests {
     private let calls = Calls()
     private let engine: NotingEngine
     private let node: NotingNode
+    private let clock = StoppedClock()
     private let player: SpeakerPlayer
     private static let song = Score(notes: [.init(pitch: 72, start: 0, length: 1, loudness: 1, isMelody: true)])
 
@@ -18,7 +19,7 @@ struct SpeakerPlayerTests {
         node = NotingNode(calls: calls)
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2))
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
-        player = SpeakerPlayer(engine: engine, node: node)
+        player = SpeakerPlayer(engine: engine, node: node, now: { [clock] in clock.now })
     }
 
     /// Core Audio takes longer than a frame for each of these calls, so the decorations stuttered at every new song.
@@ -48,6 +49,7 @@ struct SpeakerPlayerTests {
         #expect(!engine.isRunning)
         // Lets the report of the start arrive, if there is one.
         await Task.yield()
+        clock.advance(by: .seconds(1))
         #expect(reports == 0)
         #expect(player.place == 0)
     }
@@ -74,10 +76,10 @@ struct SpeakerPlayerTests {
                 if !$0 { place = player.place }
             }, onEnd: {})
         #expect(try await eventually { reports == [true] })
-        let before = player.place
+        clock.advance(by: .seconds(1))
         NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: engine)
         #expect(try await eventually { reports == [true, false, true] })
-        #expect(place >= before)
+        #expect(place == 1)
     }
 
     private func playSong() async throws {
@@ -85,6 +87,15 @@ struct SpeakerPlayerTests {
         player.play(Self.song, with: .musicBox, from: 0, onSoundChange: { isSounding = $0 }, onEnd: {})
         #expect(try await eventually { isSounding })
     }
+}
+
+/// Moves only when a test moves it. Other tests can hold up the main thread until a song is over by a real clock.
+private nonisolated final class StoppedClock: Sendable {
+    private let time = Mutex(SuspendingClock.now)
+
+    var now: SuspendingClock.Instant { time.withLock { $0 } }
+
+    func advance(by duration: Duration) { time.withLock { $0 += duration } }
 }
 
 /// The calls that reached Core Audio and can take long.
