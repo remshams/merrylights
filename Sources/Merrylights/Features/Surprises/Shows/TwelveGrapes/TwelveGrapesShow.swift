@@ -440,8 +440,8 @@ enum TwelveGrapesShow: SurpriseShow {
     private static func hatInTheDoorway(_ set: StageSet, _ pose: Hamster.Pose, _ tower: GraphicsContext) {
         guard set.time > pops, set.time < isShut else { return }
         let tugs = set.progress(pulls - 0.2, pulls)
-        let tilt = 0.12 * set.ease(pops, pops + 0.12) + 0.12 * sin(tugs * 4 * .pi)
-        // As big as on the head when it comes off.
+        let tilt = 0.05 + 0.07 * set.ease(pops, pops + 0.12) + 0.12 * sin(tugs * 4 * .pi)
+        // It comes off as it sat on the head.
         tower.picture(at: hatAtTheDoor(set), size: hatSize * pose.size, angle: tilt) { Hamster.hat.draw(in: $0) }
         if set.time > pulls - 0.3 { Hamster.hand(at: pawOnTheHat(set), in: tower) }
     }
@@ -468,7 +468,7 @@ enum TwelveGrapesShow: SurpriseShow {
     /// From the head up to the arch, and later down in front of the chest.
     private static func hatAtTheDoor(_ set: StageSet) -> CGPoint {
         let arch = CGPoint(x: -36, y: -208)
-        let up = CGPoint(x: 6, y: -168).mixed(with: arch, by: set.ease(pops, pops + 0.12))
+        let up = CGPoint(x: 15, y: -167).mixed(with: arch, by: set.ease(pops, pops + 0.12))
         return up.mixed(with: CGPoint(x: -14, y: -66), by: set.ease(pulls, pulls + 0.16))
     }
 
