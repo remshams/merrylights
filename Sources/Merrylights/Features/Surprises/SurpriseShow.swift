@@ -61,6 +61,7 @@ extension Surprise {
         case .leadPouring: LeadPouringShow.self
         case .tableForOne: TableForOneShow.self
         case .tigersTurn: TigersTurnShow.self
+        case .longFuse: LongFuseShow.self
         case .dud: DudShow.self
         }
     }
