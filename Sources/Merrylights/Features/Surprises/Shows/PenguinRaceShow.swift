@@ -11,7 +11,7 @@ enum PenguinRaceShow: SurpriseShow {
         var penguin = box
         penguin.translateBy(x: 27, y: 53)
         penguin.scaleBy(x: 0.52, y: 0.52)
-        slider(scarf: Paint.cranberry, phase: 0.9, in: penguin)
+        Penguin.slider(scarf: Paint.cranberry, phase: 0.9, in: penguin)
         for (x, y, radius) in [(5.0, 53.0, 4.0), (-2, 49, 3), (-6, 55, 2.5)] {
             box.fill(.circle(x, y, radius), with: .color(.white))
             box.ink(.circle(x, y, radius), 0.8, Paint.shade)
@@ -43,8 +43,6 @@ enum PenguinRaceShow: SurpriseShow {
     /// How far the penguins start and stop outside the screen.
     private static let margin: CGFloat = 150
     private static let fallDistance: CGFloat = 230
-    /// How high the middle of an upright penguin is above the snow.
-    private static let standHeight: CGFloat = 52
 
     /// `rise` is the height above the bottom edge.
     private typealias Lane = (rise: CGFloat, scale: CGFloat)
@@ -86,7 +84,7 @@ enum PenguinRaceShow: SurpriseShow {
             penguin.translateBy(x: leaderX(racer, at: set.time, set), y: set.ground - lane.rise + sin(phase) * 1.2)
             penguin.scaleBy(x: lane.scale, y: lane.scale)
             penguin.rotate(by: .radians(sin(phase * 0.5) * 0.025))
-            slider(scarf: racer.scarf, phase: set.time * 7 + Double(racer.lane) * 2, in: penguin)
+            Penguin.slider(scarf: racer.scarf, phase: set.time * 7 + Double(racer.lane) * 2, in: penguin)
         }
         let lane = frontLane
         spray(lane: lane, set, stage, salt: 450) { time in
@@ -172,12 +170,12 @@ enum PenguinRaceShow: SurpriseShow {
         if time < trips {
             penguin.translateBy(x: x, y: ground + sin(time * 9) * 1.2)
             penguin.scaleBy(x: lane.scale, y: lane.scale)
-            slider(scarf: trailerScarf, phase: time * 7 + 4, in: penguin)
+            Penguin.slider(scarf: trailerScarf, phase: time * 7 + 4, in: penguin)
         } else if time < lands {
             // Rolls head over heels around the middle of the body.
             let fall = StageSet.progress(trips, lands, at: time)
             let hop = sin(fall * .pi) * 150
-            let height = standHeight - (1 - fall) * 30
+            let height = Penguin.standHeight - (1 - fall) * 30
             // The roll starts with the beak where the slider's beak was, and the body settles into the roll.
             let carried = 1 - set.ease(trips, trips + 0.25)
             let sliderBeak = CGPoint(x: 70, y: -27)
@@ -189,7 +187,7 @@ enum PenguinRaceShow: SurpriseShow {
                 y: ground - height * lane.scale - hop + offset.y * lane.scale * carried)
             penguin.rotate(by: .radians(.pi / 2 + fall * 3.5 * .pi))
             penguin.scaleBy(x: lane.scale, y: lane.scale)
-            standing(scarf: trailerScarf, pose: Pose(flap: sin(time * 22) * 14), in: penguin)
+            Penguin.standing(scarf: trailerScarf, pose: Penguin.Pose(flap: sin(time * 22) * 14), in: penguin)
         } else {
             let landed = time - lands
             let squash = exp(-landed * 5) * sin(landed * 18) * 0.12
@@ -198,16 +196,16 @@ enum PenguinRaceShow: SurpriseShow {
             penguin.translateBy(x: x, y: ground - (isShaking ? 0 : abs(sin(walk)) * 5))
             penguin.scaleBy(x: lane.scale * (1 + squash), y: lane.scale * (1 - squash))
             penguin.rotate(by: .radians(isShaking ? 0 : sin(walk) * 0.1))
-            penguin.translateBy(x: 0, y: -standHeight)
+            penguin.translateBy(x: 0, y: -Penguin.standHeight)
             let fadeOut = 1 - StageSet.progress(leaves, leaves + 0.6, at: time)
             penguin.opacity *= fadeOut
             let shake = isShaking ? sin(time * 17) * 0.38 * exp(-(time - lands) / 1.2) : 0
-            let pose = Pose(
+            let pose = Penguin.Pose(
                 flap: isShaking ? 6 : sin(walk) * 12, headTilt: shake, isDizzy: isShaking && time - lands < 1.2,
                 isSitting: isShaking, step: isShaking ? 0 : sin(walk))
-            standing(scarf: trailerScarf, pose: pose, in: penguin)
+            Penguin.standing(scarf: trailerScarf, pose: pose, in: penguin)
             if pose.isDizzy {
-                dizzyStars(over: CGPoint(x: x, y: ground - (standHeight + 78) * lane.scale), set, context)
+                dizzyStars(over: CGPoint(x: x, y: ground - (Penguin.standHeight + 78) * lane.scale), set, context)
             }
         }
     }
@@ -220,78 +218,5 @@ enum PenguinRaceShow: SurpriseShow {
             context.fill(
                 .star(center.x, center.y, outer: 7, inner: 2.8), with: .color(Paint.gold.opacity(1 - age / 1.2)))
         }
-    }
-
-    // MARK: Drawing
-
-    private struct Pose {
-        /// How far the flippers swing.
-        var flap: Double = 0
-        var headTilt: Double = 0
-        var isDizzy = false
-        var isSitting = false
-        /// -1 to 1, the foot that is lifted while it waddles.
-        var step: Double = 0
-    }
-
-    /// A penguin on its belly, head to the right. The origin is where the belly touches the snow.
-    private static func slider(scarf: Color, phase: Double, in context: GraphicsContext) {
-        let kick = sin(phase) * 5
-        let flutter = sin(phase * 1.3)
-        // Feet stick up behind, the far one first.
-        for (base, lean) in [((-30.0, -12.0), -kick), ((-40.0, -14.0), kick)] {
-            let tip = CGPoint(x: base.0 - 8 + lean * 0.3, y: base.1 - 24 - abs(lean) * 0.4)
-            context.tube(
-                .curve([(base.0, base.1), (base.0 - 4, base.1 - 12), (tip.x, tip.y)]), 6, Paint.carrot, edge: 9)
-            context.paint(.oval(tip.x - 3, tip.y - 3, 17, 8), Paint.carrot, outline: 1.2)
-        }
-        context.paint(
-            .blob([(-48, -14), (-40, -28), (-10, -35), (20, -34), (40, -26), (44, -12), (32, -2), (-8, 0), (-40, -3)]),
-            Paint.iron)
-        context.fill(
-            .blob([(-36, -4), (-10, -2), (26, -3), (38, -10), (12, -9), (-20, -9)]), with: .color(Paint.snow))
-        // The flipper lies back along the body and paddles a little.
-        context.tube(
-            .curve([(12, -22), (-6, -17 + flutter * 2), (-26, -9 - kick * 0.4)]), 8, Paint.iron.lighter(0.12), edge: 11)
-        // The scarf streams behind.
-        context.tube(
-            .curve([(22, -40), (6, -45 + flutter * 3), (-12, -42 - flutter * 5), (-30, -48 + flutter * 6)]), 7, scarf,
-            edge: 10)
-        context.tube(.curve([(24, -42), (29, -28), (24, -14)]), 10, scarf, edge: 13)
-        context.paint(.circle(42, -32, 15), Paint.iron)
-        let face = Path.blob([(40, -42), (52, -38), (54, -28), (44, -20), (36, -26), (35, -38)])
-        context.fill(face, with: .color(Paint.snow))
-        context.eyes(47, -34, apart: 11, size: 2.4)
-        context.paint(.polygon([(52, -30), (70, -27), (52, -22)]), Paint.carrot, outline: 1.2)
-    }
-
-    /// An upright penguin, facing right. The origin is the middle of its body, so it can roll over.
-    private static func standing(scarf: Color, pose: Pose, in context: GraphicsContext) {
-        let footY: CGFloat = pose.isSitting ? 40 : 47
-        let feet: [(CGFloat, CGFloat, CGFloat)] =
-            pose.isSitting
-            ? [(26, footY + 2, 28), (44, footY - 1, 24)]
-            : [(-13, footY - max(0, pose.step) * 6, 25), (13, footY - max(0, -pose.step) * 6, 25)]
-        for (x, y, width) in feet { context.paint(.oval(x, y, width, 11), Paint.carrot, outline: 1.3) }
-        for side in [-1.0, 1.0] {
-            let swing = side * pose.flap
-            context.tube(
-                .curve([(side * 29, -14), (side * 40, 2), (side * 44, 16 + swing)]), 11, Paint.iron.lighter(0.1),
-                edge: 14)
-        }
-        context.paint(
-            .blob([(0, -30), (-26, -22), (-33, 4), (-27, 34), (0, 44), (27, 34), (33, 4), (26, -22)]), Paint.iron)
-        context.fill(
-            .blob([(4, -14), (-16, -8), (-21, 10), (-13, 34), (4, 39), (19, 32), (24, 10), (20, -8)]),
-            with: .color(Paint.snow))
-        context.tube(.curve([(-27, -24), (0, -17), (27, -24)]), 10, scarf, edge: 13)
-        context.tube(.curve([(15, -19), (22, 0), (16, 15)]), 9, scarf, edge: 12)
-        var head = context
-        head.translateBy(x: 0, y: -26)
-        head.rotate(by: .radians(pose.headTilt))
-        head.paint(.circle(0, -20, 24), Paint.iron)
-        head.fill(.blob([(4, -32), (-12, -28), (-15, -16), (4, -8), (19, -16), (16, -28)]), with: .color(Paint.snow))
-        head.eyes(6, -22, apart: 15, size: 2.8, closedLeft: pose.isDizzy, closedRight: pose.isDizzy)
-        head.paint(.polygon([(5, -17), (24, -14), (5, -9)]), Paint.carrot, outline: 1.2)
     }
 }
