@@ -58,6 +58,7 @@ enum OldYearShow: SurpriseShow {
     private static let letsGo = 7.85
     /// It hangs in the air until it understands.
     private static let flies = 8.4
+    private static let isOutOfSight = flies + 1.2
     private static let cheers = 8.95
     private static let sneaksBack = 10.2
     private static let stands = 11.25
@@ -78,6 +79,9 @@ enum OldYearShow: SurpriseShow {
     private static let hopsOut = 19.45
 
     // MARK: Stage
+
+    /// So far down, nobody sees a digit.
+    static let below: CGFloat = 320
 
     /// Who stands where. All lengths are in the units of the figures.
     struct Row {
@@ -127,7 +131,7 @@ enum OldYearShow: SurpriseShow {
         for index in row.old.indices where index > row.change { companion(index, row, oldPose, stage) }
         // The hat falls down behind it, and is there when it has left.
         if row.time < findsHat { looseHat(row, stage) }
-        if row.time < flies + 1.2 || row.time > sneaksBack {
+        if row.time < isOutOfSight || row.time > sneaksBack {
             let role: DigitFigure.Role = row.time > retires ? .retired : .old
             DigitFigure(digit: row.old[row.change], role: role).draw(oldPose, in: stage)
         }
@@ -147,7 +151,7 @@ enum OldYearShow: SurpriseShow {
         let start = hopPause * Double(index)
         if row.time < start + hop {
             let way = StageSet.progress(start, start + hop, at: row.time)
-            pose.place.y = 320 * (1 - way) - 150 * sin(way * .pi)
+            pose.place.y = below * (1 - way) - 150 * sin(way * .pi)
             pose.stretch = 1.08
         } else if row.time < start + hop + 0.4 {
             let age = row.time - start - hop
@@ -444,9 +448,9 @@ enum OldYearShow: SurpriseShow {
     private static func companion(
         _ index: Int, _ row: Row, _ leader: DigitFigure.Pose, _ stage: GraphicsContext
     ) {
-        guard row.time < flies + 1.2 else { return }
+        guard row.time < isOutOfSight else { return }
         var pose = DigitFigure.Pose()
-        pose.place = CGPoint(x: row.x(index) + pushed(row), y: 0)
+        pose.place = CGPoint(x: leader.place.x + CGFloat(index - row.change) * Row.pitch, y: 0)
         hopIn(&pose, index, row)
         pose.gaze.x = row.time > arrives - 0.8 ? -1 : 0
         pose.mouth = .flat
@@ -456,7 +460,6 @@ enum OldYearShow: SurpriseShow {
             pose.stride = row.time * 20
         }
         if row.time > flies {
-            pose.place.x += leader.place.x - row.x(row.change) - pushed(row)
             pose.place.y = leader.place.y
             pose.spin = leader.spin * 0.8
             pose.eyes = .wide
@@ -501,7 +504,6 @@ enum OldYearShow: SurpriseShow {
             if row.time > cheers, row.time < sneaksBack {
                 follower.leftHand = pose.leftHand
             } else if row.time > hopsOut {
-                follower.place.y = 0
                 hopOut(&follower, index, row)
             } else if row.time > arrives, row.time < letsGo {
                 follower.rightHand = CGPoint(x: Row.pitch - 40, y: -100)
@@ -662,8 +664,8 @@ enum OldYearShow: SurpriseShow {
         } else if time < arrives + 0.25 {
             let way = StageSet.ease(arrives, arrives + 0.25, at: time)
             place = CGPoint(x: newX(row) - 54, y: -80).mixed(with: place, by: way)
-        } else if time > gives, let hand = old.leftHand {
-            place = CGPoint(x: old.place.x + hand.x, y: old.place.y + hand.y + 4)
+        } else if time > gives {
+            place = CGPoint(x: old.place.x + guestHand.x, y: old.place.y + guestHand.y + 4)
             angle = time > leaves ? 0.1 * sin(time * 11) : 0
         }
         var suitcase = stage

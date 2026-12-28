@@ -74,7 +74,6 @@ extension GraphicsContext {
         guard age > 0, age < 2.6 else { return }
         let colors = [Paint.cranberry, Paint.gold, DigitFigure.blue, Paint.pine, Paint.pigCheek]
         let (middle, reach) = ((left + right) / 2, (right - left) / 2)
-        // Up from both ends of the row, and then it flutters down.
         let out = 1 - exp(-age * 2.4)
         for index in 0..<90 {
             let side: CGFloat = index.isMultiple(of: 2) ? -1 : 1

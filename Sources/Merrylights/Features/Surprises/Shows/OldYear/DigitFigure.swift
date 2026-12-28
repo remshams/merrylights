@@ -301,6 +301,7 @@ struct DigitFigure {
     }
 
     private func eye(at x: CGFloat, _ side: CGFloat, _ pose: Pose, in face: GraphicsContext) {
+        let looksOld = role == .old || pose.ageing > 0.2
         switch pose.eyes {
         case .happy: face.ink(.curve([(x - 9, -3), (x, -13), (x + 9, -3)]), 4)
         case .squeezed:
@@ -314,7 +315,7 @@ struct DigitFigure {
             face.fill(.circle(pupil.x, pupil.y, pose.eyes == .wide ? 5 : 6.4), with: .color(Paint.ink))
             face.fill(.circle(pupil.x - 2, pupil.y - 2.4, 2), with: .color(.white))
             // The old one has seen it all, so its lids hang.
-            if role == .old || pose.ageing > 0.2, pose.eyes == .open {
+            if looksOld, pose.eyes == .open {
                 var lid = face
                 lid.clip(to: white)
                 lid.fill(.box(x - 16, -22, 32, 11), with: .color(color(at: 0.2, pose).darker(0.1)))
@@ -324,7 +325,7 @@ struct DigitFigure {
         guard let brows = pose.brows ?? (role == .old ? 0 : nil) else { return }
         let (inner, outer) = (x - side * 10, x + side * 12)
         let line = Path.curve([(inner, -23 + brows * 6), (x, -26), (outer, -22 - brows * 5)])
-        if role == .old || pose.ageing > 0.2 { face.tube(line, 7, Paint.snow, edge: 10.5) } else { face.ink(line, 4.5) }
+        if looksOld { face.tube(line, 7, Paint.snow, edge: 10.5) } else { face.ink(line, 4.5) }
     }
 
     private func mouth(_ pose: Pose, at x: CGFloat, in face: GraphicsContext) {

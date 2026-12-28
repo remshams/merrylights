@@ -28,7 +28,6 @@ extension OldYearShow {
             pose.rightHand = CGPoint(x: 72, y: -90).mixed(
                 with: CGPoint(x: hat.x - pose.place.x + 20, y: hat.y - 4), by: reach)
             pose.gaze = CGPoint(x: 0.9, y: time < findsHat + 0.4 ? 0.9 : -0.5)
-            pose.mouth = .smile
         } else if time < cracks {
             // It bows to its fans.
             let age = time - wearsHat
@@ -121,7 +120,7 @@ extension OldYearShow {
         let last = row.new.count - 1
         var pose = DigitFigure.Pose()
         let rises = StageSet.ease(peeks, peeks + 0.25, at: time)
-        pose.place = CGPoint(x: row.x(last - 1), y: 320 - 210 * rises + pulledDown(time))
+        pose.place = CGPoint(x: row.x(last - 1), y: below - 210 * rises + pulledDown(time))
         pose.gaze = CGPoint(x: 1, y: time > isGrabbed ? 0 : -0.6)
         pose.brows = time > shakesHead ? 1 : nil
         pose.mouth = time > isTugged ? .effort : .flat
@@ -129,9 +128,9 @@ extension OldYearShow {
         // The hand goes to its place on the last one, not on the neighbor.
         let taps = time < shakesHead ? 16 * abs(sin(max(0, time - isTapped) * 13)) : 0
         let shoulder = CGPoint(x: Row.pitch - 52 + taps, y: -92)
-        let leg = CGPoint(x: Row.pitch - 22, y: -30 + pulledDown(time))
+        let leg = CGPoint(x: Row.pitch - 22, y: -30)
         let hand = shoulder.mixed(with: leg, by: StageSet.ease(isGrabbed - 0.15, isGrabbed, at: time))
-        pose.rightHand = CGPoint(x: hand.x, y: hand.y - 110 - pulledDown(time))
+        pose.rightHand = CGPoint(x: hand.x, y: hand.y - 110)
         let isNew = last - 1 >= row.change
         // Then it has become old as well.
         if isNew { (pose.ageing, pose.moustache) = (1, 1) }
@@ -155,13 +154,12 @@ extension OldYearShow {
         let floor = CGPoint(x: row.guestX - 14, y: -6)
         // Up for a while and then down, faster and faster.
         let falls = StageSet.progress(popsHat, popsHat + 1, at: time)
-        let place = CGPoint(
-            x: home.x + (floor.x - home.x) * falls,
-            y: min(floor.y, home.y + (floor.y - home.y) * falls - 640 * falls * (1 - falls)))
+        var place = home.mixed(with: floor, by: falls)
+        place.y -= 640 * falls * (1 - falls)
         let lift = StageSet.ease(findsHat + 0.35, wearsHat, at: time)
-        var way = place.mixed(with: crown(row), by: lift)
-        way.y -= 60 * sin(lift * .pi)
-        return way
+        place = place.mixed(with: crown(row), by: lift)
+        place.y -= 60 * sin(lift * .pi)
+        return place
     }
 
     /// The brim of the hat that the new one leaves in the air: down into a hand, up for a goodbye, and gone.
@@ -186,7 +184,7 @@ extension OldYearShow {
     static func lastGreeting(_ row: Row, _ stage: GraphicsContext) {
         guard row.time > hatFalls else { return }
         var pose = DigitFigure.Pose()
-        pose.place = CGPoint(x: row.x(row.new.count - 1), y: 320)
+        pose.place = CGPoint(x: row.x(row.new.count - 1), y: below)
         pose.headgear = .bare
         pose.ageing = 1
         let brim = caughtHatPlace(row)
