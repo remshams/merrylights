@@ -53,6 +53,7 @@ enum TwelveGrapesShow: SurpriseShow {
     private static let peeks = 21.65
     private static let grabs = 22.35
     private static let locks = 22.75
+    private static let isLocked = locks + 0.09
     /// Full, the clock gets up and leaves.
     private static let getsUp = 23.0
     private static let walksOff = 23.4
@@ -89,6 +90,9 @@ enum TwelveGrapesShow: SurpriseShow {
     private static let shade = 0.14
     private static let textSize = 1.1
 
+    /// On a low screen everything is smaller, so that the hat fits when the clock gets up.
+    private static func fit(_ set: StageSet) -> CGFloat { min(1, set.size.height / 650) }
+
     // MARK: Sky
 
     /// They burst together, when the last grape is down.
@@ -111,6 +115,7 @@ enum TwelveGrapesShow: SurpriseShow {
         let isDown = walkToTheEdge(set) > longestWalk ? set.ease(isGone - 0.6, isGone + 0.1) : 0
         stage.translateBy(
             x: set.size.width / 2, y: set.ground - 6 + 600 * (1 - set.ease(0, 0.8)) + 700 * isDown)
+        stage.scaleBy(x: fit(set), y: fit(set))
 
         var foot = stage
         foot.translateBy(x: clockX, y: 0)
@@ -118,7 +123,6 @@ enum TwelveGrapesShow: SurpriseShow {
         if isUp > 0 { walksOff(set, isUp, &foot) }
         let pose = pose(set)
         home(set, pose, stage, foot)
-        longArm(set, stage)
         impacts(set, stage, foot)
         sound(set, foot)
         alarm(at: pose.place, set, stage)
@@ -150,10 +154,17 @@ enum TwelveGrapesShow: SurpriseShow {
         if isAtTheDoor(set.time) { atTheDoor(pose, set, tower) }
         looksOut(set, tower)
         // What it pulls in is behind the closing door.
-        hatInTheDoorway(set, tower)
-        if set.time > grabs { stand(set, stage) }
+        hatInTheDoorway(set, pose, tower)
+        let isTaken = set.time > grabs
+        if isTaken { plateAndArm(set, stage) }
         if !isOutside { BellClock.door(clock, in: tower) }
-        if set.time <= grabs { stand(set, stage) }
+        if !isTaken { plateAndArm(set, stage) }
+    }
+
+    private static func plateAndArm(_ set: StageSet, _ stage: GraphicsContext) {
+        guard set.time < isLocked else { return }
+        stand(set, stage)
+        if set.time > peeks + 0.25 { longArm(set, stage) }
     }
 
     private static func isAtTheDoor(_ time: Double) -> Bool {
@@ -205,7 +216,7 @@ enum TwelveGrapesShow: SurpriseShow {
         foot.rotate(by: .radians(0.07 * sin(step)))
     }
 
-    private static func walkToTheEdge(_ set: StageSet) -> CGFloat { set.size.width / 2 + clockX + 260 }
+    private static func walkToTheEdge(_ set: StageSet) -> CGFloat { set.size.width / 2 / fit(set) + clockX + 260 }
 
     private static func clock(_ set: StageSet) -> BellClock.Pose {
         let (time, midnight) = (set.time, GrapeMeal.midnight)
@@ -224,7 +235,7 @@ enum TwelveGrapesShow: SurpriseShow {
             0.7 * set.ease(midnight - 0.9, midnight - 0.25) * (1 - set.progress(midnight - 0.12, midnight))
         pose.door =
             set.ease(opens, opens + 0.25) - set.progress(slams, isShut)
-            + set.ease(peeks, peeks + 0.2) - set.progress(locks, locks + 0.09)
+            + set.ease(peeks, peeks + 0.2) - set.progress(locks, isLocked)
         for bump in [bumps, bumpsAgain, firstCheek] + shoves {
             pose.lean += 0.02 * swing(time - bump, speed: 30, drag: 6)
             pose.stretch -= 0.02 * swing(time - bump, speed: 26, drag: 7)
@@ -245,7 +256,7 @@ enum TwelveGrapesShow: SurpriseShow {
         let climbs = set.ease(slams + 0.05, slams + 0.4)
         let holds = climbs * (1 - set.progress(thirteenth - 0.04, thirteenth))
         pose.bulgeHeight = settles > 0 ? 110 : 90 + 170 * climbs
-        pose.lean += 0.012 * holds * sin(set.time * 55)
+        pose.lean += 0.004 * holds * sin(set.time * 55)
         pose.bulge =
             66 * (0.12 * pushedIn(set) + 0.38 * set.ease(pops, cheeksAreIn) + 0.5 * set.ease(slams, slams + 0.1))
             * (1 - set.ease(thirteenth - 0.06, thirteenth + 0.1))
@@ -310,10 +321,9 @@ enum TwelveGrapesShow: SurpriseShow {
     private static func stand(_ set: StageSet, _ context: GraphicsContext) {
         var stage = context
         let pull = set.progress(grabs, locks)
-        guard pull < 1 else { return }
         // It flies through the door, and it only fits on edge.
         let way = pull * pull
-        stage.translateBy(x: (clockX - standX) * way, y: -90 * sin(.pi * way) * (1 - way) - 30 * way)
+        stage.translateBy(x: (clockX - standX) * way, y: -90 * sin(.pi * way) * (1 - way) - 45 * way)
         stage.translateBy(x: standX, y: 0)
         stage.rotate(by: .radians(-1.1 * way))
         stage.scaleBy(x: 1 - 0.45 * way, y: 1 - 0.45 * way)
@@ -349,7 +359,6 @@ enum TwelveGrapesShow: SurpriseShow {
     private static func longArm(_ set: StageSet, _ stage: GraphicsContext) {
         let pull = set.progress(grabs, locks)
         let reach = 0.55 * set.ease(peeks + 0.25, peeks + 0.4) + 0.45 * set.ease(grabs - 0.15, grabs) - pull * pull
-        guard reach > 0.01 else { return }
         let start = CGPoint(x: clockX + 26, y: -66)
         let pat = 9 * sin(set.progress(peeks + 0.4, grabs - 0.15) * 2 * .pi)
         let hand = start.mixed(with: CGPoint(x: standX - 84, y: -plate - pat), by: reach)
@@ -367,7 +376,7 @@ enum TwelveGrapesShow: SurpriseShow {
 
     /// Is anybody watching?
     private static func looksOut(_ set: StageSet, _ tower: GraphicsContext) {
-        guard set.time > peeks, set.time < locks + 0.1 else { return }
+        guard set.time > peeks, set.time < isLocked else { return }
         var pose = Hamster.Pose()
         (pose.left, pose.right) = (5, 5)
         pose.hasHat = false
@@ -428,12 +437,12 @@ enum TwelveGrapesShow: SurpriseShow {
     }
 
     /// The hat catches on the arch, and a paw pulls it in.
-    private static func hatInTheDoorway(_ set: StageSet, _ tower: GraphicsContext) {
+    private static func hatInTheDoorway(_ set: StageSet, _ pose: Hamster.Pose, _ tower: GraphicsContext) {
         guard set.time > pops, set.time < isShut else { return }
         let tugs = set.progress(pulls - 0.2, pulls)
-        tower.picture(at: hatAtTheDoor(set), size: hatSize, angle: 0.12 + 0.12 * sin(tugs * 4 * .pi)) {
-            Hamster.hat.draw(in: $0)
-        }
+        let tilt = 0.12 * set.ease(pops, pops + 0.12) + 0.12 * sin(tugs * 4 * .pi)
+        // As big as on the head when it comes off.
+        tower.picture(at: hatAtTheDoor(set), size: hatSize * pose.size, angle: tilt) { Hamster.hat.draw(in: $0) }
         if set.time > pulls - 0.3 { Hamster.hand(at: pawOnTheHat(set), in: tower) }
     }
 
@@ -636,7 +645,9 @@ enum TwelveGrapesShow: SurpriseShow {
         let walk = set.ease(leaves, leaves + 0.1) - set.ease(turnsAround - 0.1, turnsAround)
         pose.place.x = start + (clockX - start) * set.ease(leaves, turnsAround)
         pose.size = 1 - (1 - depth) * set.ease(turnsAround, bumps)
-        pose.place.y = -13 * abs(sin(step)) * walk - 18 * sin(.pi * set.progress(turnsAround, bumps))
+        pose.place.y =
+            -13 * abs(sin(step)) * walk - 18 * sin(.pi * set.progress(turnsAround, bumps))
+            - BellClock.step * set.progress(turnsAround, bumps)
         pose.stride = step
         pose.angle = 0.16 * sin(step) * walk
         pose.sway = CGPoint(x: -1.3 * sin(step - 0.9) * walk, y: 0.7 * sin(step * 2) * walk)
@@ -658,7 +669,7 @@ enum TwelveGrapesShow: SurpriseShow {
             * (1 - set.ease(runsUp - 0.1, runsUp))
         pose.place = CGPoint(
             x: time < bouncesOff ? 0 : clockX,
-            y: -BellClock.step * (1 - back) - 34 * sin(.pi * back) + 14 * sin(.pi * min(1, run * 1.6))
+            y: -BellClock.step * (1 - back + run) - 34 * sin(.pi * back) + 14 * sin(.pi * min(1, run * 1.6))
                 - 60 * sin(.pi * max(0, run - 0.4) / 0.6))
         pose.size =
             depth + (1 - depth)
