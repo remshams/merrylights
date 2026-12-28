@@ -129,6 +129,23 @@ struct LongFuseTests {
         #expect(flashes.inOnePart <= 2)
     }
 
+    /// The spokes are too thin for the count of flashes, so a fast wheel must not show how far it has turned (ADR 0005).
+    @Test func theSpokesOfAFastWheelRunTogether() throws {
+        func pixels(rotation: Double) throws -> [UInt8] {
+            let size = CGSize(width: 2 * FuseCrate.wheelRadius, height: 2 * FuseCrate.wheelRadius)
+            let image = Canvas { context, _ in
+                var wheel = context
+                wheel.translateBy(x: size.width / 2, y: size.height / 2)
+                FuseCrate.drawWheelBack(rotation: rotation, blur: 1, in: wheel)
+            }.cgImage(size: size, scale: 1)
+            return Array(try #require(image?.dataProvider?.data) as Data)
+        }
+        let (still, turned) = (try pixels(rotation: 0), try pixels(rotation: 0.5))
+        let difference = zip(still, turned).map { abs(Int($0) - Int($1)) }.max()
+        // Out of 255. The smooth edge of the hub differs a little, and spokes that still show differ far more.
+        #expect(try #require(difference) < 40)
+    }
+
     /// The spark on its way, with all that flies off it, and one that stays where it is (ADR 0005).
     @Test(arguments: [true, false]) func aSparkFlashesAtMostTwiceASecond(moves: Bool) throws {
         let size = Self.sizes[1]
