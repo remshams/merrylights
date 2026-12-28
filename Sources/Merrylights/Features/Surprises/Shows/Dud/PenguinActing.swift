@@ -74,7 +74,7 @@ extension DudShow {
     }
 
     /// Flippers that hang down.
-    static let hanging = (left: CGPoint(x: -44, y: 14), right: CGPoint(x: 44, y: 14))
+    static let hanging = (left: CGPoint(x: -44, y: 16), right: CGPoint(x: 44, y: 16))
     /// Flippers over the head.
     private static let covering = (left: CGPoint(x: -17, y: -64), right: CGPoint(x: 17, y: -64))
     /// Where the flippers hold the rocket, measured from its nozzle.
