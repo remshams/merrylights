@@ -20,7 +20,7 @@ nonisolated enum AudioProcesses {
 
     /// A process that ends meanwhile counts as silent.
     static var otherApps: OtherApps {
-        // The music box plays in this process, and the tap counts as a microphone.
+        // The music box plays in this process, and its own tap records.
         let others = ((try? AudioHardwareSystem.shared.processes) ?? []).filter { (try? $0.pid) != getpid() }
         return OtherApps(
             arePlaying: others.contains { (try? $0.isRunningOutput) == true },
