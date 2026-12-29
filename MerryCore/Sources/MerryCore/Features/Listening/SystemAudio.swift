@@ -11,6 +11,12 @@ public struct OtherApps: Sendable {
         self.useMicrophone = useMicrophone
         self.isMacMuted = isMacMuted
     }
+
+    /// A process that only taps the sound of the Mac records without an input device. That is no call. When macOS can't
+    /// name the devices, it may be one.
+    public static func usesMicrophone(isRecording: Bool, inputDevices: @autoclosure () -> Int?) -> Bool {
+        isRecording && inputDevices() != 0
+    }
 }
 
 /// The sound that the Mac plays.

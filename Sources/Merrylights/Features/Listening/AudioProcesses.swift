@@ -24,8 +24,16 @@ nonisolated enum AudioProcesses {
         let others = ((try? AudioHardwareSystem.shared.processes) ?? []).filter { (try? $0.pid) != getpid() }
         return OtherApps(
             arePlaying: others.contains { (try? $0.isRunningOutput) == true },
-            useMicrophone: others.contains { (try? $0.isRunningInput) == true && (try? $0.bundleID) != siri },
+            useMicrophone: others.contains { usesMicrophone($0) && (try? $0.bundleID) != siri },
             isMacMuted: isMacMuted)
+    }
+
+    /// Core Audio names the real devices, also when the process records through a private aggregate device.
+    private static func usesMicrophone(_ process: AudioHardwareProcess) -> Bool {
+        let devices = PropertyAddress(kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)
+        return OtherApps.usesMicrophone(
+            isRecording: (try? process.isRunningInput) == true,
+            inputDevices: try? process.propertyDataSize(address: devices) / MemoryLayout<AudioObjectID>.size)
     }
 
     /// macOS also mutes an output whose volume is zero. An output without a mute switch, such as many displays, never
