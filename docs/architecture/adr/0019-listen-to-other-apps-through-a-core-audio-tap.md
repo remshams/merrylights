@@ -44,7 +44,7 @@ macOS doesn't tell the app whether the user gave the permission. Without it, the
 - If the user removes the permission in System Settings or resets it with `tccutil` while the switch is saved, the app has no way to notice. macOS may ask again at the next launch. The hint under the switch explains how to allow the app.
 - The indicator goes away in silence and in most calls. It stays for a few seconds after the sound ends, and longer for an app that keeps its output open. Chrome closed it about 13 seconds after a video was paused.
 - The lights join, and the tap closes for a call or a muted Mac, up to `ListeningStore.checkInterval` late, or `Season.awayBeat` while the user is away. The output starts some 30 ms after an app says that it plays, so a check in between notices the app one check later.
-- Core Audio doesn't list a hidden device, so an app that plays only to one goes unnoticed.
+- Core Audio doesn't list a hidden device, so an app that plays only to one goes unnoticed. An app that records only from one may go unnoticed too.
 - An app that closes the microphone while the user is muted looks like any other app that plays, so the tap hears that call. An app that records from a microphone all day keeps the lights from singing along.
 - The tap can't be tested automatically without the question appearing. The rules around it live in `MerryCore` and are tested there. A one-off end-to-end probe showed that the question waits for the switch.
 - Detecting tones costs about a third of a percent of one core while music plays.
