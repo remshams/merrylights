@@ -231,6 +231,14 @@ struct ListeningStoreTests {
         #expect(audio.isListening)
     }
 
+    /// macOS itself may tap the sound for hours, and the lights would never sing along.
+    @Test func onlyARecordingFromAnInputDeviceUsesTheMicrophone() {
+        #expect(!OtherApps.usesMicrophone(isRecording: true, inputDevices: 0))
+        #expect(OtherApps.usesMicrophone(isRecording: true, inputDevices: 1))
+        #expect(OtherApps.usesMicrophone(isRecording: true, inputDevices: nil))
+        #expect(!OtherApps.usesMicrophone(isRecording: false, inputDevices: 1))
+    }
+
     /// The tap hears the apps before macOS mutes them, and the lights would dance to silence.
     @Test func mutingTheMacStopsItAtOnce() {
         let store = makeListeningStore()
